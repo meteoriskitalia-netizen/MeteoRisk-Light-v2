@@ -998,16 +998,18 @@ CONFIG = {
     # CLOUD TYPE RGB EUMETSAT: prodotto gia' composto, alpha = luminanza.
     # Misurato sul bbox nowcast 512x551: 651.405 B / 2,97 s.
     "nowcast_cloudtype": {
+        # Cloud Type RGB in GRIGI (luminanza->alpha), su tutto il bbox,
+        # senza alcuna maschera/ritaglio: il suolo nero evita i falsi
+        # positivi e non ci sono archi di copertura.
         "enabled": True,
         "width": 512,
         "timeout_s": 45,
     },
     "nowcast_background": {
-        # DISATTIVATO il 2026-11-29: lo sfondo Geo Colour OPACO rendeva la
-        # mappa illeggibile. Non si riattiva finche' non esiste la maschera
-        # di estrazione nuvola verificata e leggibile.
+        # Sostituito dal Cloud Type in grigi (cloudtype.enabled).
         "enabled": False,
         "width": 512,
+        "opacity": 0.60,
         "timeout_s": 45,
     },
     "nowcast_snow": {
@@ -1079,7 +1081,9 @@ CONFIG = {
     # Ruolo `context`: non e' una previsione di pioggia. Latenza misurata:
     # slot 15:45Z disponibile alle 15:53Z = 8,1 min.
     "nowcast_clouds": {
-        "enabled": True,
+        # Notte: il layer satellite (grigi, opacity 0,6) sostituisce l'IR
+        # con alpha; nessuna fusione NWP.
+        "enabled": False,
         "mode": "ir_gray_continuous",
         "thresholds_c": [-20.0, -32.0, -44.0],
         "opacity": 0.85,

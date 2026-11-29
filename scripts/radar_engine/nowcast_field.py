@@ -1395,6 +1395,20 @@ def coarse_warp(field, domain, u, v, lead_min, factor=TRANSPORT_COARSE_FACTOR,
     return out, float(mass_scale)
 
 
+def global_cloud_motion(u, v, domain):
+    """UN vettore globale per le nuvole: la mediana del moto valido.
+
+    Il moto per pixel e' definito solo dentro il radar e fuori e' zero o
+    propagato: applicarlo alle nuvole le deforma a forma del dominio.
+    """
+    m = (np.asarray(domain, bool) & np.isfinite(u) & np.isfinite(v) &
+         ((u * u + v * v) > 1e-6))
+    if int(m.sum()) < 10:
+        return 0.0, 0.0, 0
+    return (float(np.median(np.asarray(u, np.float64)[m])),
+            float(np.median(np.asarray(v, np.float64)[m])), int(m.sum()))
+
+
 def coarse_advect(field, domain, u, v, lead_min,
                   factor=TRANSPORT_COARSE_FACTOR, order=1):
     """Advezione a blocchi SENZA mass-cap e SENZA clip a zero.
@@ -1981,10 +1995,18 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
         if native.get("_clouds") is not None and \
                 (native["_clouds"].get("info") or {}).get("available") and \
                 native["_clouds"].get("temp_native") is not None:
+            # TRASLAZIONE RIGIDA: un solo vettore globale, non u,v per pixel.
+            _cu, _cv, _cn = global_cloud_motion(u, v, domain)
+            _U = np.full_like(u, _cu, dtype=np.float32)
+            _V = np.full_like(v, _cv, dtype=np.float32)
             native["_clouds"].setdefault("frames", {})[lead] = coarse_advect(
-                native["_clouds"]["temp_native"], domain, u, v, lead,
+                native["_clouds"]["temp_native"], domain, _U, _V, lead,
                 factor=(coarse_factor if coarse_factor >= 2
                         else TRANSPORT_COARSE_FACTOR), order=1)
+            native["_clouds"]["info"]["advection"]["motion"] = "rigid_global"
+            native["_clouds"]["info"]["advection"]["global_vector"] = [
+                round(_cu, 4), round(_cv, 4)]
+            native["_clouds"]["info"]["advection"]["pixels_used"] = _cn
         if hf_enabled:
             native[lead], _hfi = restore_hf(
                 native[lead], ref_hf, lead, domain, level=hf_level,
@@ -2549,7 +2571,7 @@ def write_products(out_dir, payload, native, config=None):
                 "not_a_rain_forecast": True,
                 "image": _ct["image"],
                 "images_by_lead": {}, "method": "product_rgb",
-                "opacity": 0.85, "under_rain": True,
+                "opacity": 0.65, "under_rain": True,
                 "png_bytes": _ct.get("png_bytes"),
                 "fetch_s": _ct.get("fetch_s"),
                 "output_bytes": _ct.get("output_bytes"),
@@ -2558,21 +2580,6 @@ def write_products(out_dir, payload, native, config=None):
                 "note": _ct.get("note"),
             }
             _clouds = None
-            if _dom_pub is not None:
-                try:
-                    from PIL import Image
-                    _cp = os.path.join(out_dir, _ct["image"])
-                    _im = Image.open(_cp).convert("RGBA")
-                    _arr = np.asarray(_im).copy()
-                    _dm = Image.fromarray(
-                        (_dom_pub.astype(np.uint8) * 255)).resize(
-                        _im.size, Image.NEAREST)
-                    _arr[:, :, 3] = (np.asarray(_dm) > 127) * _arr[:, :, 3]
-                    Image.fromarray(_arr, "RGBA").save(
-                        _cp, "WEBP", quality=85, method=6)
-                    payload["clouds"]["output_bytes"] = os.path.getsize(_cp)
-                except Exception:
-                    pass
     _cc = None
     _ccmeta = None
     _ct_ok = bool(_ct and _ct.get("available"))

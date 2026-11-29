@@ -2768,7 +2768,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                     Cloud Type RGB EUMETSAT: <b>suolo nero, nuvole colorate per tipo</b>
                     · <b>tutte le nuvole, giorno e notte · contesto estrapolato, non previsione di pioggia né della nuvola</b>
                 </div>
-                <div class="legend-row" id="nowcast-bg-note" style="font-size:10px; color:#94a3b8;">sfondo: mappa · nuvole IR (notte)</div>
+                <div class="legend-row" id="nowcast-bg-note" style="font-size:10px; color:#94a3b8;">satellite (visibile di giorno, IR di notte) — contesto, grigi e semitrasparente</div>
                 <div class="legend-row" id="nowcast-snow-legend" style="display:none; font-size:10px; color:#cbd5e1;">
                     <span style="display:inline-block;width:10px;height:10px;background:rgb(145,60,190);margin-right:4px;vertical-align:middle"></span>neve <b>stima</b> da T 2 m &lt; 1,5 °C
                     <span style="display:inline-block;width:10px;height:10px;background:rgb(205,120,205);margin:0 4px 0 8px;vertical-align:middle"></span>neve bagnata/mista 0–1,5 °C
@@ -28102,11 +28102,11 @@ function toggleForecastMaps() {
     function nowcastBackgroundAdd(d) {
         nowcastBackgroundRemove();
         var bg = d && d.background;
-        if (!bg || bg.available !== true || bg.mode !== 'day' || !bg.image) return;
+        if (!bg || bg.available !== true || !bg.image) return;
         try {
             nowcastBgLayer = L.imageOverlay('data/radar/' + bg.image,
                 nowcastBounds(d.grid.bounds), {
-                    opacity: 1, pane: nowcastBgPane(),
+                    opacity: Number(bg.opacity || 0.6), pane: nowcastBgPane(),
                     className: 'nowcast-bg', interactive: false
                 }).addTo(map);
         } catch (e) { nowcastBgLayer = null; }
@@ -28324,8 +28324,8 @@ function toggleForecastMaps() {
         var _bl = document.getElementById('nowcast-bg-note');
         if (_bl) {
             _bl.textContent = (d.background && d.background.mode === 'day')
-                ? 'sfondo: satellite visibile Geo Colour (giorno) · contesto, non previsione'
-                : 'sfondo: mappa · nuvole IR (notte)';
+                ? 'satellite visibile (grigi, opacità 0,6) — contesto, non previsione'
+                : 'satellite IR (grigi, opacità 0,6) — contesto, non previsione';
         }
         var _sl = document.getElementById('nowcast-snow-legend');
         if (_sl) _sl.style.display = (d.snow && d.snow.available) ? 'block' : 'none';

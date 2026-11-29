@@ -54,8 +54,11 @@ def build(grid, out_dir, width=512, timeout_s=45):
         rgb = np.asarray(img, np.float32)
         lum = (0.2126 * rgb[:, :, 0] + 0.7152 * rgb[:, :, 1] +
                0.0722 * rgb[:, :, 2]) / 255.0
+        # GRIGI NEUTRI, non i colori per tipo: il colore del Cloud Type
+        # (giallo/verde/rosso) e' illeggibile sulla mappa.
+        gray = np.clip(lum * 255.0, 0, 255).astype(np.uint8)
         alpha = np.clip(lum, 0.0, 1.0) * 255.0
-        out = np.dstack([rgb.astype(np.uint8),
+        out = np.dstack([gray, gray, gray,
                          alpha.astype(np.uint8)])
         path = os.path.join(out_dir, IMAGE_NAME)
         Image.fromarray(out, "RGBA").save(path, "WEBP", quality=85,
