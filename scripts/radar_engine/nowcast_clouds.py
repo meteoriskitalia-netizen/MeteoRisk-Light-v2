@@ -220,6 +220,48 @@ def _from_bundle(bundle, slot_ms):
     return None
 
 
+def phase_vector(frames):
+    """Vettore globale da phase correlation fra due IR (px per 5 min)."""
+    import numpy as np
+    if len(frames) < 2:
+        return None
+    a = np.asarray(frames[0].data, np.float32)
+    b = np.asarray(frames[-1].data, np.float32)
+    if a.shape != b.shape:
+        return None
+    av = np.asarray(getattr(frames[0], "valid_mask", np.isfinite(a)), bool)
+    bv = np.asarray(getattr(frames[-1], "valid_mask", np.isfinite(b)), bool)
+    v = av & bv & np.isfinite(a) & np.isfinite(b)
+    if v.sum() < 1000:
+        return None
+    # finestra di Hann + rimozione della media: la correlazione di fase
+    # funziona sul gradiente, non sulla temperatura assoluta.
+    aa = np.where(v, a, np.nanmean(a[v])).astype(np.float32)
+    bb = np.where(v, b, np.nanmean(b[v])).astype(np.float32)
+    h, w = aa.shape
+    win = np.outer(np.hanning(h), np.hanning(w)).astype(np.float32)
+    aa = (aa - aa.mean()) * win
+    bb = (bb - bb.mean()) * win
+    f1 = np.fft.rfft2(aa)
+    f2 = np.fft.rfft2(bb)
+    cross = f1 * np.conj(f2)
+    mag = np.abs(cross)
+    cross = np.divide(cross, mag, out=np.zeros_like(cross),
+                      where=mag > 1e-9)
+    corr = np.fft.irfft2(cross, s=aa.shape)
+    peak = np.unravel_index(int(np.argmax(corr)), corr.shape)
+    dy = peak[0] if peak[0] <= h // 2 else peak[0] - h
+    dx = peak[1] if peak[1] <= w // 2 else peak[1] - w
+    dt_min = (int(frames[-1].time_ms) - int(frames[0].time_ms)) / 60000.0
+    if dt_min <= 0:
+        return None
+    return {"shift_px": [int(dx), int(dy)],
+            "dt_min": round(float(dt_min), 1),
+            "px_per_5min": [round(float(dx) * 5.0 / dt_min, 3),
+                            round(float(dy) * 5.0 / dt_min, 3)],
+            "algorithm": "fft_phase_correlation_ir108"}
+
+
 def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
     """Legge IR_108, costruisce le classi di nuvole e il blocco `clouds`.
 
@@ -229,10 +271,10 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
     from . import fetch as fetch_mod
     warnings = warnings if warnings is not None else []
     info = _info_base()
+    cfg = dict(config or {})
     try:
         rd = _from_bundle(bundle, latest_ts)
         if rd is None:
-            cfg = dict(config or {})
             frames, fwarn, _ts = fetch_mod.fetch_frames(
                 cfg, product="IR_108", max_frames=1,
                 anchor_ms=int(latest_ts))
@@ -245,6 +287,16 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
             info["null_reason"] = "ir108_slot_mismatch"
             info["slot"] = _iso(int(rd.time_ms))
             return {"info": info}
+        if cfg.get("phase_correlation", True):
+            try:
+                _pf, _pw, _pt = fetch_mod.fetch_frames(
+                    cfg, product="IR_108", max_frames=7,
+                    anchor_ms=int(latest_ts))
+                _pv = phase_vector(_pf)
+                if _pv:
+                    info["phase_vector"] = _pv
+            except Exception as exc:
+                info["phase_vector_error"] = exc.__class__.__name__
         temp = np.asarray(rd.data, np.float32)
         valid = np.asarray(getattr(rd, "valid_mask", np.isfinite(temp)),
                            bool) & np.isfinite(temp) & (temp > -100.0) & (

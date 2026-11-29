@@ -2003,7 +2003,13 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                 (native["_clouds"].get("info") or {}).get("available") and \
                 native["_clouds"].get("temp_native") is not None:
             # TRASLAZIONE RIGIDA: un solo vettore globale, non u,v per pixel.
-            _cu, _cv, _cn = global_cloud_motion(u, v, domain)
+            _safe_i = native.get("_clouds") or {}
+            _pv = (_safe_i.get("info") or {}).get("phase_vector") or {}
+            _pp = _pv.get("px_per_5min") if isinstance(_pv, dict) else None
+            if _pp:
+                _cu, _cv, _cn = float(_pp[0]), float(_pp[1]), -1
+            else:
+                _cu, _cv, _cn = global_cloud_motion(u, v, domain)
             _U = np.full_like(u, _cu, dtype=np.float32)
             _V = np.full_like(v, _cv, dtype=np.float32)
             native["_clouds"].setdefault("frames", {})[lead] = coarse_advect(
