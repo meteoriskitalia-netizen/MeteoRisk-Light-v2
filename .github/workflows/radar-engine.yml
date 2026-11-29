@@ -135,7 +135,10 @@ jobs:
         # COSA RESTA FUORI: `scripts/tests` (l'intera suite del repository,
         # oltre radar_engine) — non veniva eseguita nemmeno prima, e contiene
         # test legati ai dataset che richiedono `data/` popolata.
-        timeout-minutes: 8
+        # 2026-11-29 — MISURATO in locale: 1019 test in 765 s (12m45s).
+        # Il vecchio timeout di 8 minuti uccideva la suite e bloccava la
+        # produzione. 20 minuti coprono il caso peggiore.
+        timeout-minutes: 20
         run: |
           tmark() { printf '%s\t%s\n' "$1" "$(date +%s%3N)" >> "$RUNNER_TEMP/timings/marks.tsv"; }
           tmark begin:unit_tests
