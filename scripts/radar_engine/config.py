@@ -1092,6 +1092,8 @@ CONFIG = {
         "t_range_c": [-70.0, 30.0],
         "domain_feather_km": 27.0,
         "nwp_mask": False,
+        "history_enabled": True,
+        "phase_correlation": True,
         # RESA MORBIDA (2026-11-27): temperatura continua + bilineare,
         # alpha smoothstep 2 °C + blur 0,7 px, downsample 2 (layer ~3 km,
         # il client lo stira). Tutto SOLO sulle nuvole.

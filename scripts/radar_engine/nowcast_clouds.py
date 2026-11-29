@@ -280,7 +280,7 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
     from . import fetch as fetch_mod
     warnings = warnings if warnings is not None else []
     info = _info_base()
-    cfg = dict(config or {})
+    cfg = dict((config or {}).get("nowcast_clouds") or {})
     _hist = None
     try:
         rd = _from_bundle(bundle, latest_ts)
@@ -297,7 +297,7 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
             info["null_reason"] = "ir108_slot_mismatch"
             info["slot"] = _iso(int(rd.time_ms))
             return {"info": info}
-        if cfg.get("phase_correlation", True):
+        if cfg.get("history_enabled", True) and cfg.get("phase_correlation", True):
             try:
                 _pf, _pw, _pt = fetch_mod.fetch_frames(
                     cfg, product="IR_108", max_frames=7,
@@ -324,7 +324,7 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
             info["slot"] = _iso(int(rd.time_ms))
             return {"info": info}
         latency_s = max(0.0, (clock.now_ms() - int(rd.time_ms)) / 1000.0)
-        _cfg = dict(config or {})
+        _cfg = dict((config or {}).get("nowcast_clouds") or {})
         _blend = float(_cfg.get("blend_c")
                        if _cfg.get("blend_c") is not None else 2.0)
         _blur = float(_cfg.get("blur_px")
