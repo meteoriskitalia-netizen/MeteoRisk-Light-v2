@@ -979,7 +979,7 @@ CONFIG = {
     # 0,4596, aspetto p90@60 4,58 -> 3,30 (osservato 3,45). 0 = spento.
     # DETTAGLIO (A/B 2026-11-28): coarse 1 + nessuno smoothing = C.
     # HF 1,15-1,24x osservato, Nyquist 0,79-0,85x, CSI +0,013..+0,015 vs A.
-    "nowcast_transport_coarse": 1,
+    "nowcast_transport_coarse": 3,
     # RIPRISTINO HF (2026-11-26): il trasporto a 3 km perde dettaglio fine.
     # Unsharp DETERMINISTICO (nessun rumore) che riporta la varianza
     # alto-pass (<~4 px) al 70% di quella dell'analisi, con crescita 20%
@@ -998,10 +998,8 @@ CONFIG = {
     # CLOUD TYPE RGB EUMETSAT: prodotto gia' composto, alpha = luminanza.
     # Misurato sul bbox nowcast 512x551: 651.405 B / 2,97 s.
     "nowcast_cloudtype": {
-        # Cloud Type RGB in GRIGI (luminanza->alpha), su tutto il bbox,
-        # senza alcuna maschera/ritaglio: il suolo nero evita i falsi
-        # positivi e non ci sono archi di copertura.
-        "enabled": True,
+        # ROLLBACK: Cloud Type non usato per la resa.
+        "enabled": False,
         "width": 512,
         "timeout_s": 45,
     },
@@ -1081,13 +1079,15 @@ CONFIG = {
     # Ruolo `context`: non e' una previsione di pioggia. Latenza misurata:
     # slot 15:45Z disponibile alle 15:53Z = 8,1 min.
     "nowcast_clouds": {
-        # Notte: il layer satellite (grigi, opacity 0,6) sostituisce l'IR
-        # con alpha; nessuna fusione NWP.
-        "enabled": False,
+        # RIPRISTINO: IR 10.8 continuo, alpha 200-255, opacita 0,85.
+        # La maschera del dominio e' una SFUMATURA di 27 km, non un taglio.
+        "enabled": True,
         "mode": "ir_gray_continuous",
         "thresholds_c": [-20.0, -32.0, -44.0],
         "opacity": 0.85,
         "t_range_c": [-70.0, 30.0],
+        "domain_feather_km": 27.0,
+        "nwp_mask": False,
         # RESA MORBIDA (2026-11-27): temperatura continua + bilineare,
         # alpha smoothstep 2 °C + blur 0,7 px, downsample 2 (layer ~3 km,
         # il client lo stira). Tutto SOLO sulle nuvole.

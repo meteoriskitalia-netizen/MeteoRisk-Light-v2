@@ -2549,11 +2549,20 @@ def write_products(out_dir, payload, native, config=None):
             payload["clouds"]["image"] = None
             payload["clouds"]["null_reason"] = "day_geocolour_background"
     _dom_pub = None
+    _feather = None
     if _clouds and _cgrid and _nat.get("_domain") is not None:
         _dom = np.asarray(_nat["_domain"], bool)
         _dom_pub = reproject_to_grid(
             _dom.astype(np.float32), _dom, _clouds["rd"], _cgrid,
             resampling="nearest", clamp_min=None) >= 0.5
+        _fkm = float((config or {}).get("nowcast_clouds", {}).get(
+            "domain_feather_km") or 27.0)
+        if _fkm > 0:
+            from scipy import ndimage as _ndi
+            _rpx = max(1.0, _fkm * 1000.0 / float(_cgrid["resolution_m"]))
+            _dist = _ndi.distance_transform_edt(_dom_pub)
+            _feather = np.clip(_dist / _rpx, 0.0, 1.0).astype(np.float32)
+            _feather = _feather * _feather * (3.0 - 2.0 * _feather)
     # CLOUD TYPE RGB: prodotto EUMETSAT gia' composto, alpha = luminanza.
     # Se disponibile sostituisce del tutto IR/fusioni (nessun nwp_mask).
     _ct = None
@@ -2583,7 +2592,8 @@ def write_products(out_dir, payload, native, config=None):
     _cc = None
     _ccmeta = None
     _ct_ok = bool(_ct and _ct.get("available"))
-    if _cgrid is not None and not _ct_ok:
+    _nwp_ok = bool((config or {}).get("nowcast_clouds", {}).get("nwp_mask"))
+    if _cgrid is not None and not _ct_ok and _nwp_ok:
         _cc, _ccmeta = _load_nwp_cloud_cover(
             config or {}, int(_ts_ms), _cgrid)
         payload.setdefault("clouds", {})["nwp_mask"] = {
@@ -2625,8 +2635,10 @@ def write_products(out_dir, payload, native, config=None):
                     _cgrid, resampling="nearest", clamp_min=None)
                 _pub = np.where(np.isfinite(_pub), _pub, 0).astype(np.uint8)
                 _rgba = clouds_mod.rgba_from_classes(_pub)
-            if _dom_pub is not None:
-                _rgba[_dom_pub == False, 3] = 0  # noqa: E712
+            if _feather is not None:
+                _rgba[:, :, 3] = (
+                    _rgba[:, :, 3].astype(np.float32) * _feather
+                ).astype(np.uint8)
             if _cc is not None:
                 _rgba[:, :, 3] = (
                     _rgba[:, :, 3].astype(np.float32) *
@@ -2666,8 +2678,10 @@ def write_products(out_dir, payload, native, config=None):
                         _pt, np.isfinite(_pt),
                         blend_c=float(_cl.get("blend_c") or 2.0),
                         blur_px=float(_cl.get("blur_px") or 0.7))
-                if _dom_pub is not None:
-                    _rgba_l[_dom_pub == False, 3] = 0  # noqa: E712
+                if _feather is not None:
+                    _rgba_l[:, :, 3] = (
+                        _rgba_l[:, :, 3].astype(np.float32) * _feather
+                    ).astype(np.uint8)
                 if _cc is not None:
                     _rgba_l[:, :, 3] = (
                         _rgba_l[:, :, 3].astype(np.float32) *
@@ -2684,7 +2698,7 @@ def write_products(out_dir, payload, native, config=None):
             payload["clouds"]["output_bytes"] = _tot
             payload["clouds"]["published_pixels"] = _pub
             payload["clouds"]["domain_mask"] = (
-                "radar_domain_reprojected" if _dom_pub is not None else None)
+                "radar_domain_feather_27km" if _feather is not None else None)
             if _dom_pub is not None:
                 payload["clouds"]["outside_domain_pixels"] = int(
                     np.asarray(_rgba[:, :, 3] > 0)[
