@@ -1004,9 +1004,9 @@ CONFIG = {
         "timeout_s": 45,
     },
     "nowcast_background": {
-        # Di giorno: Geo Colour a colori naturali come BASE (opaca).
-        # Di notte: IR in grigi. 768 px = ~1 MB, una sola immagine/slot.
-        "enabled": True,
+        # ELIMINATO come percorso: un solo modulo (nowcast_clouds) fa
+        # giorno e notte. Resta spento per non sovrapporre due layer.
+        "enabled": False,
         "width": 768,
         "opacity": 1.0,
         "timeout_s": 45,

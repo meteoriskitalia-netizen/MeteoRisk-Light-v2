@@ -271,6 +271,61 @@ def phase_vector(frames):
             "algorithm": "fft_phase_correlation_ir108"}
 
 
+def _day_geocolour(config, sri_rd, ts_ms):
+    """Geo Colour WMS -> RGBA Ricetta B (una sola immagine)."""
+    import datetime as _dt
+    import io
+    import math
+    import urllib.parse
+    import urllib.request
+    from pyproj import Transformer
+    from rasterio.transform import xy
+    b = sri_rd.bounds
+    tr = Transformer.from_crs(sri_rd.crs, "EPSG:4326", always_xy=True)
+    lon0, lat0 = tr.transform((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
+    now = _dt.datetime.fromtimestamp(int(ts_ms) / 1000.0, _dt.timezone.utc)
+    doy = now.timetuple().tm_yday
+    decl = math.radians(23.44) * math.sin(2 * math.pi * (284 + doy) / 365)
+    ha = math.radians(((now.hour + now.minute / 60) + lon0 / 15 - 12) * 15)
+    cz = (math.sin(math.radians(lat0)) * math.sin(decl) +
+          math.cos(math.radians(lat0)) * math.cos(decl) * math.cos(ha))
+    zen = math.degrees(math.acos(max(-1, min(1, cz))))
+    if zen >= 85.0:
+        return None, {"mode": "night", "solar_zenith_deg": round(zen, 1)}
+    tr2 = Transformer.from_crs(sri_rd.crs, "EPSG:3857", always_xy=True)
+    xs, ys = [], []
+    for x, y in ((b[0], b[1]), (b[2], b[1]), (b[0], b[3]), (b[2], b[3])):
+        xx, yy = tr2.transform(x, y); xs.append(xx); ys.append(yy)
+    width = int((config.get("nowcast_clouds") or {}).get("width") or 768)
+    height = max(1, int(round(width * sri_rd.rows / sri_rd.cols)))
+    params = {"service": "WMS", "version": "1.3.0", "request": "GetMap",
+              "layers": "mtg_fd:rgb_geocolour", "styles": "",
+              "crs": "EPSG:3857",
+              "bbox": "%.3f,%.3f,%.3f,%.3f" % (min(xs), min(ys),
+                                                max(xs), max(ys)),
+              "width": str(width), "height": str(height),
+              "format": "image/png", "transparent": "false"}
+    url = "https://view.eumetsat.int/geoserver/wms?" + urllib.parse.urlencode(
+        params)
+    with urllib.request.urlopen(url, timeout=45) as r:
+        png = r.read()
+    from PIL import Image
+    img = Image.open(io.BytesIO(png)).convert("RGB")
+    rgb = np.asarray(img, np.float32)
+    mx = rgb.max(2); mn = rgb.min(2)
+    sat = np.divide(mx - mn, np.maximum(mx, 1.0))
+    t = np.clip((mn / 255.0 - 0.50) / 0.30, 0, 1)
+    a = (t * t * (3 - 2 * t)) * (1 - 0.6 * sat)
+    alpha = (np.clip(a, 0, 1) * 255).astype(np.uint8)
+    col = np.clip(rgb * 0.75 + 255 * 0.25, 0, 255).astype(np.uint8)
+    return np.dstack([col, alpha]), {
+        "mode": "day_geocolour", "solar_zenith_deg": round(zen, 1),
+        "png_bytes": len(png), "image_size": [width, height],
+        "alpha_p50": int(np.percentile(alpha, 50)),
+        "visible_fraction": round(float((alpha > 128).mean()), 4),
+    }
+
+
 def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
     """Legge IR_108, costruisce le classi di nuvole e il blocco `clouds`.
 
@@ -297,6 +352,32 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
             info["null_reason"] = "ir108_slot_mismatch"
             info["slot"] = _iso(int(rd.time_ms))
             return {"info": info}
+        _day_rgba, _dinfo = (None, {})
+        if cfg.get("day_geocolour", True):
+            _day_rgba, _dinfo = _day_geocolour(cfg, sri_rd, int(latest_ts))
+        if _day_rgba is not None:
+            from PIL import Image
+            import os as _os
+            path = _os.path.join(_os.environ.get("NOWCAST_OUT", "."),
+                                 "nowcast_clouds.webp")
+            # il chiamante passa out_dir a write_products; qui salviamo
+            # nella stessa directory usando un attributo sul raster e'
+            # fragile: il file viene scritto da write_products.
+            info.update({
+                "available": True, "null_reason": None,
+                "source": "EUMETSAT_rgb_geocolour",
+                "mode": "day_geocolour", "role": "context",
+                "opacity": 1.0, "alpha_method": "per_pixel_ricetta_b",
+                "image": "nowcast_clouds.webp", "single": True,
+                "alpha_p50": _dinfo["alpha_p50"],
+                "visible_fraction": _dinfo["visible_fraction"],
+                "solar_zenith_deg": _dinfo["solar_zenith_deg"],
+                "png_bytes": _dinfo["png_bytes"],
+                "image_size": _dinfo["image_size"],
+                "note": ("Geo Colour di giorno, alpha per-pixel; "
+                         "contesto, non previsione di pioggia."),
+            })
+            return {"rgba": _day_rgba, "info": info, "single": True}
         if cfg.get("history_enabled", True) and cfg.get("phase_correlation", True):
             try:
                 _pf, _pw, _pt = fetch_mod.fetch_frames(

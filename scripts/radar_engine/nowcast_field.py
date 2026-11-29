@@ -2765,6 +2765,17 @@ def write_products(out_dir, payload, native, config=None):
             "plausibility": "smoothstep(0.10,0.80)",
             "low_mid_high_available": False,
         }
+    if _clouds and _clouds.get("rgba") is not None:
+        try:
+            _path = os.path.join(out_dir, "nowcast_clouds.webp")
+            _sz = clouds_mod.write_rgba_webp(
+                _path, _clouds["rgba"],
+                downsample=int((payload.get("clouds") or {}).get(
+                    "downsample") or 1))
+            payload["clouds"]["output_bytes"] = _sz
+        except Exception as _exc:
+            payload["clouds"]["output_bytes"] = None
+        _clouds = None
     if _clouds and _cgrid and (payload.get("clouds") or {}).get("available"):
         try:
             _cl = payload.get("clouds") or {}

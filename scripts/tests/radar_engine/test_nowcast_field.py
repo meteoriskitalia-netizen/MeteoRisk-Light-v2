@@ -1243,7 +1243,8 @@ def test_clouds_payload_and_image(tmp_path):
         "raster": ir_rd}
     cfg = _config(tmp_path)
     cfg["nowcast_clouds"] = {"enabled": True, "history_enabled": False,
-                             "phase_correlation": False}
+                             "phase_correlation": False,
+                             "day_geocolour": False}
     out = tmp_path / "out"
     payload = nf.run(bundle, cfg, str(out),
                      clock=clock_mod.Clock.at_ms(T0 + 2 * STEP_MS))
@@ -1295,7 +1296,8 @@ def test_clouds_available_even_without_rain(tmp_path):
         "raster": ir_rd}
     cfg = _config(tmp_path)
     cfg["nowcast_clouds"] = {"enabled": True, "history_enabled": False,
-                             "phase_correlation": False}
+                             "phase_correlation": False,
+                             "day_geocolour": False}
     out = tmp_path / "out_dry"
     payload = nf.run(bundle, cfg, str(out),
                      clock=clock_mod.Clock.at_ms(T0 + 2 * STEP_MS))
