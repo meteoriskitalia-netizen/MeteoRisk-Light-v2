@@ -1012,7 +1012,8 @@ def _load_steering_wind(config, ts_ms, grid):
         u_kmh = float(np.mean(uu))
         v_kmh = float(np.mean(vv))
         speed = float(np.hypot(u_kmh, v_kmh))
-        res_km = max(0.5, float(grid["resolution_m"]) / 1000.0)
+        res_km = max(0.5, float((grid or {}).get("resolution_m") or 1500.0)
+                     / 1000.0)
         cu = u_kmh * (5.0 / 60.0) / res_km
         cv = -v_kmh * (5.0 / 60.0) / res_km
         return (float(cu), float(cv)), {
@@ -2132,6 +2133,13 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                     _etr["da"] * float(lead) * 10.0,
                     nan=0.0, posinf=0.0, neginf=0.0)
                 _corr = np.clip(_corr, -6.0, 6.0)
+                if _corr.shape != _adv.shape:
+                    from scipy import ndimage as _ndi2
+                    _corr = _ndi2.zoom(
+                        _corr,
+                        (float(_adv.shape[0]) / _corr.shape[0],
+                         float(_adv.shape[1]) / _corr.shape[1]), order=1)
+                    _corr = _corr[:_adv.shape[0], :_adv.shape[1]]
                 _adv = _adv + _corr
                 native["_clouds"]["info"]["evolution"] = {
                     "applied": True, "method": _etr["method"],
