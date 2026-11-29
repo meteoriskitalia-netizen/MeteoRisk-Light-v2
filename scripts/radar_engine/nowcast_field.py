@@ -2690,8 +2690,10 @@ def write_products(out_dir, payload, native, config=None):
                 payload.get("source_slot"))[0]
         except Exception:
             _ts_ms = int(_dt.datetime.now(_dt.timezone.utc).timestamp() * 1000)
-        _bg = background_mod.build(config or {}, _cgrid, int(_ts_ms),
-                                   out_dir)
+        _bg = background_mod.build(
+            config or {}, _cgrid, int(_ts_ms), out_dir,
+            ir_temp=(_clouds or {}).get("temp"),
+            ir_valid=(_clouds or {}).get("valid"))
         payload["background"] = _bg
         if _bg.get("available"):
             # La base satellite sostituisce il layer nuvole IR: niente

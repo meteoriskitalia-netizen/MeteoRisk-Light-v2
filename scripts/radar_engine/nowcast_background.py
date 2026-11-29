@@ -43,7 +43,24 @@ def _center(grid):
     return tr.transform((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0)
 
 
-def build(config, grid, ts_ms, out_dir):
+def rgba_from_ir_bt(temp_c, valid, t_min=-70.0, t_max=40.0):
+    """DPC IR_108 (°C) -> RGBA con alpha dalla BT (formula richiesta)."""
+    t = np.asarray(temp_c, np.float32)
+    v = (np.asarray(valid, bool) & np.isfinite(t) &
+         (t > -100.0) & (t < 80.0))
+    bt = t + 273.15
+    a = np.clip((298.0 - bt) / 40.0, 0.0, 1.0) ** 2.5
+    alpha = np.where(v, np.clip(a, 0.0, 1.0) * 255.0, 0).astype(np.uint8)
+    # colore: bianco < -40 °C, blu-grigio a -10 °C, interpolato
+    t = np.where(v, t, -10.0)
+    x = np.clip((t - (-40.0)) / 30.0, 0.0, 1.0)
+    col = (np.array([127.0, 166.0, 201.0]) * (1.0 - x[..., None]) +
+           np.array([255.0, 255.0, 255.0]) * x[..., None])
+    out = np.dstack([np.clip(col, 0, 255).astype(np.uint8), alpha])
+    return out, v
+
+
+def build(config, grid, ts_ms, out_dir, ir_temp=None, ir_valid=None):
     cfg = dict((config or {}).get("nowcast_background") or {})
     info = {
         "enabled": bool(cfg.get("enabled", True)),
@@ -66,6 +83,29 @@ def build(config, grid, ts_ms, out_dir):
     layer = LAYER_DAY if day else LAYER_NIGHT
     info["source"] = layer
     width = int(cfg.get("width") or 512)
+    if (not day) and ir_temp is not None:
+        try:
+            rg, vv = rgba_from_ir_bt(ir_temp, ir_valid)
+            height = max(1, int(round(width * grid["height"]
+                                      / grid["width"])))
+            from PIL import Image
+            img = Image.fromarray(rg, "RGBA").resize(
+                (width, height), Image.BILINEAR)
+            path = os.path.join(out_dir, IMAGE_NAME)
+            img.save(path, "WEBP", quality=85, method=6)
+            info.update({
+                "available": True, "source": "DPC_IR_108",
+                "alpha_method": "per_pixel_ir_bt", "image": IMAGE_NAME,
+                "output_bytes": os.path.getsize(path),
+                "image_size": [width, height],
+                "alpha_thresholds": {"formula": "((298-BT_K)/40)^2.5"},
+                "visible_fraction": round(float(
+                    (np.asarray(rg)[:, :, 3] > 128).mean()), 4),
+            })
+            return info
+        except Exception as exc:
+            info["null_reason"] = "ir_bt_error:%s" % exc.__class__.__name__
+            return info
     width = max(256, min(width, 1024))
     height = max(1, int(round(width * grid["height"] / grid["width"])))
     b = grid["bounds"]
