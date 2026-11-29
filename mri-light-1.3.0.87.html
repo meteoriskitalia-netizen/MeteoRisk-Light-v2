@@ -27773,6 +27773,7 @@ function toggleForecastMaps() {
     var NOWCAST_REFRESH_MS = 5 * 60 * 1000;   // 5 min: il motore gira ogni 10, cosi' non si perde il giro
     var NOWCAST_STALE_MIN = 30;
     var nowcastBgLayer = null;
+    var nowcastDimLayer = null;
     var nowcastState = {
         data: null, loaded: false, loading: false, waiters: [],
         layer: null, frame: 0, on: false, timelineActive: false,
@@ -28117,6 +28118,33 @@ function toggleForecastMaps() {
             nowcastBgLayer = null;
         }
     }
+    // Fondo scurito sotto le nuvole: z 404, sopra i tile e sotto nuvole 406.
+    function nowcastDimPane() {
+        if (!map) return 'overlayPane';
+        if (!map.getPane('nowcastDimPane')) {
+            map.createPane('nowcastDimPane');
+            map.getPane('nowcastDimPane').style.zIndex = 404;
+            map.getPane('nowcastDimPane').style.pointerEvents = 'none';
+        }
+        return 'nowcastDimPane';
+    }
+    function nowcastDimOn() {
+        if (nowcastDimLayer || !map) return;
+        try {
+            nowcastDimLayer = L.rectangle(
+                [[-85, -180], [85, 180]], {
+                    stroke: false, fill: true, fillColor: '#0b1220',
+                    fillOpacity: 0.35, interactive: false,
+                    pane: nowcastDimPane()
+                }).addTo(map);
+        } catch (e) { nowcastDimLayer = null; }
+    }
+    function nowcastDimOff() {
+        if (nowcastDimLayer) {
+            try { map.removeLayer(nowcastDimLayer); } catch (e) { }
+            nowcastDimLayer = null;
+        }
+    }
     // Pane delle nuvole: z 406, SOTTO il nowcast pioggia (407).
     function nowcastCloudsPane() {
         if (!map) return 'overlayPane';
@@ -28145,6 +28173,7 @@ function toggleForecastMaps() {
             nowcastCloudState.blob = null;
         }
         nowcastCloudState.on = false;
+        nowcastDimOff();
         nowcastCloudsButton();
     }
     function nowcastCloudsLead() {
@@ -28188,6 +28217,7 @@ function toggleForecastMaps() {
                 }).addTo(map);
             }
             nowcastCloudState.on = true;
+            nowcastDimOn();
             nowcastCloudsButton();
             return true;
         } catch (e) {
@@ -28295,6 +28325,7 @@ function toggleForecastMaps() {
         if (!on) {
             nowcastState.on = false;
             nowcastBackgroundRemove();
+            nowcastDimOff();
             ncProbOn = false;
             if (typeof ncProbClearLayer === 'function') ncProbClearLayer();
             nowcastView = 'intensity';

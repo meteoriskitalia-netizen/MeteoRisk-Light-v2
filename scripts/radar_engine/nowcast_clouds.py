@@ -156,8 +156,10 @@ def rgba_ir_continuous(temp_c, valid, t_min=-70.0, t_max=30.0,
                      np.clip(alpha, 0, 255), 0).astype(np.uint8)
     # tono di grigio (stesso valore sui 3 canali): bianco freddo, grigio caldo
     tt = np.where(v, t, 3.0)
+    # Nuvole BIANCHE (240-255), non grigie: il fondo viene scurito dal
+    # client quando il layer e' attivo, quindi il contrasto e' netto.
     tone = np.interp(tt, [-70.0, -50.0, -20.0, 0.0, 3.0],
-                     [255.0, 255.0, 228.0, 165.0, 130.0]).astype(np.uint8)
+                     [255.0, 255.0, 250.0, 245.0, 240.0]).astype(np.uint8)
     out = np.zeros(t.shape + (4,), np.uint8)
     out[:, :, 0] = tone
     out[:, :, 1] = tone
