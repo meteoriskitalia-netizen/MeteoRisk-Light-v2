@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Satellite in grigi, semitrasparente, sotto la pioggia (2026-11-29).
+"""Satellite come BASE della vista Nowcast (2026-11-29).
 
-Niente maschere, fusioni o alpha per pixel: giorno Geo Colour RGB
-desaturato, notte IR 10.5; l'immagine e' un fondo uniforme a opacita' 0.6.
-E' la stessa impostazione dei servizi meteo: satellite leggibile, mappa
-sotto visibile.
+Giorno: Geo Colour RGB a colori naturali, opaco (e' la mappa).
+Notte: IR 10.5 in grigi. Confini/etichette restano sopra (pane vettoriale),
+pioggia sopra tutto. Una sola immagine per slot.
 """
 import datetime as _dt
 import math
@@ -19,9 +18,9 @@ import numpy as np
 WMS = "https://view.eumetsat.int/geoserver/wms"
 LAYER_DAY = "mtg_fd:rgb_geocolour"
 LAYER_NIGHT = "mtg_fd:ir105_hrfi"
-IMAGE_NAME = "nowcast_satgray.webp"
+IMAGE_NAME = "nowcast_bg.webp"
 SOLAR_ZENITH_DAY_DEG = 85.0
-OPACITY = 0.60
+OPACITY = 1.0
 
 
 def solar_zenith_deg(ts_ms, lat, lon):
@@ -51,8 +50,9 @@ def build(config, grid, ts_ms, out_dir):
         "available": False, "mode": None, "role": "context",
         "opacity": float(cfg.get("opacity") or OPACITY),
         "alpha_method": "uniform_layer_opacity",
-        "note": ("satellite in grigi, semitrasparente, sotto la pioggia; "
-                 "contesto, non previsione."),
+        "note": ("satellite come base del Nowcast: colori naturali di "
+                 "giorno, IR in grigi di notte; confini sopra, pioggia "
+                 "sopra. Contesto, non previsione."),
         "image": None, "null_reason": None,
     }
     if not info["enabled"]:
@@ -94,10 +94,14 @@ def build(config, grid, ts_ms, out_dir):
         from PIL import Image
         img = Image.open(BytesIO(png)).convert("RGB")
         rgb = np.asarray(img, np.float32)
-        gray = (0.2126 * rgb[:, :, 0] + 0.7152 * rgb[:, :, 1] +
-                0.0722 * rgb[:, :, 2])
-        gray = np.clip(gray, 0, 255).astype(np.uint8)
-        out = np.dstack([gray, gray, gray])
+        if day:
+            # colori naturali: il satellite e' la mappa
+            out = np.clip(rgb, 0, 255).astype(np.uint8)
+        else:
+            gray = (0.2126 * rgb[:, :, 0] + 0.7152 * rgb[:, :, 1] +
+                    0.0722 * rgb[:, :, 2])
+            gray = np.clip(gray, 0, 255).astype(np.uint8)
+            out = np.dstack([gray, gray, gray])
         path = os.path.join(out_dir, IMAGE_NAME)
         Image.fromarray(out, "RGB").save(path, "WEBP", quality=85,
                                          method=6)

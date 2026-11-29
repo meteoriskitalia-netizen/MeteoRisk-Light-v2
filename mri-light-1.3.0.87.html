@@ -2768,7 +2768,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                     IR 10.8 continuo: <b>bianco/grigio · tutte le nuvole</b>
                     · <b>tutte le nuvole, giorno e notte · contesto estrapolato, non previsione di pioggia né della nuvola</b>
                 </div>
-                <div class="legend-row" id="nowcast-bg-note" style="font-size:10px; color:#94a3b8;">satellite (visibile di giorno, IR di notte) — contesto, grigi e semitrasparente</div>
+                <div class="legend-row" id="nowcast-bg-note" style="font-size:10px; color:#94a3b8;">base: satellite (colori naturali di giorno, IR di notte) — confini sopra, pioggia sopra</div>
                 <div class="legend-row" id="nowcast-snow-legend" style="display:none; font-size:10px; color:#cbd5e1;">
                     <span style="display:inline-block;width:10px;height:10px;background:rgb(145,60,190);margin-right:4px;vertical-align:middle"></span>neve <b>stima</b> da T 2 m &lt; 1,5 °C
                     <span style="display:inline-block;width:10px;height:10px;background:rgb(205,120,205);margin:0 4px 0 8px;vertical-align:middle"></span>neve bagnata/mista 0–1,5 °C
@@ -28095,7 +28095,8 @@ function toggleForecastMaps() {
         if (!map) return 'overlayPane';
         if (!map.getPane('nowcastBgPane')) {
             map.createPane('nowcastBgPane');
-            map.getPane('nowcastBgPane').style.zIndex = 405;
+            // 350: sopra i tile, SOTTO i vettori/confini (overlayPane 400)
+            map.getPane('nowcastBgPane').style.zIndex = 350;
             map.getPane('nowcastBgPane').style.pointerEvents = 'none';
         }
         return 'nowcastBgPane';
@@ -28321,6 +28322,11 @@ function toggleForecastMaps() {
     }
     function nowcastShow(on) {
         on = !!on;
+        // Al rientro nel Nowcast il toggle nuvole riparte OFF: non si
+        // ricordano layer accesi da una sessione precedente.
+        if (on && nowcastCloudState.on && typeof nowcastCloudsOff === 'function') {
+            nowcastCloudsOff();
+        }
         var panel = document.getElementById('nowcast-panel');
         if (!on) {
             nowcastState.on = false;
@@ -28460,6 +28466,16 @@ function toggleForecastMaps() {
             if (nc) nc.style.display = 'none';
         }
         if (nowcastState.on || nowcastState.layer) nowcastShow(false);
+        // Cambio prodotto: MAI lasciare nuvole, fondo scurito o base
+        // satellite del Nowcast sulla mappa. Il toggle torna OFF.
+        if (typeof nowcastCloudsOff === 'function' &&
+            (nowcastCloudState.on || nowcastCloudState.layer)) {
+            nowcastCloudsOff();
+        }
+        if (typeof nowcastDimOff === 'function') nowcastDimOff();
+        if (typeof nowcastBackgroundRemove === 'function') {
+            nowcastBackgroundRemove();
+        }
     }
     function nowcastBoot() {
         nowcastBuildLegend();

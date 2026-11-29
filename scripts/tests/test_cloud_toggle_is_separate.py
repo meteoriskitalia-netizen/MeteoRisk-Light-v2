@@ -59,6 +59,19 @@ def test_view_is_mutually_exclusive():
         html.index("function nowcastCloudsRefresh()")]
 
 
+def test_product_change_clears_clouds_and_dim():
+    html = io.open(_html_path(), encoding="utf-8", newline="").read()
+    start = html.index("function nowcastProductChanged()")
+    body = html[start:html.index("function nowcastBoot()", start)]
+    assert "nowcastCloudsOff()" in body
+    assert "nowcastDimOff()" in body
+    assert "nowcastBackgroundRemove()" in body
+    # al rientro il toggle riparte OFF
+    start = html.index("function nowcastShow(on)")
+    body = html[start:html.index("function nowcastProductOn()", start)]
+    assert "nowcastCloudsOff()" in body
+
+
 def test_clouds_follow_the_lead_and_are_declared_advected():
     html = io.open(_html_path(), encoding="utf-8", newline="").read()
     # il player aggiorna le nuvole sul lead corrente
