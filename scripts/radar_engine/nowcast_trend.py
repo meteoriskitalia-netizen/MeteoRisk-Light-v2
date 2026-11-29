@@ -93,6 +93,26 @@ def _factor(tr, lead, max_gain=MAX_GAIN, apply_until=APPLY_UNTIL_MIN,
     return 1.0 + (raw - 1.0) * conf
 
 
+def _area_factor(tr, lead, shrink=0.62, max_gain=0.30,
+                 apply_until=APPLY_UNTIL_MIN, fade_until=FADE_UNTIL_MIN):
+    """Trend d'area in log, con shrinkage r^2 e limite +-30%."""
+    a0 = float(tr.get("area_px") or 0.0)
+    sa = tr.get("area_slope")
+    if a0 <= 0 or sa is None:
+        return 1.0
+    raw = float(np.exp(float(shrink) * float(sa) * float(lead)))
+    lim = float(max_gain) * min(float(lead), 90.0) / 90.0
+    raw = min(max(raw, 1.0 - lim), 1.0 + lim)
+    if lead <= apply_until:
+        conf = 1.0
+    elif lead >= fade_until:
+        conf = 0.0
+    else:
+        conf = (float(fade_until) - float(lead)) / float(
+            fade_until - apply_until)
+    return 1.0 + (raw - 1.0) * conf
+
+
 def disabled_info(reason, config=None):
     """Blocco `evolution` quando il layer e' spento (motivo dichiarato)."""
     cfg = dict(config or {})
@@ -154,20 +174,23 @@ def prepare(frames, u, v, domain, config=None):
         if float(np.max(latest[m])) < base["class_threshold_mmh"]:
             continue
         base["regions_convective"] += 1
-        ts, ints = [], []
+        ts, ints, areas = [], [], []
         for f, val, t in aligned:
-            if int((m & val).sum()) < 0.5 * area:
-                continue
             wet = m & val & (f >= 0.5)
             vals = f[wet]
             if vals.size == 0:
                 continue
             ts.append(t)
             ints.append(float(vals.mean()))
+            areas.append(float(wet.sum()))
         slope = _slope(ts, ints)
         if slope is None or ints[-1] <= 1e-6:
             continue
+        area_slope = (_slope(ts, np.log(np.maximum(np.asarray(areas), 1.0)))
+                      if len(areas) >= MIN_HISTORY else None)
         regions[i] = {"area_px": area, "i0": ints[-1], "slope": slope,
+                      "area_slope": area_slope,
+                      "area0": areas[-1] if areas else area,
                       "history": len(ts)}
     base["regions_with_trend"] = len(regions)
     if not regions:
@@ -192,7 +215,7 @@ def apply(field, lead, state, u, v, domain):
     out = np.asarray(field, np.float32).copy()
     fs = []
     for i, tr in state["regions"].items():
-        f = _factor(tr, lead)
+        f = _factor(tr, lead) * _area_factor(tr, lead)
         if abs(f - 1.0) < 1e-3:
             continue
         m = (wl == i) & inside

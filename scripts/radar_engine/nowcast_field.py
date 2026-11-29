@@ -1405,6 +1405,13 @@ def global_cloud_motion(u, v, domain):
          ((u * u + v * v) > 1e-6))
     if int(m.sum()) < 10:
         return 0.0, 0.0, 0
+    # Esclude i vettori quasi nulli (zone senza eco) che dominavano la
+    # mediana: il vettore deve essere almeno ~2,4 km/h.
+    sp = np.sqrt(np.asarray(u, np.float64) ** 2 +
+                 np.asarray(v, np.float64) ** 2)
+    strong = m & (sp > 0.4)
+    if int(strong.sum()) >= 10:
+        m = strong
     return (float(np.median(np.asarray(u, np.float64)[m])),
             float(np.median(np.asarray(v, np.float64)[m])), int(m.sum()))
 
