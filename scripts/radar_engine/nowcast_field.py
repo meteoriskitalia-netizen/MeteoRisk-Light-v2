@@ -1028,6 +1028,55 @@ def _load_steering_wind(config, ts_ms, grid):
         return None, "wind_load_error:%s" % exc.__class__.__name__
 
 
+def cloud_evolution_trend(history, cu, cv, shape):
+    """dT/dt e d(area fredda)/dt per blocchi 20x20 in coordinate lagrangiane."""
+    if not history or len(history) < 4:
+        return None
+    try:
+        from scipy import ndimage as ndi
+        use = history[-8:]
+        base = np.asarray(use[-1].data, np.float32)
+        valid = (np.isfinite(base) & (base > -100.0) & (base < 80.0))
+        h, w = base.shape
+        block = 20
+        dt = np.full((h, w), np.nan, np.float32)
+        da = np.full((h, w), np.nan, np.float32)
+        for i in range(0, h - block + 1, block):
+            for j in range(0, w - block + 1, block):
+                ts, tt, aa = [], [], []
+                for k, rd in enumerate(use):
+                    steps = len(use) - 1 - k
+                    f = np.asarray(rd.data, np.float32)
+                    v = np.isfinite(f) & (f > -100.0) & (f < 80.0)
+                    if cu or cv:
+                        f = ndi.shift(f, shift=(cv * steps, cu * steps),
+                                      order=1, mode="nearest")
+                        v = ndi.shift(v.astype(np.float32),
+                                      shift=(cv * steps, cu * steps),
+                                      order=0, mode="nearest") > 0.5
+                    fb = f[i:i + block, j:j + block]
+                    vb = v[i:i + block, j:j + block]
+                    cold = vb & np.isfinite(fb) & (fb < -20.0)
+                    ts.append((k - (len(use) - 1)) * 5.0)
+                    tt.append(float(np.mean(fb[cold])) if cold.any()
+                              else float(np.mean(fb[vb])) if vb.any()
+                              else np.nan)
+                    aa.append(float(cold.mean()))
+                good = np.isfinite(tt) & np.isfinite(aa)
+                if good.sum() < 4:
+                    continue
+                t = np.asarray(ts)[good]
+                dtv = float(np.polyfit(t, np.asarray(tt)[good], 1)[0])
+                dav = float(np.polyfit(t, np.asarray(aa)[good], 1)[0])
+                dt[i:i + block, j:j + block] = dtv
+                da[i:i + block, j:j + block] = dav
+        return {"dt": dt, "da": da, "blocks": block,
+                "history_slots": len(use),
+                "method": "lagrangian_block_20px_Ttop_area"}
+    except Exception:
+        return None
+
+
 def _tint_snow(rgba, field, t2m, threshold_c):
     """Cambia SOLO il colore dei pixel con pioggia >0,1 e T2m bassa."""
     out = np.array(rgba, copy=True)
@@ -2068,10 +2117,31 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                 _src = "rain_motion_median_filtered"
             _U = np.full_like(u, _cu, dtype=np.float32)
             _V = np.full_like(v, _cv, dtype=np.float32)
-            native["_clouds"].setdefault("frames", {})[lead] = coarse_advect(
+            _adv = coarse_advect(
                 native["_clouds"]["temp_native"], domain, _U, _V, lead,
                 factor=(coarse_factor if coarse_factor >= 2
                         else TRANSPORT_COARSE_FACTOR), order=1)
+            _hist = native["_clouds"].get("history")
+            if "_etrend" not in native["_clouds"]:
+                native["_clouds"]["_etrend"] = cloud_evolution_trend(
+                    _hist, _cu, _cv, _adv.shape)
+            _etr = native["_clouds"].get("_etrend")
+            if _etr:
+                _corr = np.nan_to_num(
+                    _etr["dt"] * float(lead) -
+                    _etr["da"] * float(lead) * 10.0,
+                    nan=0.0, posinf=0.0, neginf=0.0)
+                _corr = np.clip(_corr, -6.0, 6.0)
+                _adv = _adv + _corr
+                native["_clouds"]["info"]["evolution"] = {
+                    "applied": True, "method": _etr["method"],
+                    "history_slots": _etr["history_slots"],
+                    "max_dt_c": round(float(np.nanmax(_etr["dt"])), 4),
+                    "min_dt_c": round(float(np.nanmin(_etr["dt"])), 4),
+                    "max_da_frac": round(float(np.nanmax(_etr["da"])), 5),
+                    "limit_c": 6.0,
+                }
+            native["_clouds"].setdefault("frames", {})[lead] = _adv
             native["_clouds"]["info"]["advection"]["motion"] = "rigid_global"
             native["_clouds"]["info"]["advection"]["vector_source"] = _src
             native["_clouds"]["info"]["advection"]["wind_meta"] = _wmeta

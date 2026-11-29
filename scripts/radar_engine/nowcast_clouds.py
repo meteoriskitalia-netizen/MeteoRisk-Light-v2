@@ -281,6 +281,7 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
     warnings = warnings if warnings is not None else []
     info = _info_base()
     cfg = dict(config or {})
+    _hist = None
     try:
         rd = _from_bundle(bundle, latest_ts)
         if rd is None:
@@ -304,6 +305,8 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
                 _pv = phase_vector(_pf)
                 if _pv:
                     info["phase_vector"] = _pv
+                info["history_slots"] = len(_pf)
+                _hist = _pf
             except Exception as exc:
                 info["phase_vector_error"] = exc.__class__.__name__
         temp = np.asarray(rd.data, np.float32)
@@ -342,7 +345,7 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
             "downsample": max(1, _down),
         })
         return {"classes": classes, "temp": temp, "valid": valid, "rd": rd,
-                "info": info}
+                "history": _hist, "info": info}
     except Exception as exc:
         warnings.append("clouds: build failed ({}:{})".format(
             exc.__class__.__name__, exc))
