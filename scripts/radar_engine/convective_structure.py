@@ -67,6 +67,8 @@ scartate il file pubblicato resta valido con `structures: []`.
 from . import forecast as forecast_mod
 from .tracking import haversine_km, is_latest_frame
 
+import numpy as np
+
 DATA_LIMITS_NOTE = (
     "Radar-DPC VMI a singola riflettivita' (nessun Doppler): rotazione "
     "mesociclonica NON misurabile (rotation_measurable=false). SOI = "
@@ -422,6 +424,30 @@ def _candidate_dict(bundle, track, track_type, cfg, soi,
     conf = derive_confidence(gates=gates, n_points=n,
                              coverage=None, cfg=cfg)
     key, origin, window = _system_key(bundle, track, track_type, cfg)
+    # TREND D'AREA/INTENSITA' (2026-11-29, finestra estesa a 18 frame).
+    # Coordinate lagrangiane: i punti del track sono gia' la storia della
+    # cella; la pendenza e' per minuto. Limite dichiarato, non fisica.
+    _pts = [p for p in track.points if getattr(p, "area_km2", None)]
+    _area_slope = _int_slope = None
+    if len(_pts) >= 3:
+        try:
+            _t = np.asarray([float(p.timestamp_ms) / 60000.0 for p in _pts])
+            _a = np.log(np.maximum(
+                np.asarray([float(p.area_km2) for p in _pts]), 1.0))
+            _i = np.asarray([float(p.max_dbz) for p in _pts])
+            _area_slope = float(np.polyfit(_t - _t[-1], _a, 1)[0])
+            _int_slope = float(np.polyfit(_t - _t[-1], _i, 1)[0])
+        except Exception:
+            _area_slope = _int_slope = None
+    _age = max(0, n - 1) * 5
+    if n <= int(cfg.get("birth_frames", 3)):
+        _life = "birth"
+    elif _area_slope is not None and _area_slope > 0.004:
+        _life = "growth"
+    elif _area_slope is not None and _area_slope < -0.004:
+        _life = "decay"
+    else:
+        _life = "mature"
     return {
         "structure_id": "CS-{}-{}{:03d}".format(
             (last.timestamp_iso or "")[:13], track_type[:3], int(track.track_id)),
@@ -456,6 +482,23 @@ def _candidate_dict(bundle, track, track_type, cfg, soi,
         "level": level,
         "candidate": candidate,
         "phase": phase,
+        # Evoluzione (2026-11-29): trend per minuto in coordinate
+        # lagrangiane (punti del track) + fase del ciclo di vita.
+        "area_trend_per_min": (round(_area_slope, 6)
+                               if _area_slope is not None else None),
+        "intensity_trend_dbz_per_min": (round(_int_slope, 5)
+                                        if _int_slope is not None else None),
+        "lifecycle_phase": _life,
+        "lifecycle_basis": {
+            "age_min": int(_age), "track_points": int(n),
+            "area_slope_log_per_min": (round(_area_slope, 6)
+                                       if _area_slope is not None else None),
+            "intensity_slope_dbz_per_min": (round(_int_slope, 5)
+                                            if _int_slope is not None else None),
+            "thresholds": {"growth_gt": 0.004, "decay_lt": -0.004},
+            "note": ("fase descrittiva da eta'+area+trend, non una "
+                     "classificazione meteorologica"),
+        },
         "status": status,
         "track_status_raw": track.status,
         "on_latest_frame": on_latest,
