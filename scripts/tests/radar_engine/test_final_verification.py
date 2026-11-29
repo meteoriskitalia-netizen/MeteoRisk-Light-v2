@@ -41,6 +41,7 @@ def test_real_record_confidence_byte_identical(idx):
     assert json.dumps(ca,sort_keys=True)==json.dumps(cb,sort_keys=True)
 
 @pytest.mark.parametrize("idx", range(4))
+@pytest.mark.slow
 def test_each_real_frame_has_split_and_nuclei(idx):
     with np.load(FX) as z:
         arr=z["vmi_%d"%idx].astype(float)

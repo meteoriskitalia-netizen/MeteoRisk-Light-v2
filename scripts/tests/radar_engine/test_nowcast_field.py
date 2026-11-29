@@ -356,6 +356,7 @@ def test_fill_motion_uses_neighbors_and_declares_isolated():
 # ---------------------------------------------------------------------------
 # 6. output: JSON + 3 WebP georeferenziati
 # ---------------------------------------------------------------------------
+@pytest.mark.slow
 def test_output_json_and_webp(tmp_path):
     rasters, _ = _moving_frames(tmp_path, n=3, dx=1)
     bundle = _Bundle(rasters)
@@ -532,6 +533,7 @@ def test_step_min_for_uniform_leads():
     assert nf.step_min_for(90, (5, 30, 60, 90)) == 30
 
 
+@pytest.mark.slow
 def test_reliability_by_lead_from_measured_file(tmp_path):
     """L'affidabilita' e' quella MISURATA nel file: nessun numero inventato."""
     rasters, _ = _moving_frames(tmp_path, n=3, dx=1)
@@ -569,6 +571,7 @@ def test_reliability_by_lead_from_measured_file(tmp_path):
     assert by_lead[90]["reliability"]["level"] == "media"
 
 
+@pytest.mark.slow
 def test_reliability_missing_is_declared_null(tmp_path):
     rasters, _ = _moving_frames(tmp_path, n=3, dx=1)
     bundle = _Bundle(rasters)
@@ -580,6 +583,7 @@ def test_reliability_missing_is_declared_null(tmp_path):
     assert payload["low_reliability_over_min"] == 90
 
 
+@pytest.mark.slow
 def test_one_missing_frame_does_not_break_the_rest(tmp_path, monkeypatch):
     """Un frame che non si scrive lascia una lacuna DICHIARATA, non un buco."""
     rasters, _ = _moving_frames(tmp_path, n=3, dx=1)
@@ -607,6 +611,7 @@ def test_one_missing_frame_does_not_break_the_rest(tmp_path, monkeypatch):
     assert any("non scritti" in w for w in bundle.warnings)
 
 
+@pytest.mark.slow
 def test_encoder_failure_degrades_but_writes_json(tmp_path, monkeypatch):
     rasters, _ = _moving_frames(tmp_path, n=3, dx=1)
     bundle = _Bundle(rasters)
@@ -625,6 +630,7 @@ def test_encoder_failure_degrades_but_writes_json(tmp_path, monkeypatch):
     assert (out / "nowcast.json").exists()
 
 
+@pytest.mark.slow
 def test_beats_persistence_comes_from_verification_file(tmp_path):
     """Il verdetto NON e' calcolato nel run live: viene dal file del replay."""
     rasters, _ = _moving_frames(tmp_path, n=3, dx=1)
@@ -643,6 +649,7 @@ def test_beats_persistence_comes_from_verification_file(tmp_path):
     assert data["verification"]["cases_with_rain"] == 24
 
 
+@pytest.mark.slow
 def test_verification_series_not_embedded_in_nowcast_json(tmp_path):
     """La serie (schema 2) resta nel file: nowcast.json ne porta solo il conteggio.
 
@@ -1220,6 +1227,7 @@ def test_compute_payload_declares_decay(tmp_path):
 # ---------------------------------------------------------------------------
 # 19. nuvole IR di contesto: payload e WebP, sotto la pioggia
 # ---------------------------------------------------------------------------
+@pytest.mark.slow
 def test_clouds_payload_and_image(tmp_path):
     rows, cols = 200, 200
     domain = _disk_domain(rows, cols, 100, 100, 95)
@@ -1323,6 +1331,7 @@ def test_spectral_evolve_is_lognormal_and_area_mean_is_zero():
     assert by[2.0]["sigma"] >= by[64.0]["sigma"]
 
 
+@pytest.mark.slow
 def test_spectral_evolution_block_is_reported(tmp_path):
     rasters, _ = _moving_frames(tmp_path, n=3, dx=1, rows=140, cols=140)
     bundle = _Bundle(rasters)

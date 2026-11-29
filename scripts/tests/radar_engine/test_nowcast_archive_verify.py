@@ -235,6 +235,7 @@ def test_missing_observed_not_verifiable(tmp_path):
     assert doc["schema"] == nv.SCHEMA
 
 
+@pytest.mark.slow
 def test_verify_counts_match_replay(tmp_path):
     rasters, domain = _moving_rasters(tmp_path, n=3, dx=1)
     source = T0 + 2 * STEP_MS

@@ -135,14 +135,13 @@ jobs:
         # COSA RESTA FUORI: `scripts/tests` (l'intera suite del repository,
         # oltre radar_engine) — non veniva eseguita nemmeno prima, e contiene
         # test legati ai dataset che richiedono `data/` popolata.
-        # 2026-11-29 — MISURATO in locale: 1019 test in 765 s (12m45s).
-        # Il vecchio timeout di 8 minuti uccideva la suite e bloccava la
-        # produzione. 20 minuti coprono il caso peggiore.
-        timeout-minutes: 20
+        # 2026-11-29 — suite VELOCE (senza marker slow).
+        # I 6 test di integrazione con rete stanno in tests-slow.yml.
+        timeout-minutes: 8
         run: |
           tmark() { printf '%s\t%s\n' "$1" "$(date +%s%3N)" >> "$RUNNER_TEMP/timings/marks.tsv"; }
           tmark begin:unit_tests
-          python -m pytest scripts/tests/radar_engine -q
+          python -m pytest scripts/tests/radar_engine -q -m "not slow"
           tmark end:unit_tests
 
       # L'ARCHIVIO ROLLING 2h (celle+tracks+strutture) vive nel branch

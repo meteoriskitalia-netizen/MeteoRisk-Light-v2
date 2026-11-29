@@ -452,6 +452,7 @@ def test_compute_ensemble_on_produces_probabilities(tmp_path):
                       fields["quantiles"]["p90"] + 1e-6)
 
 
+@pytest.mark.slow
 def test_run_writes_probability_webp(tmp_path):
     rasters = _moving_rasters(tmp_path)
     cfg = _cfg(tmp_path, True)

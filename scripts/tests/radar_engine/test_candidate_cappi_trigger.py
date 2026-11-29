@@ -156,6 +156,7 @@ def _run_phase2(enabled, monkeypatch):
     return bundle, requested, scfg
 
 
+@pytest.mark.slow
 def test_wiring_fetches_four_only_when_enabled_and_severity_unchanged(monkeypatch):
     b0, r0, _ = _run_phase2(False, monkeypatch)
     b1, r1, _ = _run_phase2(True, monkeypatch)

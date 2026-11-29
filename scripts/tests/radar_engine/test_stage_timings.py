@@ -198,6 +198,7 @@ def _raster(tmp_path):
     return rd
 
 
+@pytest.mark.slow
 def test_run_pubblica_i_tempi_degli_stadi(monkeypatch, tmp_path):
     rd = _raster(tmp_path)
 

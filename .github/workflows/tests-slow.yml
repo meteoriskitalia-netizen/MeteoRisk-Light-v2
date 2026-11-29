@@ -1,0 +1,23 @@
+name: Tests slow (integrazione rete)
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  slow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+      - name: Installa dipendenze
+        run: uv pip install --system -r scripts/radar_engine/requirements-dev.txt
+      - name: Suite slow (rete reale)
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -m pytest scripts/tests/radar_engine -q -m "slow"

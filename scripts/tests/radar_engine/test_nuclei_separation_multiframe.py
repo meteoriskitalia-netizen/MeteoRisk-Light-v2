@@ -13,6 +13,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+pytestmark = pytest.mark.slow
+
 from radar_engine import multiscale as ms
 
 _FX = (Path(__file__).resolve().parents[1] / "fixtures" / "vmi_real_slots.npz")
@@ -28,12 +30,14 @@ def per_frame():
     return out
 
 
+@pytest.mark.slow
 def test_four_real_distinct_frames(per_frame):
     meta = json.loads(str(np.load(_FX)["meta"]))
     isos = [m["iso"] for m in meta]
     assert len(set(isos)) == 4
 
 
+@pytest.mark.slow
 def test_stability_measured_on_real_frames(per_frame):
     st = ms.multi_frame_stability(per_frame)
     assert st["n_frames"]["value"] == 4
