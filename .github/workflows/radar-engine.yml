@@ -229,7 +229,7 @@ jobs:
           # rc 4 error (nessun frame valido) -> failure visibile.
           rc=0
           python scripts/radar_engine/main.py --out-dir data/radar \
-            --max-frames 6 --history-dir data/radar/history || rc=$?
+            --max-frames 18 --history-dir data/radar/history || rc=$?
           echo "engine_rc=$rc"
           if [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; then
             exit "$rc"

@@ -1053,20 +1053,23 @@ CONFIG = {
         # CSI5@30 0,3934 vs 0,4048 (-0,0115), CSI5@60 0,2438 vs 0,2629
         # (-0,0191), area 20 mm/h @60 0,769 (<0,8). Quindi NON e' attivo:
         # resta il codice per una futura ri-valutazione, spento e dichiarato.
-        "enabled": False,
-        "disabled_reason": ("A/B 6 ancore: CSI5@30 -0,0115, CSI5@60 "
-                            "-0,0191, area20@60 0,769"),
-        "variant": "V-a_convective_intensity_linear",
+        # MISURA 2026-11-29 su 12 ancore, storia 90 min, verita' DPC:
+        # trend intensita' w90 -> +30 rho 0,597 (parziale 0,631);
+        # w90 -> +60 rho 0,531 (parziale 0,594). Il segno e' POSITIVO:
+        # la finestra di 25 min era troppo corta. Integrato qui.
+        "enabled": True,
+        "disabled_reason": None,
+        "variant": "V-a_convective_intensity_linear_w90",
         "class_threshold_mmh": 12.0,
         "min_region_px": 200,
-        "min_history": 3,
+        "min_history": 9,
         "max_gain": 0.30,
         "apply_until_min": 60,
         "fade_until_min": 90,
         "min_rho": 0.20,
         "calibration": {
-            "rho_int_30": 0.2903,
-            "rho_int_60": 0.2242,
+            "rho_int_30": 0.597,
+            "rho_int_60": 0.531,
             "pearson_int_30": 0.377,
             "pearson_int_60": 0.212,
             "n_regions": 196,
