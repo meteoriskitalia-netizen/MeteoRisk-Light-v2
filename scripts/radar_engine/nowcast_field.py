@@ -2149,9 +2149,8 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                     "max_da_frac": round(float(np.nanmax(_etr["da"])), 5),
                     "limit_c": 6.0,
                 }
-                if isinstance(payload.get("clouds"), dict):
-                    payload["clouds"]["evolution"] = dict(
-                        native["_clouds"]["info"]["evolution"])
+                # Il blocco evolution viene copiato nel payload da run()
+                # (qui non esiste la variabile locale payload).
             native["_clouds"].setdefault("frames", {})[lead] = _adv
             native["_clouds"]["info"]["advection"]["motion"] = "rigid_global"
             native["_clouds"]["info"]["advection"]["vector_source"] = _src
