@@ -979,6 +979,55 @@ def _plausibility(cc, mode="smoothstep", lo=0.10, hi=0.80):
     return (t * t * (3.0 - 2.0 * t)).astype(np.float32)
 
 
+def _load_steering_wind(config, ts_ms, grid):
+    """Vento di guida 850/700 hPa dai 257 punti NWP (px/5 min)."""
+    path = ((config.get("nowcast_snow") or {}).get("t2m_path")
+            or os.path.join("data", "latest", "meteorisk-points.json"))
+    try:
+        with open(path, encoding="utf-8") as fh:
+            doc = json.load(fh)
+        pts = doc.get("points") or []
+        day0 = _dt.date.fromisoformat(str(doc.get("day0"))[:10])
+        now = _dt.datetime.utcfromtimestamp(int(ts_ms) / 1000.0)
+        hour = int((now.date() - day0).days * 24 + now.hour)
+        uu, vv, sp = [], [], []
+        for p in pts:
+            h = ((p.get("models") or {}).get("best_match") or {}).get(
+                "hourly") or {}
+            for lev in ("850hPa", "700hPa"):
+                sa = h.get("wind_speed_" + lev)
+                da = h.get("wind_direction_" + lev)
+                if not isinstance(sa, list) or not isinstance(da, list):
+                    continue
+                i = min(max(hour, 0), min(len(sa), len(da)) - 1)
+                s, d = sa[i], da[i]
+                if s is None or d is None:
+                    continue
+                rad = math.radians(float(d))
+                uu.append(-float(s) * math.sin(rad))
+                vv.append(-float(s) * math.cos(rad))
+                sp.append(float(s))
+        if len(uu) < 10:
+            return None, "wind_points_lt_10"
+        u_kmh = float(np.mean(uu))
+        v_kmh = float(np.mean(vv))
+        speed = float(np.hypot(u_kmh, v_kmh))
+        res_km = max(0.5, float(grid["resolution_m"]) / 1000.0)
+        cu = u_kmh * (5.0 / 60.0) / res_km
+        cv = -v_kmh * (5.0 / 60.0) / res_km
+        return (float(cu), float(cv)), {
+            "source": "meteorisk-points.json best_match hourly 850/700 hPa",
+            "points": len(uu) // 2, "hour_index": int(hour),
+            "speed_kmh": round(speed, 1),
+            "direction_deg": round(float((math.degrees(
+                math.atan2(-u_kmh, -v_kmh)) + 360.0) % 360.0), 1),
+            "px_per_5min": [round(cu, 3), round(cv, 3)],
+            "levels": ["850hPa", "700hPa"],
+        }
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return None, "wind_load_error:%s" % exc.__class__.__name__
+
+
 def _tint_snow(rgba, field, t2m, threshold_c):
     """Cambia SOLO il colore dei pixel con pioggia >0,1 e T2m bassa."""
     out = np.array(rgba, copy=True)
@@ -2003,13 +2052,20 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                 (native["_clouds"].get("info") or {}).get("available") and \
                 native["_clouds"].get("temp_native") is not None:
             # TRASLAZIONE RIGIDA: un solo vettore globale, non u,v per pixel.
+            _wind, _wmeta = _load_steering_wind(
+                config or {}, int(latest_ts), native.get("_grid") or {})
             _safe_i = native.get("_clouds") or {}
             _pv = (_safe_i.get("info") or {}).get("phase_vector") or {}
             _pp = _pv.get("px_per_5min") if isinstance(_pv, dict) else None
-            if _pp and (abs(float(_pp[0])) + abs(float(_pp[1]))) > 0.1:
+            if _wind:
+                _cu, _cv, _cn = _wind[0], _wind[1], -2
+                _src = "nwp_wind_850_700hPa"
+            elif _pp and (abs(float(_pp[0])) + abs(float(_pp[1]))) > 0.1:
                 _cu, _cv, _cn = float(_pp[0]), float(_pp[1]), -1
+                _src = "phase_correlation_ir"
             else:
                 _cu, _cv, _cn = global_cloud_motion(u, v, domain)
+                _src = "rain_motion_median_filtered"
             _U = np.full_like(u, _cu, dtype=np.float32)
             _V = np.full_like(v, _cv, dtype=np.float32)
             native["_clouds"].setdefault("frames", {})[lead] = coarse_advect(
@@ -2017,6 +2073,8 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                 factor=(coarse_factor if coarse_factor >= 2
                         else TRANSPORT_COARSE_FACTOR), order=1)
             native["_clouds"]["info"]["advection"]["motion"] = "rigid_global"
+            native["_clouds"]["info"]["advection"]["vector_source"] = _src
+            native["_clouds"]["info"]["advection"]["wind_meta"] = _wmeta
             native["_clouds"]["info"]["advection"]["global_vector"] = [
                 round(_cu, 4), round(_cv, 4)]
             native["_clouds"]["info"]["advection"]["pixels_used"] = _cn
