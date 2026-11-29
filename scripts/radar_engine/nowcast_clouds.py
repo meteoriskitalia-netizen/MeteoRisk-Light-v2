@@ -231,7 +231,8 @@ def phase_vector(frames):
         return None
     av = np.asarray(getattr(frames[0], "valid_mask", np.isfinite(a)), bool)
     bv = np.asarray(getattr(frames[-1], "valid_mask", np.isfinite(b)), bool)
-    v = av & bv & np.isfinite(a) & np.isfinite(b)
+    v = (av & bv & np.isfinite(a) & np.isfinite(b) &
+         (a > -100.0) & (a < 80.0) & (b > -100.0) & (b < 80.0))
     if v.sum() < 1000:
         return None
     # finestra di Hann + rimozione della media: la correlazione di fase
@@ -240,6 +241,14 @@ def phase_vector(frames):
     bb = np.where(v, b, np.nanmean(b[v])).astype(np.float32)
     h, w = aa.shape
     win = np.outer(np.hanning(h), np.hanning(w)).astype(np.float32)
+    # High-pass: il segnale che si muove e' la TEXTURE delle nuvole, non
+    # il campo di temperatura assoluto (dominato dal suolo fermo).
+    try:
+        from scipy import ndimage as _ndi
+        aa = aa - _ndi.gaussian_filter(aa, 8.0)
+        bb = bb - _ndi.gaussian_filter(bb, 8.0)
+    except Exception:
+        pass
     aa = (aa - aa.mean()) * win
     bb = (bb - bb.mean()) * win
     f1 = np.fft.rfft2(aa)

@@ -2006,7 +2006,7 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
             _safe_i = native.get("_clouds") or {}
             _pv = (_safe_i.get("info") or {}).get("phase_vector") or {}
             _pp = _pv.get("px_per_5min") if isinstance(_pv, dict) else None
-            if _pp:
+            if _pp and (abs(float(_pp[0])) + abs(float(_pp[1]))) > 0.1:
                 _cu, _cv, _cn = float(_pp[0]), float(_pp[1]), -1
             else:
                 _cu, _cv, _cn = global_cloud_motion(u, v, domain)
