@@ -948,7 +948,7 @@ def test_coarse_transport_and_hf_restore_are_declared(tmp_path):
                                  clock_mod.Clock.at_ms(T0 + 2 * STEP_MS),
                                  bundle.warnings)
     assert payload["available"] is True
-    assert payload["transport_coarse_factor"] == 1
+    assert payload["transport_coarse_factor"] == 3
     assert payload["transport_coarse_method"]
     assert payload["truncation"]["max_lead_min"] == 90
     assert 120 not in native and 180 not in native
