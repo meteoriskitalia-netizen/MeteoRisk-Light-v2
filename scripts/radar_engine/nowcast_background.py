@@ -95,16 +95,31 @@ def build(config, grid, ts_ms, out_dir):
         img = Image.open(BytesIO(png)).convert("RGB")
         rgb = np.asarray(img, np.float32)
         if day:
-            # colori naturali: il satellite e' la mappa
-            out = np.clip(rgb, 0, 255).astype(np.uint8)
+            # RICETTA B: alpha per-pixel, non opacita' globale.
+            mx = rgb.max(axis=2)
+            mn = rgb.min(axis=2)
+            sat = np.divide(mx - mn, np.maximum(mx, 1.0))
+            t = np.clip((mn / 255.0 - 0.50) / 0.30, 0.0, 1.0)
+            a = (t * t * (3.0 - 2.0 * t)) * (1.0 - 0.6 * sat)
+            alpha = (np.clip(a, 0.0, 1.0) * 255.0).astype(np.uint8)
+            # colore: rgb schiarito del 25% verso il bianco
+            col = np.clip(rgb * 0.75 + 255.0 * 0.25, 0, 255).astype(np.uint8)
+            out = np.dstack([col, alpha])
+            info["alpha_method"] = "per_pixel_geocolor_ricetta_b"
+            info["alpha_mean_cloud"] = round(float(
+                alpha[alpha > 128].mean() / 255.0), 3) if (alpha > 128).any() else 0
         else:
             gray = (0.2126 * rgb[:, :, 0] + 0.7152 * rgb[:, :, 1] +
                     0.0722 * rgb[:, :, 2])
             gray = np.clip(gray, 0, 255).astype(np.uint8)
-            out = np.dstack([gray, gray, gray])
+            # Notte: alpha dalla luminanza IR (approssimazione del BT).
+            a = np.clip((220.0 - gray.astype(np.float32)) / 160.0, 0.0, 1.0)
+            alpha = (a * 255.0).astype(np.uint8)
+            out = np.dstack([gray, gray, gray, alpha])
+            info["alpha_method"] = "per_pixel_ir_luminance"
         path = os.path.join(out_dir, IMAGE_NAME)
-        Image.fromarray(out, "RGB").save(path, "WEBP", quality=85,
-                                         method=6)
+        Image.fromarray(out, "RGBA").save(path, "WEBP", quality=85,
+                                          method=6)
         info.update({"available": True, "image": IMAGE_NAME,
                      "output_bytes": os.path.getsize(path)})
     except Exception as exc:
