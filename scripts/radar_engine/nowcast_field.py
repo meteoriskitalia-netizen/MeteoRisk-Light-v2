@@ -2694,12 +2694,15 @@ def write_products(out_dir, payload, native, config=None):
                                    out_dir)
         payload["background"] = _bg
         if _bg.get("available"):
-            # Di giorno il Geo Colour sostituisce le nuvole IR: niente
-            # doppio conteggio di nuvole.
+            # La base satellite sostituisce il layer nuvole IR: niente
+            # doppio conteggio. Conserva pero' il blocco evolution.
+            _ci = (_clouds or {}).get("info") or {}
+            if _ci.get("evolution"):
+                payload["clouds"]["evolution"] = dict(_ci["evolution"])
             _clouds = None
             payload["clouds"]["available"] = False
             payload["clouds"]["image"] = None
-            payload["clouds"]["null_reason"] = "day_geocolour_background"
+            payload["clouds"]["null_reason"] = "satellite_background"
     _dom_pub = None
     _feather = None
     if _clouds and _cgrid and _nat.get("_domain") is not None:
