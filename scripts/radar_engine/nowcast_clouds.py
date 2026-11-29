@@ -354,7 +354,11 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
             return {"info": info}
         _day_rgba, _dinfo = (None, {})
         if cfg.get("day_geocolour", True):
-            _day_rgba, _dinfo = _day_geocolour(cfg, sri_rd, int(latest_ts))
+            try:
+                _day_rgba, _dinfo = _day_geocolour(
+                    cfg, sri_rd, int(latest_ts))
+            except Exception:
+                _day_rgba, _dinfo = (None, {})
         if _day_rgba is not None:
             from PIL import Image
             import os as _os
