@@ -14,7 +14,9 @@ import numpy as np
 
 WMS = "https://view.eumetsat.int/geoserver/wms"
 LAYER = "mtg_fd:rgb_cloudtype"
-IMAGE_NAME = "nowcast_cloudtype.webp"
+# Nome gia' presente nell'allowlist del workflow radar e nello staging
+# Pages: un nome nuovo veniva scritto dal motore ma non pubblicato (404).
+IMAGE_NAME = "nowcast_clouds.webp"
 
 
 def build(grid, out_dir, width=512, timeout_s=45):
