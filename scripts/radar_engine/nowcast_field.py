@@ -2571,7 +2571,7 @@ def write_products(out_dir, payload, native, config=None):
                 "not_a_rain_forecast": True,
                 "image": _ct["image"],
                 "images_by_lead": {}, "method": "product_rgb",
-                "opacity": 0.65, "under_rain": True,
+                "opacity": 0.80, "under_rain": True,
                 "png_bytes": _ct.get("png_bytes"),
                 "fetch_s": _ct.get("fetch_s"),
                 "output_bytes": _ct.get("output_bytes"),
