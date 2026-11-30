@@ -2776,6 +2776,22 @@ def write_products(out_dir, payload, native, config=None):
         except Exception as _exc:
             payload["clouds"]["output_bytes"] = None
         _clouds = None
+    if _clouds and _clouds.get("single") and _clouds.get("temp") is not None:
+        try:
+            _rgba1 = clouds_mod.rgba_from_temp(
+                _clouds["temp"], _clouds["valid"],
+                blend_c=float((payload.get("clouds") or {}).get("blend_c") or 2.0),
+                blur_px=float((payload.get("clouds") or {}).get("blur_px") or 0.7))
+            _path1 = os.path.join(out_dir, "nowcast_clouds.webp")
+            _sz1 = clouds_mod.write_rgba_webp(
+                _path1, _rgba1,
+                downsample=int((payload.get("clouds") or {}).get("downsample") or 1))
+            payload["clouds"]["output_bytes"] = _sz1
+            payload["clouds"]["single"] = True
+            measured.setdefault("clouds", {})["nowcast_clouds.webp"] = _sz1
+        except Exception:
+            payload["clouds"]["output_bytes"] = None
+        _clouds = None
     if _clouds and _cgrid and (payload.get("clouds") or {}).get("available"):
         try:
             _cl = payload.get("clouds") or {}

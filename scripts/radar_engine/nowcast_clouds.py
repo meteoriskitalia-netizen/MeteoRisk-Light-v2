@@ -432,8 +432,9 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
             "blur_px": round(_blur, 2),
             "downsample": max(1, _down),
         })
+        info["single"] = True
         return {"classes": classes, "temp": temp, "valid": valid, "rd": rd,
-                "history": _hist, "info": info}
+                "history": _hist, "info": info, "single": True}
     except Exception as exc:
         warnings.append("clouds: build failed ({}:{})".format(
             exc.__class__.__name__, exc))

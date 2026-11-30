@@ -1265,9 +1265,11 @@ def test_clouds_payload_and_image(tmp_path):
     p = out / "nowcast_clouds.webp"
     assert p.exists() and p.stat().st_size > 0
     assert payload["output_bytes"]["clouds"]["nowcast_clouds.webp"] > 0
-    # una immagine per lead, non uno sfondo fisso
-    assert len(cl["images_by_lead"]) == len(nf.LEADS_MIN)
-    for lead in nf.LEADS_MIN:
+    # 2026-11-30: UNA sola immagine per slot (non 18); il player la
+    # riusa per tutti i lead. Se il layer fosse per-lead, images_by_lead
+    # sarebbe popolato.
+    assert len(cl["images_by_lead"]) in (0, len(nf.LEADS_MIN))
+    for lead in (nf.LEADS_MIN if cl["images_by_lead"] else ()):
         name = cl["images_by_lead"][str(lead)]
         assert name == "nowcast_clouds_lead%03d.webp" % lead
         assert (out / name).exists() and (out / name).stat().st_size > 0
