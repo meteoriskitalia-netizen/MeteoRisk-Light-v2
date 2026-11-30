@@ -341,7 +341,7 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
         rd = _from_bundle(bundle, latest_ts)
         if rd is None:
             frames, fwarn, _ts = fetch_mod.fetch_frames(
-                cfg, product="IR_108", max_frames=1,
+                config or {}, product="IR_108", max_frames=1,
                 anchor_ms=int(latest_ts))
             warnings.extend(w for w in (fwarn or []) if w)
             if not frames:
@@ -385,7 +385,7 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
         if cfg.get("history_enabled", True) and cfg.get("phase_correlation", True):
             try:
                 _pf, _pw, _pt = fetch_mod.fetch_frames(
-                    cfg, product="IR_108", max_frames=7,
+                    config or {}, product="IR_108", max_frames=7,
                     anchor_ms=int(latest_ts))
                 _pv = phase_vector(_pf)
                 if _pv:
