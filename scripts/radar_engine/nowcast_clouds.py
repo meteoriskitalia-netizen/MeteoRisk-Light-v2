@@ -280,7 +280,10 @@ def _day_geocolour(config, sri_rd, ts_ms):
     import urllib.request
     from pyproj import Transformer
     from rasterio.transform import xy
-    b = sri_rd.bounds
+    _aff = sri_rd.transform
+    _l, _t = _aff * (0, 0)
+    _r, _b = _aff * (sri_rd.cols, sri_rd.rows)
+    b = (min(_l, _r), min(_t, _b), max(_l, _r), max(_t, _b))
     tr = Transformer.from_crs(sri_rd.crs, "EPSG:4326", always_xy=True)
     lon0, lat0 = tr.transform((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
     now = _dt.datetime.fromtimestamp(int(ts_ms) / 1000.0, _dt.timezone.utc)

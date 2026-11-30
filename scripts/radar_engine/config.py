@@ -1085,8 +1085,6 @@ CONFIG = {
     "nowcast_clouds": {
         # RIPRISTINO: IR 10.8 continuo, alpha 200-255, opacita 0,85.
         # La maschera del dominio e' una SFUMATURA di 27 km, non un taglio.
-        # EMERGENZA 2026-11-30: layer accessorio OFF. Il KeyError delle
-        # nuvole non deve fermare il nowcast della pioggia.
         "enabled": False,
         "mode": "ir_gray_continuous",
         "thresholds_c": [-20.0, -32.0, -44.0],
@@ -1094,8 +1092,8 @@ CONFIG = {
         "t_range_c": [-70.0, 30.0],
         "domain_feather_km": 27.0,
         "nwp_mask": False,
-        "history_enabled": True,
-        "phase_correlation": True,
+        "history_enabled": False,
+        "phase_correlation": False,
         # RESA MORBIDA (2026-11-27): temperatura continua + bilineare,
         # alpha smoothstep 2 °C + blur 0,7 px, downsample 2 (layer ~3 km,
         # il client lo stira). Tutto SOLO sulle nuvole.
