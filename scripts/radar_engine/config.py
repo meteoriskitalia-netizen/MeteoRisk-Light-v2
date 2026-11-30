@@ -1085,7 +1085,9 @@ CONFIG = {
     "nowcast_clouds": {
         # RIPRISTINO: IR 10.8 continuo, alpha 200-255, opacita 0,85.
         # La maschera del dominio e' una SFUMATURA di 27 km, non un taglio.
-        "enabled": True,
+        # EMERGENZA 2026-11-30: layer accessorio OFF. Il KeyError delle
+        # nuvole non deve fermare il nowcast della pioggia.
+        "enabled": False,
         "mode": "ir_gray_continuous",
         "thresholds_c": [-20.0, -32.0, -44.0],
         "opacity": 0.85,
