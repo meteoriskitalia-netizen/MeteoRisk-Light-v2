@@ -42,7 +42,7 @@ CLASSES = (
      "label": "nube molto fredda (convettiva)",
      "rgb": (100, 125, 165), "alpha": 150},
 )
-OPACITY = 0.85
+OPACITY = 1.0
 NOTE = (
     "Nuvole IR (contesto estrapolato col moto del nowcast): una nube alta "
     "e fredda puo' non piovere. Non e' una previsione di pioggia ne' della "
@@ -151,15 +151,18 @@ def rgba_ir_continuous(temp_c, valid, t_min=-70.0, t_max=30.0,
     x = np.clip((float(t_warm_cut) - t) /
                 max(float(t_warm_cut) - float(t_min), 1.0), 0.0, 1.0)
     # alpha: minimo 150, saturazione 255; piu' contrasto sulle nubi fredde
-    alpha = 200.0 + 55.0 * np.power(x, float(gamma))
+    a = np.clip((200.0 + 55.0 * np.power(x, float(gamma))) / 255.0,
+                0.0, 1.0)
+    # Riscalatura richiesta: sotto 0,15 -> 0; sopra -> stira; pavimento
+    # 0,45 per i pixel visibili (niente nuvole quasi trasparenti).
+    a = np.clip((a - 0.15) / 0.85, 0.0, 1.0)
+    a = np.where(a > 0.0, np.maximum(a, 0.45), 0.0)
     alpha = np.where(v & (t < float(t_warm_cut)),
-                     np.clip(alpha, 0, 255), 0).astype(np.uint8)
-    # tono di grigio (stesso valore sui 3 canali): bianco freddo, grigio caldo
+                     np.clip(a * 255.0, 0, 255), 0).astype(np.uint8)
+    # tono: bianco freddo (<-30), grigio chiaro caldo
     tt = np.where(v, t, 3.0)
-    # Nuvole BIANCHE (240-255), non grigie: il fondo viene scurito dal
-    # client quando il layer e' attivo, quindi il contrasto e' netto.
-    tone = np.interp(tt, [-70.0, -50.0, -20.0, 0.0, 3.0],
-                     [255.0, 255.0, 250.0, 245.0, 240.0]).astype(np.uint8)
+    tone = np.interp(tt, [-70.0, -30.0, 0.0, 3.0],
+                     [255.0, 255.0, 215.0, 205.0]).astype(np.uint8)
     out = np.zeros(t.shape + (4,), np.uint8)
     out[:, :, 0] = tone
     out[:, :, 1] = tone

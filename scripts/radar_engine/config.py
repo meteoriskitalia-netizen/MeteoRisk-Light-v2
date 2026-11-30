@@ -1088,7 +1088,7 @@ CONFIG = {
         "enabled": True,
         "mode": "ir_gray_continuous",
         "thresholds_c": [-20.0, -32.0, -44.0],
-        "opacity": 0.85,
+        "opacity": 1.0,
         "t_range_c": [-70.0, 30.0],
         "domain_feather_km": 27.0,
         "nwp_mask": False,
