@@ -387,7 +387,8 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
                 "note": ("Geo Colour di giorno, alpha per-pixel; "
                          "contesto, non previsione di pioggia."),
             })
-            return {"rgba": _day_rgba, "info": info, "single": True}
+            return {"rgba": _day_rgba, "info": info, "single": True,
+                    "rd": sri_rd}
         if cfg.get("history_enabled", True) and cfg.get("phase_correlation", True):
             try:
                 _pf, _pw, _pt = fetch_mod.fetch_frames(
