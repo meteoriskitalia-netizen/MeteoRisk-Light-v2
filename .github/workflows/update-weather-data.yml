@@ -603,3 +603,111 @@ jobs:
               echo "Controllare i log dello step (rete/API GitHub o formato DPC cambiato)."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # ==========================================================================
+  # MONITOR MAPPE (2026-12-01)
+  # --------------------------------------------------------------------------
+  # Il polling delle mappe e' SOLO cron-job.org, ogni 10 minuti (5 job attivi,
+  # 720 dispatch/giorno). Il cron nativo di GitHub e' stato provato il
+  # 2026-12-01 e NON si e' attivato: 0 run con event=schedule dal 25/10, anche
+  # nella finestra di 16 minuti in cui lo schedule */10 e' stato su main.
+  # Se il dispatcher esterno si ferma, le mappe si fermano in silenzio: questo
+  # job (ogni ~20') legge il latest.json dei 7 domini dai branch dati e scrive
+  # un warning nel log quando l'ultima pubblicazione e' piu' vecchia di
+  # FM2_MONITOR_MAX_AGE_H ore. Non fallisce MAI il workflow: e' un monitor.
+  #
+  # Soglie: 2 h = avviso (richiesta esplicita); 8 h = fermo reale. Con i modelli
+  # a 6 ore un latest.json di 2-6 h e' normale fra un run e l'altro: l'avviso a
+  # 2 h e' informativo, quello a 8 h no.
+  # ==========================================================================
+  monitor-mappe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    steps:
+      - name: Freschezza latest.json dei provider (solo log, non blocca)
+        continue-on-error: true
+        env:
+          FM2_MONITOR_REPO: ${{ github.repository }}
+          FM2_MONITOR_MAX_AGE_H: "2"
+          FM2_MONITOR_STALL_H: "8"
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import json
+          import os
+          import urllib.request
+
+          REPO = os.environ["FM2_MONITOR_REPO"]
+          MAX_H = float(os.environ.get("FM2_MONITOR_MAX_AGE_H", "2"))
+          STALL_H = float(os.environ.get("FM2_MONITOR_STALL_H", "8"))
+          DOMAINS = [
+              ("dwd_icon", "fm2-dwdicon"),
+              ("dwd_icon_eu", "fm2-dwd"),
+              ("dwd_icon_d2", "fm2-dwd"),
+              ("ecmwf_ifs025", "fm2-ecmwf"),
+              ("ncep_gfs025", "fm2-ncep"),
+              ("ncep_gfs013", "fm2-ncep"),
+              ("meteofrance_arpege_world025", "fm2-meteofrance"),
+          ]
+
+          now = dt.datetime.now(dt.timezone.utc)
+          rows = []
+          problems = []
+          for domain, branch in DOMAINS:
+              url = ("https://raw.githubusercontent.com/%s/%s/data/fm2/%s/latest.json"
+                     % (REPO, branch, domain))
+              try:
+                  req = urllib.request.Request(url, headers={
+                      "User-Agent": "MeteoRisk-fm2-monitor/1.0",
+                      "Cache-Control": "no-cache"})
+                  with urllib.request.urlopen(req, timeout=20) as resp:
+                      manifest = json.loads(resp.read().decode("utf-8-sig"))
+                  generated = manifest.get("generated_at")
+                  ref = manifest.get("reference_time")
+                  age = None
+                  if generated:
+                      gen_dt = dt.datetime.fromisoformat(generated.replace("Z", "+00:00"))
+                      age = (now - gen_dt).total_seconds() / 3600.0
+                  if age is None:
+                      state = "NO_TIMESTAMP"
+                      problems.append("%s: latest.json senza generated_at" % domain)
+                  elif age > STALL_H:
+                      state = "FERMO"
+                      problems.append("%s: fermo da %.1f h (soglia %g h)"
+                                      % (domain, age, STALL_H))
+                  elif age > MAX_H:
+                      state = "VECCHIO"
+                      problems.append("%s: non aggiornato da %.1f h (soglia %g h)"
+                                      % (domain, age, MAX_H))
+                  else:
+                      state = "OK"
+                  rows.append((domain, branch, ref or "?", generated or "?", age, state))
+              except Exception as exc:  # noqa: BLE001 - monitor, mai fatale
+                  rows.append((domain, branch, "?", "?", None, "NON_LEGGIBILE"))
+                  problems.append("%s: latest.json non leggibile (%s)"
+                                  % (domain, type(exc).__name__))
+
+          print("[monitor] freschezza latest.json - soglia avviso %.0f h, fermo oltre %.0f h"
+                % (MAX_H, STALL_H))
+          print("%-32s %-16s %-22s %-22s %7s  %s"
+                % ("dominio", "branch", "reference_time", "generated_at", "eta_h", "stato"))
+          for domain, branch, ref, gen, age, state in rows:
+              print("%-32s %-16s %-22s %-22s %7s  %s"
+                    % (domain, branch, ref, gen, "-" if age is None else "%.1f" % age, state))
+          for problem in problems:
+              print("::warning title=Mappe: latest.json non fresco::%s" % problem)
+          print("[monitor] %d provider su %d da controllare" % (len(problems), len(DOMAINS)))
+
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as fh:
+                  fh.write("## Monitor mappe - freschezza latest.json\n\n")
+                  fh.write("| dominio | branch | reference_time | generated_at | eta (h) | stato |\n")
+                  fh.write("| :--- | :--- | :--- | :--- | ---: | :--- |\n")
+                  for domain, branch, ref, gen, age, state in rows:
+                      fh.write("| %s | %s | %s | %s | %s | %s |\n"
+                               % (domain, branch, ref, gen,
+                                  "-" if age is None else "%.1f" % age, state))
+                  fh.write("\nSoglia avviso: %g h. Oltre %g h = fermo.\n" % (MAX_H, STALL_H))
+          PY
