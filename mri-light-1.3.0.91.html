@@ -21349,8 +21349,7 @@ stopSyncPlay();
         if (!st.available) {
             var codes = Object.keys(st.reasons).sort();
             st.reason = codes.length
-                ? ('ieri non utilizzabile: ' + stationFieldReasonIt(codes[0]) +
-                   ' (' + st.reasons[codes[0]] + ' stazioni)')
+                ? (stationFieldReasonIt(codes[0]) + ' (' + st.reasons[codes[0]] + ' stazioni)')
                 : ('il campo ' + field + ' non è presente in data/stations/daily_series.json.');
         }
         stationFieldDeltaCache.byKey[ck] = st;
