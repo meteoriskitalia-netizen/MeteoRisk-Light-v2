@@ -163,3 +163,108 @@ def test_cli_refuses_empty_latest(tmp_path):
     )
     assert r.returncode == 4
     assert not out.exists()
+
+
+# --------------------------------------------------------------------------- #
+# 1.3.0.91 - DELTA TERMICO OGGI - IERI
+# --------------------------------------------------------------------------- #
+def _blob(day: str, prev_day: str | None, record: dict) -> dict:
+    return {
+        "schema": bds.SCHEMA, "generated_at": "2026-11-18T00:00:00Z", "day": day,
+        "prev_day": prev_day, "stations": {"IT001": record},
+    }
+
+
+def _triplet(mean: float) -> list:
+    return [round(mean, 1), round(mean - 1.0, 1), round(mean + 1.0, 1)]
+
+
+def test_pruning_keeps_last_complete_hour():
+    """B: `th_prev` trattiene l'ultima ora COMPLETA di ieri (current_hour - 1)."""
+    th_prev = {str(hour): _triplet(5.0) for hour in range(18, 24)}
+    prev = _blob("2026-11-18", "2026-11-17",
+                 {"name": "Roma Test", "pts": [], "th": {}, "th_prev": dict(th_prev)})
+    # 20:11 locali = 19:11 UTC: current_hour 20, ancora 19.
+    doc = bds.build(latest(), prev, ms(2026, 11, 18, 19, 11))
+    kept = sorted(int(hour) for hour in doc["stations"]["IT001"]["th_prev"])
+    assert kept == [19, 20, 21, 22, 23]
+    assert 18 not in kept
+
+
+def test_rollover_persists_prev_day_extremes_and_series():
+    """C: al cambio giorno estremi, copertura e serie oraria di ieri."""
+    th = {str(hour): _triplet(10.0 + hour / 10.0) for hour in range(24)}
+    prev = _blob("2026-11-17", "2026-11-16",
+                 {"name": "Roma Test", "pts": [], "th": th})
+    # 00:30 locali del 18 = 23:30Z del 17.
+    doc = bds.build(latest(), prev, ms(2026, 11, 17, 23, 30))
+    rec = doc["stations"]["IT001"]
+    assert rec["temp_prev_day_coverage_frac"] == 1.0
+    assert rec["temp_prev_day_partial"] is False
+    assert rec["temp_min_prev_day_c"] == 9.0      # ora 0: 10,0 - 1,0
+    assert rec["temp_max_prev_day_c"] == 13.3     # ora 23: 12,3 + 1,0
+    assert rec["temp_max_prev_day_hour"] == "23"
+    assert rec["temp_mean_prev_day_c"] == 11.2    # media delle medie orarie
+    assert len(rec["th_prev_day"]) == 24
+    assert rec["th_prev_day"][0] == 10.0 and rec["th_prev_day"][23] == 12.3
+
+
+def test_delta_1h_is_today_minus_yesterday_at_same_hour():
+    """Il delta 1 h e' la sottrazione dei valori grezzi, ancorata all'ora completa."""
+    th = {str(hour): _triplet(10.0) for hour in range(0, 15)}
+    th["14"] = [15.0, 14.0, 15.5]
+    series = [round(10.0 + hour / 10.0, 1) if hour <= 14 else None for hour in range(24)]
+    prev = _blob("2026-11-18", "2026-11-17", {
+        "name": "Roma Test", "pts": [],
+        "th": th, "th_prev": {"14": _triplet(4.0)},
+        "th_prev_day": series,
+        "temp_max_prev_day_c": 12.0, "temp_min_prev_day_c": 9.0,
+        "temp_mean_prev_day_c": 11.0, "temp_prev_day_coverage_frac": 1.0,
+        "temp_prev_day_partial": False,
+    })
+    # 15:11 locali = 14:11 UTC: ancora 14 (ultima ora completa).
+    doc = bds.build(latest(), prev, ms(2026, 11, 18, 14, 11))
+    rec = doc["stations"]["IT001"]
+    expected = round(15.0 - series[14], 1)
+    assert rec["temp_delta_1h_c"] == expected == 3.6
+    assert rec["temp_delta_1h_coverage_frac"] == 1.0
+    # Massima: massima di oggi (15,5) meno quella di ieri (12,0).
+    assert rec["temp_delta_max_day_c"] == 3.5
+    assert rec["temp_delta_min_day_c"] == 0.0
+    # Il blocco in testa al blob dichiara ancora e conteggi.
+    assert doc["delta"]["anchor_hour"] == 14
+    assert doc["delta"]["gate_coverage_frac"] == 0.5
+    assert doc["delta"]["windows"]["1h"]["stations_with_delta"] == 1
+
+
+def test_delta_gate_nulls_short_yesterday_with_reason():
+    """Sotto il 50% delle ore il delta e' null con il motivo, mai 0."""
+    th = {str(hour): _triplet(10.0) for hour in range(0, 15)}
+    series = [10.0 if hour == 14 else None for hour in range(24)]
+    prev = _blob("2026-11-18", "2026-11-17", {
+        "name": "Roma Test", "pts": [],
+        "th": th, "th_prev": {"14": _triplet(4.0)},
+        "th_prev_day": series, "temp_prev_day_coverage_frac": 0.3,
+    })
+    doc = bds.build(latest(), prev, ms(2026, 11, 18, 14, 11))
+    rec = doc["stations"]["IT001"]
+    assert rec["temp_delta_3h_c"] is None
+    assert rec["temp_delta_3h_null_reason"] == "yesterday_coverage_below_50"
+    assert rec["temp_delta_1h_c"] == 0.0            # 1 h: 10,0 - 10,0
+    assert rec["temp_delta_3h_coverage_frac"] == round(1 / 3, 3)
+    assert doc["delta"]["windows"]["3h"]["stations_with_delta"] == 0
+    assert doc["delta"]["windows"]["3h"]["null_reasons"]["yesterday_coverage_below_50"] == 1
+
+
+def test_delta_max_missing_without_prev_day_extremes():
+    """Senza gli estremi di ieri (primo giorno dopo il deploy) il delta e' null."""
+    th = {str(hour): _triplet(10.0) for hour in range(0, 15)}
+    prev = _blob("2026-11-18", "2026-11-17", {
+        "name": "Roma Test", "pts": [],
+        "th": th, "th_prev": {"14": _triplet(4.0)},
+    })
+    doc = bds.build(latest(), prev, ms(2026, 11, 18, 14, 11))
+    rec = doc["stations"]["IT001"]
+    assert rec["temp_delta_max_day_c"] is None
+    assert rec["temp_delta_max_day_null_reason"] == "prev_day_extremes_missing"
+

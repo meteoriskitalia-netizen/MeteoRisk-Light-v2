@@ -19,7 +19,7 @@ browser. Il workflow stations.yml gira ogni 10 minuti e riscrive UN SOLO BLOB VI
     affatto serve una ref a push incrementale/orphan (NON fatto qui: il commit e'
     gestito dal workflow esistente, che questo script non tocca).
 
-SCHEMA 2 (1.3.0.56) — bucket orari per cumulate oltre le 3 ore di serie
+SCHEMA 2 (1.3.0.56) â€” bucket orari per cumulate oltre le 3 ore di serie
 ------------------------------------------------------------------------
 1.3.0.61 aggiunge i bucket TERMICI: `th` {ora: [media, minima, massima]},
 `rhh` {ora: [media, minima, massima]}, `dwh` {ora: [media]} e i derivati
@@ -34,7 +34,7 @@ serie e SOSTITUISCE il bucket di quell'ora (mai somma: ricalcolo -> nessun doppi
 conteggio, ed e' il "dedup per minuto" richiesto). I bucket delle ore vecchie,
 che il run non rivede piu', restano.
 
-1.3.0.86 — FINESTRE SCORREVOLI, NON ANCORATE ALLA MEZZANOTTE
+1.3.0.86 â€” FINESTRE SCORREVOLI, NON ANCORATE ALLA MEZZANOTTE
 ------------------------------------------------------------
 Prima `rain_6h_mm`/`rain_24h_mm` (e vento, temperatura, umidita', dew point)
 partivano dalla mezzanotte locale: alle 02:00 la "24 h" copriva 2 ore. Ora le
@@ -45,6 +45,28 @@ precedente (`rh_prev`, ...): al cambio di giorno i bucket si spostano in
 coda non piu' utile viene POTATA a ogni run (restano le ore >= ora locale
 corrente), quindi il costo in byte e' massimo a inizio giornata, quando il resto
 del blob e' minimo, e si annulla a fine giornata.
+
+1.3.0.91 â€” DELTA TERMICO "OGGI - IERI"
+-------------------------------------
+Tre campi nuovi per il campo centraline, tutti calcolati qui (il client legge):
+
+  * `temp_delta_1h_c` / `_3h_c` / `_6h_c` / `_24h_c` / `_day_c`: media di oggi
+    sulle stesse ore di orologio della finestra meno la media di ieri. Ancora:
+    l'ULTIMA ORA COMPLETA (`current_hour - 1`); l'ora in corso non entra.
+  * `temp_delta_max_day_c` / `temp_delta_min_day_c`: massima/minima di oggi meno
+    la massima/minima di ieri (giornata intera).
+  * `temp_delta_*_coverage_frac`, `_partial`, `_null_reason`: copertura =
+    ore con ENTRAMBI i valori / ore della finestra; sotto il 50% il delta e'
+    null con `yesterday_coverage_below_50` (una differenza su 3 ore contro 24
+    non e' una differenza).
+
+Il secondo termine per 3 h/6 h/24 h e' `th_prev_day`: 24 medie orarie del
+giorno appena finito, scritte al cambio giorno da `th_prev` (che a quel punto
+contiene la giornata intera). `th_prev` continua a essere potato, ma con un'ora
+di margine (`hour >= current_hour - 1`): l'ora di ancoraggio di ieri deve
+esserci, altrimenti alle :11 il delta avrebbe zero stazioni. Il blocco
+`delta` in testa al blob porta, per ogni finestra, quante stazioni hanno il
+delta e i motivi di quelle che non lo hanno.
 
 Regola di copertura: `*_partial` = copertura < 50% delle ore nominali (non piu'
 "prima di mezzanotte"). Ogni finestra dichiara `window_start` (inizio del primo
@@ -156,6 +178,32 @@ WINDOW_6H = 6
 MIN_COVERAGE_FRAC = 0.5
 BUCKET_NAMES = ("rh", "wh", "th", "rhh", "dwh")
 PREV_SUFFIX = "_prev"
+# 1.3.0.91 - DELTA TERMICO RISPETTO A IERI (campo centraline).
+# Il confronto e' ancorato all'ULTIMA ORA COMPLETA (current_hour - 1): l'ora in
+# corso ha poche stazioni (misurato il 2026-12-01 alle 22:11 locali: 245 con
+# l'ora 22, 3.139 con l'ora 21) e un delta calcolato su di essa cambierebbe
+# densita' per tutta l'ora. `th_prev` trattiene la coda di ieri (vedi la
+# potatura in `build`): con `hour >= current_hour - 1` l'ora di ancoraggio di
+# ieri c'e' sempre. Per le finestre piu' lunghe di un'ora il secondo termine
+# viene dalla serie oraria COMPLETA di ieri (`th_prev_day`, 24 medie orarie
+# calcolate al cambio giorno): senza, 3 h/6 h/24 h non avrebbero un ieri con
+# cui confrontarsi (la coda di `th_prev` copre solo la fine della giornata).
+DELTA_SERIES_FIELD = "th_prev_day"
+PREV_DAY_FIELDS = (
+    "temp_max_prev_day_c",
+    "temp_min_prev_day_c",
+    "temp_mean_prev_day_c",
+    "temp_max_prev_day_hour",
+    "temp_prev_day_coverage_frac",
+    "temp_prev_day_partial",
+)
+DELTA_WINDOWS = (("1h", 1), ("3h", 3), ("6h", 6), ("24h", 24))
+#: Stessa soglia delle altre finestre: sotto il 50% delle ore il delta non e'
+#: una differenza (3 ore contro 24 non lo sono).
+DELTA_GATE = MIN_COVERAGE_FRAC
+DELTA_REASON_COVERAGE = "yesterday_coverage_below_50"
+DELTA_REASON_MISSING = "prev_day_extremes_missing"
+DELTA_REASON_NO_HOUR = "no_complete_hour_today"
 NOTE = (
     "Serie giornaliera osservata (Europe/Rome) + bucket orari di pioggia (mm), "
     "vento (m/s), temperatura (degC), umidita' relativa (%) e dew point (degC). "
@@ -186,7 +234,7 @@ NOTE = (
     "Nessun valore sostitutivo inventato."
 )
 
-# Indici tupla — allineati a stationsSeriesTuple()/stationsSeriesValue() nel client.
+# Indici tupla â€” allineati a stationsSeriesTuple()/stationsSeriesValue() nel client.
 I_TIME, I_TEMP, I_RH, I_WIND, I_DIR, I_RAIN, I_PERIOD, I_DEW, I_PRESS, I_GUST, I_SNOW = range(11)
 TUPLE_LEN = 11
 
@@ -724,6 +772,220 @@ def _wind_window(
     return speed, gust
 
 
+def _prev_day_series(bucket: object) -> list:
+    """24 medie orarie (indice = ora locale) della giornata appena finita.
+
+    Serve al secondo termine del delta termico. E' la MEDIA di ogni bucket
+    `th` (posizione 0 della tripla [media, minima, massima]); le ore senza
+    bucket restano `None`, nessun valore interpolato.
+    """
+    series: list = [None] * HOURS_IN_DAY
+    if not isinstance(bucket, dict):
+        return series
+    for key, value in bucket.items():
+        try:
+            hour = int(key)
+        except (TypeError, ValueError):
+            continue
+        if not 0 <= hour < HOURS_IN_DAY:
+            continue
+        if not isinstance(value, list) or not value:
+            continue
+        mean = value[0]
+        if isinstance(mean, (int, float)) and not isinstance(mean, bool):
+            series[hour] = round(float(mean), 1)
+    return series
+
+
+def _prev_day_extremes(bucket: object) -> dict:
+    """Estremi e media della giornata appena finita (campi C, schema 2).
+
+    `temp_prev_day_coverage_frac` e' ore con minima E massima valide / 24 (la
+    stessa definizione di `temp_day_coverage_frac`, ma sul giorno intero).
+    `temp_mean_prev_day_c` e' la media delle MEDIE orarie (ogni ora pesa uguale,
+    come le finestre 6 h/24 h), non la media dei minimi e dei massimi.
+    """
+    hours, coverage = _day_extremes(bucket, HOURS_IN_DAY - 1)
+    series = [value for value in _prev_day_series(bucket) if value is not None]
+    out: dict = {
+        "temp_prev_day_coverage_frac": coverage,
+        "temp_prev_day_partial": bool(coverage < 0.9),
+    }
+    if not hours:
+        out.update({
+            "temp_max_prev_day_c": None,
+            "temp_min_prev_day_c": None,
+            "temp_mean_prev_day_c": None,
+            "temp_max_prev_day_hour": None,
+        })
+        return out
+    high = max(value[1] for value in hours.values())
+    low = min(value[0] for value in hours.values())
+    high_hour = min(hour for hour, value in hours.items() if value[1] == high)
+    out.update({
+        "temp_max_prev_day_c": round(high, 1),
+        "temp_min_prev_day_c": round(low, 1),
+        "temp_mean_prev_day_c": round(sum(series) / len(series), 1) if series else None,
+        "temp_max_prev_day_hour": str(high_hour),
+    })
+    return out
+
+
+def _apply_prev_day(record: dict) -> None:
+    """Scrive estremi e serie oraria del giorno appena finito (cambio giorno).
+
+    Va chiamata DOPO il merge delle ultime ore di ieri in `*_prev`: la coda che
+    arriva col run di mezzanotte (la serie di latest.json copre ~3 h) deve
+    entrare sia negli estremi sia nella serie del delta, altrimenti l'ultima
+    ora di ieri manca proprio al confronto.
+    """
+    bucket = record.get("th_prev")
+    series = _prev_day_series(bucket)
+    if any(value is not None for value in series):
+        record[DELTA_SERIES_FIELD] = series
+    else:
+        record.pop(DELTA_SERIES_FIELD, None)
+    if not isinstance(bucket, dict) or not bucket:
+        return
+    for key, value in _prev_day_extremes(bucket).items():
+        record[key] = value
+
+
+def _hour_mean(bucket: object, hour: int) -> float | None:
+    """Media di un'ora da un bucket `th` (forma [media, minima, massima])."""
+    if not isinstance(bucket, dict):
+        return None
+    entry = bucket.get(str(hour))
+    if not isinstance(entry, list) or not entry:
+        return None
+    value = entry[0]
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    return None
+
+
+def _temp_deltas(record: dict, current_hour: int) -> None:
+    """Scrive i delta termici di oggi rispetto a ieri (1.3.0.91).
+
+    Ancoraggio: `H = current_hour - 1`, l'ULTIMA ORA COMPLETA. Per la finestra
+    di W ore si confrontano le stesse ore di orologio:
+
+        oggi:     H - W + 1 .. H        (`th`, e `th_prev` per le ore di ieri)
+        ieri:     H - W + 1 .. H        (`th_prev_day`, la serie completa)
+
+    `copertura` = ore in cui esistono ENTRAMBI i valori / W. Sotto `DELTA_GATE`
+    il delta e' null con `yesterday_coverage_below_50`: non e' una differenza.
+    La finestra `day` confronta la giornata in corso (0..H) con le STESSE ore
+    di ieri, non con le 24 ore: due finestre di lunghezza diversa non sarebbero
+    confrontabili.
+    """
+    th = record.get("th") if isinstance(record.get("th"), dict) else {}
+    prev_tail = record.get("th_prev") if isinstance(record.get("th_prev"), dict) else {}
+    series = record.get(DELTA_SERIES_FIELD)
+    if not isinstance(series, list) or len(series) != HOURS_IN_DAY:
+        series = [None] * HOURS_IN_DAY
+
+    def today(hour: int) -> float | None:
+        # Ore negative = parte finale di ieri gia' in `th_prev` (finestra 24 h).
+        if hour >= 0:
+            return _hour_mean(th, hour)
+        return _hour_mean(prev_tail, HOURS_IN_DAY + hour)
+
+    def yesterday(hour: int) -> float | None:
+        if not 0 <= hour < HOURS_IN_DAY:
+            return None
+        value = series[hour]
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return float(value)
+        # 1.3.0.91 - RIPIEGO DICHIARATO sulla coda di ieri: il primo giorno dopo
+        # il deploy la serie completa non esiste ancora (si scrive al cambio
+        # giorno). Con l'ora di ancoraggio dentro `th_prev` (grazie al margine
+        # di potatura) il delta di 1 h e' calcolabile lo stesso; per 3 h/6 h/24 h
+        # la copertura resta bassa e il gate lo dichiara.
+        return _hour_mean(prev_tail, hour)
+
+    def write(key: str, window: list[int]) -> None:
+        pairs = []
+        for hour in window:
+            today_value = today(hour)
+            prev_value = yesterday(hour)
+            if today_value is not None and prev_value is not None:
+                pairs.append((today_value, prev_value))
+        coverage = _coverage(len(pairs), len(window)) if window else 0.0
+        delta = None
+        reason = None
+        if not pairs:
+            reason = DELTA_REASON_MISSING if not any(v is not None for v in series) \
+                else DELTA_REASON_COVERAGE
+        elif coverage < DELTA_GATE:
+            reason = DELTA_REASON_COVERAGE
+        else:
+            delta = round(
+                sum(pair[0] for pair in pairs) / len(pairs)
+                - sum(pair[1] for pair in pairs) / len(pairs),
+                1,
+            )
+        record[f"temp_delta_{key}_c"] = delta
+        record[f"temp_delta_{key}_coverage_frac"] = coverage
+        null_key = f"temp_delta_{key}_null_reason"
+        if reason:
+            record[null_key] = reason
+        else:
+            record.pop(null_key, None)
+
+    anchor = current_hour - 1
+    if anchor < 0:
+        for key, _hours in DELTA_WINDOWS:
+            record[f"temp_delta_{key}_c"] = None
+            record[f"temp_delta_{key}_coverage_frac"] = 0.0
+            record[f"temp_delta_{key}_null_reason"] = DELTA_REASON_NO_HOUR
+        record["temp_delta_day_c"] = None
+        record["temp_delta_day_coverage_frac"] = 0.0
+        record["temp_delta_day_null_reason"] = DELTA_REASON_NO_HOUR
+        return
+
+    for key, hours in DELTA_WINDOWS:
+        write(key, list(range(anchor - hours + 1, anchor + 1)))
+    write("day", list(range(0, anchor + 1)))
+
+    # MASSIMA / MINIMA: oggi (giornata in corso) meno ieri (giornata intera,
+    # campo C). Il gate e' la copertura del giorno di ieri: se ieri ha meno del
+    # 50% delle ore, il suo estremo non e' un estremo.
+    prev_cov = record.get("temp_prev_day_coverage_frac")
+    prev_max = record.get("temp_max_prev_day_c")
+    prev_min = record.get("temp_min_prev_day_c")
+    today_max = record.get("temp_max_day_c")
+    today_min = record.get("temp_min_day_c")
+    for key, today_value, prev_value in (
+        ("max", today_max, prev_max),
+        ("min", today_min, prev_min),
+    ):
+        delta = None
+        reason = None
+        coverage = 0.0
+        if prev_max is None and prev_min is None:
+            reason = DELTA_REASON_MISSING
+        elif prev_cov is None or not isinstance(prev_cov, (int, float)):
+            reason = DELTA_REASON_MISSING
+        else:
+            coverage = round(float(prev_cov), 3)
+            if coverage < DELTA_GATE:
+                reason = DELTA_REASON_COVERAGE
+            elif today_value is None:
+                reason = "today_extremes_missing"
+            else:
+                delta = round(float(today_value) - float(prev_value), 1)
+                # Oggi e' una giornata IN CORSO: il confronto con ieri (giornata
+                # intera) e' dichiarato parziale finche' il giorno non e' finito.
+        record[f"temp_delta_{key}_day_c"] = delta
+        record[f"temp_delta_{key}_day_coverage_frac"] = coverage
+        null_key = f"temp_delta_{key}_day_null_reason"
+        if reason:
+            record[null_key] = reason
+        else:
+            record.pop(null_key, None)
+
+
 def _derived(
     record: dict,
     now_ms: int,
@@ -858,6 +1120,11 @@ def _derived(
         record[f"{label}_max_day_hour"] = str(high_hour)
         record[f"{label}_min_day_hour"] = str(low_hour)
 
+    # 1.3.0.91 - DELTA TERMICO vs IERI. Dopo gli estremi della giornata: il
+    # delta di massima/minima li legge da qui. Solo per chi ha una serie termica.
+    if _has_bucket(record, "th"):
+        _temp_deltas(record, current_hour)
+
 
 def _wind_pair(current: object) -> list:
     """Coppia [vento medio, raffica max] di un bucket, con i null espliciti."""
@@ -927,6 +1194,77 @@ def _copy_bucket(name: str, bucket: object) -> dict:
 # --------------------------------------------------------------------------- #
 # Aggiornamento del blob
 # --------------------------------------------------------------------------- #
+def _delta_block(stations: dict, current_hour: int, now_ms: int) -> dict | None:
+    """Riassunto del delta termico nel payload (una voce per finestra).
+
+    Non e' una statistica della mappa: e' il conteggio ONESTO di quante stazioni
+    hanno il delta e quante no, con il motivo. Il client lo espone in
+    `window.mriStationFieldDelta` (verifica live) e la legenda puo' citarlo.
+    """
+    has_temp = any(
+        isinstance(rec.get("temp_max_day_c"), (int, float))
+        or isinstance(rec.get("temp_max_prev_day_c"), (int, float))
+        for rec in stations.values()
+        if isinstance(rec, dict)
+    )
+    if not has_temp:
+        return None
+    anchor = current_hour - 1
+    anchor_start = (now_ms // 3_600_000) * 3_600_000 - 3_600_000
+    block: dict = {
+        "anchor_hour": anchor if anchor >= 0 else None,
+        "anchor_local": iso_local_ms(anchor_start) if anchor >= 0 else None,
+        "gate_coverage_frac": DELTA_GATE,
+        "late_hours_kept": 1,
+        "prev_day_series_field": DELTA_SERIES_FIELD,
+        "windows": {},
+    }
+    for key, hours in DELTA_WINDOWS + (("day", None),):
+        delta_field = f"temp_delta_{key}_c"
+        cov_field = f"temp_delta_{key}_coverage_frac"
+        reason_field = f"temp_delta_{key}_null_reason"
+        n_with, n_without, reasons, cov_sum, cov_n = 0, 0, {}, 0.0, 0
+        for rec in stations.values():
+            if not isinstance(rec, dict) or delta_field not in rec:
+                continue
+            value = rec.get(delta_field)
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                n_with += 1
+            else:
+                n_without += 1
+                reason = rec.get(reason_field)
+                if reason:
+                    reasons[str(reason)] = reasons.get(str(reason), 0) + 1
+            coverage = rec.get(cov_field)
+            if isinstance(coverage, (int, float)) and not isinstance(coverage, bool):
+                cov_sum += float(coverage)
+                cov_n += 1
+        block["windows"][key] = {
+            "window_hours": hours,
+            "stations_with_delta": n_with,
+            "stations_without_delta": n_without,
+            "null_reasons": dict(sorted(reasons.items())),
+            "coverage_mean": round(cov_sum / cov_n, 3) if cov_n else None,
+        }
+    for key in ("max", "min"):
+        n_with = sum(
+            1 for rec in stations.values()
+            if isinstance(rec, dict) and isinstance(rec.get(f"temp_delta_{key}_day_c"), (int, float))
+        )
+        block["windows"][key] = {"stations_with_delta": n_with}
+    block["prev_day_extremes"] = sum(
+        1 for rec in stations.values()
+        if isinstance(rec, dict) and isinstance(rec.get("temp_max_prev_day_c"), (int, float))
+    )
+    return block
+
+
+def _delta_n(doc: dict, key: str) -> int:
+    """Conteggio stampato dal CLI: stazioni con il delta per una finestra."""
+    block = doc.get("delta") or {}
+    return int(((block.get("windows") or {}).get(key) or {}).get("stations_with_delta") or 0)
+
+
 def build(latest: dict, previous: dict | None, now_ms: int, max_points: int = MAX_POINTS_PER_STATION) -> dict:
     """Restituisce il nuovo documento. `previous` e' il file su disco (o None)."""
     day = rome_day(now_ms)
@@ -964,6 +1302,13 @@ def build(latest: dict, previous: dict | None, now_ms: int, max_points: int = MA
                     copied = _copy_bucket(name, rec.get(name))
                     if copied:
                         kept[name] = copied
+                # 1.3.0.91 - il riferimento di ieri (estremi + serie oraria) resta
+                # per tutta la giornata: e' il secondo termine del delta termico.
+                for name in PREV_DAY_FIELDS:
+                    if name in rec:
+                        kept[name] = rec[name]
+                if isinstance(rec.get(DELTA_SERIES_FIELD), list):
+                    kept[DELTA_SERIES_FIELD] = rec[DELTA_SERIES_FIELD]
                 if prev_prev_day == yesterday:
                     # Coda di ieri gia' portata avanti: resta finche' serve alla
                     # finestra di 24 h (la potatura avviene dopo i derivati).
@@ -1081,6 +1426,11 @@ def build(latest: dict, previous: dict | None, now_ms: int, max_points: int = MA
         if rejected_points:
             rec["temp_qc_rejected"] = int(rec.get("temp_qc_rejected") or 0) + rejected_points
         _repair_temp_buckets(rec, rejected_hours)
+        # 1.3.0.91 - CAMBIO GIORNO: ieri e' completo (o comunque al massimo di
+        # quanto il blob porta). Estremi + serie oraria si calcolano QUI, una
+        # volta, dopo il merge della coda di ieri e prima della potatura.
+        if carried_prev_day == yesterday and prev_day != day:
+            _apply_prev_day(rec)
         # Avvio a freddo: completa i bucket termici con le ore gia' presenti nei
         # punti (vedi `_buckets_from_points`). Le ore del run corrente vincono.
         for bucket, index in (("th", I_TEMP), ("rhh", I_RH)):
@@ -1098,11 +1448,14 @@ def build(latest: dict, previous: dict | None, now_ms: int, max_points: int = MA
             if added:
                 rec[bucket] = current
         _derived(rec, now_ms, current_hour, day, carried_prev_day, slots_6, slots_24)
-        # Potatura della coda: le ore di ieri <= ora locale corrente non possono
-        # piu' entrare in una finestra di 24 h (ne' in quella di 6 h). Tenerle
-        # gonfierebbe il blob senza cambiare nessun valore. La potatura e'
-        # monotona (l'ora corrente cresce), quindi un run saltato non la rende
-        # sbagliata: servono sempre le ore successive.
+        # Potatura della coda: le ore di ieri <= (ora locale corrente - 1) non
+        # possono piu' entrare in una finestra di 24 h (ne' in quella di 6 h).
+        # 1.3.0.91 - SI TRATTIENE UNA ORA IN PIU': l'ultima ora COMPLETA di ieri
+        # (current_hour - 1) e' l'ancora del delta termico "oggi - ieri"; senza,
+        # alle :11 il delta avrebbe 0 stazioni e tornerebbe solo dopo il cambio
+        # d'ora. La potatura resta monotona e continua a non gonfiare il blob
+        # piu' di un'ora. Il secondo termine per 3 h/6 h/24 h sta in
+        # `th_prev_day` (serie completa di ieri), che NON viene potato.
         for name in BUCKET_NAMES:
             key = name + PREV_SUFFIX
             bucket = rec.get(key)
@@ -1114,7 +1467,7 @@ def build(latest: dict, previous: dict | None, now_ms: int, max_points: int = MA
                     hour = int(hour_key)
                 except (TypeError, ValueError):
                     continue
-                if hour >= current_hour:
+                if hour >= current_hour - 1:
                     pruned[str(hour)] = value
             if pruned:
                 rec[key] = pruned
@@ -1126,12 +1479,14 @@ def build(latest: dict, previous: dict | None, now_ms: int, max_points: int = MA
         for rec in stations.values()
         for name in BUCKET_NAMES
     )
+    delta_block = _delta_block(stations, current_hour, now_ms)
     return {
         "schema": SCHEMA,
         "generated_at": iso_utc(now_ms),
         "day": day,
         **({"prev_day": carried_prev_day} if has_prev and carried_prev_day else {}),
         "timezone": TZ_NAME,
+        **({"delta": delta_block} if delta_block else {}),
         "window_policy": {
             "6h": {
                 "hours": WINDOW_6H,
@@ -1226,6 +1581,11 @@ def main(argv: list[str] | None = None) -> int:
               f"prev_rain_buckets={prev_rh} prev_wind_buckets={prev_wh} "
               f"stazioni_con_pioggia_24h={wet} "
               f"rain6_complete={complete6} rain24_complete={complete24} "
+              f"delta_1h={_delta_n(doc, '1h')} delta_3h={_delta_n(doc, '3h')} "
+              f"delta_6h={_delta_n(doc, '6h')} delta_24h={_delta_n(doc, '24h')} "
+              f"delta_day={_delta_n(doc, 'day')} "
+              f"delta_max={_delta_n(doc, 'max')} delta_min={_delta_n(doc, 'min')} "
+              f"prev_day_extremes={(doc.get('delta') or {}).get('prev_day_extremes', 0)} "
               f"bytes={len(payload.encode('utf-8'))} -> {out_path}")
     return 0
 

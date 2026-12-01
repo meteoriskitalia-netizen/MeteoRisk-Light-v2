@@ -117,7 +117,9 @@ const FNS = [
   'stationFieldLuSolve', 'stationFieldGamma', 'stationFieldKrigingModel',
   'stationFieldKrigingAt',
   // 1.3.0.74 - il radar si nasconde quando il campo centraline e' attivo.
-  'stationFieldRadarVisibleNow', 'stationFieldRadarSuppress', 'stationFieldRadarRestore'
+  'stationFieldRadarVisibleNow', 'stationFieldRadarSuppress', 'stationFieldRadarRestore',
+  // 1.3.0.91 - delta termico: stato dal blob e testo dell'ancoraggio.
+  'stationFieldDeltaState', 'stationFieldDeltaAnchorText'
 ];
 const VARS = [
   'STATION_FIELD_K', 'STATION_FIELD_CUTOFF_KM', 'STATION_FIELD_FADE_KM', 'STATION_FIELD_SUPERSAMPLE',
@@ -139,6 +141,9 @@ const VARS = [
   'STATION_FIELD_RH_BREAKPOINTS', 'STATION_FIELD_RH_COLORS', 'STATION_FIELD_RH_SCALE',
   'STATION_FIELD_SNOW_BREAKPOINTS', 'STATION_FIELD_SNOW_COLORS', 'STATION_FIELD_SNOW_SCALE',
   'STATION_FIELD_TEMP_BREAKPOINTS', 'STATION_FIELD_TEMP_COLORS', 'STATION_FIELD_TEMP_SCALE',
+  // 1.3.0.91 - delta termico "oggi - ieri": scala divergente e mappa campi/finestre.
+  'STATION_FIELD_DELTA_BREAKPOINTS', 'STATION_FIELD_DELTA_COLORS', 'STATION_FIELD_DELTA_SCALE',
+  'STATION_FIELD_DELTA', 'stationFieldDeltaCache',
   'STATIONS_MEAN_FIELDS',
   'FM_TEMP2M_BREAKPOINTS', 'FM_TEMP2M_COLORS', 'FM_PRECIP_BREAKPOINTS', 'FM_PRECIP_COLORS',
   'stationsFull', 'stationsFullLoading', 'stationsFullFailedAt', 'stationsFullMergedInto',
@@ -1064,8 +1069,8 @@ ok('nel blocco del campo non compare piu "non si applica"',
 // 1.3.0.69 - le tre opzioni non interpolabili sono state RIMOSSE (non
 // disabilitate) e la riga dichiarativa #live-stationfield-excluded non esiste
 // piu': la dichiarazione vive nella scheda Fonti e metodologie.
-ok('selettore variabile: 10 opzioni (9 + raffica stimata), nessuna non-interpolabile',
-  (src.slice(src.indexOf('id="stationfield-var"'), src.indexOf('</select>', src.indexOf('id="stationfield-var"'))).match(/<option /g) || []).length === 10);
+ok('selettore variabile: 13 opzioni (10 + 3 delta termico), nessuna non-interpolabile',
+  (src.slice(src.indexOf('id="stationfield-var"'), src.indexOf('</select>', src.indexOf('id="stationfield-var"'))).match(/<option /g) || []).length === 13);
 ok('#live-stationfield-excluded non esiste piu nel markup',
   !/id="live-stationfield-excluded"/.test(src));
 ok('dichiarazione delle non interpolabili nella scheda Fonti',
@@ -1895,6 +1900,113 @@ ok('title del metodo: spiega detrend + variogramma + clamp -8..-3',
   els['live-stationfield-method'].title.slice(0, 160));
 ctxObj.stationFieldLastStats = null;
 ctxObj.stationFieldStatus();
+
+// =====================================================================
+// M. DELTA TERMICO OGGI - IERI (1.3.0.91)
+// =====================================================================
+console.log('\nM. Delta termico oggi-ieri: scala divergente, campi, gate di copertura');
+const DS = ctxObj.STATION_FIELD_DELTA_SCALE;
+ok('scala delta registrata (station_delta_temperature)',
+  ctxObj.stationFieldScale('station_delta_temperature') === DS);
+ok('breakpoint ESATTI -12/-8/-4/-1/1/4/8',
+  JSON.stringify(ctxObj.STATION_FIELD_DELTA_BREAKPOINTS) === '[-12,-8,-4,-1,1,4,8]',
+  JSON.stringify(ctxObj.STATION_FIELD_DELTA_BREAKPOINTS));
+ok('7 colori (uno per banda, nessuna rampa interpolata)',
+  ctxObj.STATION_FIELD_DELTA_COLORS.length === 7);
+const mdGrey = ctxObj.STATION_FIELD_DELTA_COLORS[3];
+ok('grigio (200,200,200) nella banda -1..+1 = «uguale a ieri»',
+  mdGrey[0] === 200 && mdGrey[1] === 200 && mdGrey[2] === 200,
+  mdGrey.join(','));
+ok('banda dello zero = 3 (grigio)', ctxObj.stationFieldBandIndex(DS, 0) === 3);
+ok('banda -1 = 3 e -1,1 = 2 (il confine e a -1)',
+  ctxObj.stationFieldBandIndex(DS, -1) === 3 && ctxObj.stationFieldBandIndex(DS, -1.1) === 2);
+ok('banda +1 = 4 (giallo) e +8 = 6 (rosso)',
+  ctxObj.stationFieldBandIndex(DS, 1) === 4 && ctxObj.stationFieldBandIndex(DS, 8) === 6);
+const mdRuns = ctxObj.stationFieldColorRuns(DS, -12, 12);
+ok('run di colore sulla barra -12..+12: 7', mdRuns.length === 7,
+  mdRuns.map((r) => r.from + '..' + r.to).join(' '));
+const mdZeroRun = mdRuns.filter((r) => r.from <= 0 && r.to > 0)[0];
+ok('il run che contiene lo zero e grigio', !!mdZeroRun && mdZeroRun.color === 'rgb(200,200,200)',
+  mdZeroRun ? mdZeroRun.color : 'assente');
+ok('lo zero e al centro della barra: grigio simmetrico -1..+1',
+  !!mdZeroRun && mdZeroRun.from === -1 && mdZeroRun.to === 1);
+const mdLg = ctxObj.stationFieldLegendLayout({ scale: 'station_delta_temperature' }, null);
+ok('legenda: intervallo -12..+12 con lo zero al 50%',
+  mdLg.lo === -12 && mdLg.hi === 12 && Math.abs((0 - mdLg.lo) / (mdLg.hi - mdLg.lo) - 0.5) < 1e-9);
+const mdBounds = mdRuns.map((r) => r.from);
+const mdLabels = mdLg.items.filter((it) => !it.edge).map((it) => it.v);
+ok('etichette: una per confine interno + i due bordi (8)',
+  mdLg.items.length === 8 && mdLabels.length === 6, mdLg.items.length + ' etichette');
+ok('ogni etichetta interna cade su un confine di colore (stessa fonte dei colori)',
+  mdLabels.every((v) => mdBounds.some((b) => Math.abs(b - v) < 1e-9)),
+  mdLabels.join(', '));
+ok('gradiente costruito dagli stessi run (nessuna seconda lista)',
+  (ctxObj.stationFieldGradient(DS, -12, 12).match(/rgb\(/g) || []).length === mdRuns.length);
+ok('la scala delta NON e la scala della temperatura',
+  ctxObj.STATION_FIELD_DELTA_BREAKPOINTS !== ctxObj.STATION_FIELD_TEMP_BREAKPOINTS &&
+  ctxObj.STATION_FIELD_DELTA_COLORS !== ctxObj.STATION_FIELD_TEMP_COLORS);
+
+// Blob giornaliero sintetico: i valori sono quelli PUBBLICATI dal builder.
+ctxObj.stationsDaily = {
+  schema: 'stations-daily-series/2', day: '2026-12-01', prev_day: '2026-11-30',
+  delta: { anchor_hour: 21, gate_coverage_frac: 0.5,
+           windows: { '1h': { stations_with_delta: 3, coverage_mean: 0.73 } } },
+  stations: {
+    a: { temp_delta_1h_c: 2.5, temp_delta_1h_coverage_frac: 1.0 },
+    b: { temp_delta_1h_c: -3.0, temp_delta_1h_coverage_frac: 1.0 },
+    c: { temp_delta_1h_c: 5.0, temp_delta_1h_coverage_frac: 0.2 },
+    d: { temp_delta_1h_c: null, temp_delta_1h_null_reason: 'prev_day_extremes_missing' },
+    e: { temp_delta_max_day_c: 4.2, temp_delta_max_day_coverage_frac: 1.0 }
+  }
+};
+const mdSpec1 = ctxObj.stationFieldSpec('dtMean', '1h');
+ok('dtMean 1h: legge temp_delta_1h_c dal blob (non ricalcola)',
+  mdSpec1.dailyField === 'temp_delta_1h_c' && mdSpec1.available === true);
+ok('dtMean: scala divergente dedicata', mdSpec1.scale === 'station_delta_temperature');
+ok('dtMean: copertura dal campo coverage_frac',
+  mdSpec1.dailyCovField === 'temp_delta_1h_coverage_frac');
+ok('dtMean 6h: temp_delta_6h_c', ctxObj.stationFieldSpec('dtMean', '6h').dailyField === 'temp_delta_6h_c');
+ok('dtMean 5m non pubblicata: resta sulla 1h', ctxObj.stationFieldSpec('dtMean', '5m').window === '1h');
+const mdSpecMax = ctxObj.stationFieldSpec('dtMax', '6h');
+ok('dtMax: finestra forzata a day e campo temp_delta_max_day_c',
+  mdSpecMax.window === 'day' && mdSpecMax.dailyField === 'temp_delta_max_day_c');
+ok('dtMin: campo temp_delta_min_day_c',
+  ctxObj.stationFieldSpec('dtMin', '1h').dailyField === 'temp_delta_min_day_c');
+ok('nota del delta: dichiara ancora, grigio e gate (null, non 0)',
+  /grigio/i.test(mdSpec1.note) && /null/.test(mdSpec1.note));
+
+const mdNow = Date.parse('2026-12-01T21:30:00Z');
+const mdList = [
+  { id: 'a', lat: 41, lon: 9, time: mdNow },
+  { id: 'b', lat: 42, lon: 10, time: mdNow },
+  { id: 'c', lat: 43, lon: 11, time: mdNow },
+  { id: 'd', lat: 44, lon: 12, time: mdNow }
+];
+const mdCol = ctxObj.stationFieldCollect(mdList, mdSpec1, mdNow);
+ok('collect: 3 stazioni con valore, 1 senza', mdCol.withValue === 3 && mdCol.missingValue === 1);
+ok('collect: il delta disegnato e ESATTAMENTE quello del blob (+2,5 e -3,0)',
+  mdCol.points.length === 2 && mdCol.points.some((p) => p.id === 'a' && p.v === 2.5) &&
+  mdCol.points.some((p) => p.id === 'b' && p.v === -3.0));
+ok('collect: copertura 0,2 esclusa dal gate (<0,5)', mdCol.excludedCoverage === 1);
+ok('collect: motivo della stazione senza delta contato',
+  mdCol.reasons.prev_day_extremes_missing === 1);
+const mdState = ctxObj.stationFieldDeltaState('temp_delta_1h_c',
+  'temp_delta_1h_coverage_frac', 'temp_delta_1h_null_reason');
+ok('stato delta: 3 valori e copertura media 0,733',
+  mdState.withValue === 3 && Math.abs(mdState.coverageMean - 0.7333333) < 1e-4,
+  String(mdState.coverageMean));
+ok('stato delta: disponibile (almeno un valore) e nessun motivo',
+  mdState.available === true && mdState.reason === null);
+ok('ancoraggio dichiarato: ultima ora completa 21:00',
+  ctxObj.stationFieldDeltaAnchorText().indexOf('21:00') >= 0,
+  ctxObj.stationFieldDeltaAnchorText());
+
+// Il payload di verifica live espone copertura e lapse: presenza nel codice.
+ok('payload window.mriStationFieldDelta con copertura e lapse',
+  src.indexOf('window.mriStationFieldDelta') >= 0 &&
+  /mriStationFieldDelta[\s\S]{0,600}lapse/.test(src));
+
+ctxObj.stationsDaily = null;
 
 console.log(`\nRISULTATO: ${checks} controlli, ${failures} falliti`);
 process.exit(failures ? 1 : 0);

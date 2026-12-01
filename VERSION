@@ -1,3 +1,17 @@
+VERSION=1.3.0.91
+BUILD=232
+DATE=2026-12-01
+APP_FILE=mri-light-1.3.0.91.html
+MeteoRisk Light - 1.3.0.91 - DELTA TERMICO "OGGI - IERI" NEL CAMPO CENTRALINE (MEDIA 1/3/6/24 H E GIORNATA, MASSIMA E MINIMA; SCALA DIVERGENTE CON GRIGIO A ±1 °C) (BUILD=232, release)
+VERSION=1.3.0.91
+MAJOR=1
+MINOR=3
+PATCH=0
+BUILD=232
+RELEASE_TYPE=release
+DATE=2026-12-01
+NOTE=Release 1.3.0.91 BUILD=232 (bump da 1.3.0.90 BUILD=231; nuovo HTML mri-light-1.3.0.91.html, il file mri-light-1.3.0.90.html viene rimosso). DELTA TERMICO OGGI - IERI nel campo centraline: tre variabili (dT media, dT massima, dT minima) lette dal blob giornaliero. Il builder pubblica temp_delta_1h_c / _3h_c / _6h_c / _24h_c / _day_c (media di oggi meno media di ieri sulle stesse ore di orologio, ancorate all'ultima ora completa), temp_delta_max_day_c / temp_delta_min_day_c (massima/minima di oggi meno ieri) e per ognuno coverage_frac e null_reason. Sotto il 50% di copertura di ieri il delta e' null con yesterday_coverage_below_50; senza il riferimento di ieri (primo giorno dopo il deploy) prev_day_extremes_missing. Mai 0 al posto di un valore mancante. Al cambio giorno il builder conserva temp_max_prev_day_c, temp_min_prev_day_c, temp_mean_prev_day_c, temp_max_prev_day_hour, temp_prev_day_coverage_frac, temp_prev_day_partial e th_prev_day (24 medie orarie) per il secondo termine di 3/6/24 ore; th_prev viene potato a hour >= current_hour - 1 (resta l'ultima ora completa di ieri). SCALA DIVERGENTE dedicata: breakpoint -12/-8/-4/-1/1/4/8, grigio fra -1 e +1 (uguale a ieri), barra -12..+12 con lo zero al centro; etichette generate da stationFieldColorRuns (stessa fonte dei colori). Client: tre voci nel selettore variabile, finestre 5/30 min nascoste, payload window.mriStationFieldDelta con copertura per finestra e lapse. Kriging e palette esistenti INVARIATI; la temperatura resta krigata nel metodo local, il delta usa IDW (un campo di differenze non ha deriva quota).
+APP_FILE=mri-light-1.3.0.91.html
 VERSION=1.3.0.90
 BUILD=231
 DATE=2026-12-01

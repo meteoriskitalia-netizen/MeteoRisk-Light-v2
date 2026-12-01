@@ -2286,6 +2286,9 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 <option value="rh">Umidità relativa 2 m (%)</option>
                 <option value="dew">Punto di rugiada 2 m (°C)</option>
                 <option value="snow">Neve al suolo (cm)</option>
+                <option value="dtMean">ΔT media (oggi − ieri)</option>
+                <option value="dtMax">ΔT massima (oggi − ieri)</option>
+                <option value="dtMin">ΔT minima (oggi − ieri)</option>
             </select>
             <span id="stationfield-window-wrap" style="display:inline-flex;align-items:center;gap:8px;">
                 <label for="stationfield-window" style="font-size:10px;color:#94a3b8;">Finestra</label>
@@ -3347,9 +3350,15 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.0.90';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.0.91';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-01';
     const APP_CHANGELOG = [
+{ version: '1.3.0.91', date: '2026-12-01', changes: [
+  "DELTA TERMICO OGGI - IERI nel campo centraline: dT media (1, 3, 6, 24 ore e giornata), dT massima e dT minima. Il builder pubblica temp_delta_*_c con la copertura di ieri e il motivo quando il delta non è calcolabile; il client legge il campo, non lo ricalcola.",
+  "SCALA DIVERGENTE: breakpoint -12/-8/-4/-1/1/4/8, grigio fra -1 e +1 (uguale a ieri), barra -12..+12 con lo zero al centro. Le etichette vengono da stationFieldColorRuns, la stessa funzione che genera i colori: nessuna seconda lista.",
+  "GATE DI COPERTURA: sotto il 50% delle ore di ieri il delta è null con yesterday_coverage_below_50; massima e minima sono null con prev_day_extremes_missing quando il riferimento di ieri non è ancora conservato (primo giorno dopo il deploy). Mai 0 al posto di un valore mancante.",
+  "BUILDER: potatura di th_prev a hour >= current_hour - 1 (resta l'ultima ora completa di ieri) e, al cambio giorno, estremi di ieri (temp_max/min/mean_prev_day_c, ora del picco, copertura, partial) più th_prev_day (24 medie orarie) per il secondo termine delle finestre 3/6/24 ore."
+] },
 { version: '1.3.0.90', date: '2026-12-01', changes: [
   "KRIGING CON DERIVA QUOTA per la temperatura delle centraline (metodo `local`): variogramma sferico stimato sui RESIDUI della regressione T~quota, k=16 entro 25 km, DEM 0,02° incorporato. Il lapse rate e STIMATO a ogni run e limitato a -8..-3 °C/km: su questo dataset -4,95 °C/km, NON il 6,5 fisso del manuale (che sopra 1200 m peggiora: 2,966 -> 3,190 °C di RMSE, perche' il DEM a 2,2 km sottostima le vette).",
   "MISURA LEAVE-ONE-OUT sul dataset reale (3.419 stazioni, 2026-12-01T11:50Z): IDW k=12 cut 25 RMSE 1,963 / MAE 1,391 -> kriging k=16 RMSE 1,689 / MAE 1,190 (-14,0%). Per banda altimetrica: 0-300 m 1,425 -> 1,144; 300-800 m 1,990 -> 1,767; 800-1200 m 2,405 -> 2,117; sopra 1200 m 2,966 -> 2,552. DICHIARATO: il valore 1,641 del prototipo e il k=32 SENZA cut-off (misurato 1,641 con cut-off infinito), fuori dalla configurazione locale k=16-24 e oltre il budget; con k=16 il guadagno reale e -14,0%.",
@@ -20714,7 +20723,11 @@ stopSyncPlay();
         // stima diversa dalla raffica misurata: stessa unita' e stessa scala
         // colori (classi 5/10/15/20/25 m/s) per confrontabilita', campi separati.
         gustEst: { label: 'Raffica stimata', unit: 'm/s', decimals: 1 },
-        snow: { label: 'Neve al suolo', unit: 'cm', decimals: 1 }
+        snow: { label: 'Neve al suolo', unit: 'cm', decimals: 1 },
+        // 1.3.0.91 - confronto con ieri (unita' °C, una cifra decimale).
+        dtMean: { label: 'ΔT media (oggi − ieri)', unit: '°C', decimals: 1 },
+        dtMax: { label: 'ΔT massima (oggi − ieri)', unit: '°C', decimals: 1 },
+        dtMin: { label: 'ΔT minima (oggi − ieri)', unit: '°C', decimals: 1 }
     };
     var STATION_FIELD_WINDOWS = ['5m', '30m', '1h', '3h', '6h', '24h', 'day'];
     // Finestre corte in latest.json: campo normalizzato, campo copertura, campo
@@ -20960,7 +20973,55 @@ stopSyncPlay();
         precipitation_cum: { lo: 0, hi: 100 },
         station_wind_classes: { lo: 0, hi: 30 },
         station_relative_humidity: { lo: 0, hi: 100 },
-        station_snow_cm: { lo: 0, hi: 300 }
+        station_snow_cm: { lo: 0, hi: 300 },
+        // 1.3.0.91 - DELTA TERMICO: barra da -12 a +12 per mettere lo ZERO AL
+        // CENTRO (il grigio di «uguale a ieri» cade a meta' barra). I breakpoint
+        // restano quelli richiesti (-12..+8): sopra +8 il colore e' saturo.
+        station_delta_temperature: { lo: -12, hi: 12 }
+    };
+
+    // 1.3.0.91 - DELTA TERMICO "OGGI - IERI" (tre variabili del campo centraline).
+    // Il valore NON si calcola qui: il builder pubblica `temp_delta_<finestra>_c`
+    // (media di oggi meno media di ieri sulle STESSE ore di orologio),
+    // `temp_delta_max_day_c` / `temp_delta_min_day_c` (massima/minima di oggi meno
+    // ieri) e, accanto, `*_coverage_frac` e `*_null_reason`. Il client legge,
+    // non ricalcola: una sola fonte per mappa, legenda, popup e test.
+    // SCALA DIVERGENTE: grigio fra -1 e +1 = «uguale a ieri», blu = piu' freddo,
+    // giallo/arancio/rosso = piu' caldo. Un colore per banda: la prima copre
+    // anche sotto -12, l'ultima anche sopra +8 (nessuna rampa interpolata).
+    var STATION_FIELD_DELTA_BREAKPOINTS = [-12, -8, -4, -1, 1, 4, 8];
+    var STATION_FIELD_DELTA_COLORS = [
+        [30, 64, 175, 1],     // <= -8   blu scuro
+        [55, 110, 220, 1],    // -8..-4  blu
+        [110, 170, 245, 1],   // -4..-1  azzurro
+        [200, 200, 200, 1],   // -1..1   GRIGIO (uguale a ieri)
+        [245, 220, 90, 1],    // 1..4    giallo
+        [250, 170, 70, 1],    // 4..8    arancio
+        [230, 90, 70, 1]      // >= 8    rosso
+    ];
+    var STATION_FIELD_DELTA_SCALE = {
+        type: 'breakpoint', unit: '°C', min: null, max: null,
+        breakpoints: STATION_FIELD_DELTA_BREAKPOINTS,
+        colors: { light: STATION_FIELD_DELTA_COLORS, dark: STATION_FIELD_DELTA_COLORS }
+    };
+    // Finestre PUBBLICATE dal builder. La media ha 1 h/3 h/6 h/24 h/giornata; la
+    // massima e la minima solo la giornata (il confronto e' giorno contro giorno
+    // e la finestra non cambia il valore). 5 min e 30 min non esistono: il delta
+    // e' orario e ancorato all'ultima ora completa.
+    var STATION_FIELD_DELTA = {
+        dtMean: {
+            '1h': { field: 'temp_delta_1h_c', cov: 'temp_delta_1h_coverage_frac', reason: 'temp_delta_1h_null_reason' },
+            '3h': { field: 'temp_delta_3h_c', cov: 'temp_delta_3h_coverage_frac', reason: 'temp_delta_3h_null_reason' },
+            '6h': { field: 'temp_delta_6h_c', cov: 'temp_delta_6h_coverage_frac', reason: 'temp_delta_6h_null_reason' },
+            '24h': { field: 'temp_delta_24h_c', cov: 'temp_delta_24h_coverage_frac', reason: 'temp_delta_24h_null_reason' },
+            'day': { field: 'temp_delta_day_c', cov: 'temp_delta_day_coverage_frac', reason: 'temp_delta_day_null_reason' }
+        },
+        dtMax: {
+            'day': { field: 'temp_delta_max_day_c', cov: 'temp_delta_max_day_coverage_frac', reason: 'temp_delta_max_day_null_reason' }
+        },
+        dtMin: {
+            'day': { field: 'temp_delta_min_day_c', cov: 'temp_delta_min_day_coverage_frac', reason: 'temp_delta_min_day_null_reason' }
+        }
     };
 
     // STATO DI UN CAMPO NEL BLOB DELLE SERIE GIORNALIERE
@@ -21181,6 +21242,13 @@ stopSyncPlay();
         if (code === 'series_too_coarse_for_5min') return 'serie troppo grossolana per la finestra 5 min (la stazione non ha una serie a 1 minuto)';
         if (code === 'series_too_coarse_for_30min') return 'serie troppo grossolana per la finestra 30 min (la stazione non ha una serie a 5 minuti)';
         if (code === 'coverage_below_50pct') return 'copertura della finestra sotto il 50%';
+        // 1.3.0.91 - motivi del delta termico. `prev_day_extremes_missing` e'
+        // anche il primo giorno dopo il deploy: il riferimento di ieri si scrive
+        // al cambio di giorno, quindi prima della mezzanotte non esiste.
+        if (code === 'yesterday_coverage_below_50') return 'copertura di ieri sotto il 50% della finestra';
+        if (code === 'prev_day_extremes_missing') return 'ieri non è ancora conservato dal server (estremi e serie oraria si salvano al cambio di giorno)';
+        if (code === 'no_complete_hour_today') return 'nessuna ora completa oggi (il confronto parte dopo le 01:00)';
+        if (code === 'today_extremes_missing') return 'massima/minima di oggi non disponibile (copertura della giornata sotto il 50%)';
         return String(code);
     }
 
@@ -21231,6 +21299,66 @@ stopSyncPlay();
         return 'la finestra ' + stationFieldWindowLabel(win) + ' non è calcolabile: ' + parts.join(' · ');
     }
 
+    // 1.3.0.91 - STATO DEL DELTA TERMICO nel blob giornaliero. Conteggi e
+    // copertura per il selettore, la riga di stato e il payload. `available` =
+    // almeno una stazione con il delta numerico: il gate (copertura di ieri <
+    // 50%) e' gia' applicato dal builder, che scrive `*_null_reason`.
+    var stationFieldDeltaCache = { forBlob: null, byKey: {} };
+    function stationFieldDeltaState(field, covField, reasonField) {
+        var st = { total: 0, withValue: 0, coverageMean: null, coverageN: 0,
+                   coverageSum: 0, reasons: {}, available: false, reason: null };
+        if (!field) return st;
+        if (stationFieldDeltaCache.forBlob !== stationsDaily) {
+            stationFieldDeltaCache = { forBlob: stationsDaily, byKey: {} };
+        }
+        var ck = field + '|' + (covField || '');
+        if (stationFieldDeltaCache.byKey[ck]) return stationFieldDeltaCache.byKey[ck];
+        var recs = (stationsDaily && stationsDaily.stations) ? stationsDaily.stations : null;
+        if (!recs) {
+            st.reason = 'il blob data/stations/daily_series.json non è ancora arrivato: il confronto con ieri si legge da lì.';
+            stationFieldDeltaCache.byKey[ck] = st;
+            return st;
+        }
+        var ids = Object.keys(recs);
+        for (var i = 0; i < ids.length; i++) {
+            var e = recs[ids[i]];
+            if (!e || typeof e !== 'object') continue;
+            st.total++;
+            var v = e[field];
+            if (v !== null && v !== undefined && v !== '' && isFinite(Number(v))) {
+                st.withValue++;
+            } else if (reasonField && e[reasonField]) {
+                var code = String(e[reasonField]);
+                st.reasons[code] = (st.reasons[code] || 0) + 1;
+            }
+            var cv = covField ? e[covField] : null;
+            if (cv !== null && cv !== undefined && cv !== '' && isFinite(Number(cv))) {
+                st.coverageSum += Number(cv);
+                st.coverageN++;
+            }
+        }
+        if (st.coverageN) st.coverageMean = st.coverageSum / st.coverageN;
+        st.available = st.withValue > 0;
+        if (!st.available) {
+            var codes = Object.keys(st.reasons).sort();
+            st.reason = codes.length
+                ? ('ieri non utilizzabile: ' + stationFieldReasonIt(codes[0]) +
+                   ' (' + st.reasons[codes[0]] + ' stazioni)')
+                : ('il campo ' + field + ' non è presente in data/stations/daily_series.json.');
+        }
+        stationFieldDeltaCache.byKey[ck] = st;
+        return st;
+    }
+
+    // Testo dell'ancoraggio del delta: «ultima ora completa HH:00».
+    function stationFieldDeltaAnchorText() {
+        var anchor = (stationsDaily && stationsDaily.delta && stationsDaily.delta.anchor_hour !== null &&
+                      stationsDaily.delta.anchor_hour !== undefined)
+            ? Number(stationsDaily.delta.anchor_hour) : null;
+        if (anchor === null || !isFinite(anchor)) return '';
+        return 'ancorato all\'ultima ora completa (' + stationFieldHourText(anchor) + ')';
+    }
+
     // Specifica della combinazione variabile + finestra: campo da leggere, copertura,
     // unita', scala colore, disponibilita' e NOTA da mostrare accanto al selettore.
     // Tre strade per le finestre corte:
@@ -21260,6 +21388,7 @@ stopSyncPlay();
         else if (v === 'rh') spec.scale = 'station_relative_humidity';
         else if (v === 'snow') spec.scale = 'station_snow_cm';
         else if (v === 'rain') spec.scale = (win === '6h') ? 'precipitation_6h' : ((win === '24h') ? 'precipitation_cum' : 'precipitation');
+        else if (STATION_FIELD_DELTA[v]) spec.scale = 'station_delta_temperature';
         else spec.scale = 'station_wind_classes';   // vento e raffica
 
         // NEVE: spessore ISTANTANEO. Nessuna media e nessun accumulo: la finestra
@@ -21269,6 +21398,54 @@ stopSyncPlay();
             spec.available = true;
             spec.windowApplies = false;
             spec.note = 'la neve al suolo è uno spessore istantaneo: la finestra non cambia il valore; si disegnano solo le stazioni con neve > 0 cm, gli zeri non sono disegnati';
+            return spec;
+        }
+
+        // 1.3.0.91 - DELTA TERMICO: il valore arriva SOLO dal blob giornaliero
+        // (come la massima/minima di oggi). La finestra della media e' quella
+        // scelta; per massima/minima e' sempre la giornata.
+        var dcfg = STATION_FIELD_DELTA[v];
+        if (dcfg) {
+            var dwin = dcfg[win] ? win : (dcfg['1h'] ? '1h' : 'day');
+            var dent = dcfg[dwin];
+            spec.window = dwin;
+            spec.dailyField = dent.field;
+            spec.dailyCovField = dent.cov;
+            spec.dailyReasonField = dent.reason;
+            spec.delta = true;
+            spec.dayWindow = false;
+            spec.agg = 'mean';
+            spec.windowApplies = !!(dcfg['1h']);
+            var anchorTxt = stationFieldDeltaAnchorText();
+            spec.note = (v === 'dtMean'
+                ? 'ΔT media = media di oggi meno media di ieri sulle STESSE ore di orologio'
+                : (v === 'dtMax'
+                    ? 'ΔT massima = massima di oggi meno massima di ieri (giornata intera)'
+                    : 'ΔT minima = minima di oggi meno minima di ieri (giornata intera)')) +
+                (anchorTxt ? '; ' + anchorTxt : '') +
+                '. Grigio fra -1 e +1 °C = uguale a ieri. Sotto il 50% di copertura di ieri il valore è null (motivo dichiarato), non 0.';
+            if (!stationsDaily) {
+                if (stationsDailyFailedAt && (Date.now() - stationsDailyFailedAt) < 60000) {
+                    spec.reason = 'il confronto con ieri non è disponibile: il blob data/stations/daily_series.json non è stato caricato ' +
+                        '(raw.githubusercontent e Pages non hanno risposto). Nessun valore inventato: riprova tra poco.';
+                    spec.note = spec.reason;
+                    return spec;
+                }
+                spec.available = true;
+                spec.dailyPending = true;
+                spec.note = 'carico la giornata...';
+                try {
+                    stationsDailyLoad().then(function () {
+                        if (stationFieldActive) renderStationFieldOverlay(false);
+                    }, function () { });
+                } catch (e) { }
+                return spec;
+            }
+            var dst = stationFieldDeltaState(dent.field, dent.cov, dent.reason);
+            spec.dailyState = dst;
+            if (dst.available) { spec.available = true; return spec; }
+            spec.reason = 'il confronto con ieri non è disponibile: ' + (dst.reason || 'campo non pubblicato');
+            spec.note = spec.reason;
             return spec;
         }
 
@@ -21525,6 +21702,8 @@ stopSyncPlay();
         // 1.3.0.87 - temperatura delle centraline: scala PROPRIA (blu sotto zero),
         // separata dalla `temperature_2m` delle mappe previsionali.
         if (key === 'station_temperature') return STATION_FIELD_TEMP_SCALE;
+        // 1.3.0.91 - scala divergente del delta termico (grigio a ±1 °C).
+        if (key === 'station_delta_temperature') return STATION_FIELD_DELTA_SCALE;
         if (typeof FM_COLOR_SCALE_OVERRIDES !== 'undefined' && FM_COLOR_SCALE_OVERRIDES && FM_COLOR_SCALE_OVERRIDES[key]) {
             return FM_COLOR_SCALE_OVERRIDES[key];
         }
@@ -21586,6 +21765,11 @@ stopSyncPlay();
                 // scrivere la verita' («stazione senza il valore» + motivo reale)
                 // invece di un conteggio muto.
                 var mreason = spec.rawField ? stationsNullReason(st, spec.rawField) : null;
+                // 1.3.0.91 - il motivo del delta sta NEL RECORD del blob, non in
+                // latest.json: si legge da li' invece di un «campo assente» muto.
+                if (!mreason && spec.dailyReasonField && dailyRec) {
+                    mreason = dailyRec[spec.dailyReasonField] || null;
+                }
                 if (mreason) out.reasons[mreason] = (out.reasons[mreason] || 0) + 1;
                 else out.missingNoReason++;
                 out.missingValue++;
@@ -22823,6 +23007,12 @@ stopSyncPlay();
                             (spec.agg === 'min' ? 'il minimo può ancora scendere' : 'il massimo può ancora salire');
                     }
                 }
+                // 1.3.0.91 - DELTA: ancoraggio all'ultima ora completa e politica.
+                if (spec.delta) {
+                    var ancTxt = stationFieldDeltaAnchorText();
+                    dayTxt += ' · ' + (ancTxt || 'ancorato all\'ultima ora completa');
+                    dayTxt += ' · grigio = entro ±1 °C';
+                }
                 // 1.3.0.69 - NEVE: gli esclusi a 0 si dichiarano (non si nascondono).
                 var snowTxt = (spec.varKey === 'snow' && st.zeroExcluded)
                     ? (' · ' + st.zeroExcluded + ' stazioni a 0 cm non disegnate') : '';
@@ -22970,7 +23160,8 @@ stopSyncPlay();
             // (prima il selettore restava con le opzioni disabilitate per sempre,
             // anche dopo il caricamento: era il motivo per cui la Pioggia mostrava
             // solo 1 h e 3 h).
-            if (STATION_FIELD_DAILY[stationFieldVar] && !stationsDaily && !stationsDailyLoading &&
+            if ((STATION_FIELD_DAILY[stationFieldVar] || STATION_FIELD_DELTA[stationFieldVar]) &&
+                !stationsDaily && !stationsDailyLoading &&
                 !(stationsDailyFailedAt && (Date.now() - stationsDailyFailedAt) < 60000)) {
                 try {
                     stationsDailyLoad().then(function () { stationFieldSyncControls(); }, function () { });
@@ -22988,6 +23179,33 @@ stopSyncPlay();
                     opts[i].hidden = true;
                     opts[i].disabled = true;
                     try { if (opts[i].style) opts[i].style.display = 'none'; } catch (e1) { }
+                    continue;
+                }
+                // 1.3.0.91 - DELTA: solo le finestre pubblicate dal builder.
+                var dcfg = STATION_FIELD_DELTA[stationFieldVar];
+                if (dcfg) {
+                    if (!dcfg[w]) {
+                        opts[i].hidden = true;
+                        opts[i].disabled = true;
+                        try { if (opts[i].style) opts[i].style.display = 'none'; } catch (e2) { }
+                        opts[i].title = (stationFieldVar === 'dtMean')
+                            ? 'il confronto con ieri è orario e ancorato all\'ultima ora completa: 5 min e 30 min non esistono'
+                            : 'la massima/minima si confronta sulla giornata: la finestra non cambia il valore';
+                        continue;
+                    }
+                    var dent = dcfg[w];
+                    if (!stationsDaily) {
+                        opts[i].disabled = false;
+                        opts[i].title = (stationsDailyFailedAt && (Date.now() - stationsDailyFailedAt) < 60000)
+                            ? 'confronto con ieri non disponibile: il blob daily_series.json non è stato caricato (riprova tra poco)'
+                            : 'carico la giornata dal blob daily_series.json...';
+                        continue;
+                    }
+                    var dstDelta = stationFieldDeltaState(dent.field, dent.cov, dent.reason);
+                    opts[i].disabled = !dstDelta.available;
+                    opts[i].title = dstDelta.available
+                        ? ('disponibile: ' + dent.field + ' (oggi − ieri)')
+                        : ('non disponibile: ' + (dstDelta.reason || 'campo non pubblicato'));
                     continue;
                 }
                 var f = STATION_FIELD_FIELDS[stationFieldVar] && STATION_FIELD_FIELDS[stationFieldVar][w];
@@ -23481,6 +23699,21 @@ stopSyncPlay();
         // 1.3.0.90 - payload del kriging ispezionabile (lapse rate compreso)
         // senza aprire la console: serve alla verifica live e ai test.
         if (typeof window !== 'undefined') window.mriStationFieldKriging = col.kriging || null;
+        // 1.3.0.91 - PAYLOAD DEL DELTA: copertura per finestra (dal blob) e
+        // lapse rate del kriging (se attivo). Serve alla verifica live e ai test.
+        if (typeof window !== 'undefined') {
+            window.mriStationFieldDelta = {
+                blob: (stationsDaily && stationsDaily.delta) ? stationsDaily.delta : null,
+                varKey: stationFieldVar,
+                window: spec.window,
+                used: col.used,
+                withValue: col.withValue,
+                coverageMean: col.coverageN ? (col.coverageSum / col.coverageN) : null,
+                excludedCoverage: col.excludedCoverage,
+                lapse: (col.kriging && col.kriging.lapse_rate_c_per_km !== undefined)
+                    ? col.kriging.lapse_rate_c_per_km : null
+            };
+        }
         stationFieldStatus();
         return true;
     }
