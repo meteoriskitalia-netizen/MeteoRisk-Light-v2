@@ -142,28 +142,87 @@ def test_build_from_bundle_has_role_context_and_latency():
     assert "non e' una previsione di pioggia" in info["note"].lower()
     assert info["latency_min"] == 8.0
     assert info["image"] == nc.IMAGE_NAME
+    assert info["slot"] == nc._iso(ts)
+    assert info["reference_slot"] == nc._iso(ts)
+    assert info["age_min"] == 0.0
+    assert info["slot_offset_min"] == 0.0
+    assert info["fallback"] is False
     assert state["classes"].max() == 3
 
 
 def test_build_no_ir_is_null(monkeypatch):
+    calls = []
+
     def _none(*a, **k):
+        calls.append(k.get("anchor_ms"))
         return [], [], None
     monkeypatch.setattr("radar_engine.fetch.fetch_frames", _none)
     sri = type("SRI", (), {"rows": 10, "cols": 10})()
     state = nc.build(_Bundle(), {}, _Clock(1), 1, sri)
     assert state["info"]["available"] is False
-    assert state["info"]["null_reason"] == "ir108_unavailable"
+    assert state["info"]["null_reason"] == "ir108_unavailable_30min"
     assert state["info"]["role"] == "context"
+    # slot esatto + 6 slot precedenti (5..30 min)
+    assert len(calls) == 7
+    assert state["info"]["fallback_tried_slots"] == 7
 
 
-def test_build_slot_mismatch_is_null(monkeypatch):
+def test_previous_slot_from_bundle_is_used(monkeypatch):
     rows, cols = 10, 10
+    ts = 1_795_512_000_000
     ir = _Rd(np.full((rows, cols), -30.0, np.float32),
-             np.ones((rows, cols), bool), 1000)
-    bundle = _Bundle(ir, 1000)
-    monkeypatch.setattr("radar_engine.fetch.fetch_frames",
-                        lambda *a, **k: ([ir], [], None))
+             np.ones((rows, cols), bool), ts - 5 * 60 * 1000)
+    bundle = _Bundle(ir, ts - 5 * 60 * 1000)
+
+    def _boom(*a, **k):
+        raise AssertionError("fetch chiamato: lo slot precedente era nel bundle")
+    monkeypatch.setattr("radar_engine.fetch.fetch_frames", _boom)
     sri = type("SRI", (), {"rows": rows, "cols": cols})()
-    state = nc.build(bundle, {}, _Clock(2000), 2000, sri)
-    assert state["info"]["available"] is False
-    assert state["info"]["null_reason"] == "ir108_slot_mismatch"
+    state = nc.build(bundle, {}, _Clock(ts + 8 * 60 * 1000), ts, sri)
+    info = state["info"]
+    assert info["available"] is True
+    assert info["slot"] == nc._iso(ts - 5 * 60 * 1000)
+    assert info["reference_slot"] == nc._iso(ts)
+    assert info["age_min"] == 5.0
+    assert info["slot_offset_min"] == 5.0
+    assert info["fallback"] is True
+    assert info["fallback_tried_slots"] == 0
+
+
+def test_previous_slot_from_network_is_used(monkeypatch):
+    rows, cols = 10, 10
+    ts = 1_795_512_000_000
+    old_ts = ts - 10 * 60 * 1000
+    ir = _Rd(np.full((rows, cols), -30.0, np.float32),
+             np.ones((rows, cols), bool), old_ts)
+
+    def _fetch(config, product=None, max_frames=None, anchor_ms=None):
+        if int(anchor_ms) == old_ts:
+            return [ir], [], old_ts
+        return [], [], None
+    monkeypatch.setattr("radar_engine.fetch.fetch_frames", _fetch)
+    sri = type("SRI", (), {"rows": rows, "cols": cols})()
+    state = nc.build(_Bundle(), {}, _Clock(ts + 8 * 60 * 1000), ts, sri)
+    info = state["info"]
+    assert info["available"] is True
+    assert info["slot"] == nc._iso(old_ts)
+    assert info["age_min"] == 10.0
+    assert info["slot_offset_min"] == 10.0
+    assert info["fallback"] is True
+    assert info["fallback_tried_slots"] == 3   # esatto, -5, -10
+
+
+def test_slot_older_than_30min_is_rejected(monkeypatch):
+    rows, cols = 10, 10
+    ts = 1_795_512_000_000
+    old_ts = ts - 40 * 60 * 1000
+    ir = _Rd(np.full((rows, cols), -30.0, np.float32),
+             np.ones((rows, cols), bool), old_ts)
+    monkeypatch.setattr("radar_engine.fetch.fetch_frames",
+                        lambda *a, **k: ([ir], [], old_ts))
+    sri = type("SRI", (), {"rows": rows, "cols": cols})()
+    state = nc.build(_Bundle(), {}, _Clock(ts + 8 * 60 * 1000), ts, sri)
+    info = state["info"]
+    assert info["available"] is False
+    assert info["null_reason"] == "ir108_out_of_range"
+    assert info["age_min"] == 40.0

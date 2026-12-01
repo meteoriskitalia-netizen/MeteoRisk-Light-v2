@@ -47,11 +47,16 @@ Il file e' **lossless** (4 colori piatti; con lossy l'alpha veniva alterato).
   "classes": [ ... ],
   "image": "nowcast_clouds.webp",
   "image_crs": "EPSG:3857",
-  "opacity": 0.70,
+  "opacity": 1.0,
   "under_rain": true,
-  "slot": "2026-11-27T16:25:00Z",
-  "latency_s": 460.5,
-  "latency_min": 7.7,
+  "slot": "2026-12-01T18:30:00Z",
+  "reference_slot": "2026-12-01T18:35:00Z",
+  "age_min": 5.0,
+  "slot_offset_min": 5.0,
+  "fallback": true,
+  "fallback_tried_slots": 2,
+  "latency_s": 900.0,
+  "latency_min": 15.0,
   "cloud_pixels": 164944,
   "cold_pixels": 49524,
   "published_pixels": 1504776,
@@ -59,10 +64,37 @@ Il file e' **lossless** (4 colori piatti; con lossy l'alpha veniva alterato).
 }
 ```
 
-Se IR_108 manca, lo slot non coincide con l'SRI o la griglia e' diversa:
-`available:false` con `null_reason` (`ir108_unavailable`,
-`ir108_slot_mismatch`, `ir108_grid_mismatch`, `no_cloud_below_threshold`,
-`build_error:*`). Il nowcast pioggia resta invariato.
+Se nessuno slot IR entro 30 minuti e' disponibile: `available:false` con
+`ir108_unavailable_30min`. Altri motivi: `ir108_out_of_range` (il raster
+trovato e' piu' vecchio di 30 min o posteriore alla SRI),
+`ir108_grid_mismatch` (griglia diversa dalla SRI),
+`no_cloud_below_threshold` (nessun pixel sotto -20 °C), `build_error:*`.
+Il nowcast pioggia resta invariato.
+
+## Slot IR precedente (2026-12-01)
+
+L'IR DPC arriva **7,7-9,7 min** dopo lo slot, la SRI prima: allo slot della
+SRI l'IR **dello stesso slot** non e' ancora pubblicato. Misura del
+**2026-12-01T18:46:47Z**: SRI ultimo slot `18:35` (11,8 min), IR ultimo
+slot `18:30` (16,8 min) — l'IR e' un passo (5 min) indietro. Prima del fix
+il campo era `available:false`, `null_reason:"ir108_unavailable"` su tutte
+le run dalle 14:30Z alle 18:29Z (12 run consecutive misurate nel payload).
+
+Fix: si prova lo slot esatto, poi gli slot precedenti a passi di 5 min fino
+a **30 min** (`fallback_max_age_min`, `fallback_step_min` in config). Nel
+payload si dichiara lo slot usato (`slot`), lo slot del nowcast
+(`reference_slot`) e l'eta' (`age_min` = `slot_offset_min`); `fallback` e'
+`true` quando lo slot non e' quello esatto. `latency_min` resta l'eta'
+rispetto all'orologio, non allo slot. Oltre 30 min non si inventa nulla:
+`ir108_unavailable_30min`.
+
+Misura reale del probe (config di produzione, dati DPC veri):
+SRI `18:35`, IR esatto `18:35` assente, IR `18:30` presente ->
+`age_min = 5.0`, `fallback = true`, `fallback_tried_slots = 2`,
+`cloud_pixels = 21.865`, immagine 600x700 scritta. I test coprono:
+slot precedente nel bundle (nessuna rete), slot precedente da rete
+(-10 min), nessuno slot (7 tentativi, `ir108_unavailable_30min`),
+slot troppo vecchio (`ir108_out_of_range`).
 
 **Nuvole anche senza pioggia**: se l'ultimo SRI e' asciutto il nowcast
 pioggia resta `available:false` (`no_rain_in_latest_frame`) ma il blocco
@@ -164,9 +196,10 @@ tentativo lossless con colore interpolato.
 
 ## Test
 
-- `test_nowcast_clouds.py`: **8 passed** (soglie, palette separata dalla
-  pioggia, alpha sfumato, blur, ruolo `context`, latenza, null senza IR,
-  null su slot mismatch).
+- `test_nowcast_clouds.py`: **11 passed** (soglie, palette separata dalla
+  pioggia, alpha sfumato, blur, ruolo `context`, latenza, slot precedente
+  nel bundle, slot precedente da rete, null senza IR con
+  `ir108_unavailable_30min`, slot oltre 30 min con `ir108_out_of_range`).
 - `test_nowcast_field.py`: **48 passed**, inclusi payload+WebP delle nuvole
   e il caso **senza pioggia** con nuvole disponibili.
 - `test_html_js_syntax` 1 passed; `test_tooltips_coverage` 2 passed (il

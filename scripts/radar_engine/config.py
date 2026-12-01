@@ -1125,6 +1125,12 @@ CONFIG = {
         "nwp_mask": False,
         "history_enabled": False,
         "phase_correlation": False,
+        # SLOT PRECEDENTE (2026-12-01): l'IR DPC arriva 7,7-9,7 min dopo lo
+        # slot, la SRI prima. Se lo slot esatto non e' pubblicato si usa il
+        # precedente piu' recente entro 30 min (passo 5). Dopo 30 min:
+        # `ir108_unavailable_30min`, mai un'eta' inventata.
+        "fallback_max_age_min": 30,
+        "fallback_step_min": 5,
         # RESA MORBIDA (2026-11-27): temperatura continua + bilineare,
         # alpha smoothstep 2 °C + blur 0,7 px, downsample 2 (layer ~3 km,
         # il client lo stira). Tutto SOLO sulle nuvole.

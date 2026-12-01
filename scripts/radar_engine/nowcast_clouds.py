@@ -23,6 +23,19 @@ Fonte misurata (2026-11-27):
 - l'alternativa EUMETSAT (mtg_fd:ir105_hrfi) e' un WebP COLORATO, non un
   campo °C: non consente le soglie -20/-40 °C ed e' stata scartata per
   questo strato (manifest 15:25Z, generato 15:45Z: 28 min di ritardo).
+
+Slot precedente (2026-12-01)
+----------------------------
+L'IR arriva 7,7-9,7 min dopo lo slot, mentre la SRI e' piu' veloce: allo
+slot della SRI l'IR dello STESSO slot non e' ancora pubblicato. Il campo
+usa allora lo slot IR precedente piu' recente entro
+`fallback_max_age_min` (default 30 min, passo 5 min). Nel payload:
+`slot` = slot IR usato, `reference_slot` = slot della SRI,
+`age_min` = `slot_offset_min` = eta' in minuti rispetto alla SRI,
+`fallback` = True quando lo slot non e' quello esatto. Se nessuno slot
+entro 30 min e' disponibile: `available:false` con
+`ir108_unavailable_30min`. L'eta' e' relativa allo slot del nowcast; la
+`latency_min` resta relativa all'orologio.
 """
 
 import numpy as np
@@ -50,6 +63,10 @@ NOTE = (
 )
 IMAGE_NAME = "nowcast_clouds.webp"
 IMAGE_LEAD_NAME = "nowcast_clouds_lead%03d.webp"
+# Slot IR precedente (2026-12-01): l'IR e' piu' lento della SRI di 7,7-9,7
+# min. Si accetta uno slot precedente entro 30 min, a passi di 5.
+IR_FALLBACK_MAX_AGE_MIN = 30
+IR_FALLBACK_STEP_MIN = 5
 
 
 def image_name_for(lead):
@@ -185,6 +202,12 @@ def _info_base():
         "image": None, "image_crs": "EPSG:3857", "opacity": OPACITY,
         "under_rain": True, "slot": None, "latency_s": None,
         "latency_min": None, "published_pixels": None,
+        # SLOT PRECEDENTE (2026-12-01): l'IR puo' non essere ancora
+        # pubblicato per lo slot della SRI. `slot` e' lo slot IR usato;
+        # `reference_slot` lo slot del nowcast; `age_min`/`slot_offset_min`
+        # l'eta' in minuti; `fallback` dichiara lo scarto.
+        "reference_slot": None, "age_min": None, "slot_offset_min": None,
+        "fallback": False, "fallback_tried_slots": 0,
         # SCALA CONTINUA IR (2026-11-28): tutte le nuvole, non solo T<-20.
         "mode": "ir_gray_continuous",
         "transfer": {"t_min_c": -70.0, "t_max_c": 30.0,
@@ -221,6 +244,51 @@ def _from_bundle(bundle, slot_ms):
             if rd is not None and int(rd.time_ms) == int(slot_ms):
                 return rd
     return None
+
+
+def _from_bundle_nearest(bundle, slot_ms, max_age_ms):
+    """Slot IR piu' recente nel bundle entro `max_age_ms` dalla SRI.
+
+    L'IR dello slot esatto puo' mancare (pubblicato 7,7-9,7 min dopo); il
+    bundle puo' contenere uno slot precedente gia' scaricato per il nowcast.
+    """
+    entries = (getattr(bundle, "dpc_bundle", None) or {}).get("entries") or {}
+    best = None
+    for _slot, by in entries.items():
+        for key in ("ir108", "ir_108", "IR_108"):
+            e = (by or {}).get(key)
+            rd = (e or {}).get("raster")
+            if rd is None:
+                continue
+            age_ms = int(slot_ms) - int(rd.time_ms)
+            if age_ms < 0 or age_ms > int(max_age_ms):
+                continue
+            if best is None or int(rd.time_ms) > int(best.time_ms):
+                best = rd
+    return best
+
+
+def _fetch_slot(config, slot_ms, warnings):
+    """Scarica un singolo slot IR. Ritorna RasterData o None (mai solleva)."""
+    from . import fetch as fetch_mod
+    frames, fwarn, _ts = fetch_mod.fetch_frames(
+        dict(config or {}), product="IR_108", max_frames=1,
+        anchor_ms=int(slot_ms))
+    warnings.extend(w for w in (fwarn or []) if w)
+    return frames[-1] if frames else None
+
+
+def _slot_fields(info, rd, latest_ts):
+    """Campi dichiarati dello slot IR usato (eta' rispetto alla SRI)."""
+    age_ms = int(latest_ts) - int(rd.time_ms)
+    age_min = round(age_ms / 60000.0, 1)
+    info.update({
+        "slot": _iso(int(rd.time_ms)),
+        "reference_slot": _iso(int(latest_ts)),
+        "age_min": age_min,
+        "slot_offset_min": age_min,
+        "fallback": bool(age_ms > 0),
+    })
 
 
 def phase_vector(frames):
@@ -338,26 +406,53 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
     Ritorna {"classes", "valid", "rd", "info"} oppure {"info": ...} con
     `available:false` e motivo. Non solleva: il nowcast resta.
     """
-    from . import fetch as fetch_mod
     warnings = warnings if warnings is not None else []
     info = _info_base()
     cfg = dict((config or {}).get("nowcast_clouds") or {})
     _hist = None
     try:
-        rd = _from_bundle(bundle, latest_ts)
+        try:
+            max_age_min = float(cfg.get("fallback_max_age_min",
+                                        IR_FALLBACK_MAX_AGE_MIN))
+        except (TypeError, ValueError):
+            max_age_min = float(IR_FALLBACK_MAX_AGE_MIN)
+        max_age_min = max(0.0, min(max_age_min, 120.0))
+        try:
+            step_min = int(cfg.get("fallback_step_min")
+                           or IR_FALLBACK_STEP_MIN)
+        except (TypeError, ValueError):
+            step_min = IR_FALLBACK_STEP_MIN
+        step_min = max(1, step_min)
+        max_age_ms = int(round(max_age_min * 60000.0))
+        # 1) bundle (esatto o slot precedente gia' scaricato)
+        rd = _from_bundle_nearest(bundle, int(latest_ts), max_age_ms)
+        # 2) slot esatto via rete
         if rd is None:
-            frames, fwarn, _ts = fetch_mod.fetch_frames(
-                config or {}, product="IR_108", max_frames=1,
-                anchor_ms=int(latest_ts))
-            warnings.extend(w for w in (fwarn or []) if w)
-            if not frames:
-                info["null_reason"] = "ir108_unavailable"
-                return {"info": info}
-            rd = frames[-1]
-        if int(rd.time_ms) != int(latest_ts):
-            info["null_reason"] = "ir108_slot_mismatch"
-            info["slot"] = _iso(int(rd.time_ms))
+            rd = _fetch_slot(config, latest_ts, warnings)
+            info["fallback_tried_slots"] = 1
+        # 3) slot precedenti a passi di 5 min, fino a 30
+        if rd is None and max_age_min > 0:
+            for _age in range(step_min, int(max_age_min) + 1, step_min):
+                info["fallback_tried_slots"] += 1
+                rd = _fetch_slot(config, int(latest_ts) - _age * 60000,
+                                 warnings)
+                if rd is not None:
+                    warnings.append(
+                        "clouds: IR_108 slot esatto assente, uso -%d min"
+                        % _age)
+                    break
+        if rd is None:
+            info["null_reason"] = "ir108_unavailable_30min"
+            info["reference_slot"] = _iso(int(latest_ts))
             return {"info": info}
+        age_ms = int(latest_ts) - int(rd.time_ms)
+        if age_ms < -30000 or age_ms > max_age_ms:
+            info["null_reason"] = "ir108_out_of_range"
+            info["reference_slot"] = _iso(int(latest_ts))
+            info["slot"] = _iso(int(rd.time_ms))
+            info["age_min"] = round(age_ms / 60000.0, 1)
+            return {"info": info}
+        _slot_fields(info, rd, latest_ts)
         _day_rgba, _dinfo = (None, {})
         if cfg.get("day_geocolour", True):
             try:
@@ -379,6 +474,9 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
                 "mode": "day_geocolour", "role": "context",
                 "opacity": 1.0, "alpha_method": "per_pixel_ricetta_b",
                 "image": "nowcast_clouds.webp", "single": True,
+                "slot": _iso(int(latest_ts)),
+                "reference_slot": _iso(int(latest_ts)),
+                "age_min": 0.0, "slot_offset_min": 0.0, "fallback": False,
                 "alpha_p50": _dinfo["alpha_p50"],
                 "visible_fraction": _dinfo["visible_fraction"],
                 "solar_zenith_deg": _dinfo["solar_zenith_deg"],
@@ -425,7 +523,6 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
                     if _cfg.get("downsample") is not None else 2)
         info.update({
             "available": True, "null_reason": None,
-            "slot": _iso(int(rd.time_ms)),
             "latency_s": round(latency_s, 1),
             "latency_min": round(latency_s / 60.0, 1),
             "image": IMAGE_NAME,
