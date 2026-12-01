@@ -133,6 +133,7 @@ const VARS = [
   'STATION_FIELD_DAILY_PARTIAL_POLICY', 'STATION_FIELD_DAILY_COVERAGE', 'STATION_FIELD_DAILY_WINDOW',
   'STATION_FIELD_RH_BREAKPOINTS', 'STATION_FIELD_RH_COLORS', 'STATION_FIELD_RH_SCALE',
   'STATION_FIELD_SNOW_BREAKPOINTS', 'STATION_FIELD_SNOW_COLORS', 'STATION_FIELD_SNOW_SCALE',
+  'STATION_FIELD_TEMP_BREAKPOINTS', 'STATION_FIELD_TEMP_COLORS', 'STATION_FIELD_TEMP_SCALE',
   'STATIONS_MEAN_FIELDS',
   'FM_TEMP2M_BREAKPOINTS', 'FM_TEMP2M_COLORS', 'FM_PRECIP_BREAKPOINTS', 'FM_PRECIP_COLORS',
   'stationsFull', 'stationsFullLoading', 'stationsFullFailedAt', 'stationsFullMergedInto',
@@ -355,8 +356,8 @@ const specTMean = ctxObj.stationFieldSpec('temp', '1h');
 ok('temp 1 h con temp_mean_1h_c -> campo tempMean1h, nota vuota',
   specTMean.field === 'tempMean1h' && specTMean.available === true && specTMean.note === '' &&
   specTMean.meanFallback === false && specTMean.meanPending === false, JSON.stringify(specTMean.note));
-ok('la finestra e una MEDIA (windowApplies true) e la scala resta temperature_2m',
-  specTMean.windowApplies === true && specTMean.window === '1h' && specTMean.scale === 'temperature_2m');
+ok('la finestra e una MEDIA (windowApplies true) e la scala e quella dedicata della temperatura',
+  specTMean.windowApplies === true && specTMean.window === '1h' && specTMean.scale === 'station_temperature');
 ok('STATION_FIELD_FIELDS.temp nomina i campi REALI del server',
   ctxObj.STATION_FIELD_FIELDS.temp['1h'].raw === 'temp_mean_1h_c' &&
   ctxObj.STATION_FIELD_FIELDS.temp['5m'].raw === 'temp_mean_5m_c' &&
@@ -517,6 +518,44 @@ ok('stationFieldScale risolve le due scale nuove (fuori dal blocco MAPPE, che re
 ok('legenda dedicata per umidità e neve (intervalli e tacche)',
   ctxObj.STATION_FIELD_LEGEND.station_relative_humidity.hi === 100 &&
   ctxObj.STATION_FIELD_LEGEND.station_snow_cm.hi === 300);
+// 1.3.0.87 - TEMPERATURA: palette DEDICATA blu/azzurra sotto 0 °C, separata da
+// quella delle mappe previsionali (che resta INVARIATA). La scala della
+// temperatura era condivisa con FM_TEMP2M_COLOR_SCALE: la banda [-2, 0) era
+// verde come [0, 2), quindi i valori negativi non si distinguevano.
+ok('temperatura: stationFieldScale risolve la scala dedicata (non quella delle MAPPE)',
+  ctxObj.stationFieldScale('station_temperature') === ctxObj.STATION_FIELD_TEMP_SCALE &&
+  ctxObj.STATION_FIELD_TEMP_SCALE !== ctxObj.FM_COLOR_SCALE_OVERRIDES.temperature_2m);
+ok('temperatura: 37 bande e 37 colori coerenti, unità °C',
+  ctxObj.STATION_FIELD_TEMP_BREAKPOINTS.length === 37 &&
+  ctxObj.STATION_FIELD_TEMP_COLORS.length === 37 &&
+  ctxObj.STATION_FIELD_TEMP_SCALE.unit === '°C');
+const tRGB = (v) => {
+  const b = ctxObj.stationFieldBandIndex(ctxObj.STATION_FIELD_TEMP_SCALE, v);
+  const c = ctxObj.STATION_FIELD_TEMP_COLORS[b];
+  return [c[0], c[1], c[2]];
+};
+const eqRGB = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+ok('temperatura: <= -10 blu scuro (30,64,175) e -10..-5 blu (55,110,220)',
+  eqRGB(tRGB(-15), [30, 64, 175]) && eqRGB(tRGB(-12.5), [30, 64, 175]) &&
+  eqRGB(tRGB(-10), [55, 110, 220]) && eqRGB(tRGB(-7.5), [55, 110, 220]) &&
+  eqRGB(tRGB(-5), [110, 170, 245]) && eqRGB(tRGB(-2.5), [110, 170, 245]));
+ok('temperatura: la transizione a 0 °C è VISIBILE (azzurro -0,1 -> verde +0,1)',
+  eqRGB(tRGB(-0.1), [110, 170, 245]) && eqRGB(tRGB(0.1), [110, 200, 140]));
+ok('temperatura: 0..5 verde, 5..10 verde-giallo, 10..15 giallo, 15..20 arancio, >=20 rosso',
+  eqRGB(tRGB(2), [110, 200, 140]) && eqRGB(tRGB(7), [170, 220, 110]) &&
+  eqRGB(tRGB(12), [245, 220, 90]) && eqRGB(tRGB(17), [250, 170, 70]) &&
+  eqRGB(tRGB(22), [230, 90, 70]) && eqRGB(tRGB(45), [230, 90, 70]));
+ok('temperatura: sotto zero il canale blu domina, sopra zero il verde (nessun negativo verde)',
+  [-20, -15, -12.5, -10, -7.5, -5, -2.5, -0.1].every((v) => { const c = tRGB(v); return c[2] > c[0] && c[2] > c[1]; }) &&
+  [0, 2, 4].every((v) => { const c = tRGB(v); return c[1] > c[2] && c[1] > c[0]; }));
+ok('temperatura: la scala delle MAPPE è INTATTA (banda -2..0 ancora 134,197,245 e 0..2 114,232,165)',
+  eqRGB(ctxObj.FM_TEMP2M_COLORS[15], [134, 197, 245]) &&
+  eqRGB(ctxObj.FM_COLOR_SCALE_OVERRIDES.temperature_2m.colors.light[15], [134, 197, 245]) &&
+  eqRGB(ctxObj.FM_TEMP2M_COLORS[16], [114, 232, 165]));
+ok('legenda della temperatura: intervallo dedicato -25..40 e tacche con lo 0',
+  ctxObj.STATION_FIELD_LEGEND.station_temperature.lo === -25 &&
+  ctxObj.STATION_FIELD_LEGEND.station_temperature.hi === 40 &&
+  ctxObj.STATION_FIELD_LEGEND.station_temperature.ticks.indexOf(0) >= 0);
 // 1.3.0.69 - LE TRE VOCI NON INTERPOLABILI SONO STATE RIMOSSE dal selettore (non
 // disabilitate) e la riga #live-stationfield-excluded non esiste piu': la
 // dichiarazione vive nella scheda Fonti e metodologie (verificata nella sezione H).
@@ -556,7 +595,7 @@ const specTMaxDay = ctxObj.stationFieldSpec('tmax', 'day');
 ok('tmax + day CON il blob -> dailyField temp_max_day_c, aggregazione max, giornata',
   specTMaxDay.dailyField === 'temp_max_day_c' && specTMaxDay.agg === 'max' &&
   specTMaxDay.dayWindow === true && specTMaxDay.available === true &&
-  specTMaxDay.dailyPending !== true && specTMaxDay.scale === 'temperature_2m');
+  specTMaxDay.dailyPending !== true && specTMaxDay.scale === 'station_temperature');
 const colTMax = ctxObj.stationFieldCollect(ctxObj.stationsData.stations, specTMaxDay, nowD4);
 ok('collect tmax day: 2 punti DAL BLOB, picco 18,2 con ora 14',
   colTMax.used === 2 && colTMax.peakValue === 18.2 && colTMax.peakHour === 14,

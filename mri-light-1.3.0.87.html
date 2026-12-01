@@ -20545,8 +20545,13 @@ stopSyncPlay();
     // sulla fascia italiana): nessun ricalcolo di trigonometria sferica per pixel.
     //
     // SOGLIE E COLORI (dichiarati):
-    //  - temperatura: scala `temperature_2m` del registro FM (42 bande -80..+50 °C,
-    //    la stessa delle mappe e delle etichette centraline). Nessuna rampa nuova.
+    //  - temperatura (temp, tmax, tmin): scala DEDICATA `station_temperature`
+    //    (STATION_FIELD_TEMP_SCALE). Fino alla 1.3.0.87 era la scala
+    //    `temperature_2m` del registro FM (42 bande -80..+50 °C), condivisa con le
+    //    mappe: la banda [-2, 0) era VERDE come quella [0, 2), quindi i valori
+    //    sotto zero non si distinguevano. Ora il ghiaccio e' blu/azzurro e la
+    //    scala delle MAPPE non e' toccata. Il punto di rugiada resta sulla scala
+    //    FM `temperature_2m` (variabile diversa, non richiesta).
     //  - pioggia 1 h/3 h: scala `precipitation` (18 bande 0..50 mm, prima banda
     //    trasparente); 6 h: `precipitation_6h`; 24 h: `precipitation_cum`.
     //  - vento e raffica: classi 5/10/15/20/25 m/s (Bft 3/5/7/8/10), SCELTA
@@ -20851,10 +20856,76 @@ stopSyncPlay();
         breakpoints: STATION_FIELD_SNOW_BREAKPOINTS,
         colors: { light: STATION_FIELD_SNOW_COLORS, dark: STATION_FIELD_SNOW_COLORS }
     };
+    // TEMPERATURA DELLE CENTRALINE: scala DEDICATA al campo osservato, separata
+    // dalla palette delle MAPPE PREVISIONALI (`FM_TEMP2M_COLOR_SCALE`, definita nel
+    // blocco FM e che resta INTATTA). La palette del registro partiva da -80 °C e
+    // la banda [-2, 0) era VERDE CARTA come la [0, 2): sotto zero e sopra zero non
+    // si distinguevano. Qui la transizione a 0 °C e' esplicita:
+    //   <= -10            blu scuro   (30, 64, 175)
+    //   -10 .. -5         blu         (55, 110, 220)
+    //   -5  .. 0          AZZURRO     (110, 170, 245)
+    //   0   .. 5          verde       (110, 200, 140)
+    //   5   .. 10         verde-giallo(170, 220, 110)
+    //   10  .. 15         giallo      (245, 220, 90)
+    //   15  .. 20         arancio     (250, 170, 70)
+    //   >= 20             rosso       (230, 90, 70)
+    // Le bande intermedie da 2,5 °C (sotto zero) e da 1 °C (da 0 a 20 °C) NON
+    // cambiano colore: servono solo a far leggere le etichette della legenda
+    // (-15, -12,5, -10, ... 0) e a non perdere il minimo/massimo REALE quando
+    // cade dentro una banda (a 1 °C il valore reale resta la prima etichetta
+    // della banda, come faceva la scala a 2 °C usata prima). Un colore per banda,
+    // nessuna rampa interpolata: la legenda mostra esattamente il colore che
+    // porta l'etichetta.
+    var STATION_FIELD_TEMP_BREAKPOINTS = [-30, -27.5, -25, -22.5, -20, -17.5, -15, -12.5, -10, -7.5, -5, -2.5, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 30, 35, 40];
+    var STATION_FIELD_TEMP_COLORS = [
+        [30, 64, 175, 1],     // <= -10   blu scuro
+        [30, 64, 175, 1],     // -27,5..-25
+        [30, 64, 175, 1],     // -25..-22,5
+        [30, 64, 175, 1],     // -22,5..-20
+        [30, 64, 175, 1],     // -20..-17,5
+        [30, 64, 175, 1],     // -17,5..-15
+        [30, 64, 175, 1],     // -15..-12,5
+        [30, 64, 175, 1],     // -12,5..-10
+        [55, 110, 220, 1],    // -10..-7,5 blu
+        [55, 110, 220, 1],    // -7,5..-5
+        [110, 170, 245, 1],   // -5..-2,5  azzurro
+        [110, 170, 245, 1],   // -2,5..0   azzurro
+        [110, 200, 140, 1],   // 0..1      verde (transizione a 0 VISIBILE)
+        [110, 200, 140, 1],   // 1..2
+        [110, 200, 140, 1],   // 2..3
+        [110, 200, 140, 1],   // 3..4
+        [110, 200, 140, 1],   // 4..5
+        [170, 220, 110, 1],   // 5..6      verde-giallo
+        [170, 220, 110, 1],   // 6..7
+        [170, 220, 110, 1],   // 7..8
+        [170, 220, 110, 1],   // 8..9
+        [170, 220, 110, 1],   // 9..10
+        [245, 220, 90, 1],    // 10..11    giallo
+        [245, 220, 90, 1],    // 11..12
+        [245, 220, 90, 1],    // 12..13
+        [245, 220, 90, 1],    // 13..14
+        [245, 220, 90, 1],    // 14..15
+        [250, 170, 70, 1],    // 15..16    arancio
+        [250, 170, 70, 1],    // 16..17
+        [250, 170, 70, 1],    // 17..18
+        [250, 170, 70, 1],    // 18..19
+        [250, 170, 70, 1],    // 19..20
+        [230, 90, 70, 1],     // 20..25    rosso
+        [230, 90, 70, 1],     // 25..30
+        [230, 90, 70, 1],     // 30..35
+        [230, 90, 70, 1],     // 35..40
+        [230, 90, 70, 1]      // >= 40
+    ];
+    var STATION_FIELD_TEMP_SCALE = {
+        type: 'breakpoint', unit: '°C', min: null, max: null,
+        breakpoints: STATION_FIELD_TEMP_BREAKPOINTS,
+        colors: { light: STATION_FIELD_TEMP_COLORS, dark: STATION_FIELD_TEMP_COLORS }
+    };
     // Intervallo e tacche della legenda: l'intervallo puo' essere un sottointervallo
     // della scala (la temperatura usa -25..+40 °C: -80..+50 sprecherebbe la barra),
     // ma i COLORI sono sempre quelli della scala, mai una rampa nuova.
     var STATION_FIELD_LEGEND = {
+        station_temperature: { lo: -25, hi: 40, ticks: [-20, -15, -10, -5, 0, 5, 10, 15, 20, 30, 40] },
         temperature_2m: { lo: -25, hi: 40, ticks: [-20, 0, 10, 20, 30, 40] },
         precipitation: { lo: 0, hi: 50, ticks: [0, 0.5, 2, 5, 10, 20, 50] },
         precipitation_6h: { lo: 0, hi: 30, ticks: [0, 1, 2, 5, 10, 20, 30] },
@@ -21152,7 +21223,12 @@ stopSyncPlay();
             meanField: null, meanFallback: false, meanPending: false, rawField: null
         };
         // La scala dipende dalla VARIABILE, non dalla finestra (stessa unita').
-        if (v === 'temp' || v === 'tmax' || v === 'tmin' || v === 'dew') spec.scale = 'temperature_2m';
+        // 1.3.0.87 - la TEMPERATURA (istantanea, massima, minima) usa la scala
+        // dedicata delle centraline (blu/azzurro sotto 0 °C), non piu' quella
+        // condivisa `temperature_2m` delle mappe. Il punto di rugiada resta su
+        // `temperature_2m`: e' una grandezza diversa e non e' stata richiesta.
+        if (v === 'temp' || v === 'tmax' || v === 'tmin') spec.scale = 'station_temperature';
+        else if (v === 'dew') spec.scale = 'temperature_2m';
         else if (v === 'rh') spec.scale = 'station_relative_humidity';
         else if (v === 'snow') spec.scale = 'station_snow_cm';
         else if (v === 'rain') spec.scale = (win === '6h') ? 'precipitation_6h' : ((win === '24h') ? 'precipitation_cum' : 'precipitation');
@@ -21418,6 +21494,9 @@ stopSyncPlay();
         // self-containment e non puo' riferirsi a variabili del layer centraline.
         if (key === 'station_relative_humidity') return STATION_FIELD_RH_SCALE;
         if (key === 'station_snow_cm') return STATION_FIELD_SNOW_SCALE;
+        // 1.3.0.87 - temperatura delle centraline: scala PROPRIA (blu sotto zero),
+        // separata dalla `temperature_2m` delle mappe previsionali.
+        if (key === 'station_temperature') return STATION_FIELD_TEMP_SCALE;
         if (typeof FM_COLOR_SCALE_OVERRIDES !== 'undefined' && FM_COLOR_SCALE_OVERRIDES && FM_COLOR_SCALE_OVERRIDES[key]) {
             return FM_COLOR_SCALE_OVERRIDES[key];
         }
