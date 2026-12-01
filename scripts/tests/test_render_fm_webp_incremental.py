@@ -853,3 +853,37 @@ def test_variabile_riusata_senza_directory_non_crasha(tmp_path):
     assert man["expected_frames"] == 85
     assert len(man["frames"]) == 2
     assert man["complete"] is False
+
+
+def test_blocchi_scrivono_i_manifest_dentro_il_ciclo(domain_tree, tmp_path):
+    """Ogni blocco lascia su disco i manifest del PREFISSO reso, non di tutti i frame.
+
+    Il comando di pubblicazione viene invocato con FM2_RENDER_BLOCK_INDEX/FRAMES/
+    LAST e legge il manifest per-variabile al momento della chiamata: se il
+    renderer lo scrivesse solo alla fine, ogni blocco vedrebbe 4 valid_times.
+    """
+    out = tmp_path / "out"
+    record = tmp_path / "blocks.jsonl"
+    helper = tmp_path / "record_block.py"
+    helper.write_text(
+        "import json,os,sys\n"
+        "with open(sys.argv[1], 'r', encoding='utf-8') as fh:\n"
+        "    rec = json.load(fh)\n"
+        "row = {'block': int(os.environ['FM2_RENDER_BLOCK_INDEX']),\n"
+        "       'frames': int(os.environ['FM2_RENDER_BLOCK_FRAMES']),\n"
+        "       'last': os.environ['FM2_RENDER_BLOCK_LAST'] == '1',\n"
+        "       'valid_times': len(rec['valid_times'])}\n"
+        "with open(sys.argv[2], 'a', encoding='utf-8') as fh:\n"
+        "    fh.write(json.dumps(row) + '\\n')\n",
+        encoding="utf-8")
+    man = (tmp_path / "out" / REGION / DOMAIN / "runs" / RUN_ID /
+           "temperature_2m" / "latest.json")
+    cmd = '"%s" "%s" "%s" "%s"' % (sys.executable, helper, man, record)
+    _require(domain_tree["in_root"], out,
+             ["--publish-every", "2", "--publish-first", "1",
+              "--publish-command", cmd])
+    rows = [json.loads(line) for line in
+            record.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert [r["frames"] for r in rows] == [1, 3, 4], rows
+    assert [r["valid_times"] for r in rows] == [1, 3, 4], rows
+    assert [r["last"] for r in rows] == [False, False, True], rows

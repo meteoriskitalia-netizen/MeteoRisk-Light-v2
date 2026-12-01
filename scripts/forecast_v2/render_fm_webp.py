@@ -240,6 +240,7 @@ import multiprocessing
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
 import traceback
@@ -4138,6 +4139,230 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                 done.append(_rname)
         return done
 
+    # ------------------------------------------------------------------
+    # MANIFEST PER-VARIABILE A BLOCCHI (renderer incrementale)
+    #
+    # PERCHE': fino al 2026-12-01 i manifest venivano scritti SOLO dopo il
+    # ciclo dei frame. Il client costruisce l'elenco dei frame da
+    # data/fm2-rendered/<regione>/index.json (runs[].frames_available) e la
+    # timeline da <regione>/timeline.json, quindi fino alla fine del render
+    # vedeva la run precedente. Qui i manifest del PREFISSO reso vengono
+    # riscritti ogni `--publish-every` frame e il comando di pubblicazione
+    # (publish_fm2_render_block.py) li porta sul branch insieme ai WebP.
+    #
+    # INVARIANTE: il manifest e' l'UNIONE dei frame gia' pubblicati (stato
+    # incrementale) con quelli resi in questo giro; un blocco non cancella
+    # mai un frame precedente. La scrittura e' atomica (write_json).
+    # ------------------------------------------------------------------
+    def emit_manifests(is_final=True):
+        """Scrive i manifest per-variabile per i frame resi FINO A ORA."""
+        generated_at = _utcnow_iso()
+
+        contrib = {}
+        for rname, frames_by_var in var_frames.items():
+            if not frames_by_var:
+                continue
+            cgrid = crops[rname]["grid"]
+            cbbox = cropped_bbox(cgrid)
+            projection = crops[rname].get("projection")
+            projection_meta = crops[rname].get("projection_meta")
+            if projection:
+                # Polar disc: the image covers the FULL circle. The resampler wraps
+                # the 180 deg seam (``np.mod`` on the column), so the geographic
+                # extent is -180..180, NOT the last grid column (179.75 on a 0.25
+                # deg grid). Publishing 179.75 would describe a 359.75 deg disc and
+                # disagree with the region index bbox.
+                cbbox = dict(cbbox)
+                cbbox["lon_max"] = 180.0
+            grid_summary = {"nx": int(cgrid["nx"]), "ny": int(cgrid["ny"])}
+            bounds = image_bounds(cbbox)
+            variables = {}
+            for var, recs_by_theme in frames_by_var.items():
+                unit = var_meta.get(var)
+                entry = {
+                    "unit": unit,
+                    "dir": "%s/runs/%s/%s" % (domain, run_id, var),
+                    "themes": {},
+                }
+                stt = var_state.get((rname, var)) or {}
+                known = set(stt.get("files") or ())
+                for theme, recs in recs_by_theme.items():
+                    # UNIONE: i frame gia' elencati dal branch + quelli resi adesso.
+                    # Riscrivere solo il delta cancellerebbe i valid_times vecchi dal
+                    # manifest, che e' esattamente il percorso che il client legge.
+                    merged_recs, keep = merge_frame_records(stt.get("frames"), recs)
+                    keep |= known
+                    vdir = _theme_var_dir(out_root, rname, domain, var, theme, run_id)
+                    prune_published_dir(vdir, keep, incremental, known,
+                                        label="%s/%s/%s/%s" % (rname, domain, var, theme))
+                    shutil.rmtree(os.path.join(vdir, "dark"), ignore_errors=True)
+                    vmanifest = {
+                        "version": WEBP_VERSION,
+                        "palette_sha256": palette_sha,
+                        # Impronta della SINGOLA scala: e' quella che il percorso
+                        # incrementale confronta, cosi' cambiare una scala ri-renderizza
+                        # solo le variabili che la usano (vedi scale_sha256).
+                        "palette_var_sha256": scale_sha256(scales, var, theme),
+                        "generated_at": generated_at,
+                        "reference_time": reference_time,
+                        "run_id": run_id,
+                        "expected_frames": expected_frames,
+                        "complete": bool(expected_frames and len(merged_recs) >= expected_frames),
+                        # Provenienza: se la sorgente ha dichiarato il run completo,
+                        # l'index-only NON deve applicare il pavimento dell'orizzonte
+                        # del modello a un run corto legittimo.
+                        "source_completed": bool(source_completed),
+                        "region": rname,
+                        "domain": domain,
+                        "variable": var,
+                        "theme": theme,
+                        "unit": unit,
+                        "bbox": cbbox,
+                        "bounds": bounds,
+                        "grid": grid_summary,
+                        "frames": merged_recs,
+                        "valid_times": [r["valid_time"] for r in merged_recs],
+                    }
+                    _comp = composite_def(var)
+                    if _comp:
+                        # Il manifest dichiara cosa e' composto: il raster e'
+                        # `unit`, le isolinee sono un'altra grandezza con la sua
+                        # unita' e il suo passo. Senza questi campi chi legge il
+                        # manifest vedrebbe solo "m" e non saprebbe che le linee
+                        # bianche sono hPa.
+                        vmanifest["composite"] = {
+                            "raster": _comp["raster"],
+                            "isobars": _comp["isobars"],
+                            "isobar_unit": COMPOSITE_ISOBAR_UNIT,
+                            "isobar_interval": contour_interval_for(var, rname),
+                            "raster_labels": False,
+                            "label_font_px": max(
+                                int(crops[rname].get("font_px") or LABEL_FONT_PX),
+                                COMPOSITE_LABEL_FONT_PX),
+                        }
+                    if projection:
+                        vmanifest["projection"] = projection
+                    if projection_meta:
+                        vmanifest["projection_meta"] = projection_meta
+                    _anom = anomaly_def(var)
+                    if _anom:
+                        # L'anomalia dichiara contro cosa e' stata calcolata: fonte,
+                        # campo e periodo della norma, unita' del valore e unita'
+                        # della PALETTE (diverse per Z500: m -> dam), e il fatto che
+                        # i pixel fuori dalla griglia della norma restano trasparenti.
+                        _anom_variant = _scale_variant(scales, palette_var(var), theme)
+                        vmanifest["anomaly"] = {
+                            "source": _anom["source"],
+                            "normals_field": _anom["normals"],
+                            "normals_schema": NORMALS_SCHEMA,
+                            "normals_period": NORMALS_PERIOD,
+                            "normals_grid_deg": (float(normals_spec["step"])
+                                                 if normals_spec else None),
+                            "interpolation": "bilineare",
+                            "units": _anom["units"],
+                            "palette_units": (_anom_variant.get("unit")
+                                              if _anom_variant else None),
+                            "palette_scale": _anom["palette_scale"],
+                            "outside_normals": "trasparente (colore non inventato)",
+                            "isolines": False,
+                            "regions": sorted(ANOMALY_REGIONS),
+                        }
+                    # La directory puo' NON esistere: quando una variabile e'
+                    # interamente riusata dal branch (nessun frame nuovo da
+                    # renderizzare, es. `snowfall_water_equivalent` assente in
+                    # tutti i frame nuovi) il worker non l'ha mai creata. Il crash
+                    # misurato e' `FileNotFoundError .../snowfall_water_equivalent/
+                    # latest.json.tmp` nei run ECMWF 2026-11-30 20:40/21:47 e
+                    # 2026-12-01 08:40. `makedirs` prima della scrittura.
+                    os.makedirs(vdir, exist_ok=True)
+                    write_json(os.path.join(vdir, "latest.json"), vmanifest)
+                    sub = "%s/runs/%s/%s" % (domain, run_id, var)
+                    entry["themes"][theme] = {
+                        "count": len(merged_recs),
+                        "valid_times": [r["valid_time"] for r in merged_recs],
+                        "dir": sub,
+                        "manifest": "%s/latest.json" % sub,
+                    }
+                variables[var] = entry
+            run_rec = {
+                "id": run_id,
+                "reference_time": reference_time,
+                "generated_at": generated_at,
+                "expected_frames": expected_frames,
+                "variables": variables,
+            }
+            if projection:
+                run_rec["projection"] = projection
+            if projection_meta:
+                run_rec["projection_meta"] = projection_meta
+            contrib[rname] = {
+                "bbox": cbbox,
+                "bounds": bounds,
+                "grid": grid_summary,
+                "reference_time": reference_time,
+                "current_run": run_id,
+                "runs": [run_rec],
+                "variables": variables,
+            }
+            # Polar disc: the geographic bbox is NOT a Mercator image extent. The
+            # client must switch to the dedicated polar path when this key is
+            # present (the default strip path never writes it). The value is the
+            # STRING 'stereographic' (see POLAR_PROJECTION); the geometry is in
+            # `projection_meta`.
+            #
+            # This index lists ONE run (the one just rendered) and the multi-run
+            # index is rebuilt by --index-only, which applies the same rule to the
+            # runs it finds on the branch. The domain-level key goes through the
+            # same `consensus_projection` used there, so the two writers cannot
+            # diverge: a domain whose indexed runs disagree publishes no key.
+            dom_projection, dom_projection_meta = consensus_projection([run_rec])
+            if dom_projection:
+                contrib[rname]["projection"] = dom_projection
+            if dom_projection_meta:
+                contrib[rname]["projection_meta"] = dom_projection_meta
+
+
+        return contrib
+
+    # PUBBLICAZIONE INCREMENTALE: il comando esce dalla macchina (git).
+    # Un errore NON ferma il renderer: il blocco successivo ripubblica il
+    # prefisso completo e il merge finale del workflow resta la rete di
+    # sicurezza. Il comando riceve l'indice del blocco e il numero di frame
+    # resi; con FM2_RENDER_BLOCK_LAST=1 puo' aggiornare l'indice aggregato.
+    publish_every = max(0, int(getattr(args, "publish_every", 0) or 0))
+    publish_first = max(0, int(getattr(args, "publish_first", 0) or 0))
+    publish_command = (getattr(args, "publish_command", "") or "").strip()
+    publish_timeout = max(60, int(getattr(args, "publish_timeout", 900) or 900))
+    block_state = {"index": 0}
+    next_publish_at = publish_first if (publish_every and publish_first) else publish_every
+
+    def publish_render_block(is_final):
+        if not publish_command:
+            return True
+        block_state["index"] += 1
+        env = os.environ.copy()
+        env["FM2_RENDER_BLOCK_INDEX"] = str(block_state["index"])
+        env["FM2_RENDER_BLOCK_FRAMES"] = str(frames_done)
+        env["FM2_RENDER_BLOCK_LAST"] = "1" if is_final else "0"
+        print("  [blocco %d] pubblicazione: %d frame resi (finale=%s)"
+              % (block_state["index"], frames_done, is_final), file=sys.stderr)
+        try:
+            proc = subprocess.run(publish_command, shell=True, cwd=os.getcwd(),
+                                  env=env, timeout=publish_timeout)
+        except subprocess.TimeoutExpired:
+            print("  ! [blocco %d] pubblicazione oltre %ds: il blocco successivo ripubblica il prefisso"
+                  % (block_state["index"], publish_timeout), file=sys.stderr)
+            return False
+        except Exception as exc:  # noqa: BLE001
+            print("  ! [blocco %d] pubblicazione fallita: %s" % (block_state["index"], exc),
+                  file=sys.stderr)
+            return False
+        if proc.returncode != 0:
+            print("  ! [blocco %d] pubblicazione rc=%d (non fatale)"
+                  % (block_state["index"], proc.returncode), file=sys.stderr)
+            return False
+        return True
+
     seen_frames = set()
     watch_complete = not bool(args.watch_manifest)
     try:
@@ -4305,6 +4530,15 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                     var_frames[rec["region"]].setdefault(var, {}).setdefault(
                         "light", []).append(record)
             frames_done += 1
+            # BLOCCO: ogni N frame si riscrivono i manifest del prefisso e si
+            # pubblicano WebP + manifest + indici. Il primo blocco puo' essere
+            # piu' corto (--publish-first) per rendere visibile la run prima.
+            if (publish_every and publish_command
+                    and frames_done >= next_publish_at):
+                emit_manifests(is_final=False)
+                publish_render_block(is_final=False)
+                while next_publish_at <= frames_done:
+                    next_publish_at += publish_every
 
         if watch_complete:
             break
@@ -4321,171 +4555,11 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
             return rendered, skipped, "up-to-date", {}, frames_done, bytes_written
         return rendered, skipped, "nothing rendered", {}, frames_done, bytes_written
 
-    generated_at = _utcnow_iso()
-
-    contrib = {}
-    for rname, frames_by_var in var_frames.items():
-        if not frames_by_var:
-            continue
-        cgrid = crops[rname]["grid"]
-        cbbox = cropped_bbox(cgrid)
-        projection = crops[rname].get("projection")
-        projection_meta = crops[rname].get("projection_meta")
-        if projection:
-            # Polar disc: the image covers the FULL circle. The resampler wraps
-            # the 180 deg seam (``np.mod`` on the column), so the geographic
-            # extent is -180..180, NOT the last grid column (179.75 on a 0.25
-            # deg grid). Publishing 179.75 would describe a 359.75 deg disc and
-            # disagree with the region index bbox.
-            cbbox = dict(cbbox)
-            cbbox["lon_max"] = 180.0
-        grid_summary = {"nx": int(cgrid["nx"]), "ny": int(cgrid["ny"])}
-        bounds = image_bounds(cbbox)
-        variables = {}
-        for var, recs_by_theme in frames_by_var.items():
-            unit = var_meta.get(var)
-            entry = {
-                "unit": unit,
-                "dir": "%s/runs/%s/%s" % (domain, run_id, var),
-                "themes": {},
-            }
-            stt = var_state.get((rname, var)) or {}
-            known = set(stt.get("files") or ())
-            for theme, recs in recs_by_theme.items():
-                # UNIONE: i frame gia' elencati dal branch + quelli resi adesso.
-                # Riscrivere solo il delta cancellerebbe i valid_times vecchi dal
-                # manifest, che e' esattamente il percorso che il client legge.
-                merged_recs, keep = merge_frame_records(stt.get("frames"), recs)
-                keep |= known
-                vdir = _theme_var_dir(out_root, rname, domain, var, theme, run_id)
-                prune_published_dir(vdir, keep, incremental, known,
-                                    label="%s/%s/%s/%s" % (rname, domain, var, theme))
-                shutil.rmtree(os.path.join(vdir, "dark"), ignore_errors=True)
-                vmanifest = {
-                    "version": WEBP_VERSION,
-                    "palette_sha256": palette_sha,
-                    # Impronta della SINGOLA scala: e' quella che il percorso
-                    # incrementale confronta, cosi' cambiare una scala ri-renderizza
-                    # solo le variabili che la usano (vedi scale_sha256).
-                    "palette_var_sha256": scale_sha256(scales, var, theme),
-                    "generated_at": generated_at,
-                    "reference_time": reference_time,
-                    "run_id": run_id,
-                    "expected_frames": expected_frames,
-                    "complete": bool(expected_frames and len(merged_recs) >= expected_frames),
-                    # Provenienza: se la sorgente ha dichiarato il run completo,
-                    # l'index-only NON deve applicare il pavimento dell'orizzonte
-                    # del modello a un run corto legittimo.
-                    "source_completed": bool(source_completed),
-                    "region": rname,
-                    "domain": domain,
-                    "variable": var,
-                    "theme": theme,
-                    "unit": unit,
-                    "bbox": cbbox,
-                    "bounds": bounds,
-                    "grid": grid_summary,
-                    "frames": merged_recs,
-                    "valid_times": [r["valid_time"] for r in merged_recs],
-                }
-                _comp = composite_def(var)
-                if _comp:
-                    # Il manifest dichiara cosa e' composto: il raster e'
-                    # `unit`, le isolinee sono un'altra grandezza con la sua
-                    # unita' e il suo passo. Senza questi campi chi legge il
-                    # manifest vedrebbe solo "m" e non saprebbe che le linee
-                    # bianche sono hPa.
-                    vmanifest["composite"] = {
-                        "raster": _comp["raster"],
-                        "isobars": _comp["isobars"],
-                        "isobar_unit": COMPOSITE_ISOBAR_UNIT,
-                        "isobar_interval": contour_interval_for(var, rname),
-                        "raster_labels": False,
-                        "label_font_px": max(
-                            int(crops[rname].get("font_px") or LABEL_FONT_PX),
-                            COMPOSITE_LABEL_FONT_PX),
-                    }
-                if projection:
-                    vmanifest["projection"] = projection
-                if projection_meta:
-                    vmanifest["projection_meta"] = projection_meta
-                _anom = anomaly_def(var)
-                if _anom:
-                    # L'anomalia dichiara contro cosa e' stata calcolata: fonte,
-                    # campo e periodo della norma, unita' del valore e unita'
-                    # della PALETTE (diverse per Z500: m -> dam), e il fatto che
-                    # i pixel fuori dalla griglia della norma restano trasparenti.
-                    _anom_variant = _scale_variant(scales, palette_var(var), theme)
-                    vmanifest["anomaly"] = {
-                        "source": _anom["source"],
-                        "normals_field": _anom["normals"],
-                        "normals_schema": NORMALS_SCHEMA,
-                        "normals_period": NORMALS_PERIOD,
-                        "normals_grid_deg": (float(normals_spec["step"])
-                                             if normals_spec else None),
-                        "interpolation": "bilineare",
-                        "units": _anom["units"],
-                        "palette_units": (_anom_variant.get("unit")
-                                          if _anom_variant else None),
-                        "palette_scale": _anom["palette_scale"],
-                        "outside_normals": "trasparente (colore non inventato)",
-                        "isolines": False,
-                        "regions": sorted(ANOMALY_REGIONS),
-                    }
-                # La directory puo' NON esistere: quando una variabile e'
-                # interamente riusata dal branch (nessun frame nuovo da
-                # renderizzare, es. `snowfall_water_equivalent` assente in
-                # tutti i frame nuovi) il worker non l'ha mai creata. Il crash
-                # misurato e' `FileNotFoundError .../snowfall_water_equivalent/
-                # latest.json.tmp` nei run ECMWF 2026-11-30 20:40/21:47 e
-                # 2026-12-01 08:40. `makedirs` prima della scrittura.
-                os.makedirs(vdir, exist_ok=True)
-                write_json(os.path.join(vdir, "latest.json"), vmanifest)
-                sub = "%s/runs/%s/%s" % (domain, run_id, var)
-                entry["themes"][theme] = {
-                    "count": len(merged_recs),
-                    "valid_times": [r["valid_time"] for r in merged_recs],
-                    "dir": sub,
-                    "manifest": "%s/latest.json" % sub,
-                }
-            variables[var] = entry
-        run_rec = {
-            "id": run_id,
-            "reference_time": reference_time,
-            "generated_at": generated_at,
-            "expected_frames": expected_frames,
-            "variables": variables,
-        }
-        if projection:
-            run_rec["projection"] = projection
-        if projection_meta:
-            run_rec["projection_meta"] = projection_meta
-        contrib[rname] = {
-            "bbox": cbbox,
-            "bounds": bounds,
-            "grid": grid_summary,
-            "reference_time": reference_time,
-            "current_run": run_id,
-            "runs": [run_rec],
-            "variables": variables,
-        }
-        # Polar disc: the geographic bbox is NOT a Mercator image extent. The
-        # client must switch to the dedicated polar path when this key is
-        # present (the default strip path never writes it). The value is the
-        # STRING 'stereographic' (see POLAR_PROJECTION); the geometry is in
-        # `projection_meta`.
-        #
-        # This index lists ONE run (the one just rendered) and the multi-run
-        # index is rebuilt by --index-only, which applies the same rule to the
-        # runs it finds on the branch. The domain-level key goes through the
-        # same `consensus_projection` used there, so the two writers cannot
-        # diverge: a domain whose indexed runs disagree publishes no key.
-        dom_projection, dom_projection_meta = consensus_projection([run_rec])
-        if dom_projection:
-            contrib[rname]["projection"] = dom_projection
-        if dom_projection_meta:
-            contrib[rname]["projection_meta"] = dom_projection_meta
-
+    contrib = emit_manifests(is_final=True)
+    if publish_every and publish_command:
+        # Blocco FINALE: pubblica il resto (frame dopo l'ultimo multiplo) e,
+        # con LAST=1, fa aggiornare l'indice aggregato canonico.
+        publish_render_block(is_final=True)
     if incremental:
         print("  [incremental] %s: %d frame gia' pubblicati (saltati), %d frame "
               "resi, %d WebP scritti" % (domain, already, frames_done, rendered))
@@ -4924,6 +4998,14 @@ def parse_args(argv=None):
                          "the dark theme has been REMOVED in 1.2.4.13)")
     ap.add_argument("--quality", type=int, default=90, help="WebP quality (lossy)")
     ap.add_argument("--lossless", action="store_true", help="write lossless WebP")
+    ap.add_argument("--publish-every", type=int, default=0,
+                    help="ogni N frame scrive i manifest del prefisso e invoca --publish-command (0 = solo alla fine, storico)")
+    ap.add_argument("--publish-first", type=int, default=0,
+                    help="frame del PRIMO blocco (0 = come --publish-every)")
+    ap.add_argument("--publish-command", default="",
+                    help="comando shell che pubblica il blocco (riceve FM2_RENDER_BLOCK_INDEX/FRAMES/LAST)")
+    ap.add_argument("--publish-timeout", type=int, default=900,
+                    help="timeout (s) del comando di pubblicazione")
     ap.add_argument("--limit-frames", type=int, default=0,
                     help="render at most N frames per domain (debug)")
     ap.add_argument("--method", type=int, default=6,

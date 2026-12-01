@@ -138,6 +138,7 @@ import math
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -2822,6 +2823,155 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
     # griglia; un frame viene annunciato solo dopo la scrittura atomica del .om.
     publish_progress(complete=False)
 
+    # ------------------------------------------------------------------
+    # PUBBLICAZIONE INCREMENTALE A BLOCCHI (Leva A)
+    #
+    # PERCHE': il renderer puo' impiegare ~20 minuti piu' del motore (run ECMWF
+    # 46602390203: motore finito 08:04:42Z, renderer 08:20:09Z) e il commit dei
+    # `.om` avveniva DOPO `wait "$RENDER_PID"` (push 08:21:58Z). I frame erano
+    # pronti 17 minuti prima di essere online, e per una run GFS completa il
+    # ritardo e' di ore. Qui il prefisso viene scritto e pubblicato ogni N frame:
+    # il manifest dichiara `expected_frames` (orizzonte del MODELLO) e
+    # `complete: false` finche' il prefisso non lo raggiunge.
+    #
+    # COSA RENDE VISIBILE E COSA NO (misurato il 2026-12-01): il blocco rende
+    # disponibile il DATO `.om` e il suo manifest, cioe' l'input del renderer e
+    # del percorso `om://`. NON rende visibili i frame nel client: l'elenco dei
+    # frame mostrati viene da `data/fm2-rendered/<regione>/index.json`
+    # (`runs[].frames_available`), costruito dai manifest PER-VARIABILE che il
+    # renderer scrive a fine run (render_fm_webp.py, dopo il ciclo dei frame) e
+    # pubblicato dal job `render-merge`.
+    #
+    # Il motore NON conosce git: `--publish-command` e' l'unico punto in cui il
+    # blocco esce dalla macchina. Un errore di pubblicazione non ferma il
+    # motore: il blocco successivo ripubblica il prefisso completo.
+    # ------------------------------------------------------------------
+    publish_every = max(0, int(getattr(args, "publish_every", 0) or 0))
+    publish_command = (getattr(args, "publish_command", "") or "").strip()
+    publish_timeout = max(30, int(getattr(args, "publish_timeout", 240) or 240))
+    block_state = {"index": 0, "failures": 0}
+
+    def build_manifest(prefix, removed_list, is_final=True):
+        """Manifest per il PREFISSO `prefix` (blocco o run finito).
+
+        `valid_times` e `frames` sono SEMPRE allineati per posizione: il client
+        risolve il file per indice posizionale, quindi un `valid_times` piu'
+        lungo dei frame mostrerebbe l'ora sbagliata in silenzio.
+        """
+        # Il percorso STORICO (flag OFF) ammette buchi: `valid_times` resta la
+        # lista intera e puo' essere piu' lungo di `frames` (comportamento
+        # documentato e coperto da test). Il BLOCCO invece e' sempre un
+        # prefisso contiguo: li' `valid_times` == `frames` per costruzione.
+        pub_times = list(anchors) if is_final else anchors[: len(prefix)]
+        bb_man = bbox_for(domain)
+        obj = {
+            "version": "fm2-1",
+            "generated_at": _now_iso(),
+            "domain": domain,
+            "reference_time": ref_time,
+            "valid_times": pub_times,
+            # ORIZZONTE DEL MODELLO (non il prefisso trovato): e' la base di
+            # `completion_pct` e di `complete`. Vedi `model_horizon.py`.
+            "expected_frames": expected_frames,
+            "complete": bool(expected_frames and len(prefix) >= expected_frames),
+            "bbox": {"lat_min": bb_man[0], "lon_min": bb_man[1],
+                     "lat_max": bb_man[2], "lon_max": bb_man[3]},
+            "grid": out_grid,
+            "source_grid": {k: grid[k] for k in ("nx", "ny", "lonMin", "latMin", "dx", "dy")},
+            "grid_source": "crs_wkt+frame",
+            "var_order": ordered_names,
+            "resampling": "per-domain nearest (per-domain crop)",
+            "license": "Open-Meteo (CC BY 4.0) — attribuzione richiesta",
+            "frames": list(prefix),
+            "variables": {vt: variables_map[vt] for vt in pub_times
+                          if vt in variables_map},
+            "sizes": {vt: sizes_map[vt] for vt in pub_times if vt in sizes_map},
+            "pruned": list(removed_list),
+            "warnings": all_warnings,
+            "download": dl,
+        }
+        if allow_partial:
+            obj["completion_tries"] = completion_tries
+            obj["run_source"] = {
+                "name": run_source["name"],
+                "url": run_source["url"],
+                "reference_time": ref_time,
+                "completed": m.get("completed"),
+                "last_modified_time": run_source.get("last_modified_time"),
+                "discovered_at": run_source.get("discovered_at") or _now_iso(),
+                "partial": bool(run_source.get("partial")),
+            }
+            obj["partial"] = {
+                "enabled": True,
+                "n_expected": n_expected,
+                "n_published": len(prefix),
+                "missing": list(missing) if is_final else [],
+                "missing_reason": missing_reason if is_final else None,
+                "min_frames": min(min_frames, n_expected),
+                "stopped_at_first_gap": bool(missing) if is_final else False,
+                "completed": m.get("completed"),
+            }
+            if not is_final:
+                # Blocco intermedio: il prefisso e' completo per costruzione
+                # (il motore si ferma al primo buco, non salta frame).
+                obj["partial"]["block"] = {
+                    "index": block_state["index"],
+                    "frames": len(prefix),
+                    "expected_frames": expected_frames,
+                    "published_at": obj["generated_at"],
+                }
+        return obj
+
+    def run_publish_command(last):
+        if not publish_command:
+            return 0
+        env = os.environ.copy()
+        env.update({
+            "FM2_DOMAIN": domain,
+            "FM2_REFERENCE_TIME": ref_time or "",
+            "FM2_BLOCK_INDEX": str(block_state["index"]),
+            "FM2_BLOCK_FRAMES": str(len(frames)),
+            "FM2_BLOCK_LAST": "1" if last else "0",
+        })
+        print("%s   [block] pubblicazione %d/%s frame (blocco %d%s) ..."
+              % (LOG, len(frames), expected_frames, block_state["index"],
+                 ", finale" if last else ""))
+        try:
+            proc = subprocess.run(publish_command, shell=True, env=env,
+                                  timeout=publish_timeout,
+                                  stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, text=True)
+        except Exception as exc:  # noqa: BLE001 - un timeout non ferma il motore
+            block_state["failures"] += 1
+            print("%s [WARN] pubblicazione del blocco non riuscita: %s" % (LOG, exc))
+            return 1
+        for line in (proc.stdout or "").strip().splitlines()[-10:]:
+            print("%s     %s" % (LOG, line))
+        if proc.returncode != 0:
+            block_state["failures"] += 1
+            print("%s [WARN] pubblicazione del blocco: exit %d (i .om restano "
+                  "locali; il blocco successivo ripubblica il prefisso)"
+                  % (LOG, proc.returncode))
+        return proc.returncode
+
+    def publish_block():
+        """Scrive il prefisso corrente e lo pubblica come blocco."""
+        block_state["index"] += 1
+        man = build_manifest(frames, [], is_final=False)
+        write_json_atomic(latest_path, man)
+        write_state_atomic(
+            out_dir, domain,
+            reference_time=ref_time,
+            generated_at=man["generated_at"],
+            frames_published=len(frames),
+            expected_frames=expected_frames,
+            source_n_valid_times=n_expected,
+            source_completed=m.get("completed") is True,
+            source_name=run_source.get("name"),
+            completion_tries=completion_tries,
+        )
+        run_publish_command(last=False)
+
     for vi, anchor in enumerate(anchors):
         print("%s   frame %d/%d valid_time=%s" % (LOG, vi + 1, len(anchors), anchor))
         vname = valid_time_to_filename(anchor)
@@ -2950,6 +3100,14 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         publish_progress(complete=False)
         print("%s   scritto %s (%d byte, %d var, src=%s)"
               % (LOG, fname, size, nvars, frame["mode"]))
+        # BLOCCO INCREMENTALE: ogni N frame scritti si pubblica il prefisso.
+        # `len(frames) < len(anchors)` evita di pubblicare un blocco che coincide
+        # con la fine della run: in quel caso basta il manifest finale (che
+        # contiene gli stessi frame + `pruned` e `stopped_at_first_gap`).
+        if (publish_every and len(frames) < len(anchors)
+                and len(frames) >= min(min_frames, n_expected)
+                and len(frames) % publish_every == 0):
+            publish_block()
 
     if not frames:
         publish_progress(complete=True)
@@ -3039,57 +3197,7 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         dl["mode"] = "range"
 
     bb = bbox_for(domain)
-    manifest = {
-        "version": "fm2-1",
-        "generated_at": _now_iso(),
-        "domain": domain,
-        "reference_time": ref_time,
-        "valid_times": anchors,
-        # ORIZZONTE DEL MODELLO (non il prefisso trovato): e' la base di
-        # `completion_pct` e di `complete`. Vedi `model_horizon.py`.
-        "expected_frames": expected_frames,
-        "complete": bool(expected_frames and len(frames) >= expected_frames),
-        "bbox": {"lat_min": bb[0], "lon_min": bb[1],
-                 "lat_max": bb[2], "lon_max": bb[3]},
-        "grid": out_grid,
-        "source_grid": {k: grid[k] for k in ("nx", "ny", "lonMin", "latMin", "dx", "dy")},
-        "grid_source": "crs_wkt+frame",
-        "var_order": ordered_names,
-        "resampling": "per-domain nearest (per-domain crop)",
-        "license": "Open-Meteo (CC BY 4.0) — attribuzione richiesta",
-        "frames": frames,
-        "variables": variables_map,
-        "sizes": sizes_map,
-        "pruned": removed,
-        "warnings": all_warnings,
-        "download": dl,
-    }
-    if allow_partial:
-        # Provenienza del run pubblicato: fonte, URL, timestamp, completamento.
-        # Con il flag OFF queste chiavi NON esistono (manifest byte-identico
-        # nella struttura a quello storico, a meno di generated_at/frames).
-        # `completion_tries` sta qui (non top-level) per la stessa ragione: e'
-        # un campo del percorso parziale/completamento, non del percorso storico.
-        manifest["completion_tries"] = completion_tries
-        manifest["run_source"] = {
-            "name": run_source["name"],
-            "url": run_source["url"],
-            "reference_time": ref_time,
-            "completed": m.get("completed"),
-            "last_modified_time": run_source.get("last_modified_time"),
-            "discovered_at": run_source.get("discovered_at") or _now_iso(),
-            "partial": bool(run_source.get("partial")),
-        }
-        manifest["partial"] = {
-            "enabled": True,
-            "n_expected": n_expected,
-            "n_published": len(frames),
-            "missing": missing,
-            "missing_reason": missing_reason,
-            "min_frames": min(min_frames, n_expected),
-            "stopped_at_first_gap": bool(missing),
-            "completed": m.get("completed"),
-        }
+    manifest = build_manifest(frames, removed, is_final=True)
     write_json_atomic(latest_path, manifest)
     write_state_atomic(
         out_dir, domain,
@@ -3103,6 +3211,16 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         completion_tries=completion_tries,
     )
     publish_progress(complete=True)
+    # ULTIMO BLOCCO: pubblica il manifest DEFINITIVO (con `complete` calcolato
+    # sull'orizzonte del modello). Se il comando fallisce, il passo `Commit
+    # cache aggiornata` del workflow ripubblica lo stesso albero: nessun frame
+    # si perde, si perde solo la latenza.
+    if publish_command:
+        if block_state["index"] == 0:
+            block_state["index"] = 1
+        run_publish_command(last=True)
+        print("%s   [block] blocchi pubblicati: %d, falliti: %d"
+              % (LOG, block_state["index"], block_state["failures"]))
 
     total_bytes = sum(f["bytes"] for f in frames)
     print("%s [OK] dominio '%s': %d frame, %d byte totali (%.1f KiB)."
@@ -3196,6 +3314,20 @@ def build_parser():
     ap.add_argument("--partial-probe-hours", type=int, default=PARTIAL_PROBE_HOURS,
                     help="Con --allow-partial-run: finestra in ore per la ricerca "
                          "delle directory di run via listing (minimo 2 giorni).")
+    ap.add_argument("--publish-every", type=int, default=0,
+                    help="PUBBLICAZIONE INCREMENTALE: ogni N frame scritti il motore "
+                         "scrive un `latest.json` di PREFISSO (`expected_frames` = "
+                         "orizzonte del modello, `complete: false`) ed esegue "
+                         "`--publish-command`. 0 (default) = un solo manifest alla "
+                         "fine, comportamento storico.")
+    ap.add_argument("--publish-command", default="",
+                    help="Comando eseguito a ogni blocco e alla fine (env: "
+                         "FM2_DOMAIN, FM2_REFERENCE_TIME, FM2_BLOCK_INDEX, "
+                         "FM2_BLOCK_FRAMES, FM2_BLOCK_LAST). Vuoto = nessuna "
+                         "pubblicazione dal motore.")
+    ap.add_argument("--publish-timeout", type=int, default=240,
+                    help="Timeout in secondi del comando di pubblicazione di un "
+                         "blocco (default 240). Un timeout NON ferma il motore.")
     return ap
 
 

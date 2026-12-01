@@ -192,6 +192,8 @@ jobs:
             --progress-manifest "$PROGRESS" \
             --allow-partial-run \
             --partial-min-frames 3 \
+            --publish-every 30 \
+            --publish-command "python scripts/forecast_v2/publish_fm2_block.py --repo . --branch fm2-dwdicon --path data/fm2/${{ matrix.domain }}" \
             $FORCE &
           ENGINE_PID=$!
           # ------------------------------------------------------------------
@@ -300,6 +302,9 @@ jobs:
             --limit-frames 0 \
             --method 4 \
             --north-projection disc \
+            --publish-every 30 \
+            --publish-first 10 \
+            --publish-command "python scripts/forecast_v2/publish_fm2_render_block.py --repo . --in data/fm2 --out data/fm2-rendered --domains ${{ matrix.domain }} --regions italia,europa,north,domain" \
             --north-disc-size 1000 \
             $INCR_ARGS &
           RENDER_PID=$!
@@ -606,10 +611,11 @@ jobs:
             #     path del dominio corrente, che il working tree e' autorevole a
             #     ri-aggiungere.
             if [ -d data/fm2 ]; then
-              GIT_INDEX_FILE="$IDX" git ls-files -- "data/fm2/${{ matrix.domain }}" \
-                | while IFS= read -r p; do
-                    GIT_INDEX_FILE="$IDX" git update-index --force-remove -- "$p"
-                  done
+              # UNA sola invocazione (path separati da NUL): la versione con un
+              # processo per path costava ~37 ms/path (misurato sul merge WebP
+              # ECMWF del 2026-12-01: 299,984 s su 418 s di step).
+              GIT_INDEX_FILE="$IDX" git ls-files -z -- "data/fm2/${{ matrix.domain }}" \
+                | GIT_INDEX_FILE="$IDX" git update-index -z --force-remove --stdin
             fi
             # (3) aggiorna SOLO il dominio corrente dal working tree
             GIT_INDEX_FILE="$IDX" git add -A -- "data/fm2/${{ matrix.domain }}"
