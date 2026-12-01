@@ -1102,16 +1102,25 @@ def write_webp(path, field, quality=WEBP_QUALITY, t2m=None,
         raise RuntimeError("pillow_missing") from exc
     rgba = _rgba(field)
     if full_alpha:
-        wet = np.asarray(field, np.float32) > 0.0
+        f = np.asarray(field, np.float32)
+        wet = np.isfinite(f) & (f > 0.0)
+        # RGB e alpha a zero sui pixel asciutti: non basta l'alpha, perche'
+        # alcuni viewer/preview ignorano il canale alpha e mostrano il RGB
+        # ciano del nodo 1 mm/h.
+        rgba[~wet] = 0
         rgba[wet, 3] = 255
-        rgba[~wet, 3] = 0
     snow_px = mixed_px = 0
     if t2m is not None and snow_threshold_c is not None:
         rgba, snow_px, mixed_px = _tint_snow(
             rgba, field, t2m, snow_threshold_c)
     img = Image.fromarray(np.ascontiguousarray(rgba))
     tmp = path + ".tmp"
-    img.save(tmp, format="WEBP", quality=int(quality), method=4)
+    if full_alpha:
+        # lossless: i pixel asciutti devono restare RGB 0/alpha 0 anche
+        # nei preview che ignorano l'alpha (il lossy li tinge di ciano).
+        img.save(tmp, format="WEBP", lossless=True, method=4)
+    else:
+        img.save(tmp, format="WEBP", quality=int(quality), method=4)
     os.replace(tmp, path)
     if t2m is not None and snow_threshold_c is not None:
         return os.path.getsize(path), snow_px, mixed_px
