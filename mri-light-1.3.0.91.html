@@ -21001,6 +21001,13 @@ stopSyncPlay();
     ];
     var STATION_FIELD_DELTA_SCALE = {
         type: 'breakpoint', unit: '°C', min: null, max: null,
+        // 1.3.0.91 - INTERVALLO FISSO: la barra resta -12..+12 anche quando i
+        // dati coprono solo una parte (altrimenti lo zero NON sarebbe al centro:
+        // misurato sul primo render, con vMin -10 e vMax 16,9 la legenda
+        // diventava -12..+8 e il grigio cadeva al 60%). `fixedRange` e' letto da
+        // stationFieldLegendLayout; per le altre scale il comportamento resta
+        // quello di sempre (intervallo dai dati).
+        fixedRange: true,
         breakpoints: STATION_FIELD_DELTA_BREAKPOINTS,
         colors: { light: STATION_FIELD_DELTA_COLORS, dark: STATION_FIELD_DELTA_COLORS }
     };
@@ -22773,7 +22780,10 @@ stopSyncPlay();
         var lo = fixed ? fixed.lo : bp[0], hi = fixed ? fixed.hi : bp[n - 1];
         var haveData = !!(st && st.vMin !== null && st.vMax !== null &&
             isFinite(st.vMin) && isFinite(st.vMax) && st.vMax >= st.vMin);
-        if (haveData) {
+        // 1.3.0.91 - `fixedRange` (scala delta): l'intervallo della barra resta
+        // quello dichiarato in STATION_FIELD_LEGEND, non quello dei dati. Serve a
+        // tenere lo zero al centro anche quando il campo copre solo una parte.
+        if (haveData && !(sc && sc.fixedRange)) {
             out.fromData = true;
             var iMin = stationFieldBandIndex(sc, st.vMin);
             var iMax = stationFieldBandIndex(sc, st.vMax);

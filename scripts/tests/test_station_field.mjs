@@ -1933,6 +1933,12 @@ ok('lo zero e al centro della barra: grigio simmetrico -1..+1',
 const mdLg = ctxObj.stationFieldLegendLayout({ scale: 'station_delta_temperature' }, null);
 ok('legenda: intervallo -12..+12 con lo zero al 50%',
   mdLg.lo === -12 && mdLg.hi === 12 && Math.abs((0 - mdLg.lo) / (mdLg.hi - mdLg.lo) - 0.5) < 1e-9);
+const mdLgData = ctxObj.stationFieldLegendLayout({ scale: 'station_delta_temperature' },
+  { vMin: -10, vMax: 16.9 });
+ok('legenda con dati: fixedRange tiene -12..+12 e lo zero al centro',
+  mdLgData.lo === -12 && mdLgData.hi === 12 &&
+  Math.abs((0 - mdLgData.lo) / (mdLgData.hi - mdLgData.lo) - 0.5) < 1e-9,
+  mdLgData.lo + '..' + mdLgData.hi);
 const mdBounds = mdRuns.map((r) => r.from);
 const mdLabels = mdLg.items.filter((it) => !it.edge).map((it) => it.v);
 ok('etichette: una per confine interno + i due bordi (8)',
