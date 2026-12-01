@@ -1,7 +1,17 @@
-VERSION=1.3.0.89
-BUILD=230
+VERSION=1.3.0.90
+BUILD=231
 DATE=2026-12-01
-APP_FILE=mri-light-1.3.0.89.html
+APP_FILE=mri-light-1.3.0.90.html
+MeteoRisk Light - 1.3.0.90 - KRIGING CON DERIVA QUOTA PER LA TEMPERATURA DELLE CENTRALINE (LOO 1,963 -> 1,689; SOPRA 1200 M 2,966 -> 2,552; 756 MS) (BUILD=231, release)
+VERSION=1.3.0.90
+MAJOR=1
+MINOR=3
+PATCH=0
+BUILD=231
+RELEASE_TYPE=release
+DATE=2026-12-01
+NOTE=Release 1.3.0.90 BUILD=231 (bump da 1.3.0.89 BUILD=230; nuovo HTML mri-light-1.3.0.90.html, il file mri-light-1.3.0.89.html viene rimosso). KRIGING CON DERIVA QUOTA per la temperatura delle centraline nel metodo `local`: k=16 entro 25 km, variogramma sferico stimato sui residui della regressione T~quota, DEM 0,02 deg incorporato nell'HTML (base64 puro, 693.336 caratteri), lapse rate STIMATO a ogni run e limitato a -8..-3 C/km (misurato -4,95 C/km, non il 6,5 fisso che sopra 1200 m peggiora a 3,190 C di RMSE). LOO sul dataset reale (3.419 stazioni): IDW k=12 RMSE 1,963 / MAE 1,391 -> kriging k=16 RMSE 1,689 / MAE 1,190 (-14,0%); bande 800-1200 m 2,405 -> 2,117 e sopra 1200 m 2,966 -> 2,552. Il valore 1,641 del prototipo e il k=32 SENZA cut-off: dichiarato, non e la configurazione locale. TEMPO: raster 756 ms sul frame reale 256x335 con maschera terra (IDW ss2 506 ms), sotto il tetto di 2 s; il kriging gira a ss=1 (a ss=2 costerebbe 2,3 s) con cache LU per insieme di vicini. PIOGGIA, `full` e `contour` restano IDW; colori e etichette della legenda INVARIATI. Se il DEM manca il layer torna IDW e lo dichiara. TEST: test_station_field 303 controlli, 2 falliti (i due assert di performance full/contour, identici alla baseline e non allentati), nuova sezione L sul kriging; test_html_js_syntax 1 passed; test_structure_ui PASS. Nessuna modifica ai workflow: deploy-pages, radar-engine e update-weather-data leggono APP_FILE da VERSION.
+APP_FILE=mri-light-1.3.0.90.html
 MeteoRisk Light - 1.3.0.89 - LEGENDA CENTRALINE: ETICHETTE SUI CONFINI DI COLORE (14/18 -> 0/9 DENTRO BANDA, COLORI INVARIATI) (BUILD=230, release)
 VERSION=1.3.0.89
 MAJOR=1

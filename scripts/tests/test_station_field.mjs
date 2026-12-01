@@ -111,6 +111,11 @@ const FNS = [
   'stationFieldContourLabels', 'stationFieldContourVectorData',
   'stationFieldContourResample', 'stationFieldContourPolylines', 'stationFieldChaikin',
   'stationFieldSoftenMask',
+  // 1.3.0.90 - kriging con deriva quota (temperatura, metodo `local`).
+  'stationFieldDemDecode', 'stationFieldDemAt', 'stationFieldNow',
+  'stationFieldKrigingRand', 'stationFieldVariogram', 'stationFieldLuDecompose',
+  'stationFieldLuSolve', 'stationFieldGamma', 'stationFieldKrigingModel',
+  'stationFieldKrigingAt',
   // 1.3.0.74 - il radar si nasconde quando il campo centraline e' attivo.
   'stationFieldRadarVisibleNow', 'stationFieldRadarSuppress', 'stationFieldRadarRestore'
 ];
@@ -137,7 +142,12 @@ const VARS = [
   'STATIONS_MEAN_FIELDS',
   'FM_TEMP2M_BREAKPOINTS', 'FM_TEMP2M_COLORS', 'FM_PRECIP_BREAKPOINTS', 'FM_PRECIP_COLORS',
   'stationsFull', 'stationsFullLoading', 'stationsFullFailedAt', 'stationsFullMergedInto',
-  'stationFieldRadarHidden', 'stationFieldRadarPaneWasVisible'
+  'stationFieldRadarHidden', 'stationFieldRadarPaneWasVisible',
+  // 1.3.0.90 - costanti del kriging e cache (variogramma per run, DEM pigro).
+  'STATION_FIELD_KRIGING_K', 'STATION_FIELD_KRIGING_CUTOFF_KM',
+  'STATION_FIELD_KRIGING_LAPSE_MIN', 'STATION_FIELD_KRIGING_LAPSE_MAX',
+  'STATION_FIELD_KRIGING_VG_HMAX_KM', 'STATION_FIELD_KRIGING_VG_STEP_KM',
+  'STATION_FIELD_KRIGING_CACHE', 'stationFieldDemCache'
 ];
 
 // ---- DOM minimo: solo i due select e il div della nota servono a syncControls ----
@@ -150,6 +160,7 @@ const ctxObj = {
   console, Math, Date, Map, Number, String, Object, Array, isFinite, JSON,
   Uint8ClampedArray, Float32Array, Uint8Array, Int32Array, Uint32Array,
   document: { getElementById: el },
+  atob: (x) => Buffer.from(x, 'base64').toString('binary'),
   escapeHtml: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
   STATIONS_MAX_OBS_AGE_MIN: 90,
   stationsDaily: null,
@@ -1749,6 +1760,141 @@ ok('radar LIVE presente sulla mappa: il campo lo nasconde lo stesso',
   ctxObj.stationFieldRadarSuppress() === true && paneStub.style.display === 'none');
 ctxObj.stationFieldRadarRestore();
 ctxObj.liveRadarLayer = null;
+
+
+// =====================================================================
+// L. KRIGING CON DERIVA QUOTA (1.3.0.90) - temperatura, metodo `local`
+// =====================================================================
+console.log('\nL. Kriging con deriva quota (1.3.0.90)');
+
+function htmlDemDoc() {
+  const key = 'window.MRI_STATION_FIELD_DEM = ';
+  const i = src.indexOf(key);
+  if (i < 0) return null;
+  const j = src.indexOf(';\n</script>', i);
+  if (j < 0) return null;
+  return JSON.parse(src.slice(i + key.length, j));
+}
+const DEM_REAL = htmlDemDoc();
+ok('DEM incorporato nell HTML (window.MRI_STATION_FIELD_DEM, base64 puro)',
+  !!DEM_REAL && typeof DEM_REAL.elevations === 'string' && DEM_REAL.elevations.length > 600000,
+  DEM_REAL ? DEM_REAL.elevations.length + ' caratteri base64' : 'assente');
+ok('DEM: id 0,02° e griglia 800x650, quantizzazione 20 m',
+  DEM_REAL && DEM_REAL.grid.nx === 800 && DEM_REAL.grid.ny === 650 &&
+  DEM_REAL.grid.dlon === 0.02 && DEM_REAL.grid.dlat === 0.02 && DEM_REAL.encoding.scale_m === 20,
+  DEM_REAL ? DEM_REAL.grid.nx + 'x' + DEM_REAL.grid.ny + ' a ' + DEM_REAL.grid.dlon + '°' : 'assente');
+
+function makeKrigCtx(demDoc) {
+  const c = Object.assign({}, ctxObj, {
+    window: { MRI_STATION_FIELD_DEM: demDoc },
+    atob: (x) => Buffer.from(x, 'base64').toString('binary')
+  });
+  vm.createContext(c);
+  vm.runInContext(code, c);
+  c.stationFieldVar = 'temp';
+  return c;
+}
+function synthDem(nx, ny, lon0, lat0, step, qOf) {
+  const q = [];
+  for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) q.push(qOf(ix, iy));
+  return { grid: { lon0: lon0, lat0: lat0, dlon: step, dlat: step, nx: nx, ny: ny },
+           encoding: { scale_m: 10 }, elevations: Buffer.from(q).toString('base64') };
+}
+
+const krigReal = makeKrigCtx(DEM_REAL);
+const zMB = krigReal.stationFieldDemAt(45.8326, 6.8652);
+const zEtna = krigReal.stationFieldDemAt(37.751, 14.9934);
+ok('DEM reale: Monte Bianco 3.800-4.400 m', zMB >= 3800 && zMB <= 4400, zMB + ' m');
+ok('DEM reale: Etna 2.600-3.200 m', zEtna >= 2600 && zEtna <= 3200, zEtna + ' m');
+ok('DEM reale: fuori griglia -> null (nessuna quota inventata)',
+  krigReal.stationFieldDemAt(60, 9) === null);
+
+// DEM sintetico: quota = iy * 100 m (0..2000 m su 40-42 N) -> pendenza nota.
+const SYNTH = synthDem(21, 21, 8, 40, 0.1, (ix, iy) => iy * 10); // x10 m -> 0..2000 m
+const kc = makeKrigCtx(SYNTH);
+const mkPts = [];
+for (let j = 0; j < 5; j++) {
+  for (let i = 0; i < 5; i++) {
+    const lat = 40.2 + j * 0.2, lon = 8.2 + i * 0.2;
+    const z = kc.stationFieldDemAt(lat, lon);
+    mkPts.push({ id: 's' + j + i, lat: lat, lon: lon, v: 18 - 0.005 * z + 0.01 * (i + j), wAge: 1 });
+  }
+}
+const mkModel = kc.stationFieldKrigingModel(mkPts, 'synth|linear');
+ok('il lapse rate e STIMATO dai dati (circa -5 °C/km, non il 6,5 del manuale)',
+  Math.abs(mkModel.lapse + 5) < 0.35, mkModel.lapse.toFixed(3) + ' °C/km');
+ok('il variogramma e sferico con raggio e soglia positivi',
+  mkModel.vg.range > 0 && mkModel.vg.psill > 0 && mkModel.vg.bins > 0,
+  'range ' + mkModel.vg.range + ' km, psill ' + mkModel.vg.psill.toFixed(3));
+ok('clamp fisico dichiarato: -8..-3 °C/km',
+  kc.STATION_FIELD_KRIGING_LAPSE_MIN === -8 && kc.STATION_FIELD_KRIGING_LAPSE_MAX === -3);
+
+const kcUp = makeKrigCtx(SYNTH);
+const upPts = mkPts.map((p, i) => ({ id: p.id, lat: p.lat, lon: p.lon, wAge: 1,
+  v: 10 + 0.02 * p.z + 0.01 * i }));
+const upModel = kcUp.stationFieldKrigingModel(upPts, 'synth|inversione');
+ok('pendenza fuori intervallo (inversione sintetica) -> clampata a -3 °C/km',
+  upModel.lapse === kcUp.STATION_FIELD_KRIGING_LAPSE_MAX, upModel.lapse.toFixed(3));
+
+const qLat = 40.7, qLon = 8.7;
+const qZ = kc.stationFieldDemAt(qLat, qLon);
+const gotK = kc.stationFieldKrigingAt(qLat, qLon, mkPts, Math.cos(qLat * Math.PI / 180),
+  16, 25, mkModel);
+const wantK = 18 - 0.005 * qZ;
+ok('kriging vicino al campo lineare noto (±0,35 °C)', Math.abs(gotK.v - wantK) < 0.35,
+  gotK.v.toFixed(3) + ' vs ' + wantK.toFixed(3) + ' °C');
+ok('usa i vicini (n >= 3) e nessun fallback', gotK.n >= 3 && !gotK.fallback,
+  'n=' + gotK.n);
+const gotK2 = kc.stationFieldKrigingAt(qLat, qLon, mkPts, Math.cos(qLat * Math.PI / 180),
+  16, 25, mkModel);
+ok('deterministico: due valutazioni identiche', gotK2.v === gotK.v,
+  gotK.v.toFixed(6) + ' = ' + gotK2.v.toFixed(6));
+
+// quota diversa -> valore diverso nella direzione del lapse (non campo piatto)
+const LOW = kc.stationFieldKrigingAt(40.2, 8.7, mkPts, Math.cos(40.2 * Math.PI / 180), 16, 25, mkModel);
+const HIGH = kc.stationFieldKrigingAt(41.0, 8.7, mkPts, Math.cos(41.0 * Math.PI / 180), 16, 25, mkModel);
+ok('il gradiente altimetrico si vede: quota alta -> temperatura piu bassa',
+  HIGH.v < LOW.v - 3, LOW.v.toFixed(2) + ' °C a 0-200 m vs ' + HIGH.v.toFixed(2) + ' °C in quota');
+
+const frameL90 = makeFrame(40.0, 42.0, 8.0, 10.0, 21, 21);
+kc.stationFieldVar = 'temp';
+const rK = kc.stationFieldRaster(mkPts, T_SCALE, frameL90, null, 1, 'local', 'synth|raster');
+ok('raster temperatura: kriging ATTIVO e dichiarato (k 16, cut-off 25)',
+  !!rK.kriging && rK.kriging.k === 16 && rK.kriging.cutoff_km === 25 && rK.painted > 0,
+  rK.kriging ? ('k=' + rK.kriging.k + ', dipinti=' + rK.painted) : 'nessun blocco kriging');
+ok('res.kriging porta lapse_rate_c_per_km e il variogramma',
+  rK.kriging && Math.abs(rK.kriging.lapse_rate_c_per_km + 5) < 0.4 &&
+  rK.kriging.variogram.range_km > 0,
+  rK.kriging ? (rK.kriging.lapse_rate_c_per_km + ' °C/km, range ' +
+    rK.kriging.variogram.range_km + ' km') : 'assente');
+ok('res.kriging dichiara la provenienza DEM 0,02°',
+  rK.kriging && rK.kriging.dem_id === 'orography_it_0p02_dem' && rK.kriging.dem_missing === 0);
+
+kc.stationFieldVar = 'rain';
+const rRainK = kc.stationFieldRaster(mkPts.map((p) => ({ id: p.id, lat: p.lat, lon: p.lon, v: 2, wAge: 1 })),
+  T_SCALE, frameL90, null, 1, 'local');
+ok('la PIOGGIA resta IDW: nessun blocco kriging nel raster', !rRainK.kriging);
+kc.stationFieldVar = 'temp';
+const rFullK = kc.stationFieldRaster(mkPts, T_SCALE, frameL90, null, 1, 'full');
+ok('full resta IDW: nessun blocco kriging', !rFullK.kriging);
+
+ctxObj.stationFieldVar = 'temp';
+ctxObj.stationFieldMethod = 'local';
+ctxObj.stationFieldLastStats = { used: 100, kriging: {
+  k: 16, cutoff_km: 25, lapse_rate_c_per_km: -4.96,
+  variogram: { nugget: 3.17, partial_sill: 5.09, range_km: 170 }, fallback_points: 0 } };
+ctxObj.stationFieldStatus();
+const methodKrig = els['live-stationfield-method'].textContent;
+ok('riga di metodo: "Kriging k 16 entro 25 km + deriva quota (-5.0 °C/km)"',
+  /Kriging k 16/.test(methodKrig) && /entro 25 km/.test(methodKrig) &&
+  /deriva quota/.test(methodKrig) && /-5[.,]0 °C\/km/.test(methodKrig), methodKrig);
+ok('title del metodo: spiega detrend + variogramma + clamp -8..-3',
+  /detrendizzata/.test(els['live-stationfield-method'].title) &&
+  /variogramma sferico/.test(els['live-stationfield-method'].title) &&
+  /-8…-3/.test(els['live-stationfield-method'].title),
+  els['live-stationfield-method'].title.slice(0, 160));
+ctxObj.stationFieldLastStats = null;
+ctxObj.stationFieldStatus();
 
 console.log(`\nRISULTATO: ${checks} controlli, ${failures} falliti`);
 process.exit(failures ? 1 : 0);
