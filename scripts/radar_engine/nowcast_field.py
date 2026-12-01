@@ -226,14 +226,15 @@ RELIABILITY_FILE = "nowcast_reliability.json"
 # al massimo a 2 mm/h e i nodi sono ciano -> azzurro -> verde -> giallo ->
 # arancio -> rosso -> magenta. La lista va nel JSON (`legend`) e il client
 # la usa per la rampa, cosi' previsto e osservato restano confrontabili.
+# STESSA RAMPA DEL RADAR DPC (DPC_SRI_STOPS): il +5 deve essere
+# indistinguibile dall'osservato, non solo "avere gli stessi mm/h".
 PALETTE = (
-    (0.3, (0, 220, 255)),
-    (2.0, (0, 150, 255)),
-    (5.0, (0, 220, 110)),
-    (10.0, (255, 235, 0)),
-    (20.0, (255, 140, 0)),
-    (50.0, (255, 40, 40)),
-    (100.0, (240, 0, 210)),
+    (1.0, (0, 85, 136)),
+    (5.0, (0, 163, 224)),
+    (10.0, (136, 221, 238)),
+    (20.0, (255, 238, 0)),
+    (50.0, (255, 170, 0)),
+    (100.0, (193, 0, 0)),
 )
 # ALPHA GRADUALE (2026-11-27): con 0 sotto 0,5 e pieno a 2,0 l'unica parte
 # visibile di un'area tutta debole (0,3-1,5 mm/h) era l'anello di
@@ -1093,13 +1094,17 @@ def _tint_snow(rgba, field, t2m, threshold_c):
 
 
 def write_webp(path, field, quality=WEBP_QUALITY, t2m=None,
-               snow_threshold_c=None):
+               snow_threshold_c=None, full_alpha=False):
     """Scrive il campo come WebP RGBA. Ritorna i byte scritti."""
     try:
         from PIL import Image
     except ImportError as exc:      # dichiarato, non silenzioso
         raise RuntimeError("pillow_missing") from exc
     rgba = _rgba(field)
+    if full_alpha:
+        wet = np.asarray(field, np.float32) > 0.0
+        rgba[wet, 3] = 255
+        rgba[~wet, 3] = 0
     snow_px = mixed_px = 0
     if t2m is not None and snow_threshold_c is not None:
         rgba, snow_px, mixed_px = _tint_snow(
@@ -2942,8 +2947,11 @@ def write_products(out_dir, payload, native, config=None):
                         _lead_hour = (_lead_meta or {}).get("hour_index")
                 path = os.path.join(out_dir, name)
                 payload["snow"]["lead_hours"][str(lead)] = _lead_hour
-                _res = write_webp(path, field, t2m=_lead_t2m,
-                                  snow_threshold_c=_sthr)
+                _res = write_webp(
+                    path, field,
+                    t2m=(None if int(lead) == 5 else _lead_t2m),
+                    snow_threshold_c=_sthr,
+                    full_alpha=(int(lead) == 5))
                 if isinstance(_res, tuple):
                     size, _spx, _mpx = _res
                     payload["snow"]["snow_pixels"][str(lead)] = _spx

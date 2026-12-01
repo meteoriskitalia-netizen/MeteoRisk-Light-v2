@@ -683,10 +683,9 @@ def test_verification_series_not_embedded_in_nowcast_json(tmp_path):
 # 6b. palette AD ALTO CONTRASTO (2026-11-26): non piu' il blu notte
 # ---------------------------------------------------------------------------
 # Nodi del renderer, gli stessi pubblicati in `legend` e usati dal client.
-NOWCAST_STOPS = ((0.3, (0, 220, 255)), (2.0, (0, 150, 255)),
-                 (5.0, (0, 220, 110)), (10.0, (255, 235, 0)),
-                 (20.0, (255, 140, 0)), (50.0, (255, 40, 40)),
-                 (100.0, (240, 0, 210)))
+NOWCAST_STOPS = ((1.0, (0, 85, 136)), (5.0, (0, 163, 224)),
+                 (10.0, (136, 221, 238)), (20.0, (255, 238, 0)),
+                 (50.0, (255, 170, 0)), (100.0, (193, 0, 0)))
 
 
 def test_palette_is_high_contrast_scale():
@@ -696,7 +695,7 @@ def test_palette_is_high_contrast_scale():
         assert [int(px[0]), int(px[1]), int(px[2])] == list(rgb)
     # code dichiarate: sopra 100 -> ultimo colore
     high = nf._rgba(np.array([[np.float32(200.0)]]))[0, 0]
-    assert [int(high[0]), int(high[1]), int(high[2])] == [240, 0, 210]
+    assert [int(high[0]), int(high[1]), int(high[2])] == [193, 0, 0]
     # alpha GRADUALE: 0 a 0,15, 40% a 0,5, pieno a 1,5; niente colore a 0.
     low = nf._rgba(np.array([[np.float32(0.1)]]))[0, 0]
     mid = nf._rgba(np.array([[np.float32(0.5)]]))[0, 0]
@@ -709,9 +708,9 @@ def test_palette_is_high_contrast_scale():
 
 
 def test_palette_between_stops_is_linear_like_the_client():
-    # 1 mm/h fra 0,3 e 2,0: t=0,7/1,7 -> (0, 191.18, 255) -> round 191
+    # 1 mm/h e' esattamente il primo nodo DPC (0, 85, 136)
     px = nf._rgba(np.array([[np.float32(1.0)]]))[0, 0]
-    assert [int(px[0]), int(px[1]), int(px[2])] == [0, 191, 255]
+    assert [int(px[0]), int(px[1]), int(px[2])] == [0, 85, 136]
 
 
 # ---------------------------------------------------------------------------
