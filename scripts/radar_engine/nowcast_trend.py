@@ -1,20 +1,35 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Trend di intensita' per le celle CONVETTIVE (V-a) in coordinate lagrangiane.
+"""Trend per l'evoluzione delle celle — STATO: NON USATO IN PRODUZIONE.
 
-Perche' esiste
---------------
-Il trend lineare su tutte le regioni e' risultato ANTI-predittivo sull'area
-(8 ancore, 158 regioni: area@30 Spearman -0,2002; area@60 -0,1636). Separando
-per tipo di cella, l'intensita' delle CONVETTIVE (nucleo >= 12 mm/h, proxy di
-40 dBZ con Marshall-Palmer) ha mostrato una correlazione POSITIVA:
-int@30 Pearson 0,385 / Spearman 0,279; int@60 Pearson 0,214 / Spearman 0,162.
-Il modulo applica SOLO quel segnale, con due limiti dichiarati:
-  - solo celle convettive (le stratiformi restano invariate);
-  - solo fino a +30 min, con dissolvenza lineare fino a +60 (dove la
-    correlazione scende sotto la soglia di 0,2).
-Il fattore e' limitato a +/-30% su 90 minuti. Nessun generatore esterno:
-il trend e' la storia del dato, allineata col moto inverso.
+Decisione del 2026-12-01: spento con `nowcast_trend.enabled = false` e
+`disabled_reason = "trend_not_predictive_measured"`.
+
+Perche' e' spento
+-----------------
+Il rho positivo che aveva giustificato il layer (int@30 0,597 / int@60 0,531
+su 8 ancore) era un ARTEFATTO della diffusione numerica: il campo storico
+veniva passato per 36 riscritture bilineari per frame (`semi_lagrangian`),
+che allargano la maschera >= 0,5 mm/h e abbassano i picchi. Il "trend" che
+ne usciva misurava la diffusione, non la fisica.
+
+Misura con UNA sola interpolazione per frame (7 ancore, 375 righe
+regione x ancora; dettaglio in `docs/evidence/nowcast_regime_trend_20261201/`):
+
+  regime        finestra   n    area lin +30/+60   area log +30/+60   int +30/+60
+  stratiforme   3 h       207   -0,205 / -0,335    -0,148 / -0,060    -0,151 / -0,232
+  convettivo    90 min    168   +0,038 / -0,052    -0,047 / -0,021    +0,016 / -0,155
+
+Coerente su 6 ancore su 6 (la settima ha 3 regioni e non e' calcolabile);
+con area >= 50 px il rho lineare stratiforme a +60 peggiora a -0,453. Con
+rho negativo applicare il trend peggiora il prodotto: restano spenti sia
+l'area sia l'intensita', in tutti i regimi.
+
+Il codice resta come riferimento storico e per riproducibilita' dei test.
+NON riaccenderlo senza una nuova misura > +0,3 con una sola interpolazione
+per frame. Il gate `min_rho` (default 0,20) e' una seconda barriera: con la
+calibrazione del 2026-12-01 (`rho_int_30` convettivo = 0,016) il layer si
+spegne anche se qualcuno forza `enabled = true`.
 """
 
 import math
@@ -32,13 +47,13 @@ APPLY_UNTIL_MIN = 60
 FADE_UNTIL_MIN = 90
 MIN_RHO = 0.20
 REFERENCE = (
-    "Trend di intensita' in coordinate lagrangiane (frame allineati con il "
-    "moto inverso), regressione lineare su 3-4 passi; applicato alle sole "
-    "regioni con massimo >= 12 mm/h (proxy 40 dBZ). Calibrazione misurata su "
-    "8 ancore / 196 regioni: int@30 Pearson 0,377 / Spearman 0,2903; int@60 "
-    "Pearson 0,212 / Spearman 0,2242. Entrambi i lead superano la soglia "
-    "0,2 positivo; oltre +60 non c'e' misura, quindi dissolvenza lineare "
-    "fino a +90. Non e' una fisica esterna."
+    "Trend di area/intensita' in coordinate lagrangiane (frame allineati "
+    "con il moto inverso), regressione lineare su 3-4 passi. MISURA "
+    "2026-12-01 con UNA sola interpolazione per frame (7 ancore, 207 "
+    "stratiformi / 168 convettive): area lineare -0,205/-0,335 (stratiforme "
+    "3 h) e +0,038/-0,052 (convettivo 90 min); intensita' massima +0,016. "
+    "Il rho positivo precedente (0,597) era un artefatto di 36 riscritture "
+    "bilineari per frame. Layer NON predittivo: spento con motivo."
 )
 
 
@@ -117,8 +132,12 @@ def disabled_info(reason, config=None):
     """Blocco `evolution` quando il layer e' spento (motivo dichiarato)."""
     cfg = dict(config or {})
     return {
-        "schema": SCHEMA, "variant": VARIANT, "role": ROLE,
+        "schema": SCHEMA, "variant": str(cfg.get("variant") or VARIANT),
+        "role": ROLE,
         "enabled": False, "applied": False, "null_reason": reason,
+        "rejected_components": list(cfg.get("rejected_components")
+                                    or ["area", "intensity"]),
+        "reenable_condition": cfg.get("reenable_condition"),
         "class_threshold_mmh": float(cfg.get("class_threshold_mmh")
                                      or CLASS_THRESHOLD_MMH),
         "min_region_px": int(cfg.get("min_region_px") or MIN_REGION_PX),
@@ -142,7 +161,8 @@ def prepare(frames, u, v, domain, config=None):
     rho30 = cal.get("rho_int_30")
     min_rho = float(cfg.get("min_rho") or MIN_RHO)
     base = {
-        "schema": SCHEMA, "variant": VARIANT, "role": ROLE,
+        "schema": SCHEMA, "variant": str(cfg.get("variant") or VARIANT),
+        "role": ROLE,
         "enabled": True, "applied": False, "null_reason": None,
         "class_threshold_mmh": float(cfg.get("class_threshold_mmh")
                                      or CLASS_THRESHOLD_MMH),

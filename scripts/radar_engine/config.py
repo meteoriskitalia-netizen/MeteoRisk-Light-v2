@@ -1043,23 +1043,24 @@ CONFIG = {
         "bands_km": [[2, 4], [4, 8], [8, 16], [16, 32], [32, 64],
                      [64, None]],
     },
-    # TREND PER CELLE CONVETTIVE (V-a, 2026-11-27). Il trend globale e'
-    # anti-predittivo sull'area; l'intensita' delle convettive (max >=12 mm/h,
-    # proxy 40 dBZ) ha rho positivo a +30 e +60. Si applica fino a +60, con
-    # dissolvenza fino a +90 (oltre +60 non c'e' misura). Calibrazione
-    # misurata su 8 ancore / 196 regioni.
+    # TREND PER CELLE CONVETTIVE (V-a) — SPENTO IL 2026-12-01. NON
+    # RIACCENDERLO senza una nuova misura. I rho positivi che lo avevano
+    # giustificato (int@30 0,597 / int@60 0,531) erano un ARTEFATTO: il campo
+    # passava per 36 riscritture bilineari per frame (`semi_lagrangian`), che
+    # allargano la maschera e abbassano i picchi fabbricando un trend d'area.
+    # Con UNA sola interpolazione per frame (7 ancore, 207 regioni
+    # stratiformi / 168 convettive) il rho d'area e' NEGATIVO nel regime
+    # stratiforme a 3 h (-0,205 a +30, -0,335 a +60) e nullo nel convettivo a
+    # 90 min (+0,038 / -0,052); l'intensita' non supera +0,016. Con rho
+    # negativo applicarlo PEGGIORA il prodotto, quindi restano spenti sia
+    # l'area sia l'intensita', in tutti i regimi.
     "nowcast_trend": {
-        # A/B 2026-11-27 su 6 ancore: la correlazione passa (int@30 rho
-        # 0,2903, int@60 0,2242) ma l'applicazione PEGGIORA il prodotto:
-        # CSI5@30 0,3934 vs 0,4048 (-0,0115), CSI5@60 0,2438 vs 0,2629
-        # (-0,0191), area 20 mm/h @60 0,769 (<0,8). Quindi NON e' attivo:
-        # resta il codice per una futura ri-valutazione, spento e dichiarato.
-        # MISURA 2026-11-29 su 12 ancore, storia 90 min, verita' DPC:
-        # trend intensita' w90 -> +30 rho 0,597 (parziale 0,631);
-        # w90 -> +60 rho 0,531 (parziale 0,594). Il segno e' POSITIVO:
-        # la finestra di 25 min era troppo corta. Integrato qui.
-        "enabled": True,
-        "disabled_reason": None,
+        "enabled": False,
+        "disabled_reason": "trend_not_predictive_measured",
+        "rejected_components": ["area", "intensity"],
+        "reenable_condition": (
+            "una sola interpolazione per frame, rho >= +0,3 misurato e "
+            "consistente per ancora; senza, resta spento"),
         "variant": "V-a_convective_intensity_linear_w90",
         "class_threshold_mmh": 12.0,
         "min_region_px": 200,
@@ -1069,13 +1070,43 @@ CONFIG = {
         "fade_until_min": 90,
         "min_rho": 0.20,
         "calibration": {
-            "rho_int_30": 0.597,
-            "rho_int_60": 0.531,
-            "pearson_int_30": 0.377,
-            "pearson_int_60": 0.212,
-            "n_regions": 196,
-            "n_anchors": 8,
-            "sample": "8 ancore pesanti; regioni lagrangiane con storia >=3",
+            "status": "rejected",
+            "measured_on": "2026-12-01",
+            "method": "single_interpolation_per_frame",
+            "n_anchors": 7,
+            "regime_rho": {
+                "stratiform_180min": {
+                    "n_regions": 207,
+                    "area_linear": {"30": -0.205, "60": -0.335},
+                    "area_logistic": {"30": -0.148, "60": -0.060},
+                    "intensity": {"30": -0.151, "60": -0.232},
+                },
+                "convective_90min": {
+                    "n_regions": 168,
+                    "area_linear": {"30": 0.038, "60": -0.052},
+                    "area_logistic": {"30": -0.047, "60": -0.021},
+                    "intensity": {"30": 0.016, "60": -0.155},
+                },
+            },
+            "consistency": (
+                "area lineare stratiforme negativa a +60 su 6 ancore su 6; "
+                "la settima ha 3 regioni e non e' calcolabile"),
+            "area_ge_50px_linear_60": -0.453,
+            "sensitivity_single_interpolation_1126": {
+                "n_regions": 164,
+                "area_linear": {"30": 0.020, "60": -0.209},
+                "area_logistic": {"30": 0.231, "60": -0.091},
+            },
+            "superseded": {
+                "rho_int_30": 0.597,
+                "rho_int_60": 0.531,
+                "pearson_int_30": 0.377,
+                "pearson_int_60": 0.212,
+                "why_invalid": (
+                    "campo passato per 36 riscritture bilineari per frame; "
+                    "la diffusione numerica allarga la maschera e abbassa i "
+                    "picchi, quindi il trend misurava la diffusione"),
+            },
         },
     },
     # NUVOLE IR (CONTESTO, 2026-11-27): DPC IR_108, °C, 1 km, stessa griglia

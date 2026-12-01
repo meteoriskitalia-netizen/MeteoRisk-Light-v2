@@ -381,8 +381,9 @@ def test_output_json_and_webp(tmp_path):
     assert len(data["grid"]["bounds"]) == 4
     assert data["grid"]["resolution_m"] == nf.OUTPUT_RES_M
     assert data["motion_algorithm"] == "lucas_kanade_pyramidal"
-    assert data["legend"][0]["mmh"] == 0.3
-    assert [l["mmh"] for l in data["legend"]] == [0.3, 2.0, 5.0, 10.0, 20.0,
+    # Paletta corrente (2026-12-01): same stops as the DPC SRI, first stop 1.0.
+    assert data["legend"][0]["mmh"] == 1.0
+    assert [l["mmh"] for l in data["legend"]] == [1.0, 5.0, 10.0, 20.0,
                                                   50.0, 100.0]
     for lead in nf.LEADS_MIN:
         p = out / nf.IMAGE_NAMES[lead]
@@ -1164,7 +1165,56 @@ def test_trend_disabled_declares_reason(tmp_path):
     assert ev["enabled"] is False
     assert ev["applied"] is False
     assert ev["null_reason"] == "aB_csi5_failed"
+    assert ev["rejected_components"] == ["area", "intensity"]
     assert ev["per_lead"] == {}
+
+
+def test_shipped_config_declares_trend_off_with_regime_rhos():
+    """La produzione spedisce il trend spento e i rho misurati per regime."""
+    t = load_config()["nowcast_trend"]
+    assert t["enabled"] is False
+    assert t["disabled_reason"] == "trend_not_predictive_measured"
+    assert t["rejected_components"] == ["area", "intensity"]
+    cal = t["calibration"]
+    assert cal["method"] == "single_interpolation_per_frame"
+    assert cal["n_anchors"] == 7
+    strat = cal["regime_rho"]["stratiform_180min"]
+    conv = cal["regime_rho"]["convective_90min"]
+    assert strat["n_regions"] == 207 and conv["n_regions"] == 168
+    assert strat["area_linear"] == {"30": -0.205, "60": -0.335}
+    assert strat["area_logistic"] == {"30": -0.148, "60": -0.060}
+    assert strat["intensity"] == {"30": -0.151, "60": -0.232}
+    assert conv["area_linear"] == {"30": 0.038, "60": -0.052}
+    assert conv["area_logistic"] == {"30": -0.047, "60": -0.021}
+    assert conv["intensity"] == {"30": 0.016, "60": -0.155}
+    assert cal["superseded"]["rho_int_30"] == 0.597
+    # secondo gate: senza rho_int_30 >= min_rho il layer non puo' applicarsi
+    assert "rho_int_30" not in cal
+    info = nt.disabled_info(t["disabled_reason"], t)
+    assert info["enabled"] is False
+    assert info["variant"] == "V-a_convective_intensity_linear_w90"
+    assert info["calibration"]["regime_rho"]["convective_90min"][
+        "intensity"]["30"] == 0.016
+    assert info["reenable_condition"].startswith("una sola interpolazione")
+
+
+def test_compute_payload_declares_trend_off_from_shipped_config(tmp_path):
+    rasters, _ = _moving_frames(tmp_path, n=3, dx=1)
+    bundle = _Bundle(rasters)
+    cfg = _config(tmp_path)
+    cfg["nowcast_trend"] = dict(load_config()["nowcast_trend"])
+    payload, _native = nf.compute(
+        bundle, cfg, clock_mod.Clock.at_ms(T0 + 2 * STEP_MS),
+        bundle.warnings)
+    assert payload["available"] is True
+    ev = payload["evolution"]
+    assert ev["enabled"] is False
+    assert ev["applied"] is False
+    assert ev["null_reason"] == "trend_not_predictive_measured"
+    assert ev["rejected_components"] == ["area", "intensity"]
+    assert ev["per_lead"] == {}
+    assert ev["calibration"]["regime_rho"]["stratiform_180min"][
+        "area_linear"]["60"] == -0.335
 
 
 # ---------------------------------------------------------------------------

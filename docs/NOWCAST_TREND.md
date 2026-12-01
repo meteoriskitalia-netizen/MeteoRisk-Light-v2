@@ -1,5 +1,11 @@
 # Trend per l'evoluzione del nowcast — varianti V-a..V-d (2026-11-27)
 
+> **STATO 2026-12-01: SPENTO IN PRODUZIONE.** `enabled: false`,
+> `disabled_reason: "trend_not_predictive_measured"`. Il rho positivo che lo
+> sosteneva era un artefatto della diffusione numerica. Dettaglio nella
+> sezione "Bocciatura definitiva" e in
+> `docs/evidence/nowcast_regime_trend_20261201/`.
+
 ## Metodo
 
 8 ancore pesanti, 6 frame SRI ciascuna, frame precedenti **allineati al piu'
@@ -33,7 +39,7 @@ Lettura:
   negativa; V-d non e' misurabile: l'archivio Open-Meteo restituisce **CAPE
   0/24** (misurato il 2026-11-01), il vento a 100 m non e' shear 0-6 km.
 
-## Cosa si implementa
+## Cosa si era implementato (storico, ora spento)
 
 **V-a, solo intensita' delle celle convettive** (massimo >= 12 mm/h, proxy di
 40 dBZ con Marshall-Palmer), in coordinate lagrangiane:
@@ -50,6 +56,39 @@ Payload `evolution`: variante, ruolo, soglia di classe, calibrazione (rho,
 Pearson, n), regioni totali/convettive/con trend, pixel cambiati e fattore
 min/max per lead. Se la calibrazione scende sotto 0,2 il layer si spegne con
 `null_reason = calibration_rho_below_threshold`.
+
+## Bocciatura definitiva (2026-12-01)
+
+La misura che aveva giustificato il layer (rho intensita' 0,597 a +30 e 0,531
+a +60) era un **artefatto della diffusione numerica**: il campo storico
+passava per **36 riscritture bilineari per frame** (`semi_lagrangian`), che
+allargano la maschera >= 0,5 mm/h e abbassano i picchi. Il "trend" misurava
+la diffusione, non la fisica.
+
+Rifatta con **una sola interpolazione per frame** (7 ancore, 375 righe
+regione x ancora; dati e metodo in
+`docs/evidence/nowcast_regime_trend_20261201/`):
+
+| regime | finestra | n | area lineare +30/+60 | area logistico +30/+60 | intensita' +30/+60 |
+| :--- | :--- | ---: | :--- | :--- | :--- |
+| stratiforme | 3 h | 207 | **-0,205 / -0,335** | -0,148 / -0,060 | -0,151 / -0,232 |
+| convettivo | 90 min | 168 | **+0,038 / -0,052** | -0,047 / -0,021 | +0,016 / -0,155 |
+
+Coerente su **6 ancore su 6** (la settima ha 3 regioni e non e'
+calcolabile); con area >= 50 px il rho lineare stratiforme a +60 peggiora a
+**-0,453**. Sensibilita' sul campione del 2026-11-26 (164 stratiformi):
+lineare **0,020 / -0,209**, logistico 0,231 / -0,091: nemmeno qui si arriva
+a +0,3.
+
+Con rho negativo **applicare il trend peggiora il prodotto**: restano spenti
+sia l'area sia l'intensita', in tutti i regimi. Config:
+`enabled: false`, `disabled_reason: "trend_not_predictive_measured"`;
+payload `evolution.enabled: false` con i rho per regime in
+`calibration.regime_rho`. Il modulo `nowcast_trend.py` resta come
+riferimento storico, non e' usato dal prodotto.
+
+**Condizione per riaccenderlo**: una nuova misura con una sola
+interpolazione per frame che superi **+0,3** e sia consistente per ancora.
 
 ## A/B (6 ancore pesanti, codice di produzione)
 

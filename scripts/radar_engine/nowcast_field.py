@@ -839,6 +839,171 @@ def _rgba(field):
     return out
 
 
+# ---------------------------------------------------------------------------
+# NWP sui 257 punti: UN solo parse del file per processo.
+#
+# Misurato il 2026-12-01 sul run con neve (18 lead + 1 chiamata iniziale):
+# il file da 9.540.316 byte veniva aperto e parsato 19 volte, 5,2 s per
+# chiamata (98,7 s su 390,3 s di run). Il costo non era il JSON (0,64 s) ma
+# la proiezione della griglia (4,1 s) e il k-d tree (3,2 s) rifatti a ogni
+# lead. Qui si tiene in memoria il documento, la tabella oraria per variabile
+# e la base geometrica della griglia (proiezione + 4 vicini): il lead cambia
+# solo la colonna oraria e l'IDW.
+# ---------------------------------------------------------------------------
+_POINTS_DOC_CACHE = {"key": None, "doc": None, "loads": 0}
+_POINTS_TABLE_CACHE = {}
+_GRID_LONLAT_CACHE = {}
+_GRID_NEIGHBOURS_CACHE = {}
+
+
+def _points_path(config):
+    return ((config.get("nowcast_snow") or {}).get("t2m_path")
+            or config.get("nowcast_snow_t2m_path")
+            or os.path.join("data", "latest", "meteorisk-points.json"))
+
+
+def _points_doc(path):
+    """Documento JSON dei 257 punti, letto una volta (mtime+size = chiave)."""
+    st = os.stat(path)
+    key = (os.path.realpath(path), int(st.st_mtime_ns), int(st.st_size))
+    if _POINTS_DOC_CACHE.get("key") != key:
+        with open(path, encoding="utf-8") as fh:
+            _POINTS_DOC_CACHE["doc"] = json.load(fh)
+        _POINTS_DOC_CACHE["key"] = key
+        _POINTS_DOC_CACHE["loads"] = int(_POINTS_DOC_CACHE.get("loads") or 0) + 1
+        _POINTS_TABLE_CACHE.clear()
+        _GRID_NEIGHBOURS_CACHE.clear()
+    return _POINTS_DOC_CACHE["doc"], key
+
+
+def _hourly_table(config, variable, model="best_match", fallback=None):
+    """Tabella [punto, ora] della variabile, costruita una volta per processo.
+
+    Mantiene la semantica del codice precedente: per ogni punto si usa il
+    modello richiesto, con fallback DICHIARATO; le ore oltre la lunghezza
+    dell'array vengono clampate all'ultimo valore disponibile.
+    """
+    path = _points_path(config)
+    try:
+        doc, doc_key = _points_doc(path)
+    except (OSError, ValueError) as exc:
+        return None, "points_load_error:%s" % exc.__class__.__name__
+    key = (doc_key, variable, model, fallback)
+    cached = _POINTS_TABLE_CACHE.get(key)
+    if cached is not None:
+        return cached, None
+    pts = doc.get("points") or []
+    lats, lons, rows, lengths = [], [], [], []
+    for p in pts:
+        models = p.get("models") or {}
+        hourly = (models.get(model) or {}).get("hourly") or {}
+        if not hourly and fallback:
+            # stesso `or` del codice precedente: il fallback scatta solo se
+            # l'ora del modello richiesto e' assente, non se manca la singola
+            # variabile dentro un blocco hourly presente.
+            hourly = (models.get(fallback) or {}).get("hourly") or {}
+        arr = hourly.get(variable)
+        if not isinstance(arr, list) or not arr:
+            continue
+        try:
+            lat = float(p["lat"]); lon = float(p["lon"])
+        except (TypeError, ValueError, KeyError):
+            continue
+        vals = np.full(len(arr), np.nan, np.float32)
+        for j, v in enumerate(arr):
+            if v is None:
+                continue
+            try:
+                vals[j] = float(v)
+            except (TypeError, ValueError):
+                continue
+        lats.append(lat); lons.append(lon)
+        rows.append(vals); lengths.append(len(vals))
+    if not rows:
+        return None, "points_empty"
+    nmax = max(lengths)
+    values = np.full((len(rows), nmax), np.nan, np.float32)
+    for i, row in enumerate(rows):
+        values[i, :row.size] = row
+    table = {
+        "lats": np.asarray(lats, np.float64),
+        "lons": np.asarray(lons, np.float64),
+        "values": values,
+        "lengths": np.asarray(lengths, np.int64),
+        "day0": doc.get("day0"),
+    }
+    _POINTS_TABLE_CACHE[key] = table
+    return table, None
+
+
+def _hour_index(day0_value, ts_ms):
+    day0 = _dt.date.fromisoformat(str(day0_value)[:10])
+    now = _dt.datetime.utcfromtimestamp(int(ts_ms) / 1000.0)
+    return int((now.date() - day0).days * 24 + now.hour)
+
+
+def _hour_column(table, hour):
+    """Colonna oraria della tabella, con clamp per punto (come prima)."""
+    i = np.minimum(np.maximum(int(hour), 0), table["lengths"] - 1)
+    vals = table["values"][np.arange(len(i)), i]
+    ok = np.isfinite(vals)
+    return vals[ok], table["lats"][ok], table["lons"][ok]
+
+
+def _grid_lonlat(grid):
+    """Base EPSG:3857 -> lon/lat della griglia, calcolata una volta."""
+    b = grid["bounds"]
+    key = (round(float(b[0]), 3), round(float(b[1]), 3),
+           round(float(b[2]), 3), round(float(b[3]), 3),
+           int(grid["width"]), int(grid["height"]),
+           float(grid["resolution_m"]))
+    cached = _GRID_LONLAT_CACHE.get(key)
+    if cached is not None:
+        return cached
+    from pyproj import Transformer
+    w = int(grid["width"]); h = int(grid["height"])
+    res = float(grid["resolution_m"])
+    xs = b[0] + (np.arange(w) + 0.5) * res
+    ys = b[3] - (np.arange(h) + 0.5) * res
+    xx, yy = np.meshgrid(xs, ys)
+    tr = Transformer.from_crs("EPSG:3857", "EPSG:4326", always_xy=True)
+    lon, lat = tr.transform(xx, yy)
+    out = (h, w, np.asarray(lon, np.float64).ravel(),
+           np.asarray(lat, np.float64).ravel(), key)
+    _GRID_LONLAT_CACHE[key] = out
+    return out
+
+
+def _grid_neighbours(grid, lats, lons):
+    """4 punti piu' vicini per ogni pixel: k-d tree una volta per griglia."""
+    h, w, lon_flat, lat_flat, gkey = _grid_lonlat(grid)
+    import hashlib
+    coord_key = hashlib.sha1(
+        np.ascontiguousarray(lats, np.float64).tobytes() +
+        np.ascontiguousarray(lons, np.float64).tobytes()).hexdigest()
+    key = (gkey, coord_key)
+    cached = _GRID_NEIGHBOURS_CACHE.get(key)
+    if cached is not None:
+        return cached, h, w
+    from scipy.spatial import cKDTree
+    tree = cKDTree(np.column_stack([lats, lons]))
+    dist, idx = tree.query(np.column_stack([lat_flat, lon_flat]), k=4)
+    dist = np.maximum(np.asarray(dist, np.float64), 1e-6)
+    idx = np.asarray(idx, int)
+    _GRID_NEIGHBOURS_CACHE[key] = (dist, idx)
+    return (dist, idx), h, w
+
+
+def _idw_on_grid(vals, lats, lons, grid, cutoff_km=100.0):
+    (dist, idx), h, w = _grid_neighbours(grid, lats, lons)
+    v = np.asarray(vals, np.float64)
+    wgt = 1.0 / (dist ** 2)
+    out = (v[idx] * wgt).sum(axis=1) / wgt.sum(axis=1)
+    # fuori copertura (punto piu' vicino > cutoff): niente valore
+    out = np.where(dist[:, 0] <= float(cutoff_km), out, np.nan)
+    return out.reshape(h, w).astype(np.float32)
+
+
 def _load_t2m_field(config, ts_ms, grid):
     """T2m NWP (257 punti, orario) interpolata IDW sulla griglia output.
 
@@ -846,63 +1011,23 @@ def _load_t2m_field(config, ts_ms, grid):
     motivo). La risoluzione dichiarata e' quella dei punti (~30 km), non
     quella della griglia: l'IDW non inventa dettaglio.
     """
-    path = ((config.get("nowcast_snow") or {}).get("t2m_path")
-            or config.get("nowcast_snow_t2m_path")
-            or os.path.join("data", "latest", "meteorisk-points.json"))
+    path = _points_path(config)
     try:
-        with open(path, encoding="utf-8") as fh:
-            doc = json.load(fh)
-        pts = doc.get("points") or []
-        if not pts:
-            return None, "t2m_file_empty"
-        day0 = _dt.date.fromisoformat(str(doc.get("day0"))[:10])
-        now = _dt.datetime.utcfromtimestamp(int(ts_ms) / 1000.0)
-        hour = int((now.date() - day0).days * 24 + now.hour)
-        vals = []
-        lats = []
-        lons = []
-        for p in pts:
-            models = p.get("models") or {}
-            hourly = ((models.get("best_match") or {}).get("hourly")
-                      or (models.get("ecmwf_ifs") or {}).get("hourly") or {})
-            arr = hourly.get("temperature_2m")
-            if not isinstance(arr, list) or not arr:
-                continue
-            i = min(max(hour, 0), len(arr) - 1)
-            v = arr[i]
-            if v is None:
-                continue
-            try:
-                vals.append(float(v))
-                lats.append(float(p["lat"]))
-                lons.append(float(p["lon"]))
-            except (TypeError, ValueError, KeyError):
-                continue
+        table, err = _hourly_table(config, "temperature_2m",
+                                   fallback="ecmwf_ifs")
+        if table is None:
+            return None, ("t2m_file_empty" if err == "points_empty"
+                          else err or "t2m_file_empty")
+        day0 = table.get("day0")
+        hour = _hour_index(day0, ts_ms)
+        vals, lats, lons = _hour_column(table, hour)
         if len(vals) < 10:
             return None, "t2m_points_lt_10"
-        from pyproj import Transformer
-        from scipy.spatial import cKDTree
-        b = grid["bounds"]
-        w = int(grid["width"]); h = int(grid["height"])
-        res = float(grid["resolution_m"])
-        xs = b[0] + (np.arange(w) + 0.5) * res
-        ys = b[3] - (np.arange(h) + 0.5) * res
-        xx, yy = np.meshgrid(xs, ys)
-        tr = Transformer.from_crs("EPSG:3857", "EPSG:4326", always_xy=True)
-        lon, lat = tr.transform(xx, yy)
-        tree = cKDTree(np.column_stack([lats, lons]))
-        dist, idx = tree.query(np.column_stack([lat.ravel(), lon.ravel()]), k=4)
-        dist = np.maximum(np.asarray(dist, np.float64), 1e-6)
-        idx = np.asarray(idx, int)
-        vals = np.asarray(vals, np.float64)
-        wgt = 1.0 / (dist ** 2)
-        t = (vals[idx] * wgt).sum(axis=1) / wgt.sum(axis=1)
-        # fuori copertura (punto piu' vicino > 100 km): niente tinta
-        t = np.where(dist[:, 0] <= 100.0, t, np.nan).reshape(h, w)
+        t = _idw_on_grid(vals, lats, lons, grid)
         return t.astype(np.float32), {
             "source": "data/latest/meteorisk-points.json (best_match hourly)",
             "points": len(vals), "approx_resolution_km": 30,
-            "hour_index": int(hour), "day0": str(day0),
+            "hour_index": int(hour), "day0": str(day0)[:10],
             "interpolation": "IDW k=4, cutoff 100 km",
         }
     except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -915,50 +1040,18 @@ def _load_nwp_cloud_cover(config, ts_ms, grid):
     Nei 257 punti sono presenti SOLO `cloud_cover` totale; low/mid/high sono
     assenti (misurato 2026-11-29). Il limite e' dichiarato nel payload.
     """
-    path = ((config.get("nowcast_snow") or {}).get("t2m_path")
-            or os.path.join("data", "latest", "meteorisk-points.json"))
     try:
-        with open(path, encoding="utf-8") as fh:
-            doc = json.load(fh)
-        pts = doc.get("points") or []
-        day0 = _dt.date.fromisoformat(str(doc.get("day0"))[:10])
-        now = _dt.datetime.utcfromtimestamp(int(ts_ms) / 1000.0)
-        hour = int((now.date() - day0).days * 24 + now.hour)
-        vals, lats, lons = [], [], []
-        for p in pts:
-            models = p.get("models") or {}
-            hourly = ((models.get("best_match") or {}).get("hourly") or {})
-            arr = hourly.get("cloud_cover")
-            if not isinstance(arr, list) or not arr:
-                continue
-            i = min(max(hour, 0), len(arr) - 1)
-            v = arr[i]
-            if v is None:
-                continue
-            try:
-                vals.append(float(v) / 100.0)
-                lats.append(float(p["lat"]))
-                lons.append(float(p["lon"]))
-            except (TypeError, ValueError, KeyError):
-                continue
+        table, err = _hourly_table(config, "cloud_cover")
+        if table is None:
+            return None, ("cloud_cover_points_lt_10"
+                          if err == "points_empty" else err or
+                          "cloud_cover_points_lt_10")
+        day0 = table.get("day0")
+        hour = _hour_index(day0, ts_ms)
+        vals, lats, lons = _hour_column(table, hour)
         if len(vals) < 10:
             return None, "cloud_cover_points_lt_10"
-        from pyproj import Transformer
-        from scipy.spatial import cKDTree
-        b = grid["bounds"]; w = int(grid["width"]); h = int(grid["height"])
-        res = float(grid["resolution_m"])
-        xs = b[0] + (np.arange(w) + 0.5) * res
-        ys = b[3] - (np.arange(h) + 0.5) * res
-        xx, yy = np.meshgrid(xs, ys)
-        tr = Transformer.from_crs("EPSG:3857", "EPSG:4326", always_xy=True)
-        lon, lat = tr.transform(xx, yy)
-        tree = cKDTree(np.column_stack([lats, lons]))
-        dist, idx = tree.query(np.column_stack([lat.ravel(), lon.ravel()]), k=4)
-        dist = np.maximum(np.asarray(dist, np.float64), 1e-6)
-        idx = np.asarray(idx, int); vals = np.asarray(vals, np.float64)
-        wgt = 1.0 / (dist ** 2)
-        cc = (vals[idx] * wgt).sum(axis=1) / wgt.sum(axis=1)
-        cc = np.where(dist[:, 0] <= 100.0, cc, np.nan).reshape(h, w)
+        cc = _idw_on_grid(vals / 100.0, lats, lons, grid)
         return cc.astype(np.float32), {
             "source": "meteorisk-points.json best_match hourly cloud_cover",
             "field": "cloud_cover", "points": len(vals),
@@ -982,11 +1075,9 @@ def _plausibility(cc, mode="smoothstep", lo=0.10, hi=0.80):
 
 def _load_steering_wind(config, ts_ms, grid):
     """Vento di guida 850/700 hPa dai 257 punti NWP (px/5 min)."""
-    path = ((config.get("nowcast_snow") or {}).get("t2m_path")
-            or os.path.join("data", "latest", "meteorisk-points.json"))
+    path = _points_path(config)
     try:
-        with open(path, encoding="utf-8") as fh:
-            doc = json.load(fh)
+        doc, _key = _points_doc(path)
         pts = doc.get("points") or []
         day0 = _dt.date.fromisoformat(str(doc.get("day0"))[:10])
         now = _dt.datetime.utcfromtimestamp(int(ts_ms) / 1000.0)
@@ -1896,9 +1987,10 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
     speed = pixel_speed_kmh(u, v, pixel_km, step_s)
     rain = domain & (latest > RAIN_MIN_MMH)
     grid = _output_grid(rd)
-    # TREND PER CELLE CONVETTIVE (V-a, 2026-11-27): la storia del dato in
-    # coordinate lagrangiane. Applicato dopo il trasporto e prima di
-    # orografia/HF; disattivabile con `nowcast_trend.enabled = false`.
+    # TREND PER CELLE CONVETTIVE (V-a) — SPENTO IN PRODUZIONE DAL 2026-12-01:
+    # con UNA sola interpolazione per frame il rho d'area e' negativo in tutti
+    # i regimi (vedi config.nowcast_trend e docs/NOWCAST_TREND.md). Il ramo
+    # resta solo per i test storici del modulo: non riaccendere.
     trend_cfg = dict(config.get("nowcast_trend") or {})
     trend_state = None
     trend_lead_info = {}
