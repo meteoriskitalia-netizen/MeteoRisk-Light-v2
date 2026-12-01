@@ -105,7 +105,7 @@ const FNS = [
   // «una etichetta per banda visibile».
   'stationsIndexColumn', 'stationsFullColumnState', 'stationsFullFieldIndex',
   'stationsMergeFull', 'stationFieldLegendLayout', 'stationFieldBuildLegend',
-  'stationFieldLegendLabelText', 'stationFieldLegendLabelWidth',
+  'stationFieldColorRuns', 'stationFieldLegendLabelText', 'stationFieldLegendLabelWidth',
   'stationFieldMethodChanged',
   'stationFieldContourLevels', 'stationFieldContourSegments',
   'stationFieldContourLabels', 'stationFieldContourVectorData',
@@ -424,23 +424,37 @@ for (let wi = 0; wi + 1 < ctxObj.STATION_FIELD_WIND_COLORS.length; wi++) {
 ok('vento: OGNI coppia di classi adiacenti dista > 40 su almeno un canale RGB',
   windPairs.every((p) => p.d > 40),
   windPairs.map((p) => p.i + '-' + (p.i + 1) + ':' + p.d).join(' '));
-ok('legenda vento: 9 tacche 0..30 m/s',
+const lgWindFixed = ctxObj.stationFieldLegendLayout({ scale: 'station_wind_classes' }, { vMin: null, vMax: null });
+ok('legenda vento: intervallo 0..30, 8 run e 9 etichette (8 inizi + bordo)',
   ctxObj.STATION_FIELD_LEGEND.station_wind_classes.hi === 30 &&
-  ctxObj.STATION_FIELD_LEGEND.station_wind_classes.ticks.join(',') === '0,2.5,5,7.5,10,15,20,25,30');
+  lgWindFixed.lo === 0 && lgWindFixed.bandCount === 8 && lgWindFixed.items.length === 9,
+  lgWindFixed.items.length + ' etichette, ' + lgWindFixed.bandCount + ' run');
 ok('etichetta vento: m/s con km/h fra parentesi (10 -> «10 (36)», 2,5 -> «2,5 (9)»)',
   ctxObj.stationFieldLegendLabelText(10, 'station_wind_classes') === '10 (36)' &&
   ctxObj.stationFieldLegendLabelText(2.5, 'station_wind_classes') === '2,5 (9)' &&
   ctxObj.stationFieldLegendLabelText(10, 'temperature_2m') === '10');
 const lgWind = ctxObj.stationFieldLegendLayout({ scale: 'station_wind_classes' }, { vMin: 2, vMax: 28 });
 let windOverlap = 0;
-for (let wi = 1; wi < lgWind.items.length; wi++) {
-  const a = lgWind.items[wi - 1], b = lgWind.items[wi];
-  if (b.x - a.x < (a.w + b.w) / 2 + 2 - 1e-6) windOverlap++;
+const windRows = [];
+for (let wi = 0; wi < lgWind.items.length; wi++) {
+  const it = lgWind.items[wi], r = it.row || 0;
+  windRows[r] = windRows[r] || [];
+  windRows[r].push(it);
 }
-ok('legenda vento: etichette orizzontali, nessuna sovrapposizione, tutte con km/h',
-  lgWind.shown === lgWind.items.length && windOverlap === 0 &&
+for (let r = 0; r < windRows.length; r++) {
+  if (!windRows[r]) continue;
+  windRows[r].sort((a, b) => a.x - b.x);
+  for (let wi = 1; wi < windRows[r].length; wi++) {
+    const a = windRows[r][wi - 1], b = windRows[r][wi];
+    if (b.x - a.x < (a.w + b.w) / 2 + 2 - 1e-6) windOverlap++;
+  }
+}
+// FIX LEGENDA 2026-12-01: le etichette sono i confini di colore + il bordo
+// destro, non una per banda. Se due si sovrappongono vanno su righe diverse.
+ok('legenda vento: 9 etichette (8 inizi di run + bordo), nessuna sovrapposizione nella stessa riga, tutte con km/h',
+  lgWind.items.length === 9 && lgWind.bandCount === 8 && windOverlap === 0 &&
   lgWind.items.every((it) => /\(\d+\)/.test(it.text)),
-  'mostrate ' + lgWind.shown + '/' + lgWind.bandCount + ' bande, sovrapposizioni=' + windOverlap);
+  'etichette=' + lgWind.items.length + ' righe=' + lgWind.rows + ' sovrapposizioni=' + windOverlap);
 // 1.3.0.76 - POPUP: vento e raffica mostrano m/s e, piu' piccolo, km/h.
 const popWindSrc = src.slice(src.indexOf('💨 vento'), src.indexOf('💨 vento') + 600);
 const popGustSrc = src.slice(src.indexOf('raffica massima 10 m:'), src.indexOf('raffica massima 10 m:') + 600);
@@ -552,10 +566,12 @@ ok('temperatura: la scala delle MAPPE è INTATTA (banda -2..0 ancora 134,197,245
   eqRGB(ctxObj.FM_TEMP2M_COLORS[15], [134, 197, 245]) &&
   eqRGB(ctxObj.FM_COLOR_SCALE_OVERRIDES.temperature_2m.colors.light[15], [134, 197, 245]) &&
   eqRGB(ctxObj.FM_TEMP2M_COLORS[16], [114, 232, 165]));
-ok('legenda della temperatura: intervallo dedicato -25..40 e tacche con lo 0',
+const tempRunsFixed = ctxObj.stationFieldColorRuns(ctxObj.STATION_FIELD_TEMP_SCALE, -25, 40);
+ok('legenda della temperatura: intervallo dedicato -25..40, lo 0 e un confine di colore e nessuna lista ticks separata',
   ctxObj.STATION_FIELD_LEGEND.station_temperature.lo === -25 &&
   ctxObj.STATION_FIELD_LEGEND.station_temperature.hi === 40 &&
-  ctxObj.STATION_FIELD_LEGEND.station_temperature.ticks.indexOf(0) >= 0);
+  tempRunsFixed.some(function (r) { return r.from === 0; }) &&
+  ctxObj.STATION_FIELD_LEGEND.station_temperature.ticks === undefined);
 // 1.3.0.69 - LE TRE VOCI NON INTERPOLABILI SONO STATE RIMOSSE dal selettore (non
 // disabilitate) e la riga #live-stationfield-excluded non esiste piu': la
 // dichiarazione vive nella scheda Fonti e metodologie (verificata nella sezione H).
@@ -1238,67 +1254,128 @@ ok('vento: lo 0 resta un valore reale (1 punto, nessun filtro)',
   colWind0.points.length === 1 && colWind0.zeroExcluded === 0);
 
 // --------------------------------------------------------------------------
-// 1.3.0.69 - K. LEGENDA: UNA ETICHETTA PER BANDA VISIBILE
+// FIX LEGENDA 2026-12-01 - K. UNA SOLA FONTE: ETICHETTE = CONFINI DI COLORE
 // --------------------------------------------------------------------------
-console.log('\nK. Legenda: una etichetta per banda visibile (non 6 tacche fisse)');
+console.log('\nK. Legenda: una sola fonte (run di colore), etichette sui confini');
+
+function legendRowsOverlap(lg) {
+  var rows = [];
+  for (var i = 0; i < lg.items.length; i++) {
+    var it = lg.items[i], r = it.row || 0;
+    rows[r] = rows[r] || [];
+    rows[r].push(it);
+  }
+  for (var r = 0; r < rows.length; r++) {
+    if (!rows[r]) continue;
+    rows[r].sort(function (a, b) { return a.x - b.x; });
+    for (var j = 1; j < rows[r].length; j++) {
+      var a = rows[r][j - 1], b = rows[r][j];
+      if (Math.abs(b.x - a.x) < (a.w + b.w) / 2 + 1.5) return true;
+    }
+  }
+  return false;
+}
+
 const specLegend = ctxObj.stationFieldSpec('temp', '1h');
+el('live-stationfield-scale').clientWidth = 600;
 const lgFixed = ctxObj.stationFieldLegendLayout(specLegend, { vMin: null, vMax: null });
 const lgData = ctxObj.stationFieldLegendLayout(specLegend, { vMin: 2.1, vMax: 26.7 });
-ok('senza dati: intervallo dichiarato -25..+40 con le tacche fisse',
+ok('senza dati: intervallo dichiarato -25..+40 e fromData false',
   lgFixed.lo === -25 && lgFixed.hi === 40 && lgFixed.fromData === false);
-ok('con dati 2,1..26,7 l intervallo si stringe sul range reale',
-  lgData.fromData === true && lgData.lo <= 2.1 && lgData.hi >= 26.7 &&
-  (lgData.hi - lgData.lo) < 65, lgData.lo + '..' + lgData.hi);
-ok('le etichette sono PIU di 6 (prima erano 6 tacche fisse)',
-  lgData.values.length > 6, lgData.values.length + ' etichette');
-ok('minimo e massimo REALI dei dati sono fra le etichette',
-  lgData.values.indexOf(2.1) >= 0 && lgData.values.indexOf(26.7) >= 0,
+ok('intervallo dati 2,1..26,7: 2..30 (banda del massimo inclusa)',
+  lgData.fromData === true && lgData.lo === 2 && lgData.hi === 30,
+  lgData.lo + '..' + lgData.hi);
+
+// La lista delle etichette e i run di colore sono la STESSA cosa.
+const runsData = ctxObj.stationFieldColorRuns(ctxObj.STATION_FIELD_TEMP_SCALE, lgData.lo, lgData.hi);
+ok('2,1..26,7: 5 run di colore (verde, verde-giallo, giallo, arancio, rosso)',
+  runsData.length === 5, runsData.length + ' run');
+ok('2,1..26,7: 6 etichette = 5 inizi di run + bordo destro',
+  lgData.items.length === 6 && lgData.values.join(',') === '2,5,10,15,20,30',
   JSON.stringify(lgData.values));
-ok('lo 0 NON compare quando l intervallo parte da 2 (non e nel range)', lgData.values.indexOf(0) < 0);
-// ... e con dati che attraversano lo zero, lo 0 DEVE esserci
+ok('2,1..26,7: ogni etichetta interna e l inizio di un run (confine di colore)',
+  lgData.items.filter(function (it) { return !it.edge; }).every(function (it) {
+    return runsData.some(function (r) { return r.from === it.v; });
+  }));
+ok('2,1..26,7: ogni cambio di colore ha la sua etichetta (nessun buco)',
+  runsData.slice(1).every(function (r) {
+    return lgData.items.some(function (it) { return it.v === r.from; });
+  }));
+ok('2,1..26,7: minimo e massimo REALI (2,1 e 26,7) NON sono etichette (cadono dentro una banda)',
+  lgData.values.indexOf(2.1) < 0 && lgData.values.indexOf(26.7) < 0, JSON.stringify(lgData.values));
+
+ok('lo 0 NON compare quando l intervallo parte da 2', lgData.values.indexOf(0) < 0);
 const lgZero = ctxObj.stationFieldLegendLayout(specLegend, { vMin: -3.4, vMax: 12.1 });
-ok('dati -3,4..12,1: lo 0 e fra le etichette', lgZero.values.indexOf(0) >= 0, JSON.stringify(lgZero.values));
-// 1.3.0.70 - ETICHETTE ORIZZONTALI con passo adattivo (niente più rotazione).
-ok('etichette ORIZZONTALI: nessuna rotazione',
-  lgData.rotated === false && lgData.items.length > 0);
-ok('passo adattivo: con la barra larga 260 px le etichette stanno senza sovrapporsi',
-  (function () {
-    for (var i = 1; i < lgData.items.length; i++) {
-      var a = lgData.items[i - 1], b = lgData.items[i];
-      if (Math.abs(b.x - a.x) < (a.w + b.w) / 2 + 1.5) return false;
-    }
-    return true;
-  })(), lgData.items.length + ' etichette su ' + lgData.bandCount + ' bande');
-ok('minimo e massimo reali restano fra le etichette (anche con passo adattivo)',
-  lgData.values.indexOf(2.1) >= 0 && lgData.values.indexOf(26.7) >= 0, JSON.stringify(lgData.values));
-// Barra STRETTA: si riduce il numero di etichette, senza rotazione.
+ok('dati -3,4..12,1: lo 0 c e perche e un cambio di colore', lgZero.values.indexOf(0) >= 0, JSON.stringify(lgZero.values));
+
+ok('etichette orizzontali: nessuna rotazione', lgData.rotated === false && lgData.items.length > 0);
+ok('600 px: nessuna sovrapposizione nella stessa riga', !legendRowsOverlap(lgData), 'righe=' + lgData.rows);
+
+// CASO SEGNALATO: -21,9..20,7 (il DOM live). Le etichette devono essere
+// SOLO ai cambi di colore: -22,5 (bordo), -10, -5, 0, 5, 10, 15, 20, 25 (bordo).
+el('live-stationfield-scale').clientWidth = 600;
+const lgBug = ctxObj.stationFieldLegendLayout(specLegend, { vMin: -21.9, vMax: 20.7 });
+const runsBug = ctxObj.stationFieldColorRuns(ctxObj.STATION_FIELD_TEMP_SCALE, lgBug.lo, lgBug.hi);
+ok('caso segnalato: 8 run e 9 etichette (8 inizi + bordo destro)',
+  runsBug.length === 8 && lgBug.items.length === 9, runsBug.length + ' run, ' + lgBug.items.length + ' etichette');
+ok('caso segnalato: etichette -22,5 -10 -5 0 5 10 15 20 25',
+  lgBug.values.join(',') === '-22.5,-10,-5,0,5,10,15,20,25', JSON.stringify(lgBug.values));
+ok('caso segnalato: NESSUNA etichetta dentro una banda (-17,5 -12,5 -7,5 -2,5 2 4 6 8 ... assenti)',
+  [-17.5, -12.5, -7.5, -2.5, 2, 4, 6, 8, 12, 14, 16, 18, 20.7].every(function (v) { return lgBug.values.indexOf(v) < 0; }));
+ok('caso segnalato: ogni etichetta interna e un cambio di colore',
+  lgBug.items.filter(function (it) { return !it.edge; }).every(function (it) {
+    return runsBug.some(function (r) { return r.from === it.v; });
+  }));
+ok('caso segnalato: ogni cambio di colore ha la sua etichetta',
+  runsBug.slice(1).every(function (r) {
+    return lgBug.items.some(function (it) { return it.v === r.from; });
+  }));
+
+// BARRA STRETTA: nessuna etichetta persa, solo piu righe.
 el('live-stationfield-scale').clientWidth = 90;
 const lgNarrow = ctxObj.stationFieldLegendLayout(specLegend, { vMin: 2.1, vMax: 26.7 });
-ok('barra da 90 px: meno etichette di quella larga, ancora orizzontali',
-  lgNarrow.shown <= lgData.shown && lgNarrow.rotated === false,
-  'stretta=' + lgNarrow.shown + ' larga=' + lgData.shown);
-ok('con la barra stretta restano minimo e massimo',
-  lgNarrow.values.indexOf(2.1) >= 0 && lgNarrow.values.indexOf(26.7) >= 0,
-  JSON.stringify(lgNarrow.values));
+ok('barra 90 px: nessuna etichetta persa (stesse 6), solo piu righe',
+  lgNarrow.shown === lgData.shown && lgNarrow.rows >= 1, 'righe=' + lgNarrow.rows);
+ok('barra 90 px: le etichette non si sovrappongono (righe diverse)', !legendRowsOverlap(lgNarrow));
+ok('barra 90 px: ogni etichetta interna resta su un confine',
+  lgNarrow.items.filter(function (it) { return !it.edge; }).every(function (it) {
+    return runsData.some(function (r) { return r.from === it.v; });
+  }));
+
 el('live-stationfield-scale').clientWidth = 0;
+const lgDom = ctxObj.stationFieldLegendLayout(specLegend, { vMin: 2.1, vMax: 26.7 });
 ctxObj.stationFieldBuildLegend(specLegend, { vMin: 2.1, vMax: 26.7 });
 const lgHtml = els['live-stationfield-scale-labels'].innerHTML;
 const nSpans = (lgHtml.match(/<span/g) || []).length;
-ok('la legenda DOM contiene una etichetta per ogni valore scelto',
-  nSpans === lgData.values.length, nSpans + ' span vs ' + lgData.values.length);
+ok('la legenda DOM contiene una etichetta per ogni confine scelto',
+  nSpans === lgDom.shown, nSpans + ' span vs ' + lgDom.shown);
 ok('nessuna rotazione nel DOM (niente writing-mode)',
   !/writing-mode/.test(lgHtml) && !/rotate\(/.test(lgHtml));
-ok('altezza dell area etichette 13 px (testo orizzontale)',
-  els['live-stationfield-scale-labels'].style.height === '13px');
-// TACCHE su tutte le bande, dentro la barra
+ok('altezza etichette = righe*11+2 px',
+  els['live-stationfield-scale-labels'].style.height === (lgDom.rows * 11 + 2) + 'px',
+  els['live-stationfield-scale-labels'].style.height);
 const barHtml = els['live-stationfield-scale'].innerHTML;
 const nTicks = (barHtml.match(/<span/g) || []).length;
-ok('tacche su TUTTE le bande dell intervallo', nTicks === lgData.bandCount && nTicks > 0,
-  nTicks + ' tacche per ' + lgData.bandCount + ' bande');
-// Range stretto: poche bande -> etichette orizzontali, nessun diradamento
+ok('tacche = confini di colore + bordo destro (non una per breakpoint)',
+  nTicks === lgDom.ticks.length && lgDom.ticks.length === lgDom.bandCount + 1,
+  nTicks + ' tacche, ' + lgDom.bandCount + ' bande');
+
 const lgTight = ctxObj.stationFieldLegendLayout(specLegend, { vMin: 10, vMax: 10.4 });
-ok('range stretto (10..10,4): poche etichette e orientamento orizzontale',
-  lgTight.values.length <= 7 && lgTight.rotated === false, lgTight.values.length + ' etichette');
+ok('range stretto (10..10,4): 1 run e 2 etichette (bordi)',
+  lgTight.bandCount === 1 && lgTight.items.length === 2 && lgTight.rotated === false,
+  lgTight.items.length + ' etichette, ' + lgTight.bandCount + ' bande');
+
+// ΔT (ieri/oggi): la funzione e' generica. Fixture con 5 bande ma 3 colori:
+// le etichette devono essere 3 run, non 5 bande.
+const deltaScale = {
+  type: 'breakpoint', unit: '°C', min: null, max: null,
+  breakpoints: [-10, -5, 0, 5, 10],
+  colors: { light: [[0,0,255,1],[0,0,255,1],[255,255,255,1],[255,0,0,1],[255,0,0,1]],
+            dark:  [[0,0,255,1],[0,0,255,1],[255,255,255,1],[255,0,0,1],[255,0,0,1]] }
+};
+const deltaRuns = ctxObj.stationFieldColorRuns(deltaScale, -10, 10);
+ok('ΔT (fixture): 3 run di colore (blu, bianco, rosso), non 5 bande',
+  deltaRuns.length === 3 && deltaRuns[0].from === -10 && deltaRuns[1].from === 0 && deltaRuns[2].from === 5);
 
 // --------------------------------------------------------------------------
 // 1.3.0.69 - L. DUE METODI DI INTERPOLAZIONE (local = buchi, full = nessun buco)

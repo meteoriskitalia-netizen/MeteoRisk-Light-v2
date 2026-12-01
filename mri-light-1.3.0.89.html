@@ -3347,9 +3347,16 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.0.88';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.0.89';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-01';
     const APP_CHANGELOG = [
+{ version: '1.3.0.89', date: '2026-12-01', changes: [
+  "LEGENDA CENTRALINE: etichette allineate ai confini dei colori, 14/18 -> 0/9 dentro banda. Prima 14 etichette su 18 cadevano DENTRO una banda di colore e 4 cambi di colore su 7 (compreso -10 C) restavano senza numero; ora 9 etichette = 7 confini reali + 2 bordi della barra, 0 dentro banda e 7/7 cambi etichettati.",
+  "LEGENDA: UNA SOLA FONTE. stationFieldColorRuns comprime i breakpoint in run di colore contiguo; il gradiente ha un hard stop per ogni confine e le etichette sono l'inizio di ogni run + il bordo destro. Rimossa la lista parallela STATION_FIELD_LEGEND.*.ticks e il diradamento che perdeva i confini veri.",
+  "LEGENDA: riga etichette allineata alla barra (618 px su barra 600 -> 598 px; scostamento fisico massimo da -3,09 a 0,04 punti percentuali). Minimo e massimo osservati restano nel title del contenitore, non piu' sulla barra.",
+  "COLORI INVARIATI: breakpoint e palette della temperatura byte-identici prima e dopo (sha256 f4c056ef... e 8582270e...). Il fix e' la posizione delle etichette, non la scala.",
+  "TEST: test_station_field.mjs aggiornato insieme all'HTML al nuovo contratto (283 controlli, 9 netti in piu', tutti PASS; i 2 assert di performance restano rossi come sulla baseline, soglie non allentate); test_html_js_syntax e test_sw_cache_policy verdi."
+]},
 { version: '1.3.0.88', date: '2026-12-01', changes: [
   "NUVOLE LIVE: Geo Colour di giorno e IR numerico di notte, alpha per-pixel e opacita' 1.0. Il layer segue il prodotto satellite invece di una soglia secca: colore e trasparenza sono per pixel, non un mascherone unico.",
   "PRIMO FRAME DEL NOWCAST = OSSERVATO: il lead 0 coincide con il composito radar (IoU 1.0 con la VMI), quindi il player parte dal dato osservato e non da un frame interpolato.",
@@ -20933,15 +20940,18 @@ stopSyncPlay();
     // Intervallo e tacche della legenda: l'intervallo puo' essere un sottointervallo
     // della scala (la temperatura usa -25..+40 °C: -80..+50 sprecherebbe la barra),
     // ma i COLORI sono sempre quelli della scala, mai una rampa nuova.
+    // Intervallo della legenda quando non ci sono dati. Le ETICHETTE non
+    // stanno qui: si generano dai run di colore della scala (una sola fonte,
+    // stationFieldColorRuns). Le tacche sono i confini dei run + il bordo.
     var STATION_FIELD_LEGEND = {
-        station_temperature: { lo: -25, hi: 40, ticks: [-20, -15, -10, -5, 0, 5, 10, 15, 20, 30, 40] },
-        temperature_2m: { lo: -25, hi: 40, ticks: [-20, 0, 10, 20, 30, 40] },
-        precipitation: { lo: 0, hi: 50, ticks: [0, 0.5, 2, 5, 10, 20, 50] },
-        precipitation_6h: { lo: 0, hi: 30, ticks: [0, 1, 2, 5, 10, 20, 30] },
-        precipitation_cum: { lo: 0, hi: 100, ticks: [0, 1, 5, 20, 50, 100] },
-        station_wind_classes: { lo: 0, hi: 30, ticks: [0, 2.5, 5, 7.5, 10, 15, 20, 25, 30] },
-        station_relative_humidity: { lo: 0, hi: 100, ticks: [0, 20, 40, 60, 80, 100] },
-        station_snow_cm: { lo: 0, hi: 300, ticks: [0, 1, 5, 10, 25, 50, 100, 200, 300] }
+        station_temperature: { lo: -25, hi: 40 },
+        temperature_2m: { lo: -25, hi: 40 },
+        precipitation: { lo: 0, hi: 50 },
+        precipitation_6h: { lo: 0, hi: 30 },
+        precipitation_cum: { lo: 0, hi: 100 },
+        station_wind_classes: { lo: 0, hi: 30 },
+        station_relative_humidity: { lo: 0, hi: 100 },
+        station_snow_cm: { lo: 0, hi: 300 }
     };
 
     // STATO DI UN CAMPO NEL BLOB DELLE SERIE GIORNALIERE
@@ -22070,20 +22080,50 @@ stopSyncPlay();
         return out;
     }
 
-    function stationFieldGradient(scale, lo, hi) {
-        var bp = scale.breakpoints, cols = scale.colors.light || scale.colors.dark;
-        var n = bp.length, parts = [], span = hi - lo;
-        if (!(span > 0)) return '';
-        for (var i = 0; i < n; i++) {
+    // FIX LEGENDA 2026-12-01 - UNA SOLA FONTE PER ETICHETTE E COLORI.
+    // La legenda aveva due fonti: una lista di valori (breakpoint + minimo/massimo
+    // reali) posizionata sul valore, e un gradiente costruito dalle bande. Le due
+    // liste non coincidono: un'etichetta poteva cadere DENTRO una banda e un
+    // cambio di colore poteva restare senza numero. Qui i breakpoint della scala
+    // vengono compressi in RUN di colore contiguo: due bande adiacenti con lo
+    // stesso colore sono UNA banda. Gradiente, tacche ed etichette usano QUESTA
+    // lista, quindi ogni etichetta interna cade su un confine di colore.
+    // La funzione e' generica: vale per qualsiasi scala a breakpoint, comprese
+    // le scale ΔT quando saranno registrate (nessun caso speciale per la temperatura).
+    function stationFieldColorRuns(scale, lo, hi) {
+        var bp = scale && scale.breakpoints;
+        var cols = scale && scale.colors && (scale.colors.light || scale.colors.dark);
+        if (!bp || !cols || bp.length < 2) return [];
+        lo = Number(lo); hi = Number(hi);
+        if (!(hi > lo)) return [];
+        var runs = [];
+        for (var i = 0; i < bp.length; i++) {
             var s = Math.max(bp[i], lo);
-            var e = (i + 1 < n) ? Math.min(bp[i + 1], hi) : hi;
+            var e = (i + 1 < bp.length) ? Math.min(bp[i + 1], hi) : hi;
             if (!(e > s)) continue;
             var c = cols[i] || cols[cols.length - 1];
-            var a = Math.round((s - lo) / span * 1000) / 10;
-            var b = Math.round((e - lo) / span * 1000) / 10;
-            parts.push('rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ') ' + a + '% ' + b + '%');
+            var key = c[0] + ',' + c[1] + ',' + c[2];
+            var last = runs[runs.length - 1];
+            if (last && last.key === key && Math.abs(last.to - s) < 1e-9) {
+                last.to = e;
+            } else {
+                runs.push({ from: s, to: e, key: key, color: 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')' });
+            }
         }
-        return parts.length ? ('linear-gradient(90deg,' + parts.join(',') + ')') : '';
+        return runs;
+    }
+
+    function stationFieldGradient(scale, lo, hi) {
+        var runs = stationFieldColorRuns(scale, lo, hi);
+        var span = hi - lo;
+        if (!(span > 0) || !runs.length) return '';
+        var parts = [];
+        for (var i = 0; i < runs.length; i++) {
+            var a = Math.round((runs[i].from - lo) / span * 1000) / 10;
+            var b = Math.round((runs[i].to - lo) / span * 1000) / 10;
+            parts.push(runs[i].color + ' ' + a + '% ' + b + '%');
+        }
+        return 'linear-gradient(90deg,' + parts.join(',') + ')';
     }
 
     function stationFieldTickText(v) {
@@ -22136,9 +22176,8 @@ stopSyncPlay();
         var st = (stats === undefined) ? stationFieldLastStats : stats;
         var out = {
             lo: fixed ? fixed.lo : 0, hi: fixed ? fixed.hi : 1,
-            values: fixed ? fixed.ticks.slice() : [0, 1],
-            fromData: false, bandCount: 0, step: 1, shown: 0, rotated: false, width: 0,
-            ticks: [], items: []
+            values: [], fromData: false, bandCount: 0, step: 1, shown: 0,
+            rotated: false, width: 0, rows: 1, ticks: [], items: []
         };
         if (!sc || !sc.breakpoints || sc.breakpoints.length < 2) return out;
         var bp = sc.breakpoints, n = bp.length;
@@ -22153,98 +22192,67 @@ stopSyncPlay();
             hi = (iMax + 1 < n) ? bp[iMax + 1] : bp[n - 1];
             if (!(hi > lo)) hi = lo + ((bp[n - 1] - bp[0]) / (n - 1) || 1);
         }
-        var vals = [];
-        function pushVal(v) {
-            if (v === null || v === undefined || !isFinite(v)) return;
-            if (v < lo - 1e-9 || v > hi + 1e-9) return;
-            vals.push(Number(v));
-        }
-        for (var i = 0; i < n; i++) pushVal(bp[i]);
-        if (haveData) { pushVal(st.vMin); pushVal(st.vMax); }
-        if (lo <= 0 && hi >= 0) pushVal(0);
-        vals.sort(function (a, b) { return a - b; });
-        // Dedup: due valori piu' vicini del 2% dell'intervallo finirebbero
-        // sovrapposti. Il minimo e il massimo REALI hanno la precedenza sul bordo
-        // di banda che li contiene.
-        var tol = (hi - lo) / 50, uniq = [];
-        var vMin = haveData ? st.vMin : null, vMax = haveData ? st.vMax : null;
-        for (var j = 0; j < vals.length; j++) {
-            var vv = vals[j];
-            var isExt = (vv === vMin || vv === vMax);
-            if (uniq.length && (vv - uniq[uniq.length - 1]) <= tol) {
-                var last = uniq[uniq.length - 1];
-                var lastExt = (last === vMin || last === vMax);
-                if (isExt && !lastExt) uniq[uniq.length - 1] = vv;
-                continue;
-            }
-            uniq.push(vv);
-        }
         out.lo = lo; out.hi = hi;
-        // Bande effettivamente presenti nella barra (per le tacche e la dicitura).
-        var bandCount = 0;
+        // FIX LEGENDA 2026-12-01 - UNA SOLA FONTE: i run di colore contiguo.
+        // Il gradiente usa QUESTA lista; le etichette sono l'inizio di ogni run
+        // piu' il bordo destro. Niente minimo/massimo reale e niente 0 forzato:
+        // cadrebbero DENTRO una banda, che e' esattamente il difetto da chiudere.
+        var runs = stationFieldColorRuns(sc, lo, hi);
+        if (!runs.length) return out;
+        var span = hi - lo;
+        out.bandCount = runs.length;
         out.ticks = [];
-        for (var b = 0; b < n; b++) {
-            if (bp[b] >= lo - 1e-9 && bp[b] <= hi + 1e-9) {
-                bandCount++;
-                out.ticks.push({ v: bp[b], x: (bp[b] - lo) / (hi - lo) });
-            }
+        for (var r = 0; r < runs.length; r++) {
+            out.ticks.push({ v: runs[r].from, x: (runs[r].from - lo) / span, color: runs[r].color });
         }
-        out.bandCount = bandCount;
+        // Bordo destro: non e' un cambio di colore, ma e' il limite della barra.
+        // Nel controllo della consegna e' marcato "bordo", non "confine interno".
+        out.ticks.push({ v: hi, x: 1, color: runs[runs.length - 1].color });
         var bar = (typeof document !== 'undefined' && document.getElementById)
             ? document.getElementById('live-stationfield-scale') : null;
         var width = (bar && bar.clientWidth) ? bar.clientWidth : 260;
         out.width = width;
-        // Posizioni e larghezze REALI (stimate) di tutte le etichette candidate.
-        var cand = [], span = hi - lo;
         var scaleKey = spec ? spec.scale : null;
-        for (var m = 0; m < uniq.length; m++) {
-            var t = stationFieldLegendLabelText(uniq[m], scaleKey);
+        var cand = [];
+        for (var k = 0; k < runs.length; k++) {
+            var t = stationFieldLegendLabelText(runs[k].from, scaleKey);
             cand.push({
-                v: uniq[m], x: span ? (uniq[m] - lo) / span * width : 0,
+                v: runs[k].from, x: (runs[k].from - lo) / span * width,
                 w: stationFieldLegendLabelWidth(t, scaleKey), text: t,
-                windKmh: (scaleKey === 'station_wind_classes') ? Math.round(uniq[m] * 3.6) : null
+                windKmh: (scaleKey === 'station_wind_classes') ? Math.round(runs[k].from * 3.6) : null,
+                edge: (k === 0)
             });
         }
-        // PRIORITA': minimo reale, massimo reale, 0. Si piazzano per primi e
-        // nessuna etichetta successiva puo' sovrapporsi a loro.
-        var keep = [], i2, k2;
-        function overlaps(a) {
-            for (var q = 0; q < keep.length; q++) {
-                if (Math.abs(keep[q].x - a.x) < (keep[q].w + a.w) / 2 + 2) return true;
+        var tHi = stationFieldLegendLabelText(hi, scaleKey);
+        cand.push({
+            v: hi, x: width, w: stationFieldLegendLabelWidth(tHi, scaleKey), text: tHi,
+            windKmh: (scaleKey === 'station_wind_classes') ? Math.round(hi * 3.6) : null,
+            edge: true
+        });
+        // ETICHETTE ORIZZONTALI, NESSUNA PERSA: se due etichette si sovrappongono
+        // finiscono su righe diverse (altezza gestita dal chiamante). Il numero
+        // di etichette e' quello dei confini di colore, non un passo adattivo
+        // che puo' lasciare un cambio di colore senza numero.
+        var rows = [];
+        for (var m = 0; m < cand.length; m++) {
+            var c = cand[m], placed = false;
+            for (var ri = 0; ri < rows.length && !placed; ri++) {
+                var ok = true;
+                for (var q = 0; q < rows[ri].length; q++) {
+                    var other = rows[ri][q];
+                    if (Math.abs(other.x - c.x) < (other.w + c.w) / 2 + 2) { ok = false; break; }
+                }
+                if (ok) { c.row = ri; rows[ri].push(c); placed = true; }
             }
-            return false;
+            if (!placed) { c.row = rows.length; rows.push([c]); }
         }
-        var forced = [];
-        if (cand.length) {
-            forced.push(cand[0]);
-            if (cand.length > 1) forced.push(cand[cand.length - 1]);
-            for (i2 = 0; i2 < cand.length; i2++) if (cand[i2].v === 0) forced.push(cand[i2]);
-            for (i2 = 0; i2 < cand.length; i2++) {
-                if (haveData && (cand[i2].v === vMin || cand[i2].v === vMax)) forced.push(cand[i2]);
-            }
-        }
-        // ordine: prima i bordi, poi 0 e gli estremi; in caso di conflitto vince
-        // l'ordine di inserimento (min/max prima dello 0).
-        forced.sort(function (a, b) { return a.x - b.x; });
-        for (i2 = 0; i2 < forced.length; i2++) {
-            var f = forced[i2];
-            if (keep.indexOf(f) >= 0) continue;
-            if (!overlaps(f)) keep.push(f);
-        }
-        for (i2 = 0; i2 < cand.length; i2++) {
-            var c2 = cand[i2];
-            if (keep.indexOf(c2) >= 0) continue;
-            if (!overlaps(c2)) keep.push(c2);
-        }
-        keep.sort(function (a, b) { return a.x - b.x; });
-        out.items = keep;
-        out.values = keep.map(function (o) { return o.v; });
-        out.shown = keep.length;
+        cand.sort(function (a, b) { return a.x - b.x; });
+        out.items = cand;
+        out.values = cand.map(function (o) { return o.v; });
+        out.shown = cand.length;
+        out.rows = rows.length;
         out.rotated = false;
-        // Passo dichiarato: quante bande separano due etichette consecutive.
-        if (keep.length > 1 && bandCount > keep.length) {
-            out.step = Math.max(1, Math.round((bandCount - 1) / (keep.length - 1)));
-        }
+        out.step = 1;
         return out;
     }
 
@@ -22262,12 +22270,21 @@ stopSyncPlay();
         if (!bar) return;
         if (!sc) {
             bar.style.background = 'linear-gradient(90deg,#1e293b,#1e293b)';
-            if (labels) labels.innerHTML = '<span style="position:absolute;left:0;">nessuna scala dedicata per questa variabile ÔÇö campo non disegnato</span>';
+            if (labels) labels.innerHTML = '<span style="position:absolute;left:0;">nessuna scala dedicata per questa variabile — campo non disegnato</span>';
             return;
         }
         var lg = stationFieldLegendLayout(spec, stats);
+        // Reset dell'allineamento precedente: larghezza e margine vanno
+        // ricalcolati sulla barra ATTUALE, non ereditati da un build fatto con
+        // un pannello di larghezza diversa (o chiuso, con rect 0).
+        if (labels) {
+            labels.style.marginLeft = '';
+            labels.style.width = '';
+            labels.style.flex = '';
+        }
         bar.style.background = stationFieldGradient(sc, lg.lo, lg.hi) || 'linear-gradient(90deg,#1e293b,#1e293b)';
-        // TACCHE su TUTTE le bande: la scala resta leggibile anche con meno numeri.
+        // TACCHE sui confini di colore (la stessa lista delle etichette), non su
+        // ogni breakpoint interno: un confine di colore = una tacca.
         bar.style.position = 'relative';
         var tickHtml = '';
         for (var t = 0; t < lg.ticks.length; t++) {
@@ -22276,16 +22293,21 @@ stopSyncPlay();
         }
         bar.innerHTML = tickHtml;
         if (labels) {
-            // 1.3.0.70 - ETICHETTE ORIZZONTALI (nessuna rotazione): il passo e' stato
-            // scelto sulla larghezza reale, quindi non servono trasformazioni.
             var html = '';
             for (var i = 0; i < lg.items.length; i++) {
                 var it = lg.items[i];
                 var pct = (lg.hi - lg.lo) ? (it.v - lg.lo) / (lg.hi - lg.lo) * 100 : 0;
                 if (pct < 0) pct = 0;
                 if (pct > 100) pct = 100;
+                // I due bordi restano DENTRO la barra: a sinistra allineati al
+                // bordo, a destra allineati al bordo destro. Le etichette
+                // interne sono centrate sul confine di colore.
+                var tf = 'translateX(-50%)';
+                if (it.edge && pct <= 0.001) tf = 'none';
+                else if (it.edge && pct >= 99.999) tf = 'translateX(-100%)';
+                var top = (it.row || 0) * 11;
                 html += '<span style="position:absolute;left:' + (Math.round(pct * 10) / 10) +
-                    '%;transform:translateX(-50%);font-size:9px;line-height:1;white-space:nowrap;">' +
+                    '%;top:' + top + 'px;transform:' + tf + ';font-size:9px;line-height:1;white-space:nowrap;">' +
                     (it.windKmh !== null && it.windKmh !== undefined
                         ? escapeHtml(stationFieldTickText(it.v)) +
                           '<span style="font-size:7px;color:#94a3b8;"> (' + it.windKmh + ')</span>'
@@ -22293,12 +22315,29 @@ stopSyncPlay();
             }
             labels.innerHTML = html;
             labels.style.position = 'relative';
-            labels.style.height = '13px';
+            // Le etichette possono stare su piu' righe (mai perse): l'altezza
+            // segue il numero di righe scelto dal layout.
+            labels.style.height = (lg.rows * 11 + 2) + 'px';
             labels.style.overflow = 'visible';
-            labels.title = 'etichette ' + lg.shown + ' su ' + lg.bandCount + ' bande' +
-                (lg.step > 1 ? (' (una ogni ' + lg.step + ' valori)') : '') +
-                '; tacche su tutte le bande. Minimo reale ' + fmtNum(lg.lo, 1) +
-                ', massimo reale ' + fmtNum(lg.hi, 1) + '.';
+            // ALLINEAMENTO FISICO: le percentuali devono essere misurate sulla
+            // STESSA larghezza della barra. La riga delle etichette e' piu'
+            // larga (comincia prima dello span dell'unita'), quindi la si
+            // sposta/limita alla barra. Se il pannello e' chiuso (rect 0) non
+            // si tocca nulla: il build successivo, a pannello aperto, allinea.
+            if (labels.getBoundingClientRect && bar.getBoundingClientRect) {
+                var br = bar.getBoundingClientRect(), lr = labels.getBoundingClientRect();
+                if (br.width > 0 && lr.width > 0) {
+                    labels.style.marginLeft = Math.round(br.left - lr.left + (bar.clientLeft || 0)) + 'px';
+                    labels.style.width = (bar.clientWidth || br.width) + 'px';
+                    labels.style.flex = '0 0 auto';
+                }
+            }
+            var realTxt = '';
+            if (stats && isFinite(stats.vMin) && isFinite(stats.vMax)) {
+                realTxt = '; minimo osservato ' + fmtNum(stats.vMin, 1) + ', massimo osservato ' + fmtNum(stats.vMax, 1);
+            }
+            labels.title = 'etichette ' + lg.shown + ' sui confini di colore (' + lg.bandCount +
+                ' bande)' + realTxt + '; intervallo ' + fmtNum(lg.lo, 1) + '..' + fmtNum(lg.hi, 1) + '.';
         }
     }
 
