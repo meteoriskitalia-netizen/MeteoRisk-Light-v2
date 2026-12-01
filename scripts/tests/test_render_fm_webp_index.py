@@ -441,3 +441,69 @@ def test_save_webp_method_parameter():
             with open(path, "rb") as fh:
                 head = fh.read(12)
             assert head[:4] == b"RIFF" and head[8:12] == b"WEBP"
+
+# --------------------------------------------------------------------------- #
+# 1.2.4.x (2026-12-01) - ORIZZONTE DEL MODELLO: 50/85 = 58,8%, non 100%.
+# Il difetto misurato sul payload pubblicato: `expected_frames=50` perche'
+# veniva contato il PREFISSO pubblicato, non l'orizzonte del modello (85).
+# --------------------------------------------------------------------------- #
+def test_index_expected_frames_dall_orizzonte_del_modello(tmp_path):
+    in_dir = str(tmp_path / "in")
+    out_dir = str(tmp_path / "out")
+    os.makedirs(os.path.join(in_dir, "ecmwf_ifs025"))
+    _write_json(os.path.join(in_dir, "ecmwf_ifs025", "latest.json"),
+                {"domain": "ecmwf_ifs025",
+                 "reference_time": "2026-11-30T12:00:00Z",
+                 "frames": [], "valid_times": []})
+    vts = ["2026-11-30T%02d:00Z" % (12 + i) if 12 + i < 24
+           else "2026-12-01T%02d:00Z" % (12 + i - 24) for i in range(50)]
+    _make_run_var_dir(out_dir, "italia", "ecmwf_ifs025",
+                      "20261130T120000Z", "temperature_2m", "light",
+                      valid_times=vts, expected_frames=50,
+                      reference_time="2026-11-30T12:00:00Z")
+
+    rc = mod.main(["--in", in_dir, "--out", out_dir, "--index-only",
+                   "--domains", "ecmwf_ifs025"])
+    assert rc == 0
+    with open(os.path.join(out_dir, "italia", "index.json"), encoding="utf-8") as fh:
+        idx = json.load(fh)
+    run = idx["domains"]["ecmwf_ifs025"]["runs"][0]
+    assert run["id"] == "20261130T120000Z"
+    assert run["expected_frames"] == 85          # orizzonte del modello
+    assert run["frames_available"] == 50
+    assert run["completion_pct"] == 58.8         # 50/85
+    assert run["complete"] is False
+
+def test_index_run_completo_corto_non_applica_il_pavimento(tmp_path):
+    """Manifest con `source_completed: true`: 50 frame sono l'orizzonte vero."""
+    in_dir = str(tmp_path / "in")
+    out_dir = str(tmp_path / "out")
+    os.makedirs(os.path.join(in_dir, "ecmwf_ifs025"))
+    _write_json(os.path.join(in_dir, "ecmwf_ifs025", "latest.json"),
+                {"domain": "ecmwf_ifs025",
+                 "reference_time": "2026-11-30T12:00:00Z",
+                 "frames": [], "valid_times": []})
+    vts = ["2026-11-30T%02d:00Z" % (12 + i) if 12 + i < 24
+           else "2026-12-01T%02d:00Z" % (12 + i - 24) for i in range(50)]
+    d = _make_run_var_dir(out_dir, "italia", "ecmwf_ifs025",
+                          "20261130T120000Z", "temperature_2m", "light",
+                          valid_times=vts, expected_frames=50,
+                          reference_time="2026-11-30T12:00:00Z")
+    # Il manifest per-variabile dichiara la provenienza: sorgente completa.
+    mp = os.path.join(d, "latest.json")
+    with open(mp, encoding="utf-8") as fh:
+        man = json.load(fh)
+    man["source_completed"] = True
+    with open(mp, "w", encoding="utf-8") as fh:
+        json.dump(man, fh)
+
+    rc = mod.main(["--in", in_dir, "--out", out_dir, "--index-only",
+                   "--domains", "ecmwf_ifs025"])
+    assert rc == 0
+    with open(os.path.join(out_dir, "italia", "index.json"), encoding="utf-8") as fh:
+        idx = json.load(fh)
+    run = idx["domains"]["ecmwf_ifs025"]["runs"][0]
+    assert run["expected_frames"] == 50
+    assert run["frames_available"] == 50
+    assert run["completion_pct"] == 100.0
+    assert run["complete"] is True

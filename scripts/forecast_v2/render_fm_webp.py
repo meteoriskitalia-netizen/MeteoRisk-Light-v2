@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Server-side pre-render of forecast-v2 (.om) frames to WebP.
 
@@ -279,6 +279,15 @@ except Exception as exc:  # pragma: no cover
     OmFileReader = None
     _IMPORT_ERRORS["omfiles"] = exc
 
+# Orizzonte del modello condiviso con motore/timeline/check. Modulo leggero
+# (solo stdlib): importarlo anche in `--index-only` non tira dentro numpy/PIL.
+# La directory dello script va su sys.path anche quando il modulo e' caricato
+# via importlib dai test (non come `__main__`).
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+from model_horizon import model_horizon_frames
+
 
 def _require_render_deps() -> None:
     """FATAL (same messages as the old eager import) if a render dep is missing."""
@@ -326,7 +335,7 @@ REGIONS = {
     # 43,18..58,08N / 3,94W..20,34E, ncep_gfs013 34,03..61,91N / 14,88W..39,96E)
     # e i 4 globali arrivano a 70W perche' il loro dato c'e'.
     "europa": (30.0, -70.0, 75.0, 45.0),
-    # Vista globale dei modelli tagliati sul Nord (dai 20Â°N al limite Mercator).
+    # Vista globale dei modelli tagliati sul Nord (dai 20°N al limite Mercator).
     # L'immagine resta in EPSG:3857, quindi si apre direttamente in Leaflet.
     "north": (20.0, -180.0, 85.05112878, 180.0),
     "domain": None,
@@ -1306,7 +1315,7 @@ def build_polar_resampler(grid: dict, size: int,
 CONTOUR_INTERVALS = {
     "temperature_2m": 1.0,
     "dew_point_2m": 1.0,
-    # Etichette ogni 4Â°C come la carta T850 di Meteociel; mantiene una densitÃ 
+    # Etichette ogni 4°C come la carta T850 di Meteociel; mantiene una densità
     # leggibile sull'intero emisfero nord.
     "temperature_850hPa": 4.0,
     "temperature_500hPa": 2.0,
@@ -1514,7 +1523,7 @@ POLAR_OVERLAY_SUPERSAMPLE = 1.5   # disco 1000^2: 1.5x basta e costa 2,25 MP
 #   * raster  = `geopotential_height_500hPa` a colori (palette della variabile,
 #     NESSUN valore scritto sopra: i colori bastano, richiesta di prodotto);
 #   * sopra   = isobare di `pressure_msl` BIANCHE con il valore (995, 1000,
-#     1005...) â€” bianche perche' il raster e' gia' colorato e l'inchiostro
+#     1005...) — bianche perche' il raster e' gia' colorato e l'inchiostro
 #     notturno ci si perde dentro;
 #   * intervallo 5 hPa su TUTTE le regioni, disco `north` compreso.
 #
@@ -2720,7 +2729,7 @@ def _hatch_family(h, w, spacing, dash_on, dash_off, width, cross=False,
             # prima da' un reticolo di rombi che si legge come "incrocio" a
             # qualunque scala. Le due famiglie tratteggiate provate prima
             # (stesso 7/5, fase sfalsata) producevano invece una fila di
-            # CHEVRON ``Â«Â«Â«`` - misurato sulle due scale, vedi il report -
+            # CHEVRON ``«««`` - misurato sulle due scale, vedi il report -
             # che su una mappa con le frecce del vento e' un simbolo ambiguo.
             alt = _hatch_line_coverage((xs[None, :] - yy) * inv,
                                        (xs[None, :] + yy) * inv,
@@ -3465,7 +3474,7 @@ def _render_var_task(payload) -> dict:
 
     A COMPOSITE variable (``COMPOSITE_VARS``) reads TWO arrays of the frame: its
     raster paints the image and its second field draws the isolines. Everything
-    else â€” crop, resampler, font, output path â€” is the same code, so a composite
+    else — crop, resampler, font, output path — is the same code, so a composite
     lands in the same per-variable directory and the incremental path sees it as
     one more (region, variable, frame) cell.
 
@@ -3787,18 +3796,28 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
     grid = manifest.get("grid")
     bbox = manifest.get("bbox")
     frames = manifest.get("frames") or []
+    domain = os.path.basename(os.path.normpath(domain_dir))
     reference_time = manifest.get("reference_time")
     run_id = _run_id(reference_time)
-    # `expected_frames` DICHIARATO dal motore (orizzonte del run lato
-    # sorgente). Se c'e' si usa QUINTO: `len(valid_times)` e' l'orizzonte che
-    # il motore ha deciso di pubblicare, e quando un run e' stato pubblicato a
-    # meta' coincide con i frame letti -> la percentuale misura se stessa
-    # (misurato il 2026-12-01: ECMWF 12Z a 50/85 dichiarato 100%).
-    declared_expected = manifest.get("expected_frames")
-    if isinstance(declared_expected, int) and declared_expected > 0:
-        expected_frames = declared_expected
-    else:
-        expected_frames = len(manifest.get("valid_times") or frames)
+    # ORIZZONTE: il manifest del motore porta `expected_frames` (orizzonte del
+    # MODELLO, es. 85 per ECMWF); per i manifest scritti prima del fix si usa
+    # la tabella condivisa; `len(valid_times)` resta il minimo (un run piu'
+    # lungo della tabella non va mai sottostimato). PRIMA il valore era
+    # `len(valid_times)`, cioe' il prefisso trovato: 50/85 veniva scritto
+    # "100%" nell'indice (difetto misurato il 2026-12-01).
+    try:
+        declared_expected = int(manifest.get("expected_frames") or 0)
+    except (TypeError, ValueError):
+        declared_expected = 0
+    valid_times = manifest.get("valid_times") or frames
+    # Un run DICHIARATO COMPLETO dalla sorgente vale il suo orizzonte (anche se
+    # corto); solo per un run in pubblicazione si applica il pavimento del
+    # modello. Il flag arriva dal manifest del motore (`run_source.completed`).
+    source_completed = (manifest.get("run_source") or {}).get("completed") is True
+    expected_frames = max(declared_expected, len(valid_times) or 0)
+    if not source_completed:
+        expected_frames = max(expected_frames,
+                              int(model_horizon_frames(domain) or 0))
     if (not isinstance(grid, dict) or not isinstance(bbox, dict)
             or (not frames and not args.watch_manifest)):
         return 0, 0, "manifest missing grid/bbox/frames", {}, 0, 0
@@ -4353,6 +4372,11 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                     "reference_time": reference_time,
                     "run_id": run_id,
                     "expected_frames": expected_frames,
+                    "complete": bool(expected_frames and len(merged_recs) >= expected_frames),
+                    # Provenienza: se la sorgente ha dichiarato il run completo,
+                    # l'index-only NON deve applicare il pavimento dell'orizzonte
+                    # del modello a un run corto legittimo.
+                    "source_completed": bool(source_completed),
                     "region": rname,
                     "domain": domain,
                     "variable": var,
@@ -4408,6 +4432,14 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                         "isolines": False,
                         "regions": sorted(ANOMALY_REGIONS),
                     }
+                # La directory puo' NON esistere: quando una variabile e'
+                # interamente riusata dal branch (nessun frame nuovo da
+                # renderizzare, es. `snowfall_water_equivalent` assente in
+                # tutti i frame nuovi) il worker non l'ha mai creata. Il crash
+                # misurato e' `FileNotFoundError .../snowfall_water_equivalent/
+                # latest.json.tmp` nei run ECMWF 2026-11-30 20:40/21:47 e
+                # 2026-12-01 08:40. `makedirs` prima della scrittura.
+                os.makedirs(vdir, exist_ok=True)
                 write_json(os.path.join(vdir, "latest.json"), vmanifest)
                 sub = "%s/runs/%s/%s" % (domain, run_id, var)
                 entry["themes"][theme] = {
@@ -4564,6 +4596,10 @@ def _collect_index_run(run_root: str, out_dir: str, region: str, domain: str,
     variables = {}
     ref_time = generated_at = None
     expected = 0
+    # Provenienza del completamento: se OGNI manifest per-variabile dichiara
+    # `source_completed: true`, il run e' completo per la sorgente e il suo
+    # orizzonte e' quello reale (anche corto): niente pavimento di modello.
+    source_completed_proven = True
     bbox = bounds = grid = projection = projection_meta = None
     for var in sorted(os.listdir(run_root)):
         var_dir = os.path.join(run_root, var)
@@ -4600,6 +4636,8 @@ def _collect_index_run(run_root: str, out_dir: str, region: str, domain: str,
             ref_time = ref_time or vman.get("reference_time")
             generated_at = generated_at or vman.get("generated_at")
             expected = max(expected, int(vman.get("expected_frames") or len(vman["valid_times"])))
+            source_completed_proven = (source_completed_proven
+                                       and vman.get("source_completed") is True)
             bbox = bbox or vman.get("bbox")
             bounds = bounds or vman.get("bounds")
             grid = grid or vman.get("grid")
@@ -4632,6 +4670,14 @@ def _collect_index_run(run_root: str, out_dir: str, region: str, domain: str,
     counts = [max((len(t.get("valid_times", [])) for t in v.get("themes", {}).values()), default=0)
               for v in variables.values()]
     actual = max(counts) if counts else 0
+    # PAVIMENTO DELL'ORIZZONTE DEL MODELLO: vale anche per i manifest scritti
+    # prima del fix (che dichiarano `expected_frames` = prefisso trovato). Senza
+    # questo, un `--index-only` sui run gia' pubblicati continuerebbe a dire
+    # 100% (es. ECMWF 2026-11-30T12Z: 50/85 = 58,8%, non 100%). NON si applica
+    # quando la sorgente ha dichiarato il run completo (run corto legittimo).
+    expected = max(expected, actual)
+    if not source_completed_proven:
+        expected = max(expected, int(model_horizon_frames(domain) or 0))
     pct = round(100.0 * min(actual, expected) / expected, 1) if expected else 100.0
     rec = {
         "id": run_id,
@@ -4640,6 +4686,7 @@ def _collect_index_run(run_root: str, out_dir: str, region: str, domain: str,
         "expected_frames": expected or actual,
         "frames_available": actual,
         "completion_pct": pct,
+        "complete": bool(expected and actual >= expected),
         "variables": variables,
         "bbox": bbox,
         "bounds": bounds,
@@ -4694,7 +4741,7 @@ def rebuild_index(in_dir: str, out_dir: str, domain_list, region_names, themes,
                         if rec:
                             runs.append(rec)
             # Migrazione compatibile: la vecchia struttura <domain>/<var> resta
-            # leggibile come una run finchÃ© il branch non ha tre run versionate.
+            # leggibile come una run finché il branch non ha tre run versionate.
             legacy_dirs = [n for n in os.listdir(region_var_root)
                            if n != "runs" and os.path.isdir(os.path.join(region_var_root, n))]
             if legacy_dirs:
@@ -4748,6 +4795,9 @@ def rebuild_index(in_dir: str, out_dir: str, domain_list, region_names, themes,
                     legacy_counts = [max((len(t.get("valid_times", [])) for t in v.get("themes", {}).values()), default=0)
                                      for v in legacy_vars.values()]
                     legacy_actual = max(legacy_counts) if legacy_counts else 0
+                    legacy_expected = max(legacy_expected,
+                                          int(model_horizon_frames(domain) or 0),
+                                          legacy_actual)
                     legacy_ref = legacy_ref or legacy_generated
                     legacy_run = {
                         "id": "legacy-" + _run_id(legacy_ref),
@@ -4756,6 +4806,7 @@ def rebuild_index(in_dir: str, out_dir: str, domain_list, region_names, themes,
                         "expected_frames": legacy_expected or legacy_actual,
                         "frames_available": legacy_actual,
                         "completion_pct": round(100.0 * min(legacy_actual, legacy_expected) / legacy_expected, 1) if legacy_expected else 100.0,
+                        "complete": bool(legacy_expected and legacy_actual >= legacy_expected),
                         "variables": legacy_vars,
                         "bbox": legacy_bbox, "bounds": legacy_bounds, "grid": legacy_grid,
                     }

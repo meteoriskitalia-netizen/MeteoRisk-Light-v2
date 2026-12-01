@@ -174,9 +174,14 @@ def test_flag_off_non_aggiunge_campi_nuovi_al_manifest(engine, monkeypatch,
     assert res["status"] == "ok"
     assert set(man) == {
         "version", "generated_at", "domain", "reference_time", "valid_times",
+        "expected_frames", "complete",
         "bbox", "grid", "source_grid", "grid_source", "var_order", "resampling",
         "license", "frames", "variables", "sizes", "pruned", "warnings",
         "download"}
+    # Dominio NON in tabella (test_domain): l'orizzonte resta il numero di
+    # valid_times dichiarati, come prima del fix. Il campo e' sempre presente.
+    assert man["expected_frames"] == len(VALID)
+    assert man["complete"] is True  # 4 frame su 4 (nessun buco con flag OFF)
     assert "run_source" not in res
 
 
@@ -212,7 +217,7 @@ def test_flag_on_prefisso_si_ferma_al_primo_buco(engine, monkeypatch, tmp_path):
     # I frame di un eventuale run precedente non vengono toccati (prune solo
     # sulla finestra pubblicata).
     assert sorted(os.listdir(str(tmp_path / "out" / DOMAIN))) == [
-        "2026-10-24T1200.om", "latest.json"]
+        "2026-10-24T1200.om", "latest.json", "state.json"]
 
 
 def test_flag_on_primo_frame_mancante_fallisce(engine, monkeypatch, tmp_path):
@@ -489,3 +494,67 @@ def test_cli_accetta_i_tre_parametri(engine):
     assert ns2.allow_partial_run is True
     assert ns2.partial_min_frames == 5
     assert ns2.partial_probe_hours == 48
+
+# ---------------------------------------------------------------------------
+# (g) ORIZZONTE DEL MODELLO: expected_frames non e' il prefisso trovato
+# ---------------------------------------------------------------------------
+def test_expected_frames_viene_dall_orizzonte_del_modello(engine, monkeypatch,
+                                                         tmp_path):
+    """50/85 = 58,8%, non 100%: `expected_frames` dal modello, non dai file.
+
+    Scenario: la sorgente dichiara (e noi pubblichiamo) 2 valid_times, ma il
+    modello ha 85 frame. Il manifest e lo state devono riportare 85 e
+    `complete: false`; `partial.n_expected` resta il numero DICHIARATO dalla
+    sorgente (2), che e' un'altra informazione.
+    """
+    two = VALID[:2]
+    monkeypatch.setattr(engine, "load_manifest",
+                        lambda d: _payload("2026-10-24T12:00:00Z", two, False))
+    monkeypatch.setattr(engine, "discover_partial_run", lambda *a, **k: None)
+    monkeypatch.setattr(engine, "model_horizon_frames", lambda d: 85)
+    _install_frames(monkeypatch, set(two))
+
+    res = engine.process_domain(
+        DOMAIN, _args(tmp_path, allow_partial_run=True, partial_min_frames=1),
+        str(tmp_path / "cache"), "", {}, dry_run=False)
+
+    assert res["status"] == "ok", res
+    man = _read_manifest(tmp_path)
+    assert man["expected_frames"] == 85
+    assert man["complete"] is False
+    assert len(man["frames"]) == 2
+    assert man["partial"]["n_expected"] == 2
+    assert man["partial"]["n_published"] == 2
+
+    with open(tmp_path / "out" / DOMAIN / "state.json", encoding="utf-8") as fh:
+        state = json.load(fh)
+    assert state["expected_frames"] == 85
+    assert state["frames_published"] == 2
+    assert state["complete"] is False
+    assert state["source_completed"] is False
+    assert state["source_n_valid_times"] == 2
+
+def test_run_completo_corto_non_applica_il_pavimento_del_modello(engine,
+                                                                monkeypatch,
+                                                                tmp_path):
+    """Un run DICHIARATO COMPLETO vale il suo orizzonte (anche corto).
+
+    Caso reale: DWD ICON-EU 2026-11-30T09Z ha 31 valid_times e
+    `completed: true` (run corto legittimo). Imporre il pavimento 93 direbbe
+    31/93 = 33,3%, falso.
+    """
+    two = VALID[:2]
+    monkeypatch.setattr(engine, "load_manifest",
+                        lambda d: _payload("2026-10-24T12:00:00Z", two, True))
+    monkeypatch.setattr(engine, "discover_partial_run", lambda *a, **k: None)
+    monkeypatch.setattr(engine, "model_horizon_frames", lambda d: 93)
+    _install_frames(monkeypatch, set(two))
+
+    res = engine.process_domain(
+        DOMAIN, _args(tmp_path, allow_partial_run=True, partial_min_frames=1),
+        str(tmp_path / "cache"), "", {}, dry_run=False)
+
+    assert res["status"] == "ok", res
+    man = _read_manifest(tmp_path)
+    assert man["expected_frames"] == 2
+    assert man["complete"] is True

@@ -792,3 +792,64 @@ def test_existing_list_illeggibile_e_fatale(domain_tree, tmp_path):
     rc = _run(domain_tree["in_root"], tmp_path / "out",
               ["--existing-list", str(tmp_path / "non-esiste.txt")])
     assert rc == 2, "un elenco richiesto e illeggibile NON deve degradare in silenzio"
+
+# --------------------------------------------------------------------------- #
+# 7) CRASH MISURATO (2026-11-30/12-01): variabile interamente riusata dal
+#    branch, assente nei frame nuovi, con la directory NON materializzata.
+#    Il manifest va scritto creando la directory; prima falliva con
+#    FileNotFoundError ".../<var>/latest.json.tmp".
+# --------------------------------------------------------------------------- #
+def test_variabile_riusata_senza_directory_non_crasha(tmp_path):
+    in_root = tmp_path / "in"
+    domain = "ecmwf_ifs025"
+    ddir = in_root / domain
+    ddir.mkdir(parents=True)
+    yy, xx = np.mgrid[0:GRID["ny"], 0:GRID["nx"]]
+    frames = []
+    for i, vt in enumerate(VALID_TIMES[:2]):
+        temp = np.full((GRID["ny"], GRID["nx"]), -8.0 + i, dtype=np.float32)
+        temp += xx * 0.1
+        name = R.valid_time_to_filename(vt) + ".om"
+        _write_om(ddir / name, {"temperature_2m": temp}, vt)
+        frames.append({"file": name, "valid_time": vt,
+                       "bytes": os.path.getsize(ddir / name)})
+    manifest = {
+        "domain": domain,
+        "reference_time": REF_TIME,
+        "valid_times": list(VALID_TIMES[:2]),
+        "frames": frames,
+        "grid": dict(GRID),
+        "bbox": dict(BBOX),
+        # snowfall_water_equivalent e' RICHIESTA ma NON esiste nei frame .om:
+        # non verra' resa. E' il caso reale ECMWF (variabile assente dopo il
+        # frame 50) che ha fatto crashare render-merge nei tre slot.
+        "var_order": ["temperature_2m", "snowfall_water_equivalent"],
+    }
+    (ddir / "latest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    run_id = R._run_id(REF_TIME)
+    rels = set()
+    for vt in VALID_TIMES[:2]:
+        rels.add("italia/%s/runs/%s/snowfall_water_equivalent/%s.webp"
+                 % (domain, run_id, R.valid_time_to_filename(vt)))
+    lst = _write_list(tmp_path / "existing.txt", rels)
+
+    out = tmp_path / "out"
+    rc = R.main(["--in", str(in_root), "--out", str(out),
+                 "--domains", domain, "--regions", "italia",
+                 "--vars", "temperature_2m,snowfall_water_equivalent",
+                 "--upsample", "1", "--workers", "1", "--method", "4",
+                 "--quality", "80",
+                 "--existing-list", lst,
+                 "--existing-palette-sha", R.palette_sha256()])
+    assert rc == 0
+
+    man_path = (out / "italia" / domain / "runs" / run_id
+                / "snowfall_water_equivalent" / "latest.json")
+    assert man_path.is_file(), "la directory della variabile riusata non e' stata creata"
+    with open(man_path, encoding="utf-8") as fh:
+        man = json.load(fh)
+    # Orizzonte del MODELLO (ecmwf_ifs025 = 85), non i 2 file del prefisso.
+    assert man["expected_frames"] == 85
+    assert len(man["frames"]) == 2
+    assert man["complete"] is False

@@ -147,6 +147,14 @@ import urllib.request
 
 import numpy as np
 
+# Orizzonte del modello condiviso con renderer/timeline/check (tabella misurata:
+# vedi il docstring di `model_horizon.py`). La directory dello script va messa
+# su sys.path anche quando il modulo e' caricato via importlib dai test.
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+from model_horizon import model_horizon_frames
+
 try:
     from omfiles import OmFileReader, OmFileWriter
 except ImportError:  # pragma: no cover - dipendenza CI
@@ -195,12 +203,6 @@ PARTIAL_MIN_FRAMES = 3
 # Minimo 2 giorni (oggi + ieri): un run notturno puo' essere ancora in
 # pubblicazione dopo mezzanotte.
 PARTIAL_PROBE_HOURS = 12
-# Tentativi massimi di COMPLETAMENTO di un run gia' pubblicato ma incompleto.
-# Senza tetto, un run che la sorgente non completa (o che non riusciamo a
-# leggere) farebbe ripartire il motore a ogni poll: 3 tentativi poi si smette e
-# il manifest dichiara `complete: false` con `expected_frames` reale.
-# Deve restare UGUALE a `probe_fm2.MAX_COMPLETION_TRIES`.
-MAX_COMPLETION_TRIES = 3
 
 # (lat_min, lon_min, lat_max, lon_max) — bbox Italia.
 V2_BBOX = (36.5, 6.5, 47.2, 18.6)
@@ -950,66 +952,6 @@ def discover_partial_run(domain, latest=None, now=None,
             if cand and _is_newer_run(cand["reference_time"], latest_ref):
                 return cand
     return None
-
-
-def completion_probe(domain, published):
-    """Run GIA' PUBBLICATO ma INCOMPLETO: la sorgente ne offre adesso di piu'?
-
-    Perche' serve
-    ------------
-    `discover_partial_run` accetta solo un `reference_time` STRETTAMENTE piu'
-    nuovo di quello pubblicato. Conseguenza misurata il 2026-12-01: il run
-    ECMWF 12Z del 2026-11-30 fu scoperto quando la sorgente aveva 50 frame,
-    pubblicato a 50, e da quel momento OGNI slot vedeva lo stesso
-    `reference_time` -> nessuna scoperta -> NO-OP. Il run e' rimasto a 50/85
-    frame per ~9 ore pur essendo la sorgente completa da 20:20:48Z.
-
-    Qui si confronta lo STESSO `reference_time` con il `meta.json` del run (che
-    cresce mentre la sorgente pubblica e si ferma a `completed: true`) e si
-    restituisce un candidato solo se i `valid_times` sono AUMENTATI rispetto a
-    quelli che abbiamo gia' pubblicato. Cosi' il completamento e' possibile, ma
-    un run che non cresce piu' non fa ripartire nulla.
-
-    Tetto: `MAX_COMPLETION_TRIES` tentativi registrati nel manifest
-    (`completion_tries`). Oltre, si smette: il run resta `complete: false` con
-    `expected_frames` reale, che e' l'informazione onesta.
-    """
-    if not published:
-        return None
-    ref = published.get("reference_time")
-    if not ref:
-        return None
-    tries = int(published.get("completion_tries") or 0)
-    if tries >= MAX_COMPLETION_TRIES:
-        print("%s   [completion] run %s: tetto di %d tentativi raggiunto, "
-              "non riprovo (complete=%s, %d/%s frame)."
-              % (LOG, ref, MAX_COMPLETION_TRIES, published.get("complete"),
-                 len(published.get("frames") or []),
-                 published.get("expected_frames")))
-        return None
-    url = s3_run_meta_url(domain, ref)
-    try:
-        payload, err = http_read_json(url)
-    except Exception as exc:  # noqa: BLE001 - il completamento non fa fallire il dominio
-        print("%s [WARN] completion: meta.json non leggibile per %s: %s"
-              % (LOG, ref, exc))
-        return None
-    cand = _run_candidate(payload, "meta.json(same-run)", url)
-    if cand is None:
-        if err is not None:
-            print("%s [WARN] completion: %s non disponibile (%s)"
-                  % (LOG, url, err))
-        return None
-    have = {str(v) for v in (published.get("valid_times") or [])}
-    if len(cand["valid_times"]) <= len(have):
-        return None
-    cand["completion"] = True
-    cand["previous_frames"] = len(have)
-    print("%s   [completion] run %s GIA' pubblicato ma incompleto: la sorgente "
-          "offre %d frame, ne abbiamo %d (tentativo %d/%d)."
-          % (LOG, ref, len(cand["valid_times"]), len(have),
-             tries + 1, MAX_COMPLETION_TRIES))
-    return cand
 
 
 # ---------------------------------------------------------------------------
@@ -2250,6 +2192,39 @@ def write_json_atomic(path, obj):
     os.replace(tmp, path)
 
 
+STATE_VERSION = "fm2-state-1"
+
+
+def write_state_atomic(out_dir, domain, reference_time, generated_at,
+                       frames_published, expected_frames, source_n_valid_times,
+                       source_completed, source_name=None):
+    """Scrive `data/fm2/<dominio>/state.json` (poche centinaia di byte).
+
+    E' il file che il CHECK LEGGERO del workflow legge per sapere se il run
+    della sorgente e' gia' stato processato: senza, il check dovrebbe scaricare
+    `latest.json` (centinaia di KB). Contiene SOLO metadati, nessuna variabile.
+    `complete` e' NOSTRO (frame pubblicati >= orizzonte del modello) e resta
+    distinto da `source_completed` (cio' che dichiara Open-Meteo): un run puo'
+    essere completo per noi prima che la sorgente alzi la bandierina.
+    """
+    n_frames = int(frames_published or 0)
+    n_expected = int(expected_frames or 0)
+    state = {
+        "version": STATE_VERSION,
+        "domain": domain,
+        "reference_time": reference_time,
+        "generated_at": generated_at or _now_iso(),
+        "frames_published": n_frames,
+        "expected_frames": n_expected,
+        "source_n_valid_times": int(source_n_valid_times or 0),
+        "source_completed": bool(source_completed),
+        "source": source_name,
+        "complete": bool(n_expected and n_frames >= n_expected),
+    }
+    write_json_atomic(os.path.join(out_dir, "state.json"), state)
+    return state
+
+
 def prune_frames(out_dir, keep_files, max_frames):
     """Rimuove i `.om` estranei alla finestra corrente (`keep_files`).
 
@@ -2307,18 +2282,6 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
     res = {"domain": domain, "status": "fail", "reason": None}
     allow_partial = bool(getattr(args, "allow_partial_run", ALLOW_PARTIAL_RUN))
     min_frames = int(getattr(args, "partial_min_frames", PARTIAL_MIN_FRAMES))
-    completion_tries = 0
-
-    # Il NOSTRO manifest pubblicato (`<out>/<dominio>/latest.json`), letto
-    # subito: serve a `completion_probe` per sapere quali frame abbiamo GIA'
-    # (il `load_manifest` qui sotto e' invece il manifest della SORGENTE).
-    published_before = None
-    try:
-        with open(os.path.join(os.path.abspath(args.out), domain, "latest.json"),
-                  "r", encoding="utf-8-sig") as fh:
-            published_before = json.load(fh)
-    except (OSError, ValueError):
-        published_before = None
 
     m = load_manifest(domain)
 
@@ -2341,12 +2304,6 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
                 domain, latest=m,
                 probe_hours=int(getattr(args, "partial_probe_hours",
                                         PARTIAL_PROBE_HOURS)))
-            if disc is None and m:
-                # Nessun run NUOVO, ma quello pubblicato puo' essere
-                # INCOMPLETO: `discover_partial_run` accetta solo
-                # reference_time strettamente piu' nuovi, quindi senza questo
-                # ramo un run pubblicato a meta' non si completa MAI.
-                disc = completion_probe(domain, published_before)
         except Exception as exc:  # noqa: BLE001 - la scoperta non fa fallire il dominio
             disc = None
             print("%s [WARN] dominio '%s': scoperta run parziale fallita: %s"
@@ -2359,10 +2316,6 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
             if disc.get("crs_wkt"):
                 base["crs_wkt"] = disc["crs_wkt"]
             m = base
-            # Tentativi di completamento accumulati: un run NUOVO li azzera,
-            # un completamento li incrementa (tetto in `completion_probe`).
-            completion_tries = (int((published_before or {}).get("completion_tries") or 0) + 1
-                                if disc.get("completion") else 0)
             run_source = {
                 "name": disc["source"],
                 "url": disc["url"],
@@ -2417,6 +2370,27 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
     else:
         anchors = list(valid_times)
     res["anchors"] = anchors
+
+    # ORIZZONTE DEL RUN: `expected_frames` e' il numero di frame del MODELLO
+    # (tabella misurata sopra), non il prefisso pubblicato dalla sorgente.
+    # `max(...)` perche' una sorgente che dichiara piu' frame della tabella non
+    # va mai sottostimata. Questo valore finisce in `latest.json` e da li' nei
+    # manifest per-variabile e nell'`index.json` (percentuale reale, es.
+    # ECMWF 50/85 = 58,8%), mentre `partial.n_expected` resta il conteggio
+    # DICHIARATO dalla sorgente al momento della scoperta (puo' essere un
+    # prefisso e serve a distinguere "sorgente che sta ancora pubblicando").
+    horizon = model_horizon_frames(domain)
+    if m.get("completed") is True:
+        # Run DICHIARATO COMPLETO dalla sorgente: il suo orizzonte e' quello
+        # che ha (puo' essere un run corto legittimo, es. DWD ICON-EU 09Z con
+        # 31 valid_times). La tabella NON va imposta a un run completo, o si
+        # inventerebbe un 31/93 inesistente.
+        expected_frames = max(len(valid_times), len(anchors))
+    else:
+        # Run IN PUBBLICAZIONE: la sorgente dichiara un PREFISSO. Solo qui
+        # serve il pavimento dell'orizzonte del modello (85 per ECMWF, ecc.).
+        expected_frames = max(horizon or 0, len(anchors))
+    res["expected_frames"] = expected_frames
 
     out_dir = os.path.join(os.path.abspath(args.out), domain)
     latest_path = os.path.join(out_dir, "latest.json")
@@ -2529,6 +2503,22 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
             res["status"] = "ok"
             res["noop"] = True
             res["reason"] = "manifest invariato"
+            # Anche in NO-OP lo `state.json` va riallineato: se la sorgente ha
+            # appena alzato `completed`, senza questa riscrittura il check
+            # leggero continuerebbe a vedere `source_completed=false` e
+            # triggererebbe un run inutile a ogni poll.
+            old_frames = old.get("frames") or []
+            old_expected = int(old.get("expected_frames") or expected_frames)
+            write_state_atomic(
+                out_dir, domain,
+                reference_time=old.get("reference_time") or ref_time,
+                generated_at=old.get("generated_at") or _now_iso(),
+                frames_published=len(old_frames),
+                expected_frames=old_expected,
+                source_n_valid_times=len(valid_times),
+                source_completed=m.get("completed") is True,
+                source_name=run_source.get("name"),
+            )
             print("%s NO-OP dominio '%s': manifest invariato "
                   "(reference_time/valid_times/bbox identici). Salto." % (LOG, domain))
             return res
@@ -2634,6 +2624,12 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
             "grid": out_grid,
             "var_order": ordered_names,
             "frames": list(frames),
+            "expected_frames": expected_frames,
+            # `complete` qui significa "il MOTORE ha finito di scrivere" (il
+            # renderer usa questo flag per smettere di seguire il file), NON
+            # "il run e' completo sull'orizzonte": per quello ci sono
+            # `expected_frames` + `len(frames)` e il campo `complete` del
+            # `latest.json` finale.
             "complete": bool(complete),
         }
         if allow_partial:
@@ -2875,6 +2871,10 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         "domain": domain,
         "reference_time": ref_time,
         "valid_times": anchors,
+        # ORIZZONTE DEL MODELLO (non il prefisso trovato): e' la base di
+        # `completion_pct` e di `complete`. Vedi `model_horizon.py`.
+        "expected_frames": expected_frames,
+        "complete": bool(expected_frames and len(frames) >= expected_frames),
         "bbox": {"lat_min": bb[0], "lon_min": bb[1],
                  "lat_max": bb[2], "lon_max": bb[3]},
         "grid": out_grid,
@@ -2890,20 +2890,6 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         "warnings": all_warnings,
         "download": dl,
     }
-    # DICHIARAZIONE DI COMPLETEZZA (fonte: i `valid_times` del run lato
-    # sorgente, non i file che siamo riusciti a leggere).
-    #
-    # PERCHE' E' TOP-LEVEL: `build_timeline_index.py` legge
-    # `manifest.get("expected_frames")`; finche' il campo non esisteva, l'indice
-    # calcolava la percentuale su se stesso (`expected or max_frames`) e un run
-    # troncato a 50/85 risultava `100%` (misurato il 2026-12-01 su ECMWF 12Z).
-    # `partial.n_expected` NON basta: e' annidato e l'indice non lo legge.
-    manifest["expected_frames"] = n_expected
-    manifest["frames_published"] = len(frames)
-    manifest["complete"] = bool(
-        n_expected and len(frames) >= n_expected
-        and m.get("completed") is not False)
-    manifest["completion_tries"] = completion_tries
     if allow_partial:
         # Provenienza del run pubblicato: fonte, URL, timestamp, completamento.
         # Con il flag OFF queste chiavi NON esistono (manifest byte-identico
@@ -2928,6 +2914,16 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
             "completed": m.get("completed"),
         }
     write_json_atomic(latest_path, manifest)
+    write_state_atomic(
+        out_dir, domain,
+        reference_time=ref_time,
+        generated_at=manifest["generated_at"],
+        frames_published=len(frames),
+        expected_frames=expected_frames,
+        source_n_valid_times=n_expected,
+        source_completed=m.get("completed") is True,
+        source_name=run_source.get("name"),
+    )
     publish_progress(complete=True)
 
     total_bytes = sum(f["bytes"] for f in frames)

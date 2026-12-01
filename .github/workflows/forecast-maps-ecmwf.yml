@@ -43,15 +43,22 @@ name: Forecast Maps V2 - ECMWF IFS 0.25 (mappe .om + WebP, branch fm2-ecmwf)
 #   meteofrance_arpege_world025->fm2-meteofrance.
 
 on:
-  schedule:
-    - cron: '*/10 * * * *'
   workflow_dispatch:
     inputs:
       force_update:
         description: "Ignora il NO-OP guard e riscrive i frame anche se il manifest e' invariato"
         type: boolean
         default: false
-  # 1.2.4.23 - `schedule:` NATIVO RIMOSSO (2026-10-25). Il trigger di questo
+  # 2026-12-01 - POLLING OGNI 10 MINUTI CON CHECK LEGGERO (`gate`).
+  # Il cron nativo torna ON con una porta d'ingresso che costa pochi secondi
+  # quando non c'e' un run nuovo (2 GET: in-progress.json + state.json sul
+  # branch). La critica del 2026-10-25 ("un colpo a vuoto costava un run
+  # intero") non vale piu'. Gli slot cron-job.org restano come rete di
+  # sicurezza: passano dallo stesso gate.
+  schedule:
+    - cron: "*/10 * * * *"
+  #
+  # STORICO (2026-10-25) - `schedule:` NATIVO RIMOSSO. Il trigger di questo
   # fornitore e' SOLO cron-job.org, con gli orari MISURATI in
   # `scripts/cronjobs/cronjobs_config.json` (2 slot per run: parziale + completo).
   #
@@ -92,70 +99,37 @@ permissions:
   contents: write
 
 jobs:
-  # ==========================================================================
-  # PROBE LEGGERO (2026-12-01) - 1-2 GET per dominio, NESSUN frame scaricato.
-  #
-  # Serve a non pagare un run intero quando non c'e' niente da fare: il poll
-  # passa da ogni 3-6 ore (slot fissi) a ogni 10 minuti, e un dispatch a vuoto
-  # deve costare ~20 s, non ~2 min di motore+render.
-  #
-  # Il probe risponde a due domande:
-  #   1. la sorgente ha un `reference_time` piu' nuovo del nostro?  -> new_run
-  #   2. abbiamo pubblicato un run INCOMPLETO che la sorgente ha finito?
-  #      -> completion  (senza questo, un run pubblicato a meta' non si
-  #      completa MAI: `discover_partial_run` accetta solo run piu' nuovi)
-  #
-  # NON e' una fonte di verita': il motore ridecide a ogni run con le stesse
-  # regole. Se il probe sbaglia per eccesso si paga un run che andra' in NO-OP;
-  # per difetto si perde un ciclo. Ogni errore di rete vale `needed=true`.
-  # ==========================================================================
-  probe:
+  gate:
+    # CHECK LEGGERO (2 GET, nessun checkout dei dati): se non c'e' un run
+    # nuovo esce in pochi secondi e l'engine non parte. Vedi check_source.py.
+    name: gate sorgente (Open-Meteo -> state.json)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     outputs:
-      needed: ${{ steps.probe.outputs.needed }}
-      domains: ${{ steps.probe.outputs.domains }}
-      reason: ${{ steps.probe.outputs.reason }}
+      go: ${{ steps.check.outputs.go }}
+      reason: ${{ steps.check.outputs.reason }}
     steps:
-      - name: Checkout (solo scripts)
+      - name: Checkout (solo scripts/forecast_v2)
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 1
-          filter: blob:none
           sparse-checkout: |
             scripts/forecast_v2
           sparse-checkout-cone-mode: true
-
-      - name: Recupera i latest.json pubblicati (fm2-ecmwf)
+      - name: Check disponibilita' Open-Meteo
+        id: check
         run: |
           set -e
-          if git fetch --no-tags --depth=1 --filter=blob:none origin fm2-ecmwf; then
-            for d in ecmwf_ifs025; do
-              mkdir -p "data/fm2/$d"
-              git show "FETCH_HEAD:data/fm2/$d/latest.json" > "data/fm2/$d/latest.json" 2>/dev/null \
-                || { rm -f "data/fm2/$d/latest.json"; echo "nessun latest.json per $d"; }
-            done
-          else
-            echo "branch fm2-ecmwf assente: primo run"
-          fi
-
-      - name: Probe (nessun frame scaricato)
-        id: probe
-        run: |
-          python scripts/forecast_v2/probe_fm2.py \
+          python scripts/forecast_v2/check_source.py \
             --domains ecmwf_ifs025 \
-            --out data/fm2 \
-            --github-output "$GITHUB_OUTPUT"
-
-      - name: Esito del probe
-        if: always()
-        run: |
-          echo "needed=${{ steps.probe.outputs.needed }} reason=${{ steps.probe.outputs.reason }}"
-          echo "domini da elaborare: ${{ steps.probe.outputs.domains }}"
+            --branch fm2-ecmwf \
+            --repo "${{ github.repository }}"
   engine:
-    needs: probe
-    if: needs.probe.outputs.needed == 'true'
+    needs: gate
+    # Fail-open: solo un "false" ESPLICITO del gate salta l'engine. Un gate
+    # crashato o non eseguito NON deve impedire il run di sicurezza.
+    if: ${{ needs.gate.outputs.go != 'false' || (github.event_name == 'workflow_dispatch' && inputs.force_update) }}
     # ENGINE: scarica/costruisce i frame .om di ECMWF IFS 0.25 e li committa su
     # `fm2-ecmwf` in `data/fm2/<dominio>/**`.
     runs-on: ubuntu-latest
@@ -708,8 +682,8 @@ jobs:
     #   successivo `--index-only` dell'index-builder, che legge dal FILESYSTEM
     #   LOCALE dopo aver materializzato i WebP da `fm2-rendered`.
     name: render-merge ecmwf (webp su fm2-rendered, nessun index)
-    needs: [engine, probe]
-    if: ${{ !cancelled() && needs.probe.outputs.needed == 'true' }}
+    needs: engine
+    if: ${{ !cancelled() && needs.engine.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     # 1.2.4.23 - NIENTE `concurrency` SU QUESTO JOB: era il lock GLOBALE

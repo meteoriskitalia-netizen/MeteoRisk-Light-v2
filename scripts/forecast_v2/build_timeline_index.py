@@ -232,6 +232,14 @@ import json
 import os
 import sys
 
+# Orizzonte del modello condiviso (solo stdlib): senza, un run parziale gia'
+# pubblicato resterebbe "50/50 completato" anche nel timeline.json. La directory
+# dello script va su sys.path anche quando il modulo e' caricato via importlib.
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+from model_horizon import model_horizon_frames
+
 TIMELINE_VERSION = "fm2-timeline-1"
 DEFAULT_ROOT = os.path.join("data", "fm2-rendered")
 FILE_TEMPLATE = "<dominio>/runs/<run_id>/<variabile>/<file>"
@@ -493,7 +501,7 @@ def _run_reference(run_id: str, manifests: list) -> tuple:
     return None, "missing"
 
 
-def collect_run(run_dir: str) -> dict | None:
+def collect_run(run_dir: str, domain: str | None = None) -> dict | None:
     """Legge ``<run>/<variabile>/latest.json`` e ne ricava frame e metadati.
 
     Ritorna ``None`` se la run non ha NESSUNA variabile con un manifest
@@ -502,6 +510,7 @@ def collect_run(run_dir: str) -> dict | None:
     variables = {}
     manifests = []
     expected = 0
+    source_completed_proven = True
     max_frames = 0
     first = None
     last = None
@@ -537,10 +546,19 @@ def collect_run(run_dir: str) -> dict | None:
         declared = manifest.get("expected_frames")
         if isinstance(declared, int) and declared > 0:
             expected = max(expected, declared)
+        source_completed_proven = (source_completed_proven
+                                   and manifest.get("source_completed") is True)
         max_frames = max(max_frames, len(frames))
     if not variables:
         return None
     run_id = os.path.basename(os.path.normpath(run_dir))
+    # PAVIMENTO DELL'ORIZZONTE DEL MODELLO: corregge anche i manifest scritti
+    # prima del fix (che dichiarano il prefisso trovato). `max_frames` resta il
+    # minimo: un run piu' lungo della tabella non viene sottostimato. Non si
+    # applica se la sorgente ha dichiarato il run completo (run corto legittimo).
+    expected = max(expected, max_frames)
+    if not source_completed_proven:
+        expected = max(expected, int(model_horizon_frames(domain or "") or 0))
     reference_time, source = _run_reference(run_id, manifests)
     projection, projection_meta = _run_projection(manifests)
     return {
@@ -837,7 +855,7 @@ def build_region(root: str, region: str, max_runs: int = 0, exists=None,
             run_dir = os.path.join(runs_root, run_id)
             if not os.path.isdir(run_dir):
                 continue
-            record = collect_run(run_dir)
+            record = collect_run(run_dir, domain)
             if record is None:
                 skipped.append("%s/%s: nessun manifest valido" % (domain, run_id))
                 continue
