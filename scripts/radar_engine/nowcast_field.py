@@ -2896,11 +2896,19 @@ def write_products(out_dir, payload, native, config=None):
     if payload.get("available") and native:
         _scfg = dict((config or {}).get("nowcast_snow") or {})
         _sthr = float(_scfg.get("threshold_c") or 1.5)
-        _t2m, _tmeta = _load_t2m_field(
-            config or {}, native.get("_latest_ts") or payload.get("source_slot")
-            and clock_mod.parse_iso8601_utc(payload["source_slot"])[0], _cgrid)
+        try:
+            _slot_ms = int(native.get("_latest_ts") or
+                           clock_mod.parse_iso8601_utc(
+                               payload.get("source_slot"))[0])
+        except Exception:
+            _slot_ms = None
+        _t2m, _tmeta = (
+            _load_t2m_field(config or {}, _slot_ms, _cgrid)
+            if _slot_ms is not None else (None, "slot_missing"))
         payload["snow"] = {
             "method": "temperature_threshold",
+            "phase_recomputed_per_lead": True,
+            "lead_hours": {},
             "available": _t2m is not None,
             "null_reason": (None if _t2m is not None else _tmeta),
             "t2m_source": (_tmeta.get("source") if isinstance(_tmeta, dict)
@@ -2924,8 +2932,17 @@ def write_products(out_dir, payload, native, config=None):
             try:
                 field = reproject_to_grid(native[lead], native["_domain"],
                                           rd, grid)
+                _lead_t2m = _t2m
+                _lead_hour = None
+                if _slot_ms is not None:
+                    _lead_ms = _slot_ms + int(lead) * 60000
+                    _lead_t2m, _lead_meta = _load_t2m_field(
+                        config or {}, _lead_ms, grid)
+                    if _lead_t2m is not None:
+                        _lead_hour = (_lead_meta or {}).get("hour_index")
                 path = os.path.join(out_dir, name)
-                _res = write_webp(path, field, t2m=_t2m,
+                payload["snow"]["lead_hours"][str(lead)] = _lead_hour
+                _res = write_webp(path, field, t2m=_lead_t2m,
                                   snow_threshold_c=_sthr)
                 if isinstance(_res, tuple):
                     size, _spx, _mpx = _res
