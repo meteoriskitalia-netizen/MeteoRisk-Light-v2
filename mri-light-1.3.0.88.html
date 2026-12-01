@@ -3347,9 +3347,18 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.0.87';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
-    const APP_RELEASE_DATE = '2026-11-27';
+    const APP_VERSION = '1.3.0.88';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_RELEASE_DATE = '2026-12-01';
     const APP_CHANGELOG = [
+{ version: '1.3.0.88', date: '2026-12-01', changes: [
+  "NUVOLE LIVE: Geo Colour di giorno e IR numerico di notte, alpha per-pixel e opacita' 1.0. Il layer segue il prodotto satellite invece di una soglia secca: colore e trasparenza sono per pixel, non un mascherone unico.",
+  "PRIMO FRAME DEL NOWCAST = OSSERVATO: il lead 0 coincide con il composito radar (IoU 1.0 con la VMI), quindi il player parte dal dato osservato e non da un frame interpolato.",
+  "RETTANGOLO CIANO RISOLTO: nel WebP lossless i pixel asciutti hanno RGB 0 e alpha 0; la cornice ciano che bordava il layer non viene piu' disegnata.",
+  "NEVE CON FASE PER LEAD: la fase (pioggia/neve) usa la temperatura dell'ora del lead, non quella del run; il payload dichiara phase_recomputed_per_lead.",
+  "TREND SPENTO: il trend del nowcast era un artefatto di diffusione, non un segnale previsionale. Disattivato con disabled_reason trend_not_predictive_measured; i rho per regime restano nel payload come evidenza.",
+  "TEMPERATURA DELLE CENTRALINE: scala dedicata con blu sotto zero, distinta dalla scala di massime e minime; legenda allineata.",
+  "PIPELINE: suite veloce in 2:24, gate 4-12 s, completion dichiarata per i run troncati."
+]},
 { version: '1.3.0.87', date: '2026-11-27', changes: [
   "STRUTTURA CONVETTIVA — GEOMETRIA A NUCLEI: il poligono non e' piu' l'inviluppo 20 dBZ (che copriva il 41-63% del dominio radar) e non e' un solo nucleo scelto dal centroide (che perdeva le celle severe lontane). Sono TUTTI i nuclei >=35 dBZ in un MultiPolygon (cap 8), senza buffer; il client disegna ogni poligono. Misure su 15 eventi METAR/SPECI A/B (6 giornate screening + 8 finali, archivio DPC dal 2026-05-20): POD 4/7 e 3/8 IDENTICO al baseline, area severa mediana 43,97%->7,33% (screening) e 41,93%->3,53% (finale), massimo 63,1%->10,8% e 52,6%->10,7%.",
   "CLASSI STABILI: isteresi di 3 frame consecutivi (advanced.morphology_hysteresis_frames). Transizioni di classe per frame 0,121->0,035 (screening) e 0,131->0,037 (finale), stesso POD. La classe grezza resta in morphology_class.raw_value e la sequenza in morphology_class.hysteresis; morphology_class.value e' quella stabile.",
