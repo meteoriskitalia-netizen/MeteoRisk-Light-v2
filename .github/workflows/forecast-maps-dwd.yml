@@ -179,6 +179,9 @@ jobs:
 
       - name: Engine + render in parallelo (frame-by-frame)
         id: run_engine
+        env:
+          # Token per il repository_dispatch dell'indice dopo l'ultimo blocco.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
           FORCE=""
