@@ -195,6 +195,12 @@ PARTIAL_MIN_FRAMES = 3
 # Minimo 2 giorni (oggi + ieri): un run notturno puo' essere ancora in
 # pubblicazione dopo mezzanotte.
 PARTIAL_PROBE_HOURS = 12
+# Tentativi massimi di COMPLETAMENTO di un run gia' pubblicato ma incompleto.
+# Senza tetto, un run che la sorgente non completa (o che non riusciamo a
+# leggere) farebbe ripartire il motore a ogni poll: 3 tentativi poi si smette e
+# il manifest dichiara `complete: false` con `expected_frames` reale.
+# Deve restare UGUALE a `probe_fm2.MAX_COMPLETION_TRIES`.
+MAX_COMPLETION_TRIES = 3
 
 # (lat_min, lon_min, lat_max, lon_max) — bbox Italia.
 V2_BBOX = (36.5, 6.5, 47.2, 18.6)
@@ -944,6 +950,66 @@ def discover_partial_run(domain, latest=None, now=None,
             if cand and _is_newer_run(cand["reference_time"], latest_ref):
                 return cand
     return None
+
+
+def completion_probe(domain, published):
+    """Run GIA' PUBBLICATO ma INCOMPLETO: la sorgente ne offre adesso di piu'?
+
+    Perche' serve
+    ------------
+    `discover_partial_run` accetta solo un `reference_time` STRETTAMENTE piu'
+    nuovo di quello pubblicato. Conseguenza misurata il 2026-12-01: il run
+    ECMWF 12Z del 2026-11-30 fu scoperto quando la sorgente aveva 50 frame,
+    pubblicato a 50, e da quel momento OGNI slot vedeva lo stesso
+    `reference_time` -> nessuna scoperta -> NO-OP. Il run e' rimasto a 50/85
+    frame per ~9 ore pur essendo la sorgente completa da 20:20:48Z.
+
+    Qui si confronta lo STESSO `reference_time` con il `meta.json` del run (che
+    cresce mentre la sorgente pubblica e si ferma a `completed: true`) e si
+    restituisce un candidato solo se i `valid_times` sono AUMENTATI rispetto a
+    quelli che abbiamo gia' pubblicato. Cosi' il completamento e' possibile, ma
+    un run che non cresce piu' non fa ripartire nulla.
+
+    Tetto: `MAX_COMPLETION_TRIES` tentativi registrati nel manifest
+    (`completion_tries`). Oltre, si smette: il run resta `complete: false` con
+    `expected_frames` reale, che e' l'informazione onesta.
+    """
+    if not published:
+        return None
+    ref = published.get("reference_time")
+    if not ref:
+        return None
+    tries = int(published.get("completion_tries") or 0)
+    if tries >= MAX_COMPLETION_TRIES:
+        print("%s   [completion] run %s: tetto di %d tentativi raggiunto, "
+              "non riprovo (complete=%s, %d/%s frame)."
+              % (LOG, ref, MAX_COMPLETION_TRIES, published.get("complete"),
+                 len(published.get("frames") or []),
+                 published.get("expected_frames")))
+        return None
+    url = s3_run_meta_url(domain, ref)
+    try:
+        payload, err = http_read_json(url)
+    except Exception as exc:  # noqa: BLE001 - il completamento non fa fallire il dominio
+        print("%s [WARN] completion: meta.json non leggibile per %s: %s"
+              % (LOG, ref, exc))
+        return None
+    cand = _run_candidate(payload, "meta.json(same-run)", url)
+    if cand is None:
+        if err is not None:
+            print("%s [WARN] completion: %s non disponibile (%s)"
+                  % (LOG, url, err))
+        return None
+    have = {str(v) for v in (published.get("valid_times") or [])}
+    if len(cand["valid_times"]) <= len(have):
+        return None
+    cand["completion"] = True
+    cand["previous_frames"] = len(have)
+    print("%s   [completion] run %s GIA' pubblicato ma incompleto: la sorgente "
+          "offre %d frame, ne abbiamo %d (tentativo %d/%d)."
+          % (LOG, ref, len(cand["valid_times"]), len(have),
+             tries + 1, MAX_COMPLETION_TRIES))
+    return cand
 
 
 # ---------------------------------------------------------------------------
@@ -2241,6 +2307,18 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
     res = {"domain": domain, "status": "fail", "reason": None}
     allow_partial = bool(getattr(args, "allow_partial_run", ALLOW_PARTIAL_RUN))
     min_frames = int(getattr(args, "partial_min_frames", PARTIAL_MIN_FRAMES))
+    completion_tries = 0
+
+    # Il NOSTRO manifest pubblicato (`<out>/<dominio>/latest.json`), letto
+    # subito: serve a `completion_probe` per sapere quali frame abbiamo GIA'
+    # (il `load_manifest` qui sotto e' invece il manifest della SORGENTE).
+    published_before = None
+    try:
+        with open(os.path.join(os.path.abspath(args.out), domain, "latest.json"),
+                  "r", encoding="utf-8-sig") as fh:
+            published_before = json.load(fh)
+    except (OSError, ValueError):
+        published_before = None
 
     m = load_manifest(domain)
 
@@ -2263,6 +2341,12 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
                 domain, latest=m,
                 probe_hours=int(getattr(args, "partial_probe_hours",
                                         PARTIAL_PROBE_HOURS)))
+            if disc is None and m:
+                # Nessun run NUOVO, ma quello pubblicato puo' essere
+                # INCOMPLETO: `discover_partial_run` accetta solo
+                # reference_time strettamente piu' nuovi, quindi senza questo
+                # ramo un run pubblicato a meta' non si completa MAI.
+                disc = completion_probe(domain, published_before)
         except Exception as exc:  # noqa: BLE001 - la scoperta non fa fallire il dominio
             disc = None
             print("%s [WARN] dominio '%s': scoperta run parziale fallita: %s"
@@ -2275,6 +2359,10 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
             if disc.get("crs_wkt"):
                 base["crs_wkt"] = disc["crs_wkt"]
             m = base
+            # Tentativi di completamento accumulati: un run NUOVO li azzera,
+            # un completamento li incrementa (tetto in `completion_probe`).
+            completion_tries = (int((published_before or {}).get("completion_tries") or 0) + 1
+                                if disc.get("completion") else 0)
             run_source = {
                 "name": disc["source"],
                 "url": disc["url"],
@@ -2802,6 +2890,20 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         "warnings": all_warnings,
         "download": dl,
     }
+    # DICHIARAZIONE DI COMPLETEZZA (fonte: i `valid_times` del run lato
+    # sorgente, non i file che siamo riusciti a leggere).
+    #
+    # PERCHE' E' TOP-LEVEL: `build_timeline_index.py` legge
+    # `manifest.get("expected_frames")`; finche' il campo non esisteva, l'indice
+    # calcolava la percentuale su se stesso (`expected or max_frames`) e un run
+    # troncato a 50/85 risultava `100%` (misurato il 2026-12-01 su ECMWF 12Z).
+    # `partial.n_expected` NON basta: e' annidato e l'indice non lo legge.
+    manifest["expected_frames"] = n_expected
+    manifest["frames_published"] = len(frames)
+    manifest["complete"] = bool(
+        n_expected and len(frames) >= n_expected
+        and m.get("completed") is not False)
+    manifest["completion_tries"] = completion_tries
     if allow_partial:
         # Provenienza del run pubblicato: fonte, URL, timestamp, completamento.
         # Con il flag OFF queste chiavi NON esistono (manifest byte-identico

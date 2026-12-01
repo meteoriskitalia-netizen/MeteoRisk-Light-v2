@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Server-side pre-render of forecast-v2 (.om) frames to WebP.
 
@@ -326,7 +326,7 @@ REGIONS = {
     # 43,18..58,08N / 3,94W..20,34E, ncep_gfs013 34,03..61,91N / 14,88W..39,96E)
     # e i 4 globali arrivano a 70W perche' il loro dato c'e'.
     "europa": (30.0, -70.0, 75.0, 45.0),
-    # Vista globale dei modelli tagliati sul Nord (dai 20°N al limite Mercator).
+    # Vista globale dei modelli tagliati sul Nord (dai 20Â°N al limite Mercator).
     # L'immagine resta in EPSG:3857, quindi si apre direttamente in Leaflet.
     "north": (20.0, -180.0, 85.05112878, 180.0),
     "domain": None,
@@ -1306,7 +1306,7 @@ def build_polar_resampler(grid: dict, size: int,
 CONTOUR_INTERVALS = {
     "temperature_2m": 1.0,
     "dew_point_2m": 1.0,
-    # Etichette ogni 4°C come la carta T850 di Meteociel; mantiene una densità
+    # Etichette ogni 4Â°C come la carta T850 di Meteociel; mantiene una densitÃ 
     # leggibile sull'intero emisfero nord.
     "temperature_850hPa": 4.0,
     "temperature_500hPa": 2.0,
@@ -1514,7 +1514,7 @@ POLAR_OVERLAY_SUPERSAMPLE = 1.5   # disco 1000^2: 1.5x basta e costa 2,25 MP
 #   * raster  = `geopotential_height_500hPa` a colori (palette della variabile,
 #     NESSUN valore scritto sopra: i colori bastano, richiesta di prodotto);
 #   * sopra   = isobare di `pressure_msl` BIANCHE con il valore (995, 1000,
-#     1005...) — bianche perche' il raster e' gia' colorato e l'inchiostro
+#     1005...) â€” bianche perche' il raster e' gia' colorato e l'inchiostro
 #     notturno ci si perde dentro;
 #   * intervallo 5 hPa su TUTTE le regioni, disco `north` compreso.
 #
@@ -2720,7 +2720,7 @@ def _hatch_family(h, w, spacing, dash_on, dash_off, width, cross=False,
             # prima da' un reticolo di rombi che si legge come "incrocio" a
             # qualunque scala. Le due famiglie tratteggiate provate prima
             # (stesso 7/5, fase sfalsata) producevano invece una fila di
-            # CHEVRON ``«««`` - misurato sulle due scale, vedi il report -
+            # CHEVRON ``Â«Â«Â«`` - misurato sulle due scale, vedi il report -
             # che su una mappa con le frecce del vento e' un simbolo ambiguo.
             alt = _hatch_line_coverage((xs[None, :] - yy) * inv,
                                        (xs[None, :] + yy) * inv,
@@ -3465,7 +3465,7 @@ def _render_var_task(payload) -> dict:
 
     A COMPOSITE variable (``COMPOSITE_VARS``) reads TWO arrays of the frame: its
     raster paints the image and its second field draws the isolines. Everything
-    else — crop, resampler, font, output path — is the same code, so a composite
+    else â€” crop, resampler, font, output path â€” is the same code, so a composite
     lands in the same per-variable directory and the incremental path sees it as
     one more (region, variable, frame) cell.
 
@@ -3789,7 +3789,16 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
     frames = manifest.get("frames") or []
     reference_time = manifest.get("reference_time")
     run_id = _run_id(reference_time)
-    expected_frames = len(manifest.get("valid_times") or frames)
+    # `expected_frames` DICHIARATO dal motore (orizzonte del run lato
+    # sorgente). Se c'e' si usa QUINTO: `len(valid_times)` e' l'orizzonte che
+    # il motore ha deciso di pubblicare, e quando un run e' stato pubblicato a
+    # meta' coincide con i frame letti -> la percentuale misura se stessa
+    # (misurato il 2026-12-01: ECMWF 12Z a 50/85 dichiarato 100%).
+    declared_expected = manifest.get("expected_frames")
+    if isinstance(declared_expected, int) and declared_expected > 0:
+        expected_frames = declared_expected
+    else:
+        expected_frames = len(manifest.get("valid_times") or frames)
     if (not isinstance(grid, dict) or not isinstance(bbox, dict)
             or (not frames and not args.watch_manifest)):
         return 0, 0, "manifest missing grid/bbox/frames", {}, 0, 0
@@ -4685,7 +4694,7 @@ def rebuild_index(in_dir: str, out_dir: str, domain_list, region_names, themes,
                         if rec:
                             runs.append(rec)
             # Migrazione compatibile: la vecchia struttura <domain>/<var> resta
-            # leggibile come una run finché il branch non ha tre run versionate.
+            # leggibile come una run finchÃ© il branch non ha tre run versionate.
             legacy_dirs = [n for n in os.listdir(region_var_root)
                            if n != "runs" and os.path.isdir(os.path.join(region_var_root, n))]
             if legacy_dirs:
