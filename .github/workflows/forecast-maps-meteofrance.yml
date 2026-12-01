@@ -49,35 +49,19 @@ on:
         description: "Ignora il NO-OP guard e riscrive i frame anche se il manifest e' invariato"
         type: boolean
         default: false
-  # 2026-12-01 - CHECK LEGGERO IN TESTA (`gate`), polling esterno ogni 10'.
-  # Il polling ogni 10 minuti lo fa cron-job.org (job per workflow): qui NON si
-  # aggiunge uno `schedule:` nativo, che duplicherebbe i dispatch (lezione
-  # 2026-10-25: due poller sullo stesso workflow = coda doppia). Il gate costa
-  # 1-3 s e ferma il workflow prima di checkout/engine/render.
-  #
-  # STORICO (2026-10-25) - `schedule:` NATIVO RIMOSSO. Il trigger di questo
-  # fornitore e' SOLO cron-job.org, con gli orari MISURATI in
-  # `scripts/cronjobs/cronjobs_config.json` (2 slot per run: parziale + completo).
-  #
-  # PERCHE' (misura, non opinione): un run `dwdicon` con event `schedule` e'
-  # partito alle 00:29:59Z, cioe' 151 minuti PRIMA dello slot configurato
-  # (03:01), e ha occupato il gruppo `fm2-dwdicon` per 115+ minuti facendo
-  # accodare gli slot veri delle 03:01 e 03:41. Il cron nativo di GitHub e'
-  # documentato come in ritardo imprevedibile: quando parte in ANTICIPO rispetto
-  # agli orari misurati produce un run fuori orario che blocca quelli buoni.
-  # La misura e' su `dwdicon`, ma il meccanismo (scheduler nativo di GitHub,
-  # orari non garantiti) e' identico per tutti e 5 i provider: qui il cron e'
-  # rimosso per la stessa ragione.
-  #
-  # La "rete di sicurezza" che questo cron rappresentava e' stata SPOSTATA
-  # sull'index-builder: `forecast-maps-index.yml` CONSERVA il proprio
-  # `schedule:` ed e' lui il recupero periodico dell'indice aggregato. Qui la
-  # rete non serviva: un colpo a vuoto costava comunque un run intero.
-  #
-  # REVERSIBILE in una riga: rimettere
-  #   schedule:
-  #     - cron: "26 0,6,12,18 * * *"
-  # (la storia git di questo file ha il blocco commentato per esteso).
+  # 2026-12-01 - CHECK LEGGERO IN TESTA (`gate`) + POLLING OGNI 10'.
+  # Due trigger indipendenti:
+  #   1) cron-job.org (job per workflow, orari in cronjobs_config.json);
+  #   2) `schedule:` NATIVO ogni 10 minuti, ripristinato come FALLBACK.
+  # Il gate costa 1-3 s e ferma il workflow prima di checkout/engine/render:
+  # un dispatch doppio (nativo + cron-job.org) paga solo il gate e finisce.
+  # Lo `schedule:` nativo era stato rimosso il 2026-10-25 perche' GitHub non
+  # garantisce gli orari e un run in anticipo occupava il gruppo concurrency;
+  # con il gate in testa il run a vuoto non tocca piu' engine/render, quindi
+  # il fallback e' tornato conveniente. Resta la regola: gli orari "buoni"
+  # (2 slot per run, parziale + completo) sono quelli MISURATI nel JSON.
+  schedule:
+    - cron: '*/10 * * * *'
   repository_dispatch:
     types: [ci-run]
 

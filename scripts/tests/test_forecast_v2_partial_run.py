@@ -305,8 +305,8 @@ def test_flag_on_tutti_i_frame_identico_a_prima(engine, monkeypatch, tmp_path):
     assert on["partial"]["missing"] == []
     assert on["partial"]["n_published"] == on["partial"]["n_expected"] == len(VALID)
     assert on["partial"]["stopped_at_first_gap"] is False
-    # Solo i campi di provenienza in piu'.
-    assert set(on) - set(off) == {"run_source", "partial"}
+    # Solo i campi di provenienza/completamento in piu'.
+    assert set(on) - set(off) == {"run_source", "partial", "completion_tries"}
 
 
 # ---------------------------------------------------------------------------
@@ -533,6 +533,207 @@ def test_expected_frames_viene_dall_orizzonte_del_modello(engine, monkeypatch,
     assert state["complete"] is False
     assert state["source_completed"] is False
     assert state["source_n_valid_times"] == 2
+
+
+# ---------------------------------------------------------------------------
+# (h) COMPLETAMENTO di un run pubblicato a meta' (parte persa nell'incidente)
+# ---------------------------------------------------------------------------
+def _write_published(tmp_path, ref, valid, frames, expected, complete,
+                     tries=0, domain=DOMAIN):
+    out = tmp_path / "out" / domain
+    out.mkdir(parents=True, exist_ok=True)
+    bb = ENGINE.bbox_for(domain)
+    payload = {
+        "reference_time": ref,
+        "valid_times": list(valid),
+        "expected_frames": expected,
+        "complete": complete,
+        "completion_tries": tries,
+        "generated_at": "2026-11-30T20:20:00Z",
+        "frames": list(frames),
+        "bbox": {"lat_min": bb[0], "lon_min": bb[1],
+                 "lat_max": bb[2], "lon_max": bb[3]},
+    }
+    with open(out / "latest.json", "w", encoding="utf-8") as fh:
+        json.dump(payload, fh)
+    return payload
+
+
+def _completion_candidate(ref, valid):
+    return {
+        "source": "meta.json(same-run)",
+        "url": "https://example.invalid/meta.json",
+        "reference_time": ref,
+        "valid_times": list(valid),
+        "completed": True,
+        "last_modified_time": "2026-11-30T20:20:37Z",
+        "crs_wkt": WKT,
+        "n_listed": len(valid),
+        "discovered_at": "2026-12-01T12:00:00Z",
+        "completion": True,
+        "previous_frames": 2,
+    }
+
+
+def test_completion_probe_meta_con_piu_frame(engine, monkeypatch):
+    ref = "2026-11-30T12:00:00Z"
+    published = {"reference_time": ref, "valid_times": VALID[:2],
+                 "frames_published": 2, "completion_tries": 0}
+    monkeypatch.setattr(engine, "http_read_json",
+                        lambda url, retries=3: (_payload(ref, VALID, True), None))
+    cand = engine.completion_probe(DOMAIN, published)
+    assert cand is not None
+    assert cand["completion"] is True
+    assert cand["previous_frames"] == 2
+    assert len(cand["valid_times"]) == len(VALID)
+
+
+def test_completion_probe_stesso_numero_di_frame_none(engine, monkeypatch):
+    ref = "2026-11-30T12:00:00Z"
+    published = {"reference_time": ref, "valid_times": VALID,
+                 "frames_published": len(VALID), "completion_tries": 0}
+    monkeypatch.setattr(engine, "http_read_json",
+                        lambda url, retries=3: (_payload(ref, VALID, True), None))
+    assert engine.completion_probe(DOMAIN, published) is None
+
+
+def test_completion_probe_tetto_non_chiama_la_rete(engine, monkeypatch):
+    ref = "2026-11-30T12:00:00Z"
+    published = {"reference_time": ref, "valid_times": VALID[:2],
+                 "frames_published": 2,
+                 "completion_tries": engine.MAX_COMPLETION_TRIES}
+    monkeypatch.setattr(engine, "http_read_json",
+                        lambda *a, **k: pytest.fail("meta.json non va letto al tetto"))
+    assert engine.completion_probe(DOMAIN, published) is None
+
+
+def test_run_troncato_viene_completato_e_non_va_in_noop(engine, monkeypatch,
+                                                        tmp_path):
+    """Run gia' pubblicato a 2/4: il completamento porta a 4/4.
+
+    Le `valid_times` del vecchio manifest sono GIA' tutte e 4 (tentativo
+    precedente fallito): senza il bypass `completion_open` il guard NO-OP
+    vedrebbe reference_time/valid_times identici e salterebbe il run.
+    """
+    ref = "2026-11-30T12:00:00Z"
+    _write_published(tmp_path, ref, VALID,
+                     [{"valid_time": v} for v in VALID[:2]],
+                     expected=len(VALID), complete=False, tries=0)
+    monkeypatch.setattr(engine, "load_manifest",
+                        lambda d: _payload(ref, VALID, True))
+    monkeypatch.setattr(engine, "discover_partial_run", lambda *a, **k: None)
+    monkeypatch.setattr(engine, "completion_probe",
+                        lambda d, p: _completion_candidate(ref, VALID))
+    written = _install_frames(monkeypatch, set(VALID))
+
+    res = engine.process_domain(
+        DOMAIN, _args(tmp_path, allow_partial_run=True, partial_min_frames=1),
+        str(tmp_path / "cache"), "", {}, dry_run=False)
+
+    assert res["status"] == "ok", res
+    assert not res.get("noop"), "il completamento non deve finire in NO-OP"
+    assert written == [ENGINE.valid_time_to_filename(v) + ".om" for v in VALID]
+    man = _read_manifest(tmp_path)
+    assert len(man["frames"]) == len(VALID)
+    assert man["complete"] is True
+    assert man["completion_tries"] == 1
+    with open(tmp_path / "out" / DOMAIN / "state.json", encoding="utf-8") as fh:
+        state = json.load(fh)
+    assert state["frames_published"] == len(VALID)
+    assert state["complete"] is True
+    assert state["completion_tries"] == 1
+
+
+def test_tentativi_persistiti_nello_state_oltre_il_manifest(engine, monkeypatch,
+                                                            tmp_path):
+    """Un tentativo morto a meta' lascia `completion_tries` nello state.
+
+    `latest.json` viene riscritto solo a fine run: se il tentativo 1 e 2 sono
+    morti prima, il manifest ha ancora tries=0. Il motore deve leggere il
+    contatore PIU' AVANZATO dallo state, altrimenti il tetto non si raggiunge
+    mai e il gate risveglia il run all'infinito.
+    """
+    ref = "2026-11-30T12:00:00Z"
+    _write_published(tmp_path, ref, VALID,
+                     [{"valid_time": v} for v in VALID[:2]],
+                     expected=len(VALID), complete=False, tries=0)
+    state_path = tmp_path / "out" / DOMAIN / "state.json"
+    with open(state_path, "w", encoding="utf-8") as fh:
+        json.dump({"reference_time": ref, "frames_published": 2,
+                   "expected_frames": len(VALID), "complete": False,
+                   "source_completed": True, "completion_tries": 2}, fh)
+    seen = {}
+
+    def fake_completion(domain, published):
+        seen["tries"] = published.get("completion_tries")
+        return _completion_candidate(ref, VALID)
+
+    monkeypatch.setattr(engine, "load_manifest",
+                        lambda d: _payload(ref, VALID, True))
+    monkeypatch.setattr(engine, "discover_partial_run", lambda *a, **k: None)
+    monkeypatch.setattr(engine, "completion_probe", fake_completion)
+    _install_frames(monkeypatch, set(VALID))
+
+    res = engine.process_domain(
+        DOMAIN, _args(tmp_path, allow_partial_run=True, partial_min_frames=1),
+        str(tmp_path / "cache"), "", {}, dry_run=False)
+
+    assert res["status"] == "ok", res
+    assert seen["tries"] == 2, "il contatore dello state non e' stato ripreso"
+    man = _read_manifest(tmp_path)
+    assert man["completion_tries"] == 3
+    assert man["complete"] is True
+
+
+def test_pubblicazione_completa_non_attiva_il_completamento(engine, monkeypatch,
+                                                             tmp_path):
+    """Un run gia' completo (85/85) non deve nemmeno chiamare `completion_probe`."""
+    ref = "2026-11-30T12:00:00Z"
+    _write_published(tmp_path, ref, VALID,
+                     [{"valid_time": v} for v in VALID],
+                     expected=len(VALID), complete=True, tries=0)
+    monkeypatch.setattr(engine, "load_manifest",
+                        lambda d: _payload(ref, VALID, True))
+    monkeypatch.setattr(engine, "discover_partial_run", lambda *a, **k: None)
+    monkeypatch.setattr(engine, "completion_probe",
+                        lambda *a, **k: pytest.fail("run completo: probe non atteso"))
+    _install_frames(monkeypatch, set(VALID))
+
+    res = engine.process_domain(
+        DOMAIN, _args(tmp_path, allow_partial_run=True, partial_min_frames=1),
+        str(tmp_path / "cache"), "", {}, dry_run=False)
+
+    assert res["status"] == "ok", res
+    assert res.get("noop") is True
+
+
+def test_completamento_al_tetto_resta_noop_e_dichiara_il_tetto(engine,
+                                                               monkeypatch,
+                                                               tmp_path):
+    ref = "2026-11-30T12:00:00Z"
+    _write_published(tmp_path, ref, VALID,
+                     [{"valid_time": v} for v in VALID[:2]],
+                     expected=len(VALID), complete=False,
+                     tries=engine.MAX_COMPLETION_TRIES)
+    monkeypatch.setattr(engine, "load_manifest",
+                        lambda d: _payload(ref, VALID, True))
+    monkeypatch.setattr(engine, "discover_partial_run", lambda *a, **k: None)
+    monkeypatch.setattr(engine, "http_read_json",
+                        lambda *a, **k: pytest.fail("meta.json non va letto al tetto"))
+    written = _install_frames(monkeypatch, set(VALID))
+
+    res = engine.process_domain(
+        DOMAIN, _args(tmp_path, allow_partial_run=True, partial_min_frames=1),
+        str(tmp_path / "cache"), "", {}, dry_run=False)
+
+    assert res["status"] == "ok", res
+    assert res.get("noop") is True
+    assert written == []
+    with open(tmp_path / "out" / DOMAIN / "state.json", encoding="utf-8") as fh:
+        state = json.load(fh)
+    assert state["frames_published"] == 2
+    assert state["complete"] is False
+    assert state["completion_tries"] == engine.MAX_COMPLETION_TRIES
 
 def test_run_completo_corto_non_applica_il_pavimento_del_modello(engine,
                                                                 monkeypatch,

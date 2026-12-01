@@ -53,10 +53,11 @@ def _src(ref, completed=False, n=50):
             "valid_times": ["x"] * n}
 
 
-def _state(ref, source_completed=False, frames=50, expected=85, complete=False):
+def _state(ref, source_completed=False, frames=50, expected=85, complete=False,
+           tries=0):
     return {"reference_time": ref, "source_completed": source_completed,
             "frames_published": frames, "expected_frames": expected,
-            "complete": complete}
+            "complete": complete, "completion_tries": tries}
 
 
 def test_check_no_state_go():
@@ -70,10 +71,55 @@ def test_check_run_nuovo_go():
     assert go is True and reason == "new_run"
 
 
-def test_check_stesso_run_non_completo_no():
-    go, reason = C.decide_one(_src("2026-12-01T00:00:00Z", False, 60),
+def test_check_stesso_run_senza_frame_nuove_no():
+    # La sorgente dichiara gli STESSI frame che abbiamo gia' pubblicato:
+    # non c'e' nulla da completare.
+    go, reason = C.decide_one(_src("2026-12-01T00:00:00Z", False, 50),
                               _state("2026-12-01T00:00:00Z", False, 50))
     assert go is False and reason == "same_run"
+
+
+def test_check_completamento_go():
+    # CASO REALE 2026-11-30 12Z: pubblicato 50/85, la sorgente ne offre 85.
+    # Il vecchio `same_run` guardava solo source_completed e lasciava il run
+    # troncato per sempre: ora il gate guarda anche il NOSTRO state.
+    go, reason = C.decide_one(_src("2026-11-30T12:00:00Z", True, 85),
+                              _state("2026-11-30T12:00:00Z", True, 50, 85,
+                                     complete=False))
+    assert go is True and reason == "completion"
+
+
+def test_check_completamento_da_meta_quando_in_progress_non_cresce(monkeypatch):
+    # `in-progress.json` puo' dichiarare lo stesso prefisso dello state; il
+    # conteggio aggiornato sta nel `meta.json` del run (85 frame).
+    ref = "2026-11-30T12:00:00Z"
+    meta_url = C.run_meta_url("ecmwf_ifs025", ref)
+
+    def fake_fetch(url, timeout=20):
+        if url == meta_url:
+            return ({"reference_time": ref, "completed": True,
+                     "valid_times": ["x"] * 85}, None)
+        return None, "http_404"
+
+    monkeypatch.setattr(C, "fetch_json", fake_fetch)
+    go, reason = C.decide_one(
+        _src(ref, True, 50), _state(ref, True, 50, 85, complete=False),
+        domain="ecmwf_ifs025", timeout=1)
+    assert go is True and reason == "completion"
+
+
+def test_check_completamento_tetto_raggiunto_no():
+    go, reason = C.decide_one(
+        _src("2026-11-30T12:00:00Z", True, 85),
+        _state("2026-11-30T12:00:00Z", True, 50, 85, complete=False, tries=3))
+    assert go is False and reason == "completion_exhausted"
+
+
+def test_check_completamento_penultimo_tentativo_go():
+    go, reason = C.decide_one(
+        _src("2026-11-30T12:00:00Z", True, 85),
+        _state("2026-11-30T12:00:00Z", True, 50, 85, complete=False, tries=2))
+    assert go is True and reason == "completion"
 
 
 def test_check_sorgente_completata_go():

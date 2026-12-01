@@ -8,14 +8,14 @@
 
 ---
 
-## 0.1 Polling delle mappe al 2026-12-01: **solo cron-job.org, ogni 10 minuti**
+## 0.1 Polling delle mappe al 2026-12-01: **cron-job.org ogni 10 minuti + fallback nativo**
 
 **Stato misurato** il 2026-12-01 su `main` e sui run GitHub Actions.
 
 - **5 job attivi** su cron-job.org, uno per workflow (`forecast-maps-dwd`, `-dwdicon`, `-ecmwf`, `-ncep`, `-meteofrance`), cadenza **`*/10`** -> **720 dispatch/giorno**. I 12 job della T17 sono `enabled: false` sul servizio e nel config (`scripts/cronjobs/cronjobs_config.json`: `job_count=5`, `dispatch_per_day_maps=720`, `polling_policy.cadence="*/10 * * * *"`).
 - **Porta d'ingresso**: job `gate` in testa a ogni workflow (`scripts/forecast_v2/check_source.py`, 2 GET per dominio). Se non c'e' un run nuovo il workflow finisce li': **gate 5-9 s** misurati sui run delle 11:40Z (dwd 5 s, dwdicon 6 s, ecmwf 9 s, ncep 6 s, meteofrance 5 s), con `engine` e `render-merge` **skipped**.
-- **Perche' non lo `schedule` nativo**: il 2026-12-01 e' stato provato (commit `aca84341`, 10:37:36Z: `schedule: - cron: '*/10 * * * *'` nei 5 workflow). **Non si e' mai attivato**: su `event=schedule` i 5 workflow hanno `total_count` invariato e l'ultima run schedulata risale al **2026-10-25**; nella finestra 10:37:36Z-10:53:27Z (16 minuti, 2 tick) **zero run con event `schedule`**. I run ogni 10 minuti sono tutti `workflow_dispatch` (10:40:36, 10:50:38, 11:01:12, 11:10:36, 11:20:38, 11:30:56, 11:40:35Z). Lo `schedule` e' stato rimosso dal commit `a88f172f` (10:53:27Z).
-- **Conseguenza dichiarata**: se cron-job.org smette di dispatchare, le mappe **si fermano** e nessun altro trigger le riavvia. Non esiste un fallback nativo.
+- **Schedule nativo (fallback)**: il 2026-12-01 e' stato provato (commit `aca84341`, 10:37:36Z: `schedule: - cron: '*/10 * * * *'` nei 5 workflow) e nella finestra 10:37:36Z-10:53:27Z (16 minuti, 2 tick) non e' partito nessun run `event=schedule`. GitHub puo' ritardare i cron di decine di minuti: 16 minuti non provano che il meccanismo non funzioni. Rimosso da `a88f172f` (10:53:27Z), e' stato **RIPRISTINATO** il 2026-12-01 come fallback indipendente da cron-job.org. Non e' il trigger primario (restano i 5 job ogni 10'), ma evita che le mappe si fermino se cron-job.org smette di dispatchare. Con il gate in testa un dispatch nativo a vuoto costa 5-9 s e non avvia engine/render.
+- **Conseguenza dichiarata**: se cron-job.org smette di dispatchare, il fallback nativo parte (con il ritardo tipico di GitHub Actions); il gate salta engine/render quando non c'e' lavoro nuovo.
 - **Monitor**: il job `monitor-mappe` di `update-weather-data.yml` (ogni ~20 minuti) legge il `latest.json` dei 7 domini dai branch dati e scrive `::warning` nel log quando `generated_at` e' piu' vecchio di **2 ore**; non fallisce mai il workflow. Con i modelli a 6 ore un `latest.json` di 2-6 ore e' **normale** fra un run e l'altro: l'avviso a 2 ore e' informativo, quello oltre **8 ore** indica un fermo reale.
 
 ---
@@ -172,11 +172,11 @@ Righe **non** toccate: 1 (`01:15`), 7 (`03:55`), 8 (`04:50`), 9 (`05:30`), 12 (`
 
 ### 3.6 Rete di sicurezza nativa (cron GitHub)
 
-Il blocco `schedule:` nativo **non esiste più**: è stato **RIMOSSO dai 5 workflow per-fornitore nella 1.2.4.23** (2026-10-25). Verificato il 2026-10-26 sui file di `main` (`forecast-maps-dwd.yml` e `forecast-maps-ncep.yml`): sotto `on:` c'è `workflow_dispatch` seguito dal commento "1.2.4.23 - `schedule:` NATIVO RIMOSSO (2026-10-25). Il trigger di questo fornitore e' SOLO cron-job.org". Il trigger delle mappe è quindi **solo** cron-job.org; resta nativo il solo `50 */6 * * *` di `forecast-maps-index.yml` (recupero periodico dell'indice).
+Il blocco `schedule:` nativo è stato **RIMOSSO dai 5 workflow per-fornitore nella 1.2.4.23** (2026-10-25) e **RIPRISTINATO il 2026-12-01** come **fallback indipendente** da cron-job.org: `cron: '*/10 * * * *'` su tutti e 5. Con il job `gate` in testa (2 GET, nessun checkout dei dati) un dispatch a vuoto costa 5-9 s e non avvia engine/render. Il trigger primario resta cron-job.org con gli orari misurati di §3; il cron nativo serve solo se cron-job.org non dispatcha. Resta nativo anche il `50 */6 * * *` di `forecast-maps-index.yml` (recupero periodico dell'indice).
 
-Conseguenza dichiarata: se cron-job.org non dispatcha, il run non parte. È il motivo per cui la tabella di §3 va ri-misurata quando un provider cambia tempistica.
+Conseguenza dichiarata: se cron-job.org non dispatcha, il fallback nativo parte comunque (con il ritardo tipico di GitHub Actions); il `gate` salta engine/render quando non c'è lavoro nuovo. La tabella di §3 va comunque ri-misurata quando un provider cambia tempistica.
 
-**Aggiornamento 2026-12-01.** Il `schedule` nativo e' stato riprovato e **non si e' attivato**: 0 run con `event=schedule` dal 2026-10-25, anche nella finestra di 16 minuti in cui lo `schedule: */10` e' stato su `main` (commit `aca84341`, poi rimosso da `a88f172f`). Dettagli e misure nella sezione 0.1.
+**Misura del 2026-12-01.** Nella finestra di 16 minuti in cui lo `schedule: */10` è stato su `main` (commit `aca84341`, poi rimosso da `a88f172f`) non è partito nessun run `event=schedule`: GitHub può ritardare i cron di decine di minuti, quindi 16 minuti non provano che il meccanismo non funzioni; per questo il fallback è stato ripristinato.
 
 > ℹ️ **Nota Fuso Orario**: tutti i job della T17 sono su **UTC**. In ora solare italiana (CET) corrisponde a UTC+1; in ora legale (CEST) a UTC+2. Mantenere UTC garantisce che le run meteo restino allineate indipendentemente dal cambio dell'ora.
 
