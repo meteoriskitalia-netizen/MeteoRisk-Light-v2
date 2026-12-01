@@ -25,9 +25,9 @@ membro_m(L) = post( g_b * FFT(trasporto_m(L)) + sqrt(1-g_b^2) * |FFT(trasporto_m
 ```
 
 dove `trasporto_m` è il campo SRI trasportato di `L` con il moto di produzione
-perturbato, `g_b` sono i guadagni AR(2) per banda della cascata, `theta_m` è una
-fase casuale e `post` è **la stessa** correzione del run deterministico
-(probability matching + decadimento).
+perturbato, `g_b` è il guadagno per banda `g_b(n) = rho_b(n)` dalla tabella
+misurata, `theta_m` è una fase casuale e `post` è **la stessa** correzione del
+run deterministico (probability matching + decadimento).
 
 ### 2.1 Perturbazione del moto (campo variabile, non traslazione rigida)
 
@@ -63,11 +63,14 @@ membro): due run con lo stesso istante danno gli stessi membri. La modalità
 `rigid` (5×4 livelli, traslazione costante) resta disponibile per l'A/B
 storico.
 
-### 2.2 Rumore per banda (non parametrico, varianza conservata)
+### 2.2 Rumore per banda (non parametrico, spettro per banda conservato)
 
-La cascata (`nowcast_cascade.py`) decompone il campo in 6 bande radiali
-dyadiche e stima un AR(2) per banda; `g_b` è il guadagno di ampiezza al lead
-`L`. Il rumore si costruisce **nello stesso spazio di frequenze**:
+Le 6 bande radiali dyadiche sono le stesse della cascata 1.2.4.x, ma da
+1.3.0.91 i guadagni **non** vengono da un AR(2) ricalcolato: la cascata non è
+più nel motore e `g_b(n)` è direttamente `rho_b(n)`, la correlazione per banda
+**MISURATA** (6 ancore archiviate, +30/+60/+90 min, `docs/NOWCAST_SPECTRAL.md`),
+con l'ancora `rho(0) = 1` e interpolazione lineare di `-ln rho` (cioè di
+`sigma^2`). Il rumore si costruisce **nello stesso spazio di frequenze**:
 
 ```
 Y_out[k] = g_b(k) * Y[k] + sqrt(1 - g_b(k)^2) * |Y[k]| * exp(i*theta[k])
@@ -91,15 +94,20 @@ Y_out[k] = g_b(k) * Y[k] + sqrt(1 - g_b(k)^2) * |Y[k]| * exp(i*theta[k])
   limite la fase casuale distribuisce l'energia di una banda su tutto il
   dominio e compare pioggia debole dove il trasporto è asciutto (misurato:
   probabilità media 0,45 su un dominio con il 15% di pioggia osservata).
-  Dentro il supporto la varianza è conservata; fuori il rumore è zero. È una
-  scelta dichiarata, non una conservazione globale.
-- **senza cascata** non si aggiunge rumore: il blocco `ensemble.noise.applied`
-  è `false` con `null_reason: cascade_gains_unavailable`. Meglio un ensemble
-  solo-moto che rumore senza decadimento. **MISURATO nella produzione: la
-  cascata è `enabled: False` nel config, quindi il rumore di banda NON si
-  applica** (verificato nel run end-to-end 2026-11-01 11:00: `noise.applied =
-  false`, `cascade_gains_unavailable`). La dispersione misurata viene da moto
-  variabile + deformazione + rasatura dell'eco + fattore d'intensità + coda.
+  Dentro il supporto la varianza della banda e' conservata; fuori il rumore e'
+  zero. E' una scelta dichiarata, non una conservazione globale: la maschera
+  agisce sul solo rumore mentre `g*Y` attenua la texture deterministica di
+  tutti i membri, quindi la varianza TOTALE del membro puo' calare. Misurato
+  nell'A/B 1.3.0.91: lo spread medio scende (1,35 -> 0,98 mm/h) e il rapporto
+  RMSE/spread peggiora (2,20 -> 2,64), vedi `NOWCAST_ENSEMBLE_ESITO.md`.
+- **se i guadagni mancano** (config `ensemble.band_noise: false`, tabella rho
+  assente, o griglia diversa da 1 km/px) non si aggiunge rumore: il blocco
+  `ensemble.noise.applied` è `false` con `null_reason` esplicito e il metodo
+  del blocco diventa `motion_perturbation` (non più
+  `motion_perturbation+nonparametric_band_noise`). Meglio un ensemble
+  solo-moto dichiarato che un `enabled: true` che suggerisce 20 membri
+  completi. Il campo `ensemble.composition` dice quale dei due è stato
+  applicato.
 
 ### 2.3 Coerenza con il campo pubblicato
 
@@ -201,7 +209,9 @@ Parametri finali: `deformation_fraction 0.0`, `motion_inflation 1.5`;
 - `motion_inflation` (**1,5**, calibrato 2026-11-26): BSS 0,5 a +30 0,617
   contro 0,441 con deformazione e motion 3,0.
 - `deformation_fraction` (**0,0**): spenta per la raggiera.
-- `noise_inflation` (**1,0**): invariato (rumore non attivo, cascata spenta).
+- `noise_inflation` (**1,0**): invariato. Da 1.3.0.91 il rumore di banda è
+  ATTIVO (guadagni da `rho_b(n)` misurata): 1,0 è il valore usato nell'A/B
+  misurato riportato in `docs/NOWCAST_ENSEMBLE_ESITO.md`.
 - `mass_conservation` (**ON**): ogni membro conserva l'integrale di pioggia del
   deterministico. Con la deformazione spenta non corregge più una divergenza
   (non c'è), ma resta il vincolo che impedisce al rumore/rasatura di spostare

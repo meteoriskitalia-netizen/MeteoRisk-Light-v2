@@ -1692,8 +1692,13 @@ def _severe_stack_for_candidate(window, products, cappi, env_detail,
     ot = ss.ot_layer_from_details(
         ot_details, timestamp_iso=getattr(bundle, "radar_timestamp_iso", None),
         null_reason=ot_null_reason)
+    # --- S2c: profilo verticale 2/4/6 km per BWER (1.3.0.91) ---------------
+    # Stesse griglie CAPPI e stesso footprint di MESH/overhang: nessun dato
+    # nuovo. Se il footprint non ha copertura il profilo e' null con motivo.
+    bwer_profile = ss.column_profile(levels, mask=footprint)
     return {"environment": env_layer, "hail": hail, "ot": ot,
             "overhang": overhang, "bunkers": bunkers,
+            "cappi_profile": bwer_profile,
             "h0_m": h0, "h20_m": h20, "cappi_levels": len(levels)}
 
 
@@ -2240,6 +2245,7 @@ def _phase2_evaluate(bundle, config):
             c["hail"] = parts["hail"]
             c["overhang"] = parts["overhang"]
             c["bunkers"] = parts["bunkers"]
+            c["cappi_profile"] = parts.get("cappi_profile")
             c["footprint"] = {"source": fp_source, "pixels": fp_pixels}
         except Exception as exc:
             _warn(f"phase2 severe_stack failed: {exc}")
@@ -2247,6 +2253,7 @@ def _phase2_evaluate(bundle, config):
             c["hail"] = None
             c["overhang"] = None
             c["bunkers"] = None
+            c["cappi_profile"] = None
             c["footprint"] = {"source": fp_source, "pixels": fp_pixels}
 
         # --- 2026-11-21: CONTESTO NWP vs OSSERVAZIONE RADAR (campi nuovi) ---

@@ -951,6 +951,10 @@ CONFIG = {
         "image_thresholds_mmh": [2.0, 5.0, 10.0],
         "image_leads": [15, 30, 60],
         "noise_support": "echo",           # "echo" | "domain" (A/B)
+        # 1.3.0.91 — rumore di banda (non parametrico, varianza per banda
+        # conservata) con guadagni g_b(n)=rho_b(n) dalla tabella MISURATA:
+        # non richiede la cascata dyadica. False = ensemble di solo moto.
+        "band_noise": True,
         "fft_workers": 1,                  # 1 = replay deterministico
     },
     # TRASPORTO DEL CAMPO DETERMINISTICO (2026-11-26).

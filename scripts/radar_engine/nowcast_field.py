@@ -1694,6 +1694,69 @@ def _rho_at(table, lo, hi, lead):
     return None
 
 
+# ---------------------------------------------------------------------------
+# RUMORE DI BANDA SENZA CASCATA (1.3.0.91)
+# ---------------------------------------------------------------------------
+# La cascata dyadica non e' piu' nel motore, ma il rumore per banda di
+# `nowcast_ensemble.band_gain_arrays` richiede SOLO un guadagno g_b per banda e
+# per lead e la forma del dominio: si costruisce direttamente da rho_b(n), la
+# tabella MISURATA (6 ancore, +30/+60/+90 min, `docs/NOWCAST_SPECTRAL.md`).
+# `g_b(n) = rho_b(n)` e' la frazione di ampiezza che resta coerente: la parte
+# impredicibile diventa rumore con lo stesso spettro (potenza conservata).
+#
+# ORDINE: `nowcast_ensemble._half_band_index` indicizza 0 = lunghezza d'onda
+# piu' LUNGA (>=64 px) ... ultima = 2-4 px. Con griglia 1 km/px le 6 bande
+# coincidono con SPECTRAL_BANDS_KM. Se la griglia non e' ~1 km il rumore NON si
+# applica (motivo dichiarato): le bande in km non sarebbero piu' quelle.
+_BAND_ORDER_FOR_GAINS = ((64.0, 1e8), (32.0, 64.0), (16.0, 32.0),
+                         (8.0, 16.0), (4.0, 8.0), (2.0, 4.0))
+
+
+def _rho_band_at(table, lo, hi, lead):
+    """rho_b(n) con l'ancora rho(0)=1 e interpolazione in log-sigma.
+
+    Perche' l'ancora: la tabella misura solo +30/+60/+90. Usare rho(30) al lead
+    5 (comportamento di `_rho_at`) decorrelerebbe subito tutta la banda fine,
+    che a 5 minuti e' ancora coerente. L'ancora rho(0)=1 e' l'unica scelta non
+    arbitraria: a lead 0 il campo e' quello osservato.
+    """
+    key = _spectral_key(lo, hi)
+    row = (table or {}).get(key) or {}
+    pts = sorted((int(k), float(v)) for k, v in row.items()
+                 if v is not None and float(v) > 0)
+    if not pts:
+        return None
+    pts = [(0, 1.0)] + pts
+    lead = float(lead)
+    if lead <= 0.0:
+        return 1.0
+    if lead >= pts[-1][0]:
+        return pts[-1][1]
+    for (n0, r0), (n1, r1) in zip(pts, pts[1:]):
+        if n0 <= lead <= n1:
+            s0 = -np.log(max(r0, 1e-6))
+            s1 = -np.log(max(r1, 1e-6))
+            w = (lead - n0) / float(n1 - n0)
+            return float(np.exp(-(s0 + w * (s1 - s0))))
+    return None
+
+
+def _band_gains_by_lead(rho_table, leads):
+    """{lead: [g_b]} per `ensemble_mod.band_state_from_gains`, o {}."""
+    out = {}
+    for lead in leads:
+        row = []
+        for lo, hi in _BAND_ORDER_FOR_GAINS:
+            g = _rho_band_at(rho_table, lo, hi, lead)
+            if g is None:
+                row = None
+                break
+            row.append(round(float(min(1.0, max(0.0, g))), 6))
+        if row is not None:
+            out[int(lead)] = row
+    return out
+
+
 def spectral_bandpass(field, pixel_km, lo, hi):
     """Banda radiale dyadica via FFT (cicli/km)."""
     f = np.asarray(field, np.float32)
@@ -2502,10 +2565,32 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
     # campo deterministico gia' corretto (moto esteso, cap di massa,
     # orografia). Nessuna fisica nuova: moto perturbato per membro,
     # rasatura dell'eco, fattore d'intensita' e di coda, massa conservata.
-    # La cascata e' SPENTA in produzione: il rumore di banda non si applica
-    # (`noise.applied = false`, `cascade_gains_unavailable`), dichiarato.
+    # RUMORE DI BANDA (1.3.0.91): applicato con i guadagni g_b(n)=rho_b(n)
+    # della tabella MISURATA, senza la cascata (non serve: band_gain_arrays
+    # usa solo i guadagni). Se rho manca o la griglia non e' 1 km il payload
+    # dichiara `noise.applied=false` e il metodo diventa SOLO moto.
     # ------------------------------------------------------------------
     _ens_cfg = dict(config.get("ensemble") or {})
+    _band_state = None
+    _band_reason = "disabled_by_config"
+    if bool(_ens_cfg.get("band_noise", True)):
+        if abs(float(pixel_km) - 1.0) > 0.05:
+            _band_reason = "band_noise_requires_1km_grid"
+        else:
+            _rho_table = dict(SPECTRAL_RHO)
+            _rho_table.update(_ens_cfg.get("rho") or {})
+            _gains = _band_gains_by_lead(
+                _rho_table,
+                tuple(int(x) for x in (_ens_cfg.get("leads_min")
+                                       or OFFICIAL_LEADS)))
+            if _gains:
+                _band_state = ensemble_mod.band_state_from_gains(
+                    _gains, domain)
+                _ens_cfg["band_gains_source"] = "measured_rho_6_anchors"
+                _band_reason = None
+            else:
+                _band_reason = "rho_table_unavailable"
+    _ens_cfg["band_noise_null_reason"] = _band_reason
     _ens_payload = ensemble_mod.disabled_payload("disabled_by_config", _ens_cfg)
     _ens_fields = {}
     if bool(_ens_cfg.get("enabled")):
@@ -2528,7 +2613,7 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
             _blocks, _fields = ensemble_mod.run_leads(
                 {l: transport_base.get(l, native[l]) for l in _ens_leads},
                 u, v, domain, _ens_leads,
-                None, _ens_cfg, pixel_km, step_s, latest_ts,
+                _band_state, _ens_cfg, pixel_km, step_s, latest_ts,
                 latest=latest,
                 post=(_spectral_post if spectral_enabled else None),
                 rain_mask=(domain & (latest > RAIN_MIN_MMH)),
@@ -2598,13 +2683,34 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
             _ens_fields[int(_lead)] = _fields[int(_lead)]
         _ens_payload = ensemble_mod.disabled_payload(
             "ensemble_not_applied", _ens_cfg)
+        _noise_any = any(bool((b.get("noise") or {}).get("applied"))
+                         for b in _per_lead.values())
         _ens_payload.update({
             "enabled": True,
             "applied": bool(_ens_fields),
             "null_reason": (None if _ens_fields else
                             "ensemble_not_applied_on_any_lead"),
             "members": int(_ens_cfg.get("members") or ensemble_mod.MEMBERS),
-            "method": ensemble_mod.METHOD,
+            "method": (ensemble_mod.METHOD_FULL if _noise_any
+                       else ensemble_mod.METHOD_MOTION),
+            # Composizione DICHIARATA: senza rumore non si scrive il metodo
+            # completo (20 membri + rumore). `band_noise` porta il perche'.
+            "composition": ("motion_perturbation+band_noise" if _noise_any
+                            else "motion_perturbation"),
+            "band_noise": {
+                "enabled": bool(_ens_cfg.get("band_noise", True)),
+                "applied": bool(_noise_any),
+                "gain_model": "g_b(lead) = rho_b(lead)",
+                "gains_source": _ens_cfg.get("band_gains_source"),
+                "rho_table": dict(_rho_table) if _band_state is not None else None,
+                "bands_km": [[lo, (None if hi >= 1e8 else hi)]
+                             for lo, hi in _BAND_ORDER_FOR_GAINS][::-1],
+                "gains_interpolation": ("log-sigma con ancora rho(0)=1; ancore "
+                                        "MISURATE a +30/+60/+90 min"),
+                "null_reason": (None if _noise_any
+                                else (_band_reason
+                                      or "ensemble_not_applied_on_any_lead")),
+            },
             "thresholds_mmh": [float(x) for x in
                                (_ens_cfg.get("thresholds_mmh")
                                 or ensemble_mod.THRESHOLDS_MMH)],

@@ -192,8 +192,30 @@ def test_overhang_out_of_coverage_is_not_evaluated():
     low = np.full((2, 2), ss.DPC_NODATA_OUT_OF_COVERAGE)
     out = ss.overhang_layer(low, high)
     assert out["elevated_core"]["value"] is None
-    assert out["elevated_core"]["null_reason"] == "no_overlapping_cappi_coverage"
+    # 1.3.0.91: il motivo distingue "nessun dato a una delle quote" da
+    # "copertura presente ma non sovrapposta".
+    assert out["elevated_core"]["null_reason"] == "no_cappi_coverage_in_window"
+    assert out["coverage"]["pixels_low_coverage"] == 0
+    assert out["coverage"]["pixels_high_coverage"] == 4
     assert out["columns"] == 0
+
+
+def test_overhang_mask_outside_data_reports_no_coverage():
+    low = np.full((2, 2), 30.0)
+    high = np.full((2, 2), 50.0)
+    mask = np.zeros((2, 2), dtype=bool)
+    mask[0, 0] = True
+    out = ss.overhang_layer(low, high, mask=mask)
+    assert out["coverage"]["pixels_both_coverage"] == 1
+    assert out["coverage"]["region"] == "cell_mask"
+    # maschera che tiene solo un pixel fuori copertura: la copertura dei due
+    # livelli esiste nella finestra, ma NON nella regione della cella.
+    low2 = low.copy()
+    low2[0, 0] = ss.DPC_NODATA_OUT_OF_COVERAGE
+    out2 = ss.overhang_layer(low2, high, mask=mask)
+    assert out2["elevated_core"]["null_reason"] == \
+        "no_cappi_coverage_in_window"
+    assert out2["coverage"]["pixels_low_coverage"] == 0
 
 
 def test_overhang_missing_cappi():
@@ -683,3 +705,69 @@ def test_cache_path_is_unique_for_cappi_levels_same_slot(tmp_path):
     assert p2 != vmi and p3 != vmi
     assert p2.endswith("CAPPI_2__25-10-2026-05-10.tif")
     assert vmi.endswith("VMI__25-10-2026-05-10.tif")
+
+
+
+# ---------------------------------------------------------------------------
+# 1.3.0.91 - DIAGNOSTICA DI COPERTURA (perche' MESH e' null)
+# ---------------------------------------------------------------------------
+def _flat_levels(value, n=6, shape=(3, 3)):
+    return [(float(h), np.full(shape, float(value), dtype="float32"))
+            for h in range(1, n + 1)]
+
+
+def test_mesh_no_coverage_has_its_own_reason():
+    levels = _flat_levels(ss.DPC_NODATA_OUT_OF_COVERAGE)
+    mesh = ss.mesh_from_cappi(levels, 2.0, 5.0)
+    assert mesh["value"] is None
+    assert mesh["null_reason"] == "no_cappi_coverage_in_window"
+    assert mesh["cappi_levels_valid"] == 0
+    assert mesh["max_levels_per_pixel"] == 0
+    assert mesh["coverage_pixels"] == 0
+    assert mesh["window_pixels"] == 9
+
+
+def test_mesh_below_four_reports_valid_levels():
+    # 6 CAPPI presenti, ma solo 3 quote in copertura: motivo "sotto 4 livelli"
+    # e `cappi_levels_valid=3` dicono che il dato C'E' ma non basta.
+    levels = []
+    for h in range(1, 7):
+        value = 30.0 if h <= 3 else ss.DPC_NODATA_OUT_OF_COVERAGE
+        levels.append((float(h), np.full((3, 3), value, dtype="float32")))
+    mesh = ss.mesh_from_cappi(levels, 2.0, 5.0)
+    assert mesh["null_reason"] == "pixel_coverage_below_4_levels"
+    assert mesh["cappi_levels_valid"] == 3
+    assert mesh["cappi_levels_valid_km"] == [1.0, 2.0, 3.0]
+    assert mesh["cappi_levels_missing_km"] == [4.0, 5.0, 6.0]
+    assert mesh["max_levels_per_pixel"] == 3
+    assert mesh["coverage_pixels"] == 9
+
+
+def test_mesh_coverage_is_measured_inside_the_cell_mask():
+    # Fuori dalla cella il livello e' fuori copertura; dentro c'e' dato.
+    # La diagnostica deve contare il footprint, non tutto il ritaglio.
+    shape = (3, 3)
+    levels = []
+    for h in range(1, 7):
+        g = np.full(shape, ss.DPC_NODATA_OUT_OF_COVERAGE, dtype="float32")
+        g[1, 1] = 35.0
+        levels.append((float(h), g))
+    mask = np.zeros(shape, dtype=bool)
+    mask[1, 1] = True
+    masked = [(h, ss._apply_mask(g, mask)) for h, g in levels]
+    mesh = ss.mesh_from_cappi(masked, 2.0, 5.0, mask=mask)
+    assert mesh["coverage_region"] == "cell_mask"
+    assert mesh["window_pixels"] == 1
+    assert mesh["cappi_levels_valid"] == 6
+    assert mesh["value"] is not None
+
+
+def test_hail_layer_publishes_coverage_block():
+    levels = _flat_levels(ss.DPC_NODATA_OUT_OF_COVERAGE)
+    hail = ss.hail_layer(levels, h0_m=2000.0, h20_m=5000.0)
+    cov = hail["cappi_coverage"]
+    assert cov["verdict"] == "no_coverage"
+    assert cov["cappi_levels_valid"] == 0
+    assert hail["mesh_mm"]["coverage_verdict"] == "no_coverage"
+    assert hail["mesh_mm"]["null_reason"] == "no_cappi_coverage_in_window"
+    assert hail["mesh_mm"]["window_pixels"] == 9

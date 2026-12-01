@@ -250,3 +250,51 @@ Stesse giornate del run principale che compaiono nel pilota (2026-10-08, 2026-11
 
 Con `motion_inflation = 3` il Brier a +15 migliora di ~21% e lo spread-skill scende da ~3-4 a ~1,2-2,2, ma il nucleo resta a 0,98-0,99 contro 0,75-0,81 osservato e la probabilità media non cambia (0,365 contro 0,367): la sotto-dispersione si riduce, la sovra-previsione dell'area no. Servono due parametri distinti e una perturbazione non rigida, non un solo scalare.
 
+## 1.3.0.91 - rumore di banda ATTIVO senza la cascata (A/B misurato)
+
+La cascata dyadica non e' piu' nel motore, ma il rumore di banda non ne aveva
+bisogno: `band_gain_arrays` usa solo `gains_by_lead` + la forma del dominio.
+Da 1.3.0.91 i guadagni sono `g_b(n) = rho_b(n)` dalla tabella **misurata**
+(6 ancore, +30/+60/+90 min), con ancora `rho(0)=1` e interpolazione lineare di
+`-ln rho`. `ensemble.band_noise` e' **true**: il rumore e' applicato (metodo
+`motion_perturbation+nonparametric_band_noise`, `noise.applied = true`).
+
+**A/B appaiato** con `scripts/validation/nowcast_ensemble_backtest.py`:
+2 giornate (2026-11-01, 2026-10-08) x 1 ancora (15:00) = 2 casi, lead 15/30/60,
+stessa verita' (SRI osservato), stesso seed; unica differenza `band_noise`.
+Campione piccolo: **non e' una validazione**, e' la misura dell'effetto.
+
+| soglia | lead | BSS off | BSS on | delta |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.5 | +15 | 0.6478 | 0.6271 | -0.0208 |
+| 0.5 | +30 | 0.5846 | 0.5763 | -0.0082 |
+| 0.5 | +60 | 0.4478 | 0.4458 | -0.0020 |
+| 2.0 | +15 | 0.6539 | 0.6098 | -0.0441 |
+| 2.0 | +30 | 0.5366 | 0.5084 | -0.0282 |
+| 2.0 | +60 | 0.4005 | 0.3809 | -0.0196 |
+| 5.0 | +15 | 0.5242 | 0.5065 | -0.0177 |
+| 5.0 | +30 | 0.3845 | 0.3813 | -0.0032 |
+| 5.0 | +60 | 0.2309 | 0.2342 | +0.0033 |
+
+| metrica | off | on |
+| :--- | ---: | ---: |
+| CRPS ensemble (climatologia 0.8377) | 0.5296 | **0.5075** |
+| RMSE ensemble mean | 2.9758 | **2.5881** |
+| spread medio | 1.3536 | 0.9792 |
+| rapporto RMSE/spread | 2.1985 | 2.6432 |
+| Spearman(spread, \|errore\|) | 0.9381 | 0.9493 |
+
+**Lettura onesta.** Il rumore migliora CRPS (-4,2%) e RMSE (-13,0%), ma il BSS
+peggiora di poco a tutte le soglie tranne 5 mm/h a +60 (-0,044 il caso
+peggiore, 2 mm/h a +15) e il rapporto RMSE/spread **peggiora** (2,20 -> 2,64):
+l'ensemble resta sotto-disperso. Il calo di spread e' reale e coerente su
+entrambi i casi: la maschera di supporto applicata al solo rumore attenua la
+varianza aggiunta, mentre `g*Y` attenua la texture deterministica di tutti i
+membri. Non e' un guadagno netto: e' un compromesso dichiarato.
+
+**Cosa NON e' stato fatto**: `noise_inflation` non e' stato ritoccato per
+recuperare lo spread. Con 2 giornate sarebbe overfitting; il valore resta 1,0
+e la taratura va fatta su giornate separate. Il campione e' troppo piccolo per
+dire se il rumore migliori il prodotto: la decisione di tenerlo acceso e'
+motivata dal fatto che e' tecnicamente applicabile, conserva lo spettro per
+banda e il CRPS migliora, non da una validazione statistica.

@@ -413,7 +413,8 @@ def _dpc_level_mask(grid):
 
 
 def mesh_from_cappi(levels, h0_km, h20_km, top_km=None, table_available=True,
-                    dh_m=MESH_DH_M, min_levels=MESH_MIN_CAPPI_LEVELS):
+                    dh_m=MESH_DH_M, min_levels=MESH_MIN_CAPPI_LEVELS,
+                    mask=None):
     """MESH (mm) dal profilo verticale dBZ(H) — Witt et al. 1998, eq. (1)-(3),(6).
 
     levels: lista ordinata [(quota_km, griglia_dBZ)] (griglie allineate).
@@ -421,6 +422,11 @@ def mesh_from_cappi(levels, h0_km, h20_km, top_km=None, table_available=True,
     table_available: False -> MESH NON si calcola (null_reason
       "witt_table_unavailable"): il gate esiste perche' una tabella W(Z) non
       verificata non deve mai produrre un numero.
+    mask: maschera bool della CELLA (stessa forma delle griglie). Serve SOLO
+      alla diagnostica di copertura (1.3.0.91): le griglie possono arrivare
+      gia' mascherate da `hail_layer`, ma il conteggio "livelli validi"
+      dev'essere fatto sul footprint e non su tutto il ritaglio. Se None si
+      diagnostica l'intera griglia passata.
 
     Formula (trascritta dal paper, p. 288 e p. 293):
         E(Z)   = 5e-6 * 10^(0.084*Z) * W(Z)
@@ -437,40 +443,18 @@ def mesh_from_cappi(levels, h0_km, h20_km, top_km=None, table_available=True,
 
     Ritorna {"value": mm|None, "shi": ..., "null_reason": str|None,
              "cappi_levels": n, "levels_used": [...], "pixels": n,
-             "min_levels_per_pixel": int|None}."""
+             "min_levels_per_pixel": int|None, "cappi_levels_valid": n,
+             "max_levels_per_pixel": n, "coverage_pixels": n,
+             "window_pixels": n, "coverage_region": "cell_mask"|"window"}."""
     import numpy as np
     n = len(levels or [])
     levels_used = [round(float(h), 3) for h, _z in (levels or [])]
-    if not table_available:
-        return {"value": None, "shi": None,
-                "null_reason": "witt_table_unavailable",
-                "cappi_levels": n, "levels_used": levels_used,
-                "pixels": 0, "min_levels_per_pixel": None}
-    if n < int(min_levels):
-        return {"value": None, "shi": None,
-                "null_reason": "cappi_levels<{}".format(int(min_levels)),
-                "cappi_levels": n, "levels_used": levels_used,
-                "pixels": 0, "min_levels_per_pixel": None}
-    if h0_km is None or h20_km is None:
-        return {"value": None, "shi": None, "null_reason": "thermal_levels_missing",
-                "cappi_levels": n, "levels_used": levels_used,
-                "pixels": 0, "min_levels_per_pixel": None}
-    try:
-        h0 = float(h0_km)
-        h20 = float(h20_km)
-    except (TypeError, ValueError):
-        return {"value": None, "shi": None, "null_reason": "thermal_levels_invalid",
-                "cappi_levels": n, "levels_used": levels_used,
-                "pixels": 0, "min_levels_per_pixel": None}
-    if not (math.isfinite(h0) and math.isfinite(h20)) or not (0.0 < h0 < h20):
-        return {"value": None, "shi": None, "null_reason": "thermal_levels_invalid",
-                "cappi_levels": n, "levels_used": levels_used,
-                "pixels": 0, "min_levels_per_pixel": None}
 
-    # --- griglie + maschere -------------------------------------------------
+    # --- griglie + copertura (PRIMA dei gate termici: la diagnostica di
+    # copertura serve anche quando MESH e' null per h0/h20 mancanti) --------
     grids = []
     shape = None
-    for h, z in levels:
+    for h, z in (levels or []):
         g = _as_grid(z)
         if g is None:
             # scalare -> griglia 1x1 (i test possono passare un massimo)
@@ -478,10 +462,12 @@ def mesh_from_cappi(levels, h0_km, h20_km, top_km=None, table_available=True,
         if shape is None:
             shape = g.shape
         elif g.shape != shape:
-            return {"value": None, "shi": None,
-                    "null_reason": "cappi_grid_mismatch",
+            return {"value": None, "shi": None, "null_reason": "cappi_grid_mismatch",
                     "cappi_levels": n, "levels_used": levels_used,
-                    "pixels": 0, "min_levels_per_pixel": None}
+                    "pixels": 0, "min_levels_per_pixel": None,
+                    "cappi_levels_valid": None, "max_levels_per_pixel": None,
+                    "coverage_pixels": None, "window_pixels": None,
+                    "coverage_region": None}
         grids.append((float(h), g))
     grids.sort(key=lambda t: t[0])
     if top_km is not None:
@@ -491,17 +477,81 @@ def mesh_from_cappi(levels, h0_km, h20_km, top_km=None, table_available=True,
             top = None
         if top is not None and math.isfinite(top):
             grids = [(h, g) for h, g in grids if h <= top + 1e-9]
-    if len(grids) < 2:
+    if not grids or shape is None:
         return {"value": None, "shi": None, "null_reason": "cappi_levels<2",
-                "cappi_levels": n, "levels_used": levels_used,
-                "pixels": 0, "min_levels_per_pixel": None}
+                "cappi_levels": n, "levels_used": [],
+                "pixels": 0, "min_levels_per_pixel": None,
+                "cappi_levels_valid": 0, "max_levels_per_pixel": 0,
+                "coverage_pixels": 0, "window_pixels": 0,
+                "coverage_region": None}
+
+    # --- DIAGNOSTICA DI COPERTURA (1.3.0.91) -------------------------------
+    # Perche' esiste: "pixel_coverage_below_4_levels" da solo non distingue
+    # (a) nessun dato CAPPI nel footprint (fuori copertura radar),
+    # (b) dati presenti ma su meno di 4 quote, (c) matching sbagliato.
+    # `cappi_levels_valid` conta le QUOTE con almeno un pixel in copertura
+    # dentro la regione (footprint della cella se disponibile);
+    # `max_levels_per_pixel` e' la copertura verticale migliore di una colonna.
+    region = np.ones(shape, dtype=bool)
+    coverage_region = "window"
+    if mask is not None:
+        m = np.asarray(mask, dtype=bool)
+        if m.shape == shape:
+            region = m
+            coverage_region = "cell_mask"
+    window_pixels = int(region.sum())
+    n_in_cov = np.zeros(shape, dtype="int16")
+    levels_valid = 0
+    valid_km = []
+    coverage_masks = []
+    for h, g in grids:
+        in_cov, echo = _dpc_level_mask(g)
+        coverage_masks.append((h, g, in_cov, echo))
+        n_in_cov += in_cov.astype("int16")
+        if bool((in_cov & region).any()):
+            levels_valid += 1
+            valid_km.append(round(float(h), 2))
+    coverage_pixels = int(((n_in_cov > 0) & region).sum()) if window_pixels else 0
+    max_levels_per_pixel = (int(n_in_cov[region].max())
+                            if coverage_pixels else 0)
+    diag = {"cappi_levels_valid": int(levels_valid),
+            "cappi_levels_valid_km": valid_km,
+            "cappi_levels_missing_km": [
+                round(float(h), 2) for h, _g in grids
+                if round(float(h), 2) not in valid_km],
+            "max_levels_per_pixel": int(max_levels_per_pixel),
+            "coverage_pixels": int(coverage_pixels),
+            "window_pixels": window_pixels,
+            "coverage_region": coverage_region}
+
+    def _result(reason, **extra):
+        out = {"value": None, "shi": None, "null_reason": reason,
+               "cappi_levels": n,
+               "levels_used": [round(h, 3) for h, _ in grids],
+               "pixels": 0, "min_levels_per_pixel": None}
+        out.update(diag)
+        out.update(extra)
+        return out
+
+    if not table_available:
+        return _result("witt_table_unavailable")
+    if n < int(min_levels):
+        return _result("cappi_levels<{}".format(int(min_levels)))
+    if len(grids) < 2:
+        return _result("cappi_levels<2")
+    if h0_km is None or h20_km is None:
+        return _result("thermal_levels_missing")
+    try:
+        h0 = float(h0_km)
+        h20 = float(h20_km)
+    except (TypeError, ValueError):
+        return _result("thermal_levels_invalid")
+    if not (math.isfinite(h0) and math.isfinite(h20)) or not (0.0 < h0 < h20):
+        return _result("thermal_levels_invalid")
 
     # --- integrale: E(Z_i) * W_T(H_i) * dh, solo dove il livello e' in copertura
     shi = np.zeros(shape, dtype="float64")
-    n_in_cov = np.zeros(shape, dtype="int16")
-    for h, g in grids:
-        in_cov, echo = _dpc_level_mask(g)
-        n_in_cov += in_cov.astype("int16")
+    for h, g, in_cov, echo in coverage_masks:
         z = np.where(echo, g, -np.inf)
         contrib = _e_dot(z) * float(_w_t(h, h0, h20)) * float(dh_m)
         # fuori copertura: nessun contributo (il livello non esiste li')
@@ -510,26 +560,30 @@ def mesh_from_cappi(levels, h0_km, h20_km, top_km=None, table_available=True,
 
     usable = n_in_cov >= int(min_levels)
     if not bool(usable.any()):
-        reason = ("pixel_coverage_below_{}_levels".format(int(min_levels))
-                  if (n_in_cov.size and int(n_in_cov.max()) < int(min_levels))
-                  else "no_valid_dbz")
-        return {"value": None, "shi": None, "null_reason": reason,
-                "cappi_levels": n, "levels_used": [round(h, 3) for h, _ in grids],
-                "pixels": 0,
-                "min_levels_per_pixel": (int(n_in_cov.max())
-                                         if n_in_cov.size else None)}
+        # 0 pixel in copertura a qualunque quota: NON e' "meno di 4 livelli",
+        # e' assenza di dato nel footprint (fuori copertura radar o maschera
+        # vuota/sbagliata). Motivo distinto per non confondere le due cause.
+        if coverage_pixels == 0:
+            reason = "no_cappi_coverage_in_window"
+        else:
+            reason = ("pixel_coverage_below_{}_levels".format(int(min_levels))
+                      if (n_in_cov.size
+                          and int(n_in_cov.max()) < int(min_levels))
+                      else "no_valid_dbz")
+        return _result(reason, min_levels_per_pixel=(
+            int(n_in_cov.max()) if n_in_cov.size else None))
     mesh = WITT_MESH_MM_COEFF * np.sqrt(np.maximum(shi, 0.0))
     mesh = np.where(usable, mesh, np.nan)
     if not np.isfinite(mesh).any():
-        return {"value": None, "shi": None, "null_reason": "no_valid_dbz",
-                "cappi_levels": n, "levels_used": [round(h, 3) for h, _ in grids],
-                "pixels": 0, "min_levels_per_pixel": None}
-    return {"value": float(np.nanmax(mesh)),
-            "shi": float(np.nanmax(np.where(usable, shi, np.nan))),
-            "null_reason": None, "cappi_levels": n,
-            "levels_used": [round(h, 3) for h, _ in grids],
-            "pixels": int(np.isfinite(mesh).sum()),
-            "min_levels_per_pixel": int(n_in_cov[usable].min())}
+        return _result("no_valid_dbz")
+    out = {"value": float(np.nanmax(mesh)),
+           "shi": float(np.nanmax(np.where(usable, shi, np.nan))),
+           "null_reason": None, "cappi_levels": n,
+           "levels_used": [round(h, 3) for h, _ in grids],
+           "pixels": int(np.isfinite(mesh).sum()),
+           "min_levels_per_pixel": int(n_in_cov[usable].min())}
+    out.update(diag)
+    return out
 
 
 def minus20_from_lapse(h0_m, lapse_c_per_km):
@@ -633,8 +687,36 @@ def hail_layer(cappi_levels=None, vil_grid=None, etm_m_grid=None,
     h0_km = None if h0_m is None else float(h0_m) / 1000.0
     h20_km = None if h20_m is None else float(h20_m) / 1000.0
     mesh = mesh_from_cappi(levels, h0_km, h20_km,
-                           table_available=mesh_table_available, dh_m=mesh_dh_m)
+                           table_available=mesh_table_available, dh_m=mesh_dh_m,
+                           mask=mask)
     out["mesh_unavailable_reason"] = mesh["null_reason"]
+    _levels_valid = mesh.get("cappi_levels_valid")
+    _max_levels = mesh.get("max_levels_per_pixel")
+    _coverage_pixels = mesh.get("coverage_pixels")
+    if _levels_valid is None:
+        _verdict = None
+    elif not _coverage_pixels:
+        _verdict = "no_coverage"
+    elif (_max_levels or 0) < int(MESH_MIN_CAPPI_LEVELS):
+        _verdict = "insufficient_vertical_coverage"
+    else:
+        _verdict = "ok"
+    out["cappi_coverage"] = {
+        "cappi_levels": mesh.get("cappi_levels"),
+        "cappi_levels_valid": _levels_valid,
+        "cappi_levels_valid_km": mesh.get("cappi_levels_valid_km"),
+        "cappi_levels_missing_km": mesh.get("cappi_levels_missing_km"),
+        "max_levels_per_pixel": _max_levels,
+        "min_levels_per_pixel": mesh.get("min_levels_per_pixel"),
+        "coverage_pixels": _coverage_pixels,
+        "window_pixels": mesh.get("window_pixels"),
+        "region": mesh.get("coverage_region"),
+        "verdict": _verdict,
+        "source": S2_SOURCE_DPC,
+        "reference": ("cappi_levels_valid = quote CAPPI con almeno un pixel in "
+                      "copertura dentro la regione; 0 pixel = nessun dato "
+                      "radar nel footprint, non un difetto di matching."),
+    }
     out["mesh_mm"] = _field(
         mesh["value"], S2_SOURCE_DPC, REF_WITT, null_reason=mesh["null_reason"],
         cappi_levels=mesh["cappi_levels"], cappi_levels_used=mesh["levels_used"],
@@ -645,6 +727,14 @@ def hail_layer(cappi_levels=None, vil_grid=None, etm_m_grid=None,
                        else bool(int(slot_offset_s) != 0)),
         pixels=mesh["pixels"],
         min_levels_per_pixel=mesh["min_levels_per_pixel"],
+        cappi_levels_valid=_levels_valid,
+        cappi_levels_valid_km=mesh.get("cappi_levels_valid_km"),
+        cappi_levels_missing_km=mesh.get("cappi_levels_missing_km"),
+        max_levels_per_pixel=_max_levels,
+        coverage_pixels=_coverage_pixels,
+        window_pixels=mesh.get("window_pixels"),
+        coverage_region=mesh.get("coverage_region"),
+        coverage_verdict=_verdict,
         paper_rounding_step_mm=WITT_PAPER_ROUND_MM,
         note=("diametro massimo ATTESO (MEHS di Witt eq. 6), sovrastima nota "
               "(Picca & Ryzhkov 2012 in Murillo & Homeyer 2019); nessuna "
@@ -746,16 +836,44 @@ def overhang_layer(low_grid, high_grid, mask=None, low_km=OVERHANG_LOW_KM,
     lo_cov, lo_echo = _dpc_level_mask(lo)
     hi_cov, hi_echo = _dpc_level_mask(hi)
     both = lo_cov & hi_cov
+    region = np.ones(both.shape, dtype=bool)
+    coverage_region = "window"
     if mask is not None:
         m = np.asarray(mask, dtype=bool)
         if m.shape == both.shape:
-            both = both & m
+            region = m
+            coverage_region = "cell_mask"
+        # maschera di forma diversa: si diagnostica l'intera griglia (stessa
+        # politica di mesh_from_cappi), nessun intersect con shape diverse.
+    window_pixels = int(region.sum())
+    pixels_low = int((lo_cov & region).sum())
+    pixels_high = int((hi_cov & region).sum())
+    if coverage_region == "cell_mask":
+        both = both & region
     columns = int(both.sum())
+    out["coverage"] = {
+        "window_pixels": window_pixels,
+        "pixels_low_coverage": pixels_low,
+        "pixels_high_coverage": pixels_high,
+        "pixels_both_coverage": columns,
+        "region": coverage_region,
+        "low_km": float(low_km), "high_km": float(high_km),
+        "reference": ("pixels_low/high_coverage = pixel con dato CAPPI a "
+                      "quella quota DENTRO la regione; 0 = fuori copertura "
+                      "radar (non 'nessun eco': -9998 conta come coperto)."),
+    }
     if columns == 0:
+        # 1.3.0.91: distinguere "non c'e' dato a una delle due quote" da
+        # "i due livelli hanno copertura ma non si sovrappongono".
+        reason = ("no_cappi_coverage_in_window"
+                  if (pixels_low == 0 or pixels_high == 0)
+                  else "no_overlapping_cappi_coverage")
         for key in ("elevated_core", "strong_elevated_core",
                     "gradient_max_dbz", "gradient_p90_dbz"):
             out[key] = _field(None, S2B_SOURCE_DPC, REF_OVERHANG,
-                              null_reason="no_overlapping_cappi_coverage",
+                              null_reason=reason,
+                              pixels_low_coverage=pixels_low,
+                              pixels_high_coverage=pixels_high,
                               **null_base)
         out.update({"columns": 0, "elevated": 0, "strong": 0})
         return out
@@ -789,6 +907,162 @@ def overhang_layer(low_grid, high_grid, mask=None, low_km=OVERHANG_LOW_KM,
         null_reason=None if gp90 is not None else "no_column_with_echo_both_levels")
     out.update({"columns": columns, "elevated": n_elev, "strong": n_strong})
     return out
+
+
+# ---------------------------------------------------------------------------
+# S2c — PROFILO VERTICALE PER BWER (1.3.0.91)
+# ---------------------------------------------------------------------------
+# Perche' esiste: `advanced.bwer_candidate` richiede {low_dbz, mid_dbz,
+# high_dbz} ma riceveva sempre `profile=None` -> `bwer_profile_unavailable` e
+# `gates={}`. Il profilo si legge dai CAPPI gia' scaricati per MESH/overhang:
+# nessun dato nuovo, nessuna inferenza.
+#
+# Quote: 2 / 4 / 6 km. Sono una SCELTA INGEGNERISTICA dichiarata: il BWER
+# classico e' un canale debole sotto un nucleo elevato; 2 km = base, 4 km =
+# canale, 6 km = nucleo. Le stesse quote di overhang (2 e 6 km) piu' il punto
+# medio, cosi' i due descrittori leggono la stessa colonna.
+BWER_PROFILE_LOW_KM = 2.0
+BWER_PROFILE_MID_KM = 4.0
+BWER_PROFILE_HIGH_KM = 6.0
+# Sentinella NUMERICA per "in copertura, nessun eco" (-9998 del DPC). Non e'
+# una misura: e' il floor dichiarato con cui i gate di BWER leggono il "canale
+# debole". Un None renderebbe il gate non calcolabile e confonderebbe "assente"
+# con "debole".
+BWER_NO_ECHO_DBZ = -10.0
+S2C_SOURCE = "Radar-DPC CAPPI_2 + CAPPI_4 + CAPPI_6 (GeoTIFF dBZ, griglia TM 1 km)"
+REF_BWER_PROFILE = (
+    "Colonna scelta fra i pixel della CELLA (footprint): quella col massimo "
+    "dBZ a 2 km. low/mid/high = dBZ alle quote 2/4/6 km. Se a una quota il "
+    "pixel e' in copertura ma senza eco (-9998) il valore e' il floor "
+    "dichiarato -10 dBZ, non una misura. Nessuna interpolazione verticale: le "
+    "tre quote sono livelli CAPPI reali."
+)
+
+
+def _nearest_level(levels_by_h, target_km, tol_km=0.51):
+    if not levels_by_h:
+        return None
+    best = min(levels_by_h, key=lambda h: abs(float(h) - float(target_km)))
+    if abs(float(best) - float(target_km)) > float(tol_km):
+        return None
+    return best
+
+
+def column_profile(levels, mask=None, low_km=BWER_PROFILE_LOW_KM,
+                   mid_km=BWER_PROFILE_MID_KM, high_km=BWER_PROFILE_HIGH_KM):
+    """Profilo dBZ(2, 4, 6 km) della colonna piu' intensa della CELLA.
+
+    `levels`: {quota_km: griglia} oppure [(quota_km, griglia)] (stesse griglie
+    passate a MESH/overhang). `mask`: footprint della cella.
+
+    Ritorna SEMPRE un dict serializzabile:
+      - con profilo: `low_dbz`, `mid_dbz`, `high_dbz`, `heights_km`,
+        `column`, `column_source`, `no_echo_levels`, `core_pixels`,
+        `window_pixels`, `source`, `reference`;
+      - senza: `value=None` + `null_reason` esplicito e gli stessi conteggi.
+
+    `null_reason` distinti (nessun buco silenzioso):
+      `profile_level_missing`      -> uno dei 3 CAPPI non c'e' (es. modo 2 livelli)
+      `cappi_grid_mismatch`        -> griglie non allineate
+      `no_cappi_coverage_in_window`-> 0 pixel in copertura nel footprint
+      `cappi_levels_incomplete_in_window` -> copertura presente ma non alle 3 quote
+      `no_echo_at_low_level`       -> le 3 quote coprono, ma a 2 km nessun eco
+    """
+    import numpy as np
+    if isinstance(levels, dict):
+        pairs = sorted(((float(k), v) for k, v in levels.items()),
+                       key=lambda t: t[0])
+    else:
+        pairs = sorted(((float(h), v) for h, v in (levels or [])),
+                       key=lambda t: t[0])
+    by_h = {h: g for h, g in pairs}
+    picks = {}
+    missing = []
+    for name, target in (("low", low_km), ("mid", mid_km), ("high", high_km)):
+        h = _nearest_level(list(by_h.keys()), target)
+        if h is None:
+            missing.append({"level": name, "target_km": float(target)})
+        else:
+            picks[name] = (h, by_h[h])
+    base = {"source": S2C_SOURCE, "reference": REF_BWER_PROFILE,
+            "heights_km": [float(low_km), float(mid_km), float(high_km)],
+            "dbz_floor_no_echo": float(BWER_NO_ECHO_DBZ)}
+    if missing:
+        base.update({"value": None, "null_reason": "profile_level_missing",
+                     "missing_levels": missing,
+                     "cappi_levels_available": [round(h, 3) for h in by_h]})
+        return base
+    grids = {}
+    shape = None
+    for name, (_h, g) in picks.items():
+        arr = _as_grid(g)
+        if arr is None:
+            arr = np.asarray([[float(g)]], dtype="float64")
+        if shape is None:
+            shape = arr.shape
+        elif arr.shape != shape:
+            base.update({"value": None, "null_reason": "cappi_grid_mismatch"})
+            return base
+        grids[name] = arr
+    region = np.ones(shape, dtype=bool)
+    column_source = "window"
+    if mask is not None:
+        m = np.asarray(mask, dtype=bool)
+        if m.shape == shape:
+            region = m
+            column_source = "cell_mask"
+    window_pixels = int(region.sum())
+    cov = {}
+    echo = {}
+    for name, arr in grids.items():
+        cov[name], echo[name] = _dpc_level_mask(arr)
+    coverage_any = cov["low"] | cov["mid"] | cov["high"]
+    coverage_pixels = int((coverage_any & region).sum())
+    levels_valid = sum(
+        1 for name in ("low", "mid", "high")
+        if bool((cov[name] & region).any()))
+    base.update({"window_pixels": window_pixels,
+                 "coverage_pixels": coverage_pixels,
+                 "cappi_levels_valid": int(levels_valid),
+                 "column_source": column_source})
+    if coverage_pixels == 0:
+        base.update({"value": None,
+                     "null_reason": "no_cappi_coverage_in_window"})
+        return base
+    if levels_valid < 3:
+        base.update({"value": None,
+                     "null_reason": "cappi_levels_incomplete_in_window"})
+        return base
+    core = region & cov["low"] & cov["mid"] & cov["high"] & echo["low"]
+    core_pixels = int(core.sum())
+    base["core_pixels"] = core_pixels
+    if core_pixels == 0:
+        base.update({"value": None, "null_reason": "no_echo_at_low_level"})
+        return base
+    lo = np.where(core, grids["low"], -np.inf)
+    flat = int(np.argmax(lo))
+    row, col = np.unravel_index(flat, shape)
+    values = {}
+    no_echo = []
+    for name in ("low", "mid", "high"):
+        if bool(echo[name][row, col]):
+            values[name + "_dbz"] = round(float(grids[name][row, col]), 2)
+        else:
+            values[name + "_dbz"] = float(BWER_NO_ECHO_DBZ)
+            no_echo.append(name + "_dbz")
+    base.update(values)
+    base.update({"column": [int(row), int(col)],
+                 "no_echo_levels": no_echo,
+                 "core_pixels": core_pixels,
+                 "column_dbz_measured": {
+                     "low": round(float(grids["low"][row, col]), 2)
+                     if bool(echo["low"][row, col]) else None,
+                     "mid": round(float(grids["mid"][row, col]), 2)
+                     if bool(echo["mid"][row, col]) else None,
+                     "high": round(float(grids["high"][row, col]), 2)
+                     if bool(echo["high"][row, col]) else None},
+                 "null_reason": None})
+    return base
 
 
 # ---------------------------------------------------------------------------

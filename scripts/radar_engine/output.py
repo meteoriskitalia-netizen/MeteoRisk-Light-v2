@@ -828,6 +828,11 @@ def _advanced_summary(bundle):
         "advanced_tracking_phase_null_reasons": dict(
             adv.get("tracking_phase_null_reasons") or {}),
         "advanced_bwer_candidate_true": int(adv.get("bwer_candidate_true") or 0),
+        # 1.3.0.91 — perche' il PROFILO CAPPI usato da BWER manca (se manca).
+        # Il conteggio dei presenti si legge dai record: qui il layer gira su
+        # una lista pre-dedup, il pubblicato e' dedup (numeri diversi).
+        "advanced_bwer_profile_null_reasons": dict(
+            adv.get("bwer_profile_null_reasons") or {}),
         "advanced_overhang_candidate_true": int(
             adv.get("overhang_candidate_true") or 0),
         "advanced_hail_nuclei_tracks_total": int(

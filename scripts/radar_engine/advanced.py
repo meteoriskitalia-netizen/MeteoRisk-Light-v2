@@ -459,14 +459,15 @@ def derive_lifecycle(candidate, config=None):
 # 3) BWER / overhang come STRUTTURE CANDIDATE (mai confermate)
 # ---------------------------------------------------------------------------
 def bwer_candidate(candidate=None, *, cappi_levels=None, profile=None,
-                   config=None):
+                   profile_reason=None, config=None):
     """BWER come CANDIDATO con quality, mai classificazione confermata.
 
-    ``cappi_levels``: numero di CAPPI reali disponibili. Con <4 (oggi 2) il
-    campo e' null con ``cappi_levels_lt_4``: nessuna inferenza.
+    ``cappi_levels``: numero di CAPPI reali disponibili. Con <4 il campo e' null
+    con ``cappi_levels_lt_4``: nessuna inferenza.
     ``profile``: dict opzionale ``{low_dbz, high_dbz, mid_dbz}`` estratto da
-    una colonna CAPPI reale. Se assente con CAPPI sufficienti, il campo e'
-    null con ``bwer_profile_unavailable`` (non si inventa il profilo).
+    una colonna CAPPI reale (``severe_stack.column_profile``). Se assente con
+    CAPPI sufficienti, il campo e' null con ``profile_reason`` (default
+    ``bwer_profile_unavailable``): non si inventa il profilo.
     """
     th = thresholds_from_config(config)
     n = _finite(cappi_levels)
@@ -480,7 +481,7 @@ def bwer_candidate(candidate=None, *, cappi_levels=None, profile=None,
     prof = profile if isinstance(profile, dict) else None
     if prof is None:
         return field(
-            None, null_reason="bwer_profile_unavailable",
+            None, null_reason=(profile_reason or "bwer_profile_unavailable"),
             reference=REFERENCE["bwer_candidate"],
             candidate=None, quality="D_unavailable",
             cappi_levels=levels, gates={})
@@ -503,6 +504,12 @@ def bwer_candidate(candidate=None, *, cappi_levels=None, profile=None,
         candidate=cand, quality=quality,
         cappi_levels=levels, gates=gates,
         values={"low_dbz": low, "mid_dbz": mid, "high_dbz": high},
+        heights_km=prof.get("heights_km"),
+        column=prof.get("column"),
+        column_source=prof.get("column_source"),
+        no_echo_levels=prof.get("no_echo_levels"),
+        dbz_floor_no_echo=prof.get("dbz_floor_no_echo"),
+        profile_cappi_levels_valid=prof.get("cappi_levels_valid"),
         note="candidato strutturale, NON classificazione confermata")
 
 
@@ -1078,6 +1085,8 @@ def attach_advanced(bundle, config=None):
         "tracking_phase_null_reasons": {},
         "bwer_candidate_true": 0,
         "bwer_candidate_null": 0,
+        "bwer_profile_present": 0,
+        "bwer_profile_null_reasons": {},
         "overhang_candidate_true": 0,
         "overhang_candidate_null": 0,
         "hail_nuclei_tracks_total": 0,
@@ -1129,7 +1138,23 @@ def attach_advanced(bundle, config=None):
         if ev_block is None:
             ev_block = events_index["storm_object"].get(tid)
         pfield = derive_tracking_phase(ev_block, config=cfg)
-        bfield = bwer_candidate(rec, cappi_levels=cappi_levels, config=cfg)
+        _prof_raw = (rec.get("cappi_profile")
+                     if isinstance(rec.get("cappi_profile"), dict) else None)
+        # Un profilo con `null_reason` NON e' utilizzabile: si passa None e il
+        # motivo reale (copertura assente, quote mancanti, ...), non
+        # "bwer_profile_incomplete" che confonderebbe le due cause.
+        _prof = (_prof_raw if (_prof_raw
+                               and _prof_raw.get("null_reason") is None
+                               and _prof_raw.get("low_dbz") is not None)
+                 else None)
+        bfield = bwer_candidate(
+            rec, cappi_levels=cappi_levels,
+            # 1.3.0.91: profilo CAPPI reale calcolato da severe_stack sul
+            # footprint della cella (2/4/6 km). Se il layer severo non ha
+            # potuto calcolarlo, `cappi_profile.null_reason` dice perche'.
+            profile=_prof,
+            profile_reason=((_prof_raw or {}).get("null_reason")),
+            config=cfg)
         ofield = overhang_candidate(rec, config=cfg)
         hfield = track_hail_nuclei(
             getattr(bundle, "advanced_hail_nuclei_frames", None),
@@ -1174,6 +1199,16 @@ def attach_advanced(bundle, config=None):
             summary["bwer_candidate_true"] += 1
         else:
             summary["bwer_candidate_null"] += 1
+        _prof = rec.get("cappi_profile")
+        if (isinstance(_prof, dict) and _prof.get("null_reason") is None
+                and _prof.get("low_dbz") is not None):
+            summary["bwer_profile_present"] += 1
+        else:
+            _r = ((_prof or {}).get("null_reason")
+                  if isinstance(_prof, dict) else None)
+            _r = _r or "bwer_profile_unavailable"
+            summary["bwer_profile_null_reasons"][_r] = (
+                summary["bwer_profile_null_reasons"].get(_r, 0) + 1)
         if ofield["candidate"] is True:
             summary["overhang_candidate_true"] += 1
         else:

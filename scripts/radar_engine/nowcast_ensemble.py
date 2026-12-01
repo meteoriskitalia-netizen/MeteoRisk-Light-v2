@@ -40,8 +40,10 @@ Come e' fatto (due sorgenti di incertezza, nessuna fisica nuova)
    parte impredicibile diventa rumore con lo spettro della banda. Metodo non
    parametrico come `noise_method='nonparametric'` di STEPS. Il rumore e'
    limitato al supporto dell'eco: senza, la fase casuale distribuirebbe
-   pioggia debole su tutto il dominio (misurato). Senza cascata NON si
-   aggiunge rumore e il campo lo dichiara.
+   pioggia debole su tutto il dominio (misurato). I guadagni arrivano dalla
+   tabella rho_b(n) MISURATA (6 ancore) tramite `band_state_from_gains`:
+   la cascata dyadica non serve piu' (1.3.0.91). Se i guadagni mancano, il
+   campo lo dichiara e il metodo resta `motion_perturbation`.
    DOPO il rumore ogni membro riceve la STESSA correzione del run
    deterministico (matching dei quantili + decadimento, `post`): i membri
    sono consistenti con il campo pubblicato e il matching non falsa la
@@ -86,7 +88,12 @@ import time
 import numpy as np
 
 SCHEMA = "meteorisk.nowcast_ensemble/1"
+# `METHOD` e' il metodo COMPLETO. Quando il rumore di banda non e' applicabile
+# il payload deve dichiarare `motion_perturbation` (1.3.0.91): un `enabled:true`
+# con il solo moto perturbato non deve suggerire 20 membri con rumore.
 METHOD = "motion_perturbation+nonparametric_band_noise"
+METHOD_FULL = METHOD
+METHOD_MOTION = "motion_perturbation"
 
 MEMBERS = 20
 MOTION_PARALLEL_MS = 10.88          # STEPS/BPS, citato (non tarato qui)
@@ -284,9 +291,11 @@ def _half_band_index(shape, bands):
 
 
 def nowcast_cascade_edges(bands):
-    """Soglie radiali dyadiche 2^-(bands-1) ... 2^-1 (stessa formula della
-    cascata 1.2.4.x, che in questa linea e' stata rimossa: la cascata e'
-    spenta e il rumore di banda non si applica)."""
+    """Soglie radiali dyadiche 2^-(bands-1) ... 2^-1.
+
+    Sono le stesse bande della cascata 1.2.4.x (rimossa dal motore): servono a
+    `_half_band_index` per il rumore per banda, che NON richiede la cascata.
+    Con griglia 1 km/px e 6 bande coincidono con SPECTRAL_BANDS_KM."""
     bands = int(bands)
     if bands < 2:
         return ()
@@ -317,6 +326,24 @@ def band_gain_arrays(state, lead_min):
     scale = scale.copy()
     scale.flat[0] = 0.0
     return g.astype(np.float32), scale
+
+
+def band_state_from_gains(gains_by_lead, domain):
+    """`cascade_state` costruito DIRETTAMENTE dai guadagni, senza cascata.
+
+    Perche' esiste (1.3.0.91): la cascata dyadica non e' piu' nel motore, ma il
+    rumore di banda non ne aveva bisogno: `band_gain_arrays` usa solo
+    `gains_by_lead` (un guadagno per banda e per lead) e la forma del dominio.
+    I guadagni vengono dalla tabella rho_b(n) MISURATA (6 ancore, +30/+60/+90
+    min, `docs/NOWCAST_SPECTRAL.md`), non da una cascata ricalcolata.
+    `gains_by_lead`: {lead_min: [g_b, ...]} nell'ordine di `_half_band_index`
+    (indice 0 = lunghezze d'onda piu' lunghe, ultimo = 2-4 px).
+    """
+    clean = {}
+    for lead, gains in (gains_by_lead or {}).items():
+        clean[int(lead)] = [float(np.clip(float(g), 0.0, 1.0)) for g in gains]
+    return {"gains_by_lead": clean,
+            "domain": np.asarray(domain, dtype=np.float32)}
 
 
 def cascade_noise(field, gain_arr, noise_scale, domain, rng, support=None,
@@ -706,6 +733,9 @@ def run_leads(transports, u, v, domain, leads, cascade_state, cfg, pixel_km,
         if nscale is not None and noise_inflation != 1.0:
             nscale = (nscale * np.float32(noise_inflation)).astype(np.float32)
         gains[lead] = (gain, nscale)
+    noise_leads = [l for l in leads_sorted
+                   if gains[l][1] is not None
+                   and float(np.max(gains[l][1])) > 0.0]
     intensity_sigma = float(cfg.get("intensity_sigma") or 0.0)
     tail_factor = float(cfg.get("tail_factor") or 1.0)
     tail_disp = float(cfg.get("tail_dispersion") or 0.15)
@@ -867,7 +897,12 @@ def run_leads(transports, u, v, domain, leads, cascade_state, cfg, pixel_km,
         fields[lead] = f
         blocks[lead] = {
             "schema": SCHEMA, "enabled": True, "applied": True,
-            "null_reason": None, "method": METHOD, "members": members,
+            "null_reason": None,
+            # 1.3.0.91: il metodo dichiara se il rumore di banda e' davvero
+            # applicato. Senza rumore NON si scrive il metodo completo.
+            "method": (METHOD_FULL if lead in noise_leads
+                       else METHOD_MOTION),
+            "members": members,
             "leads_min": [lead], "thresholds_mmh": list(thresholds),
             "prob_decimals": PROB_DECIMALS,
             "motion_perturbation": {
@@ -886,11 +921,13 @@ def run_leads(transports, u, v, domain, leads, cascade_state, cfg, pixel_km,
             },
             "noise": {
                 "method": NOISE_METHOD,
-                "applied": bool(gains[lead][1] is not None
-                                and float(gains[lead][1].max()) > 0.0),
-                "null_reason": (None if (gains[lead][1] is not None
-                                         and float(gains[lead][1].max()) > 0.0)
-                                else "cascade_gains_unavailable"),
+                "applied": bool(lead in noise_leads),
+                "null_reason": (None if lead in noise_leads else
+                                (cfg.get("band_noise_null_reason")
+                                 or "cascade_gains_unavailable")),
+                "gains_source": cfg.get("band_gains_source"),
+                "bands": int(len(((cascade_state or {}).get(
+                    "gains_by_lead") or {}).get(lead, []))),
                 "variance_conservation":
                     "band_power_expected_equal_to_transport_(g^2 + 1-g^2)",
                 "support": str(cfg.get("noise_support") or "echo"),
@@ -1002,7 +1039,7 @@ def run(transport_field, u, v, domain, leads, cascade_state, cfg, pixel_km,
         "enabled": True,
         "applied": True,
         "null_reason": None,
-        "method": METHOD,
+        "method": METHOD_FULL if noise_applied else METHOD_MOTION,
         "members": len(members),
         "leads_min": [int(leads)],
         "thresholds_mmh": list(thresholds),
@@ -1028,7 +1065,10 @@ def run(transport_field, u, v, domain, leads, cascade_state, cfg, pixel_km,
             "method": NOISE_METHOD,
             "applied": noise_applied,
             "null_reason": (None if noise_applied
-                            else "cascade_gains_unavailable"),
+                            else (cfg.get("band_noise_null_reason")
+                                  or "cascade_gains_unavailable")),
+            "gains_source": cfg.get("band_gains_source"),
+            "bands": (int(len(gain)) if gain is not None else 0),
             "variance_conservation": ("band_power_expected_equal_to_transport_"
                                        "(g^2 + 1-g^2)"),
             "support": str(cfg.get("noise_support") or "echo"),
