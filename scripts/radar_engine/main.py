@@ -58,6 +58,7 @@ from radar_engine import detect as detect_mod
 from radar_engine import tracking as track_mod
 from radar_engine import cell_trends as trends_mod
 from radar_engine import hrd as hrd_mod
+from radar_engine import v_cold as v_cold_mod
 from radar_engine.config import load_config, CONFIG
 
 _OK = 0
@@ -1663,7 +1664,8 @@ def _severe_stack_for_candidate(window, products, cappi, env_detail,
         mesh_dh_m=float(secfg.get("mesh_dh_m", 1000.0)),
         h0_source=h0_source, h20_source=h20_source,
         slot_iso=(cappi_meta or {}).get("kept_slot_iso"),
-        slot_offset_s=(cappi_meta or {}).get("slot_offset_s"))
+        slot_offset_s=(cappi_meta or {}).get("slot_offset_s"),
+        v_cold_cfg=(secfg.get("v_cold") or {}))
 
     # --- S2b: overhang fra i due livelli dichiarati (default 2 e 6 km) ------
     overhang = None
@@ -1700,8 +1702,23 @@ def _severe_stack_for_candidate(window, products, cappi, env_detail,
     bwer_profile = ss.column_profile(levels, mask=footprint)
     return {"environment": env_layer, "hail": hail, "ot": ot,
             "overhang": overhang, "bunkers": bunkers,
+            "v_cold": hail.get("v_cold"),
             "cappi_profile": bwer_profile,
             "h0_m": h0, "h20_m": h20, "cappi_levels": len(levels)}
+
+
+def _read_previous_structures(out_dir):
+    """`convective_structures.json` del run precedente (None se assente).
+
+    Va letto PRIMA di `output.write_outputs`, che sovrascrive il file. Serve
+    solo alla tendenza di V_cold: nessun'altra parte del motore lo usa."""
+    path = os.path.join(out_dir, "convective_structures.json")
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            payload = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    return payload if isinstance(payload, dict) else None
 
 
 def _record_predictions(bundle, config, out_dir):
@@ -2266,10 +2283,19 @@ def _phase2_evaluate(bundle, config):
             c["severe_stack"] = _severe.combine(
                 structure=_structure_summary(c), hail=parts["hail"],
                 environment=parts["environment"], ot=parts["ot"],
-                overhang=parts["overhang"], bunkers=parts["bunkers"])
+                overhang=parts["overhang"], bunkers=parts["bunkers"],
+                v_cold=parts.get("v_cold"))
             c["hail"] = parts["hail"]
             c["overhang"] = parts["overhang"]
             c["bunkers"] = parts["bunkers"]
+            _vc = parts.get("v_cold")
+            if not isinstance(_vc, dict):
+                _vc = {"null_reason": "v_cold_not_computed",
+                       "source": v_cold_mod.V_COLD_SOURCE,
+                       "reference": v_cold_mod.V_COLD_REFERENCE}
+            c["v_cold"] = _vc
+            c.update(v_cold_mod.flatten(_vc))
+            c["v_cold_null_reason"] = _vc.get("null_reason")
             c["cappi_profile"] = parts.get("cappi_profile")
             c["footprint"] = {"source": fp_source, "pixels": fp_pixels}
         except Exception as exc:
@@ -2278,6 +2304,11 @@ def _phase2_evaluate(bundle, config):
             c["hail"] = None
             c["overhang"] = None
             c["bunkers"] = None
+            c["v_cold"] = {"null_reason": "severe_stack_exception",
+                           "source": v_cold_mod.V_COLD_SOURCE,
+                           "reference": v_cold_mod.V_COLD_REFERENCE}
+            c.update(v_cold_mod.flatten(c["v_cold"]))
+            c["v_cold_null_reason"] = "severe_stack_exception"
             c["cappi_profile"] = None
             c["footprint"] = {"source": fp_source, "pixels": fp_pixels}
 
@@ -2796,6 +2827,36 @@ def _run_pipeline(config, out_dir, product, max_frames, dry_run,
     except Exception as exc:  # layer additivo: mai rompere il pipeline base
         bundle.warnings.append(f"phase2 layer failed: {exc}")
         bundle.phase2 = {"status": "unavailable", "warnings": bundle.warnings}
+
+    # ---- V_cold TREND (1.3.0.93, additivo): differenza fra run --------------
+    # Gira DOPO phase2 (che calcola v_cold con i CAPPI) e PRIMA di
+    # output.write_outputs, che sovrascrive convective_structures.json: il file
+    # del run precedente e' ancora sul disco. In replay il file e' di OGGI, non
+    # dell'istante ricostruito: non si usa e il trend e' null con motivo.
+    try:
+        with timers.stage("v_cold_trend"):
+            _vc_cfg = (((config.get("phase2") or {}).get("severe_stack") or {})
+                       .get("v_cold") or {})
+            _prev_payload = (None if clock.replay
+                             else _read_previous_structures(out_dir))
+            bundle.v_cold_trend_summary = v_cold_mod.attach_trends(
+                getattr(bundle, "convective_structures", None) or [],
+                _prev_payload,
+                max_distance_km=float(_vc_cfg.get(
+                    "trend_max_distance_km", 30.0)),
+                max_age_min=float(_vc_cfg.get("trend_max_age_min", 30.0)),
+                previous_unavailable_reason=(
+                    "replay_trend_unavailable" if clock.replay
+                    else "previous_structures_unavailable"))
+    except Exception as exc:  # layer additivo: mai rompere il pipeline base
+        bundle.warnings.append(f"v_cold trend layer failed: {exc}")
+        for _c in getattr(bundle, "convective_structures", None) or []:
+            _empty = v_cold_mod.trend_field(None, None, None)
+            _empty["null_reason"] = "layer_error:{}".format(
+                exc.__class__.__name__)
+            _c["v_cold_trend_km3_min"] = _empty
+            if isinstance(_c.get("v_cold"), dict):
+                _c["v_cold"]["v_cold_trend_km3_min"] = _empty
 
     # ---- NOWCAST DEL CAMPO DI PIOGGIA (novembre 2026, additivo) ------------
     # DOPO il mosaico e DOPO phase2 (che ha gia' scaricato SRI su tutti gli

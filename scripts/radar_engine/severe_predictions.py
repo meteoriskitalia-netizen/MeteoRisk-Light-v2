@@ -88,9 +88,17 @@ def prediction_row(record, severe=None, ts=None, version=None):
     severe = severe or {}
     hail = severe.get("hail_risk") or {}
     ot = severe.get("ot") or {}
+    vc = severe.get("v_cold") or record.get("v_cold") or {}
+    trend = record.get("v_cold_trend_km3_min") or {}
 
     def _val(field):
         return field.get("value") if isinstance(field, dict) else None
+
+    def _vc(name, fallback=None):
+        # 0.0 e' un valore REALE (copertura senza eco): non usare `or`.
+        field = vc.get(name) if isinstance(vc, dict) else None
+        value = _val(field)
+        return fallback if value is None else value
 
     return {
         "ts": ts or _now_iso(),
@@ -100,6 +108,15 @@ def prediction_row(record, severe=None, ts=None, version=None):
         "soi": record.get("soi"),
         "vil_density": _val(hail.get("vil_density")),
         "mesh": _val(hail.get("mesh")),
+        # 1.3.0.93 — V_cold (ADDITIVO): materiale per la futura validazione.
+        "v_cold_40_km3": _vc("v_cold_40_km3", record.get("v_cold_40_km3")),
+        "v_cold_45_km3": _vc("v_cold_45_km3", record.get("v_cold_45_km3")),
+        "vil_cold_kg_m2": _vc("vil_cold_kg_m2", record.get("vil_cold_kg_m2")),
+        "h0_km": _vc("h0_km", record.get("h0_km")),
+        "h_minus20_km": _vc("h_minus20_km", record.get("h_minus20_km")),
+        "v_cold_trend_km3_min": _val(trend),
+        "v_cold_null_reason": ((vc.get("null_reason") or "v_cold_missing")
+                               if isinstance(vc, dict) else "v_cold_missing"),
         "ot": _val(ot),
         "environment": severe.get("environment"),
         "version": version,

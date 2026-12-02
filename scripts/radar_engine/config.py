@@ -805,6 +805,20 @@ CONFIG = {
             # numero non verificato.
             "mesh_table_verified": True,
             "mesh_dh_m": 1000.0,
+            # 1.3.0.93 -- V_cold: volume >=40/45 dBZ nello strato 0..-20 C.
+            # H0/H-20 vengono SOLO dal NWP; se mancano il campo e' null con
+            # `thermal_levels_missing`. Il trend confronta il run corrente con
+            # il `convective_structures.json` precedente (letto prima che
+            # write_outputs lo sovrascriva): stessa track o posizione entro il
+            # raggio, finestra <= max_age_min. Nessun valore inventato.
+            "v_cold": {
+                "enabled": True,
+                "thresholds_dbz": [40.0, 45.0],
+                "dh_m": 1000.0,
+                "min_levels": 4,
+                "trend_max_distance_km": 30.0,
+                "trend_max_age_min": 30.0,
+            },
         },
         "ot": {
             # IR_108 DPC (MSG SEVIRI 10.8 um, GeoTIFF Float32 in °C, PT5M,

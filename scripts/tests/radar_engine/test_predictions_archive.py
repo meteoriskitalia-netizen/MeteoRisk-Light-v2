@@ -34,6 +34,8 @@ REC = {
     },
 }
 FIELDS = {"ts", "cell_id", "lat", "lon", "soi", "vil_density", "mesh",
+          "v_cold_40_km3", "v_cold_45_km3", "vil_cold_kg_m2", "h0_km",
+          "h_minus20_km", "v_cold_trend_km3_min", "v_cold_null_reason",
           "ot", "environment", "version"}
 
 DAY1 = dt.datetime(2026, 10, 23, 12, 5, tzinfo=dt.timezone.utc)

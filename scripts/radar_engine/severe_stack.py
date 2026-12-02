@@ -27,6 +27,11 @@ sez. 4 e 5).
                       tabella non e' verificata -> `witt_table_unavailable`.
                       NON si produce un "MESH-like" da VIL: si chiamerebbe MESH
                       senza esserlo.
+    S2 V_cold        Volume >=40/45 dBZ nello strato 0..-20 C (v_cold.py):
+                      somma_h N_h * 1 km2 * 1 km e VIL_cold mass-weighted
+                      (Greene & Clark 1972). Usa TUTTI i CAPPI dentro lo strato
+                      termico, non il top (censurato a 10 km). H0/H-20 solo dal
+                      NWP: se mancano il campo e' null con motivo.
     S2b OVERHANG      nucleo elevato da CAPPI_2 vs CAPPI_6 per CELLA (dBZ6-dBZ2,
                       dBZ6>=45 e dBZ2<45). Soglie = SCELTA INGEGNERISTICA.
     S3  OVERSHOOTING  riusa phase2/satellite_ot.py (Bedka et al. 2010) e riporta
@@ -44,7 +49,9 @@ citazione sono marcate come SCELTA INGEGNERISTICA nel campo `reference`.
 
 import math
 
-SEVERE_STACK_VERSION = "1.1.0"
+from . import v_cold as v_cold_mod
+
+SEVERE_STACK_VERSION = "1.2.0"
 
 # ---------------------------------------------------------------------------
 # Citazioni (unica fonte: cosi' un refuso non si propaga)
@@ -634,7 +641,7 @@ def hail_layer(cappi_levels=None, vil_grid=None, etm_m_grid=None,
                h0_m=None, h20_m=None, mesh_table_available=True,
                mesh_dh_m=MESH_DH_M, mask=None, footprint=None,
                h0_source=None, h20_source=None, slot_iso=None,
-               slot_offset_s=None):
+               slot_offset_s=None, v_cold_cfg=None):
     """S2: VIL density + MESH, ciascuno con motivo esplicito se null.
 
     cappi_levels: {quota_km: griglia_dBZ} oppure [(quota_km, griglia)].
@@ -739,6 +746,24 @@ def hail_layer(cappi_levels=None, vil_grid=None, etm_m_grid=None,
         note=("diametro massimo ATTESO (MEHS di Witt eq. 6), sovrastima nota "
               "(Picca & Ryzhkov 2012 in Murillo & Homeyer 2019); nessuna "
               "verifica italiana; il paper arrotonda l'output a 6.35 mm"))
+
+    # --- V_cold (1.3.0.93): volume >=40/45 dBZ nello strato 0..-20 C --------
+    # Usa gli STESSI livelli CAPPI (gia' mascherati sul footprint) e le STESSE
+    # quote termiche di MESH. Non sostituisce MESH: e' un descrittore del
+    # serbatoio mixed-phase, non una diagnosi di grandine.
+    vc_cfg = v_cold_cfg if isinstance(v_cold_cfg, dict) else {}
+    thresholds = vc_cfg.get("thresholds_dbz") or \
+        v_cold_mod.V_COLD_THRESHOLDS_DBZ
+    try:
+        vc_dh = float(vc_cfg.get("dh_m", mesh_dh_m))
+    except (TypeError, ValueError):
+        vc_dh = float(mesh_dh_m)
+    out["v_cold"] = v_cold_mod.compute_v_cold(
+        levels, h0_km=h0_km, h20_km=h20_km, mask=mask,
+        h0_source=h0_source, h20_source=h20_source, dh_m=vc_dh,
+        thresholds=thresholds,
+        min_levels=int(vc_cfg.get("min_levels", MESH_MIN_CAPPI_LEVELS)),
+        slot_iso=slot_iso, slot_offset_s=slot_offset_s)
     return out
 
 
@@ -1352,7 +1377,7 @@ def ot_layer_from_grid(ctt_grid, valid_mask=None, pixel_area_km2=None,
 # Verdetto unico (nessuna probabilita' finta)
 # ---------------------------------------------------------------------------
 def combine(structure=None, hail=None, environment=None, ot=None,
-            overhang=None, bunkers=None):
+            overhang=None, bunkers=None, v_cold=None):
     """Compone S1/S1b/S2/S2b/S3 in un unico oggetto DICHIARATIVO.
 
     Non esiste un numero di probabilita': senza etichette (ESWD QC1) e senza
@@ -1363,7 +1388,10 @@ def combine(structure=None, hail=None, environment=None, ot=None,
 
     1.2.4.18: `overhang` (nucleo elevato da CAPPI_2 vs CAPPI_6) e `bunkers`
     (moto atteso RM/LM + scostamento osservato) sono DESCRITTORI: nessuno dei
-    due cambia `rotation_measurable`, che resta false."""
+    due cambia `rotation_measurable`, che resta false.
+
+    1.3.0.93: `v_cold` (volume mixed-phase da tutti i CAPPI dentro [H0,H-20])
+    e' un descrittore ADDITIVO; non sostituisce MESH e non cambia il verdetto."""
     hail = hail or {}
     return {
         "version": SEVERE_STACK_VERSION,
@@ -1376,6 +1404,7 @@ def combine(structure=None, hail=None, environment=None, ot=None,
         },
         "overhang": overhang,
         "bunkers": bunkers,
+        "v_cold": (v_cold if v_cold is not None else hail.get("v_cold")),
         "environment": environment,
         "ot": ot,
         "rotation_measurable": False,

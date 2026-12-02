@@ -483,6 +483,10 @@ def build_latest(bundle, engine_meta=None, previous=None):
     trends_summary = _cell_trends_summary(bundle)
     if trends_summary is not None:
         payload["cell_trends"] = trends_summary
+    # 1.3.0.93 — V_cold (volume mixed-phase) e la sua tendenza. ADDITIVO:
+    # il dettaglio per struttura e' in convective_structures.json; qui il
+    # riepilogo verificabile (conteggi, massimi, motivi dei null).
+    payload["v_cold"] = _v_cold_summary(bundle)
     # 1.2.4.26 — modalita' di fetch (additiva): dice quanti frame sono stati
     # scaricati e quanti ricostruiti dall'archivio delle celle. Presente solo
     # quando il percorso incrementale ha davvero riusato qualcosa.
@@ -729,6 +733,83 @@ def _cell_trends_summary(bundle):
         return None
     summary = p2.get("cell_trends")
     return dict(summary) if isinstance(summary, dict) else None
+
+
+def _v_cold_summary(bundle):
+    """Riepilogo di V_cold (1.3.0.93), ADDITIVO.
+
+    Il valore completo e' in `structures[*].v_cold` e nei campi scalari
+    `v_cold_40_km3`/`v_cold_45_km3`/`vil_cold_kg_m2`; qui solo conteggi,
+    massimi e motivi dei null. Nessun dato raw (griglie/maschere)."""
+    cells = getattr(bundle, "convective_structures", None) or []
+
+    def _block(cell):
+        block = (cell or {}).get("v_cold")
+        return block if isinstance(block, dict) else {}
+
+    def _val(cell, name):
+        field = _block(cell).get(name)
+        return field.get("value") if isinstance(field, dict) else None
+
+    def _reasons(name, getter):
+        out = {}
+        for cell in cells:
+            field = _block(cell).get(name)
+            if getter(cell, field) is None:
+                reason = (field or {}).get("null_reason") if isinstance(
+                    field, dict) else None
+                key = reason or "v_cold_missing"
+                out[key] = out.get(key, 0) + 1
+        return out
+
+    def _levels(cell):
+        return _block(cell).get("levels_in_layer") or []
+
+    v40 = [v for v in (_val(c, "v_cold_40_km3") for c in cells) if v is not None]
+    v45 = [v for v in (_val(c, "v_cold_45_km3") for c in cells) if v is not None]
+    vil = [v for v in (_val(c, "vil_cold_kg_m2") for c in cells)
+           if v is not None]
+    h0 = [v for v in (_val(c, "h0_km") for c in cells) if v is not None]
+    h20 = [v for v in (_val(c, "h_minus20_km") for c in cells)
+           if v is not None]
+    trends = [(c.get("v_cold_trend_km3_min") or {}) for c in cells]
+    trend_present = sum(1 for t in trends if t.get("value") is not None)
+    trend_reasons = {}
+    for t in trends:
+        if t.get("value") is None:
+            key = t.get("null_reason") or "trend_missing"
+            trend_reasons[key] = trend_reasons.get(key, 0) + 1
+    level_counts = {}
+    for cell in cells:
+        n = len(_levels(cell))
+        level_counts[str(n)] = level_counts.get(str(n), 0) + 1
+    return {
+        "schema": "meteorisk.v_cold/1",
+        "structures_total": len(cells),
+        "v_cold_40_present": len(v40),
+        "v_cold_40_null_reasons": _reasons(
+            "v_cold_40_km3", lambda c, f: (f or {}).get("value")),
+        "v_cold_45_present": len(v45),
+        "v_cold_45_null_reasons": _reasons(
+            "v_cold_45_km3", lambda c, f: (f or {}).get("value")),
+        "vil_cold_present": len(vil),
+        "vil_cold_null_reasons": _reasons(
+            "vil_cold_kg_m2", lambda c, f: (f or {}).get("value")),
+        "v_cold_40_max_km3": (round(max(v40), 4) if v40 else None),
+        "v_cold_45_max_km3": (round(max(v45), 4) if v45 else None),
+        "vil_cold_max_kg_m2": (round(max(vil), 4) if vil else None),
+        "h0_km_range": ([round(min(h0), 3), round(max(h0), 3)] if h0 else None),
+        "h_minus20_km_range": ([round(min(h20), 3), round(max(h20), 3)]
+                               if h20 else None),
+        "levels_in_layer_counts": level_counts,
+        "v_cold_trend_present": trend_present,
+        "v_cold_trend_null_reasons": trend_reasons,
+        "trend_summary": getattr(bundle, "v_cold_trend_summary", None),
+        "source": "Radar-DPC CAPPI_1..CAPPI_10 + H0/H-20 NWP",
+        "reference": ("V_cold = somma_h N_h * 1 km2 * 1 km, h in [H0,H-20]; "
+                      "VIL_cold = 3.44e-6 * somma_h Z_lin^(4/7) * dh "
+                      "(Greene & Clark 1972). Mai 0 al posto di null."),
+    }
 
 
 def _product_bundle_summary(bundle):
@@ -1391,6 +1472,18 @@ def build_convective_structures(bundle, engine_meta=None):
             1 for c in cells if (c.get("dvil_dt") or {}).get("value") is not None),
         "detm_dt_present": sum(
             1 for c in cells if (c.get("detm_dt") or {}).get("value") is not None),
+        # 1.3.0.93 — V_cold: conteggi verificabili (valore completo nei record).
+        "v_cold_present": sum(
+            1 for c in cells
+            if (c.get("v_cold_40_km3") is not None)),
+        "v_cold_40_max_km3": max(
+            [float(c.get("v_cold_40_km3")) for c in cells
+             if c.get("v_cold_40_km3") is not None], default=None),
+        "vil_cold_present": sum(
+            1 for c in cells if (c.get("vil_cold_kg_m2") is not None)),
+        "v_cold_trend_present": sum(
+            1 for c in cells
+            if (c.get("v_cold_trend_km3_min") or {}).get("value") is not None),
         # 1.3 — copertura dell'EVIDENZA volumetrica nei record pubblicati.
         # Il campo completo e' in `structures[*].morphology_organization`; qui
         # solo i conteggi verificabili (confronto diretto con il summary del
@@ -1435,6 +1528,9 @@ def build_convective_structures(bundle, engine_meta=None):
     tax = getattr(bundle, "taxonomy_summary", None)
     if isinstance(tax, dict) and tax:
         payload["taxonomy"] = tax
+    # 1.3.0.93 — riepilogo V_cold (additivo). Il valore per struttura e' in
+    # `structures[*].v_cold_40_km3` / `v_cold_45_km3` / `vil_cold_kg_m2`.
+    payload["v_cold"] = _v_cold_summary(bundle)
     return payload
 
 

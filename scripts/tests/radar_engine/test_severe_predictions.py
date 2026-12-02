@@ -34,12 +34,18 @@ def test_prediction_row_contract():
     row = sp.prediction_row(REC, REC["severe_stack"], ts="2026-10-23T12:05:00Z",
                             version="1.2.4.17")
     assert set(row) == {"ts", "cell_id", "lat", "lon", "soi", "vil_density",
-                        "mesh", "ot", "environment", "version"}
+                        "mesh", "v_cold_40_km3", "v_cold_45_km3",
+                        "vil_cold_kg_m2", "h0_km", "h_minus20_km",
+                        "v_cold_trend_km3_min", "v_cold_null_reason",
+                        "ot", "environment", "version"}
     assert row["ts"] == "2026-10-23T12:05:00Z"
     assert row["cell_id"] == "c-1-4"
     assert (row["lat"], row["lon"]) == (41.2, 12.5)
     assert row["vil_density"] == 4.2
     assert row["mesh"] is None                 # null resta null, nessuno 0
+    # REC non ha v_cold: None + motivo, mai 0 inventato.
+    assert row["v_cold_40_km3"] is None
+    assert row["v_cold_null_reason"] == "v_cold_missing"
     assert row["ot"] is True
     assert row["version"] == "1.2.4.17"
 
