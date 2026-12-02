@@ -754,6 +754,10 @@ class EngineBundle:
         # matrice slot x prodotto con valid_time/skew/stale e QC per prodotto.
         # None = bundle non costruito (nessuna chiave nuova nell'output).
         self.dpc_bundle = None
+        # 1.3.0.90 — HRD RAW DPC (poligoni Heavy Rain Detection) AFFIANCATO
+        # allo stack severo. None = layer non eseguito; dict = payload
+        # `meteorisk.dpc_hrd/1` anche quando e' vuoto (empty=True).
+        self.hrd = None
         # 2026-11-12 — slot della TIMELINE in epoch ms (stesso ordine di
         # frame_slots_iso): serve al bundle per chiedere i prodotti allo
         # stesso productDate dei frame ricostruiti dall'archivio.

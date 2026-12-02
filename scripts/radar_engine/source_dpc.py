@@ -35,8 +35,8 @@ KEY_FILENAME_RE = re.compile(
 _CT_JSON = {"Content-Type": "application/json"}
 
 
-def _http_json(url, timeout_s, headers=None, method="GET", body=None):
-    """GET/POST JSON con urllib (stdlib). Solleva SourceError su errori HTTP/rete."""
+def _http_bytes(url, timeout_s, headers=None, method="GET", body=None):
+    """GET/POST -> byte del corpo. Solleva SourceError su errori HTTP/rete."""
     req = urllib.request.Request(url, method=method, headers=headers or {})
     if body is not None:
         payload = json.dumps(body).encode("utf-8")
@@ -44,7 +44,7 @@ def _http_json(url, timeout_s, headers=None, method="GET", body=None):
         req.data = payload
     try:
         with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-            raw = resp.read()
+            return resp.read()
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
             raise models.SourceError("not_found") from exc
@@ -52,6 +52,11 @@ def _http_json(url, timeout_s, headers=None, method="GET", body=None):
     except (urllib.error.URLError, TimeoutError, OSError,
             http.client.HTTPException) as exc:
         raise models.SourceError(f"network:{exc.__class__.__name__}") from exc
+
+
+def _http_json(url, timeout_s, headers=None, method="GET", body=None):
+    """GET/POST JSON con urllib (stdlib). Solleva SourceError su errori HTTP/rete."""
+    raw = _http_bytes(url, timeout_s, headers, method, body)
     try:
         return json.loads(raw.decode("utf-8"))
     except (ValueError, UnicodeDecodeError) as exc:
@@ -157,6 +162,46 @@ def download_product(product_info, api_base=None, origin=None, timeout_s=30,
                 http.client.HTTPException) as exc:
             last_err = exc
     raise models.SourceError(f"download_failed:{last_err.__class__.__name__}")
+
+
+def download_product_payload(product_type, time_ms, api_base=None, origin=None,
+                             timeout_s=30, download_timeout_s=60, retries=2):
+    """POST /downloadProduct -> corpo GREZZO (bytes), senza interpretarlo.
+
+    Perche' esiste (MISURATO il 2026-12-01): il prodotto HRD non e' un GeoTIFF
+    ma uno **ZIP in base64** e il corpo ha `Content-Type: application/zip`.
+    `_http_json` / `download_product` fallirebbero sul JSON.
+
+    Se l'API risponde JSON con una URL pre-firmata (comportamento dei prodotti
+    VMI-like) il corpo viene scaricato e ritornato; altrimenti si ritorna il
+    corpo cosi' com'e' (e' `hrd.parse_hrd_zip` a decodificare base64/ZIP).
+    Solleva `models.SourceError` su errori HTTP/rete/download."""
+    base = api_base or "https://radar-api.protezionecivile.it"
+    url = f"{base}/downloadProduct"
+    headers = {"Accept": "*/*", "Origin": origin} if origin else {"Accept": "*/*"}
+    body = {"productType": str(product_type), "productDate": int(time_ms)}
+    raw = _http_bytes(url, timeout_s, headers, method="POST", body=body)
+    stripped = raw.strip()
+    if stripped[:1] == b"{":
+        try:
+            data = json.loads(stripped.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            data = None
+        s3_url = (data or {}).get("url") if isinstance(data, dict) else None
+        if s3_url:
+            last_err = None
+            for _attempt in range(1 + retries):
+                try:
+                    req = urllib.request.Request(s3_url, method="GET")
+                    with urllib.request.urlopen(
+                            req, timeout=download_timeout_s) as rr:
+                        return rr.read()
+                except (urllib.error.URLError, TimeoutError, OSError,
+                        http.client.HTTPException) as exc:
+                    last_err = exc
+            raise models.SourceError(
+                f"download_failed:{last_err.__class__.__name__}")
+    return raw
 
 
 def parse_key_timestamp(s3_key):

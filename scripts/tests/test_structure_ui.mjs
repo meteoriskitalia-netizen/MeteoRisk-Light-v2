@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const html = fs.readFileSync(path.join(ROOT, 'mri-light-1.3.0.91.html'), 'utf8');
+const html = fs.readFileSync(path.join(ROOT, 'mri-light-1.3.0.92.html'), 'utf8');
 
 function extract(startMarker, endMarker) {
   const i = html.indexOf(startMarker);

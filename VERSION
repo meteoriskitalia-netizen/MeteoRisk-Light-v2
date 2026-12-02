@@ -1,3 +1,17 @@
+VERSION=1.3.0.92
+BUILD=233
+DATE=2026-12-02
+APP_FILE=mri-light-1.3.0.92.html
+MeteoRisk Light - 1.3.0.92 - DT MASSIMA/MINIMA SULLA STESSA FINESTRA, SRT->CUM NEL CLIENT DPC, HRD DPC COME GEOJSON SUL SITO, TENDENZE PER CELLA (DVIM/DVIL/DETM) (BUILD=233, release)
+VERSION=1.3.0.92
+MAJOR=1
+MINOR=3
+PATCH=0
+BUILD=233
+RELEASE_TYPE=release
+DATE=2026-12-02
+NOTE=Release 1.3.0.92 BUILD=233 (bump da 1.3.0.91 BUILD=232; nuovo HTML mri-light-1.3.0.92.html, il file mri-light-1.3.0.91.html viene rimosso). 1) DT MASSIMA/MINIMA: il confronto usa la STESSA finestra su entrambi i giorni (max di oggi [H-W+1..H] meno max di ieri [H-W+1..H], idem la minima) per le finestre 1h/3h/6h/24h/giornata. Prima la massima di oggi fino a quell'ora era confrontata con la massima dell'INTERA giornata di ieri: alle 01:00 una stazione toscana dava -10,1 C per un errore di costruzione, non per un cambio del clima; ora da -1,9 C (0,7 - 2,6 sulla finestra 00-01). Il builder scrive th_prev_day_extremes (24 coppie [minima,massima] di ieri) e temp_delta_max_<finestra>_c / temp_delta_min_<finestra>_c con coverage_frac e null_reason; temp_max_prev_day_c resta solo descrittivo e NON entra nel delta. Sotto il 50% di copertura della finestra di ieri il delta e' null con yesterday_coverage_below_50; senza alcun riferimento prev_day_extremes_missing. 2) SRT3/SRT6/SRT12/SRT24 -> CUM3/CUM6/CUM12/CUM24: il client DPC usa il codice prodotto reale nei tile (/CUM3/.../cum3.webp) e in findLastProductByType; le etichette utente restano SRT. Misurato: cumulate CUM* 200, vecchio path SRT* 403. 3) HRD DPC (Heavy Rain Detection): il radar-engine pubblica data/radar/hrd.geojson (FeatureCollection, un poligono per record DBF, README del prodotto) e il file e' nella lista git add di radar-engine.yml: senza quella riga non arrivava mai in produzione. Il client tiene HRD nel selettore, legge il GeoJSON (non un tile: 403), colora i poligoni per SSI, popup con HRI/SSI/Pers/Vel/Dir; Vel/Dir null quando il DPC pubblica -9999. 404 -> dato non disponibile; empty:true -> nessun poligono in questo slot. 4) TENDENZE PER CELLA: nuovo cell_trends.py, dvim_dt / dvil_dt / detm_dt come differenza euleriana al centroide fra due slot consecutivi (VMI 8/9, VIL 9/9, ETM 7/9 sul replay 2026-07-01T14:00Z), con window_min, from/to slot e null_reason; riepilogo in latest.json. Nessuna modifica a SOI/severe_stack: HRD e trend sono campi AFFIANCATI.
+APP_FILE=mri-light-1.3.0.92.html
 VERSION=1.3.0.91
 BUILD=232
 DATE=2026-12-01

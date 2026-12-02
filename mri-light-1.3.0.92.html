@@ -3350,9 +3350,15 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.0.91';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.0.92';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-01';
     const APP_CHANGELOG = [
+{ version: '1.3.0.92', date: '2026-12-02', changes: [
+  "DT MASSIMA/MINIMA SULLA STESSA FINESTRA: max di oggi [H-W+1..H] meno max di ieri [H-W+1..H] (idem minima) per 1 h/3 h/6 h/24 h/giornata. Prima la giornata in corso di oggi era confrontata con la giornata INTERA di ieri: alle 01:00 una stazione toscana dava -10,1 C, ora -1,9 C sulla finestra 00-01. Il builder pubblica th_prev_day_extremes e temp_delta_max/min_<finestra>_c con copertura e motivo; temp_max_prev_day_c resta descrittivo.",
+  "SRT3/6/12/24 -> CUM3/6/12/24 nel client DPC: tile /CUM3/.../cum3.webp e findLastProductByType?type=CUM3 (200), non piu' /SRT3 (403). Le etichette utente restano SRT3/SRT6/SRT12/SRT24.",
+  "HRD DPC (Heavy Rain Detection) letto dal GeoJSON data/radar/hrd.geojson, non da un tile (403). Poligoni colorati per SSI, popup HRI/SSI/Pers/Vel/Dir, Vel/Dir n/d quando il DPC pubblica -9999. 404 = dato non disponibile; vuoto = nessun poligono in questo slot.",
+  "TENDENZE PER CELLA dvim_dt / dvil_dt / detm_dt: differenza euleriana al centroide fra due slot consecutivi, con finestra reale e motivo quando non calcolabile; riepilogo in latest.json e conteggi in convective_structures.json."
+] },
 { version: '1.3.0.91', date: '2026-12-01', changes: [
   "DELTA TERMICO OGGI - IERI nel campo centraline: dT media (1, 3, 6, 24 ore e giornata), dT massima e dT minima. Il builder pubblica temp_delta_*_c con la copertura di ieri e il motivo quando il delta non è calcolabile; il client legge il campo, non lo ricalcola.",
   "SCALA DIVERGENTE: breakpoint -12/-8/-4/-1/1/4/8, grigio fra -1 e +1 (uguale a ieri), barra -12..+12 con lo zero al centro. Le etichette vengono da stationFieldColorRuns, la stessa funzione che genera i colori: nessuna seconda lista.",
@@ -7271,17 +7277,27 @@ function enabledLightningSourceIds() {
     //   TEMP / IR_108 (°C) = -70 + R*105/255
     // `scale`: 'dbz' | 'mmh' | 'mm' | 'temp' | 'none'. 'none' = codifica NON misurata
     // (HRD): nessuna ricolorazione, nessuna palette inventata.
+    // 1.3.0.90 — `dpcType` e' il codice prodotto REALE accettato dall'API e dal
+    // bucket WebP DPC, che NON coincide con l'etichetta per le cumulate:
+    // findLastProductByType?type=SRT3 -> HTTP 404 e /SRT3/.../srt3.webp -> 403,
+    // mentre type=CUM3 e /CUM3/.../cum3.webp -> 200 (MISURATO il 2026-12-01).
+    // Le etichette restano SRT3/SRT6/SRT12/SRT24 per l'utente; il codice usato
+    // in rete e' CUM3/CUM6/CUM12/CUM24. SRT1 invece e' gia' corretto (200).
+    // HRD NON compare nel <select>: non esiste come tile (403) e il download
+    // raw non e' un tile. Il prodotto e' pubblicato dal motore radar come
+    // poligoni DPC in data/radar/convective_structures.json (`hrd`); l'entry
+    // resta qui solo per la legenda "nessuna scala" e per un eventuale overlay.
     var DPC_PRODUCTS = {
-        'VMI':   { label: 'VMI — Riflettività Max (dBZ)',     stepMin: 5,  desc: 'Vertical Maximum Intensity',        srcMin: 0,   srcMax: 60,  unit: 'dBZ',  scale: 'dbz'  },
-        'SRI':   { label: 'SRI — Pioggia al Suolo (mm/h)',     stepMin: 5,  desc: 'Surface Rainfall Intensity',        srcMin: 0,   srcMax: 100, unit: 'mm/h', scale: 'mmh'  },
-        'SRT1':  { label: 'SRT1 — Cumulata 1h (mm)',           stepMin: 5,  desc: 'Cumulata precipitazione 1 ora',     srcMin: 0,   srcMax: 200, unit: 'mm',   scale: 'mm'   },
-        'SRT3':  { label: 'SRT3 — Cumulata 3h (mm)',           stepMin: 60, desc: 'Cumulata precipitazione 3 ore',     srcMin: 0,   srcMax: 200, unit: 'mm',   scale: 'mm'   },
-        'SRT6':  { label: 'SRT6 — Cumulata 6h (mm)',           stepMin: 60, desc: 'Cumulata precipitazione 6 ore',     srcMin: 0,   srcMax: 200, unit: 'mm',   scale: 'mm'   },
-        'SRT12': { label: 'SRT12 — Cumulata 12h (mm)',         stepMin: 60, desc: 'Cumulata precipitazione 12 ore',    srcMin: 0,   srcMax: 200, unit: 'mm',   scale: 'mm'   },
-        'SRT24': { label: 'SRT24 — Cumulata 24h (mm)',         stepMin: 60, desc: 'Cumulata precipitazione 24 ore',    srcMin: 0,   srcMax: 200, unit: 'mm',   scale: 'mm'   },
-        'HRD':   { label: 'HRD — Heavy Rain Detection',        stepMin: 5,  desc: 'Rilevazione pioggia intensa',       srcMin: 0,   srcMax: 255, unit: '',     scale: 'none' },
-        'TEMP':  { label: 'TEMP — Temperatura (°C)',           stepMin: 60, desc: 'Temperatura al suolo',              srcMin: -70, srcMax: 35,  unit: '°C',   scale: 'temp' },
-        'IR_108':{ label: 'IR_108 — Copertura Nuvolosa (°C)',  stepMin: 5,  desc: 'MSG Infrared Channel',              srcMin: -70, srcMax: 35,  unit: '°C',   scale: 'temp' }
+        'VMI':   { label: 'VMI — Riflettività Max (dBZ)',     stepMin: 5,  desc: 'Vertical Maximum Intensity',        srcMin: 0,   srcMax: 60,  unit: 'dBZ',  scale: 'dbz',  dpcType: 'VMI'   },
+        'SRI':   { label: 'SRI — Pioggia al Suolo (mm/h)',     stepMin: 5,  desc: 'Surface Rainfall Intensity',        srcMin: 0,   srcMax: 100, unit: 'mm/h', scale: 'mmh',  dpcType: 'SRI'   },
+        'SRT1':  { label: 'SRT1 — Cumulata 1h (mm)',           stepMin: 5,  desc: 'Cumulata precipitazione 1 ora',     srcMin: 0,   srcMax: 200, unit: 'mm',   scale: 'mm',   dpcType: 'SRT1'  },
+        'SRT3':  { label: 'SRT3 — Cumulata 3h (mm)',           stepMin: 60, desc: 'Cumulata precipitazione 3 ore',     srcMin: 0,   srcMax: 200, unit: 'mm',   scale: 'mm',   dpcType: 'CUM3'  },
+        'SRT6':  { label: 'SRT6 — Cumulata 6h (mm)',           stepMin: 60, desc: 'Cumulata precipitazione 6 ore',     srcMin: 0,   srcMax: 200, unit: 'mm',   scale: 'mm',   dpcType: 'CUM6'  },
+        'SRT12': { label: 'SRT12 — Cumulata 12h (mm)',         stepMin: 60, desc: 'Cumulata precipitazione 12 ore',    srcMin: 0,   srcMax: 200, unit: 'mm',   scale: 'mm',   dpcType: 'CUM12' },
+        'SRT24': { label: 'SRT24 — Cumulata 24h (mm)',         stepMin: 60, desc: 'Cumulata precipitazione 24 ore',    srcMin: 0,   srcMax: 200, unit: 'mm',   scale: 'mm',   dpcType: 'CUM24' },
+        'HRD':   { label: 'HRD — Heavy Rain Detection',        stepMin: 5,  desc: 'Rilevazione pioggia intensa',       srcMin: 0,   srcMax: 255, unit: '',     scale: 'none', dpcType: 'HRD', tile: false },
+        'TEMP':  { label: 'TEMP — Temperatura (°C)',           stepMin: 60, desc: 'Temperatura al suolo',              srcMin: -70, srcMax: 35,  unit: '°C',   scale: 'temp',  dpcType: 'TEMP'  },
+        'IR_108':{ label: 'IR_108 — Copertura Nuvolosa (°C)',  stepMin: 5,  desc: 'MSG Infrared Channel',              srcMin: -70, srcMax: 35,  unit: '°C',   scale: 'temp',  dpcType: 'IR_108'}
     };
     var dpcProductType = 'VMI';
 
@@ -7335,7 +7351,9 @@ function enabledLightningSourceIds() {
         // Il bucket WebP ha CORS Access-Control-Allow-Origin: * (verificato)
         // Tile generate fino a zoom 7, formato 256x256 WebP
         // Prodotti disponibili: VMI (riflettività max), SRI (pioggia al suolo), SRT1 (cumulata 1h),
-        //   SRT3/6/12/24 (cumulate), HRD (heavy rain detection), TEMP (temperature), IR_108 (nuvolosità)
+        //   SRT3/6/12/24 (cumulate: sul bucket DPC si chiamano CUM3/6/12/24), TEMP (temperature), IR_108 (nuvolosità)
+        //   HRD NON ha tile WebP (403): il raw e' letto dal motore radar e pubblicato
+        //   come poligoni in data/radar/convective_structures.json (blocco `hrd`).
         'dpc': {
             id: 'dpc',
             label: 'DPC Italia',
@@ -7345,11 +7363,14 @@ function enabledLightningSourceIds() {
             apiBaseUrl: 'https://radar-api.protezionecivile.it',
             tileBaseUrl: 'https://s3-prod-dpc-radar-webp-cache.s3.eu-south-1.amazonaws.com',
             productType: dpcProductType,
-            productLower: dpcProductType.toLowerCase(),
             async fetchFrames() {
                 var pType = dpcProductType;
-                var pLower = pType.toLowerCase();
                 var pConfig = DPC_PRODUCTS[pType] || DPC_PRODUCTS['VMI'];
+                // 1.3.0.90 — il tipo CHIESTO all'API e' quello reale: SRT3 -> CUM3.
+                // 1.3.0.92 — HRD non e' annunciato (findLastProductByType?type=HRD
+                // -> 404): si usa VMI come ancora della timeline, stesso passo di
+                // 5 minuti. Il file HRD pubblicato resta lo slot del radar-engine.
+                var pApiType = pConfig.tile === false ? 'VMI' : (pConfig.dpcType || pType);
                 var frames = [];
                 var latestMs = null;
                 // 1) REST API: trova l'ultimo timestamp disponibile
@@ -7357,14 +7378,14 @@ function enabledLightningSourceIds() {
                 // La API DPC ha CORS abilitato (POST, OPTIONS, Content-Type) — fetch semplice senza headers custom.
                 // Se la API rifiuta per CORS da file://, cade sul fallback (ora corrente a 5 min).
                 try {
-                    var res = await fetch(this.apiBaseUrl + '/findLastProductByType?type=' + pType);
+                    var res = await fetch(this.apiBaseUrl + '/findLastProductByType?type=' + pApiType);
                     var data = await res.json();
                     if (data && data.lastProducts && data.lastProducts.length > 0) {
                         latestMs = data.lastProducts[0].time;
-                        console.log('[DPC] Ultimo prodotto ' + pType + ': ' + new Date(latestMs).toISOString());
+                        console.log('[DPC] Ultimo prodotto ' + pApiType + ' (etichetta ' + pType + '): ' + new Date(latestMs).toISOString());
                     }
                 } catch(e) {
-                    console.warn('[DPC] REST API findLastProductByType fallita:', e);
+                    console.warn('[DPC] REST API findLastProductByType fallita per ' + pApiType + ':', e);
                 }
                 // 2) Fallback: ora corrente arrotondata al passo del prodotto
                 if (!latestMs) {
@@ -7378,7 +7399,7 @@ function enabledLightningSourceIds() {
                 // 3) Genera i frame ALLINEATI ALLA GRIGLIA 5-MIN della timeline sincronizzata
                 //    (stessa finestra: 24 slot + live = 25 frame). Il timestamp
                 //    effettivo del prodotto viene agganciato (floor) al passo del
-                //    prodotto: i prodotti a 5 min (VMI, SRI, SRT1, HRD, IR_108)
+                //    prodotto: i prodotti a 5 min (VMI, SRI, SRT1, IR_108)
                 //    combaciano 1:1 con gli slot; i prodotti orari (SRT3/6/12/24,
                 //    TEMP) ripetono la stessa immagine oraria sugli slot intermedi
                 //    — coerente con la natura delle cumulate, e mai desincronizzati
@@ -7398,13 +7419,21 @@ function enabledLightningSourceIds() {
             },
             buildTileUrl(host, frame) {
                 var pType = dpcProductType;
-                var pLower = pType.toLowerCase();
+                var pConfig = DPC_PRODUCTS[pType] || DPC_PRODUCTS['VMI'];
+                if (pConfig.tile === false) {
+                    // HRD non ha tile: non si costruisce un URL che darebbe 403.
+                    console.warn('[DPC] ' + pType + ' non espone tile WebP: nessun URL costruito.');
+                    return '';
+                }
+                // 1.3.0.90 — path del bucket: SRT3 -> CUM3 (200 contro 403 misurato).
+                var pDir = pConfig.dpcType || pType;
+                var pLower = pDir.toLowerCase();
                 var d = new Date(frame._dpcMs || (frame.time * 1000));
                 var yyyy = d.getUTCFullYear();
                 var mm = String(d.getUTCMonth() + 1).padStart(2, '0');
                 var dd = String(d.getUTCDate()).padStart(2, '0');
                 var hhmm = String(d.getUTCHours()).padStart(2, '0') + String(d.getUTCMinutes()).padStart(2, '0');
-                return this.tileBaseUrl + '/' + pType + '/' + yyyy + '/' + mm + '/' + dd + '/' + hhmm + '/{z}/{x}/{y}/' + pLower + '.webp';
+                return this.tileBaseUrl + '/' + pDir + '/' + yyyy + '/' + mm + '/' + dd + '/' + hhmm + '/{z}/{x}/{y}/' + pLower + '.webp';
             }
         }
     };
@@ -7475,7 +7504,21 @@ function enabledLightningSourceIds() {
     }
 
     function changeDpcProduct(val) {
+        // 1.3.0.92 - HRD resta selezionabile ma NON ha tile (403): il client
+        // legge il GeoJSON pubblicato dal radar-engine (data/radar/hrd.geojson).
+        // La guardia qui sotto copre solo un valore che non esiste.
+        var _cfg = DPC_PRODUCTS[val];
+        if (!_cfg) {
+            console.warn('[DPC] prodotto sconosciuto: ' + val);
+            var _selGuard = document.getElementById('dpc-product-select');
+            if (_selGuard) _selGuard.value = dpcProductType;
+            return;
+        }
         dpcProductType = val;
+        // Cambiando prodotto il vecchio layer non deve restare appeso: i
+        // poligoni HRD si tolgono sempre, e si riaggiungono solo per HRD.
+        hrdHide();
+        if (val === 'HRD') hrdEnsure();
         console.log('[DPC] Prodotto cambiato a: ' + val);
         if (isRadarActive) {
             stopSyncPlay();
@@ -7505,6 +7548,183 @@ function enabledLightningSourceIds() {
     // switchRadarProviderTo, sync player): nessuna classe CSS da aggiungere/rimuovere.
     function updateDpcBlend() {
         return;
+    }
+
+    // ================= 1.3.0.92 - HRD DPC (GeoJSON, non tile) =================
+    // HRD non ha tile WebP (403 misurato) e findLastProductByType?type=HRD
+    // risponde 404. Il dato VERO e' pubblicato dal radar-engine in
+    // data/radar/hrd.geojson (FeatureCollection, un poligono per record DBF).
+    // Qui il client LEGGE il file: nessun tile, nessuna palette inventata per
+    // il raster. Il colore del poligono e' l'indice SSI del DPC.
+    var hrdGeoLayer = null;
+    var hrdGeoLoading = null;
+    var hrdGeoState = {
+        status: 'idle', http: null, message: '', slot: null, empty: null,
+        features: 0, fetchedAt: 0, json: null, error: null
+    };
+
+    function hrdSsiColor(ssi) {
+        // Soglie SCELTA INGEGNERISTICA dichiarata (SSI DPC 0-1): non sono una
+        // probabilita' e non sono tarate su questa banca dati.
+        var v = Number(ssi);
+        if (ssi === null || ssi === undefined || !isFinite(v)) return '#94a3b8';
+        if (v >= 0.7) return '#ef4444';   // rosso
+        if (v >= 0.5) return '#fb923c';   // arancio
+        if (v >= 0.3) return '#facc15';   // giallo
+        return '#38bdf8';                 // azzurro
+    }
+
+    function hrdNum(value, digits) {
+        var v = Number(value);
+        if (value === null || value === undefined || !isFinite(v)) return null;
+        return v.toFixed(digits === undefined ? 1 : digits);
+    }
+
+    function hrdPopupHtml(p) {
+        p = p || {};
+        var rows = [
+            ['Name', p.Name === null || p.Name === undefined ? 'n/d' : String(p.Name)],
+            ['Time', p.Time === null || p.Time === undefined ? 'n/d' : String(p.Time)],
+            ['Area', (hrdNum(p.Area, 1) || 'n/d') + (hrdNum(p.Area, 1) ? ' km²' : '')],
+            ['HRI', hrdNum(p.HRI, 3) || 'n/d'],
+            ['SSI', hrdNum(p.SSI, 3) || 'n/d'],
+            ['Pers', (hrdNum(p.Pers, 0) || 'n/d') + (hrdNum(p.Pers, 0) ? ' min' : '')],
+            ['Vel', (hrdNum(p.Vel, 2) || 'n/d') + (hrdNum(p.Vel, 2) ? ' m/s' : '')],
+            ['Dir', (hrdNum(p.Dir, 0) || 'n/d') + (hrdNum(p.Dir, 0) ? '°' : '')]
+        ];
+        var html = '<div style="font-size:11px;line-height:1.45;min-width:170px;">' +
+            '<div style="font-weight:700;margin-bottom:3px;">HRD · Heavy Rain Detection (DPC)</div>';
+        for (var i = 0; i < rows.length; i++) {
+            html += '<div><span style="color:#64748b;">' + rows[i][0] + ':</span> <b>' +
+                escapeHtml(rows[i][1]) + '</b></div>';
+        }
+        // Vel/Dir null = sentinella DPC (-9999) convertita in null dal motore:
+        // si scrive il motivo, non un numero finto.
+        if (p.Vel === null || p.Vel === undefined || p.Dir === null || p.Dir === undefined) {
+            html += '<div style="color:#94a3b8;margin-top:3px;">Vel/Dir n/d: il DPC pubblica la sentinella -9999 per questo poligono.</div>';
+        }
+        html += '</div>';
+        return html;
+    }
+
+    function hrdStatusText() {
+        var s = hrdGeoState;
+        if (s.status === 'missing') {
+            return 'dato non disponibile (data/radar/hrd.geojson: HTTP ' + (s.http || '404') + ')';
+        }
+        if (s.status === 'error') {
+            return 'dato non disponibile (' + (s.error || 'lettura fallita') + ')';
+        }
+        if (s.status === 'loading') return 'carico data/radar/hrd.geojson...';
+        if (s.status === 'empty') {
+            return 'nessun poligono in questo slot' + (s.slot ? ' (' + s.slot + ')' : '');
+        }
+        if (s.status === 'ok') {
+            return s.features + (s.features === 1 ? ' poligono' : ' poligoni') +
+                (s.slot ? ' · slot ' + s.slot : '') + ' · data/radar/hrd.geojson';
+        }
+        return 'dato non disponibile: file non ancora letto';
+    }
+
+    function hrdRemoveLayer() {
+        if (hrdGeoLayer) {
+            try { map.removeLayer(hrdGeoLayer); } catch (e) { }
+            hrdGeoLayer = null;
+        }
+    }
+
+    function hrdHide() {
+        hrdRemoveLayer();
+    }
+
+    function hrdDrawLayer() {
+        hrdRemoveLayer();
+        var fc = hrdGeoState.json;
+        if (hrdGeoState.status !== 'ok' || !fc || !Array.isArray(fc.features) || !fc.features.length) return;
+        hrdGeoLayer = L.geoJSON(fc, {
+            pane: 'hrdPane',
+            // Il pane deve ricevere il mouse: i poligoni sono interattivi.
+            interactive: true,
+            style: function (feature) {
+                var p = (feature && feature.properties) || {};
+                return {
+                    color: '#0f172a', weight: 1.2, opacity: 0.9,
+                    fillColor: hrdSsiColor(p.SSI), fillOpacity: 0.38
+                };
+            },
+            onEachFeature: function (feature, layer) {
+                var p = (feature && feature.properties) || {};
+                layer.bindPopup(hrdPopupHtml(p));
+                var ssi = hrdNum(p.SSI, 3);
+                var hri = hrdNum(p.HRI, 3);
+                layer.bindTooltip('HRD ' + (p.Name || 'poligono') +
+                    ' · SSI ' + (ssi || 'n/d') + ' · HRI ' + (hri || 'n/d'),
+                    { sticky: true });
+            }
+        }).addTo(map);
+        try { hrdGeoLayer.bringToFront(); } catch (e) { }
+    }
+
+    function hrdFetchGeojson() {
+        if (hrdGeoLoading) return hrdGeoLoading;
+        hrdGeoState.status = 'loading';
+        hrdGeoState.message = hrdStatusText();
+        if (typeof renderRadarDbzScale === 'function') renderRadarDbzScale();
+        hrdGeoLoading = fetchWithTimeout('data/radar/hrd.geojson', 12000, null).then(function (res) {
+            hrdGeoState.http = res.status;
+            if (!res.ok) {
+                hrdGeoState.status = res.status === 404 ? 'missing' : 'error';
+                hrdGeoState.error = 'HTTP ' + res.status;
+                hrdGeoState.json = null;
+                hrdGeoState.message = hrdStatusText();
+                if (typeof renderRadarDbzScale === 'function') renderRadarDbzScale();
+                return null;
+            }
+            return res.json();
+        }).then(function (fc) {
+            hrdGeoLoading = null;
+            if (!fc || fc.type !== 'FeatureCollection') {
+                hrdGeoState.status = 'error';
+                hrdGeoState.error = 'payload non FeatureCollection';
+                hrdGeoState.json = null;
+            } else {
+                hrdGeoState.json = fc;
+                hrdGeoState.slot = fc.slot || null;
+                hrdGeoState.empty = fc.empty === true;
+                hrdGeoState.features = Array.isArray(fc.features) ? fc.features.length : 0;
+                hrdGeoState.fetchedAt = Date.now();
+                // `empty:true` = nessun poligono in questo slot (0 record DPC),
+                // non un errore. Un file con feature e empty:true non esiste.
+                hrdGeoState.status = hrdGeoState.empty ? 'empty' : 'ok';
+            }
+            hrdGeoState.message = hrdStatusText();
+            hrdDrawLayer();
+            if (typeof renderRadarDbzScale === 'function') renderRadarDbzScale();
+            return fc;
+        }).catch(function (err) {
+            hrdGeoLoading = null;
+            hrdGeoState.status = 'error';
+            hrdGeoState.error = (err && err.message) ? err.message : 'errore di rete';
+            hrdGeoState.json = null;
+            hrdGeoState.message = hrdStatusText();
+            if (typeof renderRadarDbzScale === 'function') renderRadarDbzScale();
+            return null;
+        });
+        return hrdGeoLoading;
+    }
+
+    function hrdEnsure(force) {
+        if (!map) return;
+        var fresh = hrdGeoState.fetchedAt && (Date.now() - hrdGeoState.fetchedAt) < 60000;
+        var already = hrdGeoLayer && map.hasLayer(hrdGeoLayer);
+        if (!force && already) return;
+        if (force || !hrdGeoState.json || (!fresh && hrdGeoState.status !== 'loading')) {
+            if (hrdGeoState.status === 'loading') return;
+            hrdFetchGeojson();
+            return;
+        }
+        hrdDrawLayer();
+        if (typeof renderRadarDbzScale === 'function') renderRadarDbzScale();
     }
 
     // Fulmini (WebSocket Blitzortung + buffer temporale sincronizzato con timeline)
@@ -8002,6 +8222,12 @@ const DAILY_PARAMS = "weathercode,temperature_2m_max,temperature_2m_min,precipit
         map.createPane('radarPane');
         map.getPane('radarPane').style.zIndex = 400;
         map.getPane('radarPane').style.pointerEvents = 'none';
+        // 1.3.0.92 - poligoni HRD DPC (data/radar/hrd.geojson): sopra il raster
+        // radar (400) e sotto i confini amministrativi (410). Non e' un tile:
+        // e' un GeoJSON, quindi il pane deve ricevere gli eventi del mouse per
+        // popup e tooltip (pointerEvents resta attivo, a differenza del radar).
+        map.createPane('hrdPane');
+        map.getPane('hrdPane').style.zIndex = 401;
         // 1.3.0.43 - Pane dell'overlay AFA (emissione ottica MTG-I LI): sopra il
         // radar (400) e i bordi (410), sotto le tracce (520). Non intercetta click.
         map.createPane('afaPane');
@@ -10420,6 +10646,8 @@ satSource = enabledSatSourceIds()[0] || 'eumetsat';
         radarTileLayer = null;  // 1.0.0.14: duplico difensivo (cleanupAllRadarLayers lo fa già)
         currentRadarTile = null;
         radarCacheKey = null;
+        // 1.3.0.92 - anche i poligoni HRD sono un layer radar: si tolgono qui.
+        hrdHide();
         // Rimuove tutti i tile rimasti nel radarPane (fix layer fantasma)
         map.eachLayer(function(layer) {
             try {
@@ -11074,9 +11302,20 @@ satSource = enabledSatSourceIds()[0] || 'eumetsat';
         var i, items;
 
         if (isDpc && scale === 'none') {
-            row.innerHTML = '<div class="radar-dbz-label">Prodotto <b>' + escapeHtml(product) +
-                '</b> · nessuna legenda di colore</div>' +
-                '<div style="' + noteStyle + '">La codifica colore di questo prodotto non è misurata: il tile DPC resta con la sua resa originale. <b>Non</b> viene applicata una palette inventata.</div>';
+            // 1.3.0.92 - HRD non e' un raster: sono poligoni GeoJSON pubblicati
+            // dal radar-engine. La legenda dichiara il colore per SSI e lo stato
+            // REALE del file (ok / vuoto / 404 / errore), senza inventare nulla.
+            var hrdItems = [
+                { label: '<0,3', color: hrdSsiColor(0.1), title: 'SSI < 0,3' },
+                { label: '0,3-0,5', color: hrdSsiColor(0.4), title: 'SSI 0,3-0,5' },
+                { label: '0,5-0,7', color: hrdSsiColor(0.6), title: 'SSI 0,5-0,7' },
+                { label: '≥0,7', color: hrdSsiColor(0.8), title: 'SSI ≥ 0,7' },
+                { label: 'n/d', color: hrdSsiColor(null), title: 'SSI non pubblicato' }
+            ];
+            row.innerHTML = '<div class="radar-dbz-label">HRD · Heavy Rain Detection (DPC) · poligoni colorati per <b>SSI</b></div>' +
+                radarRampHtml(hrdItems) +
+                '<div style="' + noteStyle + '"><b>' + escapeHtml(hrdStatusText()) + '</b></div>' +
+                '<div style="' + noteStyle + '">Il prodotto HRD non ha tile WebP (403): i poligoni sono letti da <code>data/radar/hrd.geojson</code> (il file dello slot pubblicato dal radar-engine, non una serie storica per frame). Soglie SSI 0,3/0,5/0,7 = SCELTA INGEGNERISTICA, non tarate; Vel/Dir restano n/d quando il DPC pubblica la sentinella -9999.</div>';
             return;
         }
         if (isDpc && scale === 'mmh') {
@@ -11466,6 +11705,20 @@ satSource = enabledSatSourceIds()[0] || 'eumetsat';
 
     function showRadarFrameAt(index) {
         if (!radarFrames[index]) return;
+        // 1.3.0.92 - HRD: non ha tile (403), si legge data/radar/hrd.geojson.
+        // Il file pubblicato e' lo slot dell'ultimo run del radar-engine: si
+        // ridisegna una volta e si dichiara lo slot nella legenda, senza
+        // fingere un'animazione per frame che il file non contiene.
+        var _hrdProvider = getRadarProvider();
+        if (_hrdProvider && _hrdProvider.id === 'dpc' && dpcProductType === 'HRD') {
+            radarCacheKey = index;
+            hrdEnsure();
+            radarLoadedFrames.add(index);
+            updateTileLoadBox();
+            checkPreloadDone();
+            updateSyncCaption();
+            return;
+        }
         if (radarCacheKey === index && currentRadarTile && map.hasLayer(currentRadarTile)) return;
         // 1.1.0.8 — UN SOLO DRAW IN VOLO: durante il play non si avvia un secondo
         // disegno finché quello in corso non conclude (niente doppio draw/lampeggio).
@@ -12748,6 +13001,11 @@ removeLightningTile();
                 };
                 if (lastFrame._cb) _lOpts._cb = lastFrame._cb;
                 liveRadarLayer = L.tileLayer.wms(_lp.wmsUrl, _lOpts).addTo(map);
+            } else if (_lp.id === 'dpc' && dpcProductType === 'HRD') {
+                // 1.3.0.92 - HRD nel pannello LIVE: nessun tile, stessi poligoni
+                // GeoJSON del player (data/radar/hrd.geojson).
+                liveRadarLayer = null;
+                hrdEnsure(true);
             } else {
                 const url = _lp.buildTileUrl(liveRadarHost, lastFrame);
                 liveRadarLayer = L.tileLayer(url, {
@@ -21011,10 +21269,12 @@ stopSyncPlay();
         breakpoints: STATION_FIELD_DELTA_BREAKPOINTS,
         colors: { light: STATION_FIELD_DELTA_COLORS, dark: STATION_FIELD_DELTA_COLORS }
     };
-    // Finestre PUBBLICATE dal builder. La media ha 1 h/3 h/6 h/24 h/giornata; la
-    // massima e la minima solo la giornata (il confronto e' giorno contro giorno
-    // e la finestra non cambia il valore). 5 min e 30 min non esistono: il delta
-    // e' orario e ancorato all'ultima ora completa.
+    // Finestre PUBBLICATE dal builder. Tutte e tre le variabili hanno
+    // 1 h/3 h/6 h/24 h/giornata: dalla 1.3.0.92 anche massima e minima usano la
+    // STESSA finestra sui due giorni (max di oggi [H-W+1..H] meno max di ieri
+    // [H-W+1..H]), non piu' la giornata in corso contro la giornata intera di
+    // ieri. 5 min e 30 min non esistono: il delta e' orario e ancorato
+    // all'ultima ora completa.
     var STATION_FIELD_DELTA = {
         dtMean: {
             '1h': { field: 'temp_delta_1h_c', cov: 'temp_delta_1h_coverage_frac', reason: 'temp_delta_1h_null_reason' },
@@ -21024,9 +21284,17 @@ stopSyncPlay();
             'day': { field: 'temp_delta_day_c', cov: 'temp_delta_day_coverage_frac', reason: 'temp_delta_day_null_reason' }
         },
         dtMax: {
+            '1h': { field: 'temp_delta_max_1h_c', cov: 'temp_delta_max_1h_coverage_frac', reason: 'temp_delta_max_1h_null_reason' },
+            '3h': { field: 'temp_delta_max_3h_c', cov: 'temp_delta_max_3h_coverage_frac', reason: 'temp_delta_max_3h_null_reason' },
+            '6h': { field: 'temp_delta_max_6h_c', cov: 'temp_delta_max_6h_coverage_frac', reason: 'temp_delta_max_6h_null_reason' },
+            '24h': { field: 'temp_delta_max_24h_c', cov: 'temp_delta_max_24h_coverage_frac', reason: 'temp_delta_max_24h_null_reason' },
             'day': { field: 'temp_delta_max_day_c', cov: 'temp_delta_max_day_coverage_frac', reason: 'temp_delta_max_day_null_reason' }
         },
         dtMin: {
+            '1h': { field: 'temp_delta_min_1h_c', cov: 'temp_delta_min_1h_coverage_frac', reason: 'temp_delta_min_1h_null_reason' },
+            '3h': { field: 'temp_delta_min_3h_c', cov: 'temp_delta_min_3h_coverage_frac', reason: 'temp_delta_min_3h_null_reason' },
+            '6h': { field: 'temp_delta_min_6h_c', cov: 'temp_delta_min_6h_coverage_frac', reason: 'temp_delta_min_6h_null_reason' },
+            '24h': { field: 'temp_delta_min_24h_c', cov: 'temp_delta_min_24h_coverage_frac', reason: 'temp_delta_min_24h_null_reason' },
             'day': { field: 'temp_delta_min_day_c', cov: 'temp_delta_min_day_coverage_frac', reason: 'temp_delta_min_day_null_reason' }
         }
     };
@@ -21426,10 +21694,10 @@ stopSyncPlay();
             spec.note = (v === 'dtMean'
                 ? 'ΔT media = media di oggi meno media di ieri sulle STESSE ore di orologio'
                 : (v === 'dtMax'
-                    ? 'ΔT massima = massima di oggi FINO AD ORA meno massima di ieri (giornata intera): a inizio giornata il valore è dominato dall\'ora notturna, non da un cambio del clima'
-                    : 'ΔT minima = minima di oggi FINO AD ORA meno minima di ieri (giornata intera): a inizio giornata il valore è dominato dall\'ora notturna, non da un cambio del clima')) +
+                    ? 'ΔT massima = massima di oggi meno massima di ieri sulla STESSA finestra (le stesse ore di orologio): a inizio giornata confronta la notte con la notte, non l\'intera giornata di ieri'
+                    : 'ΔT minima = minima di oggi meno minima di ieri sulla STESSA finestra (le stesse ore di orologio): a inizio giornata confronta la notte con la notte, non l\'intera giornata di ieri')) +
                 (anchorTxt ? '; ' + anchorTxt : '') +
-                '. Grigio fra -1 e +1 °C = uguale a ieri. Sotto il 50% di copertura di ieri il valore è null (motivo dichiarato), non 0.';
+                '. Grigio fra -1 e +1 °C = uguale a ieri. Sotto il 50% di copertura della finestra di ieri il valore è null (motivo dichiarato), non 0.';
             if (!stationsDaily) {
                 if (stationsDailyFailedAt && (Date.now() - stationsDailyFailedAt) < 60000) {
                     spec.reason = 'il confronto con ieri non è disponibile: il blob data/stations/daily_series.json non è stato caricato ' +
@@ -23199,7 +23467,7 @@ stopSyncPlay();
                         try { if (opts[i].style) opts[i].style.display = 'none'; } catch (e2) { }
                         opts[i].title = (stationFieldVar === 'dtMean')
                             ? 'il confronto con ieri è orario e ancorato all\'ultima ora completa: 5 min e 30 min non esistono'
-                            : 'la massima/minima si confronta sulla giornata: la finestra non cambia il valore';
+                            : 'anche massima e minima usano la stessa finestra sui due giorni (1 h/3 h/6 h/24 h/giornata): 5 min e 30 min non esistono';
                         continue;
                     }
                     var dent = dcfg[w];

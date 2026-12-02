@@ -474,6 +474,15 @@ def build_latest(bundle, engine_meta=None, previous=None):
     product_bundle = _product_bundle_summary(bundle)
     if product_bundle is not None:
         payload["product_bundle"] = product_bundle
+    # 1.3.0.90 — HRD RAW DPC (poligoni) e tendenze per cella. ADDITIVO:
+    # presenti solo quando i layer hanno girato. Il dettaglio sta nei file
+    # indicati da `detail_path`/`geojson_path`.
+    hrd_summary = _hrd_summary(bundle)
+    if hrd_summary is not None:
+        payload["hrd"] = hrd_summary
+    trends_summary = _cell_trends_summary(bundle)
+    if trends_summary is not None:
+        payload["cell_trends"] = trends_summary
     # 1.2.4.26 — modalita' di fetch (additiva): dice quanti frame sono stati
     # scaricati e quanti ricostruiti dall'archivio delle celle. Presente solo
     # quando il percorso incrementale ha davvero riusato qualcosa.
@@ -685,6 +694,41 @@ def _cappi_fetch_summary(bundle):
         out["validate_3d"] = dict(v3d)
         out["validation_mode"] = True
     return out
+
+
+def _hrd_summary(bundle):
+    """Riepilogo del prodotto HRD DPC per latest.json (ADDITIVO, 1.3.0.90).
+
+    Il payload completo (poligoni + campi DPC) vive in `convective_structures.json`
+    sotto `hrd` e in `data/radar/hrd.geojson`; qui va solo cio' che serve a
+    verificare stato/slot/numero di poligoni senza duplicare i dati.
+    """
+    hrd = getattr(bundle, "hrd", None)
+    if not isinstance(hrd, dict) or not hrd:
+        return None
+    return {
+        "schema": hrd.get("schema"),
+        "status": hrd.get("status"),
+        "slot": hrd.get("slot"),
+        "empty": hrd.get("empty"),
+        "records_total": hrd.get("records_total"),
+        "null_reason": hrd.get("null_reason"),
+        "source": hrd.get("source"),
+        "reference": hrd.get("reference"),
+        "field_units": hrd.get("field_units"),
+        "detail_path": "data/radar/convective_structures.json#hrd",
+        "geojson_path": "data/radar/hrd.geojson",
+        "limits": hrd.get("limits"),
+    }
+
+
+def _cell_trends_summary(bundle):
+    """Riepilogo dei delta per cella (dvim_dt/dvil_dt/detm_dt), ADDITIVO."""
+    p2 = getattr(bundle, "phase2", None)
+    if not isinstance(p2, dict):
+        return None
+    summary = p2.get("cell_trends")
+    return dict(summary) if isinstance(summary, dict) else None
 
 
 def _product_bundle_summary(bundle):
@@ -1075,6 +1119,45 @@ def _with_tracking_events(track_dict, track, radar_timestamp_iso):
     return track_dict
 
 
+def build_hrd_geojson(bundle):
+    """`data/radar/hrd.geojson` — poligoni HRD DPC (1.3.0.90, ADDITIVO).
+
+    Un Feature per poligono, con TUTTI i campi DBF originali del prodotto DPC
+    (`Name, Time, Area, HRI, SSI, SRI, VMI, VIL, POH, ETM, TOP, LGT, Pers, SRT,
+    SRT_3, SRT_6, Vel, Dir`) e la geometria shapefile convertita in GeoJSON.
+    Se il prodotto e' vuoto il file resta valido con `features: []` e
+    `empty: true` (0 record = nessuna pioggia intensa, non un errore)."""
+    hrd = getattr(bundle, "hrd", None)
+    if not isinstance(hrd, dict) or not hrd:
+        return None
+    features = []
+    for record in hrd.get("records") or []:
+        geometry = record.get("geometry")
+        if not isinstance(geometry, dict):
+            continue
+        features.append({
+            "type": "Feature",
+            "geometry": geometry,
+            "properties": {key: value for key, value in record.items()
+                           if key != "geometry"},
+        })
+    return {
+        "type": "FeatureCollection",
+        "schema": hrd.get("schema"),
+        "generated_at": bundle.generated_at_iso,
+        "radar_timestamp": bundle.radar_timestamp_iso,
+        "status": hrd.get("status"),
+        "slot": hrd.get("slot"),
+        "empty": bool(hrd.get("empty")),
+        "null_reason": hrd.get("null_reason"),
+        "source": hrd.get("source"),
+        "reference": hrd.get("reference"),
+        "field_units": hrd.get("field_units"),
+        "limits": hrd.get("limits"),
+        "features": features,
+    }
+
+
 def build_tracks(bundle):
     tracks = [t for t in bundle.tracks if len(t.points) >= 2]
     return {
@@ -1294,6 +1377,20 @@ def build_convective_structures(bundle, engine_meta=None):
         "hail_poh_present": sum(
             1 for c in cells
             if ((c.get("hail") or {}).get("poh_max") is not None)),
+        # 1.3.0.90 — copertura dei campi AFFIANCATI (HRD DPC) e delle TENDENZE.
+        # Conteggi verificabili: il valore completo e' nei record.
+        "hrd_present": sum(
+            1 for c in cells if (c.get("hrd") or {}).get("value") is not None),
+        "hrd_inside": sum(
+            1 for c in cells
+            if ((c.get("hrd") or {}).get("value") or {}).get("relation")
+            == "inside"),
+        "dvim_dt_present": sum(
+            1 for c in cells if (c.get("dvim_dt") or {}).get("value") is not None),
+        "dvil_dt_present": sum(
+            1 for c in cells if (c.get("dvil_dt") or {}).get("value") is not None),
+        "detm_dt_present": sum(
+            1 for c in cells if (c.get("detm_dt") or {}).get("value") is not None),
         # 1.3 — copertura dell'EVIDENZA volumetrica nei record pubblicati.
         # Il campo completo e' in `structures[*].morphology_organization`; qui
         # solo i conteggi verificabili (confronto diretto con il summary del
@@ -1327,6 +1424,11 @@ def build_convective_structures(bundle, engine_meta=None):
     product_bundle = _product_bundle_summary(bundle)
     if product_bundle is not None:
         payload["product_bundle"] = product_bundle
+    # 1.3.0.90 — HRD DPC COMPLETO (poligoni + campi) nel payload delle strutture.
+    # E' un campo AFFIANCATO: non cambia SOI/severe_stack e non li sostituisce.
+    hrd = getattr(bundle, "hrd", None)
+    if isinstance(hrd, dict) and hrd:
+        payload["hrd"] = hrd
     # 2026-11-21 — riepilogo TASSONOMIA (additivo, solo se presente). I record
     # portano il blocco completo in `structures[*].taxonomy` (schema .../1):
     # qui va solo il conteggio verificabile, senza dati grezzi.
@@ -1365,6 +1467,14 @@ def write_outputs(bundle, out_dir, engine_meta=None):
             build_convective_structures(bundle, engine_meta),
             default=_json_default),
     }
+    # 1.3.0.90 — HRD DPC: file GeoJSON dedicato, scritto SOLO quando il layer
+    # ha girato (anche vuoto: features=[] + empty=true). Nessun file inventato
+    # per un run che non ha letto il prodotto.
+    hrd_geojson = build_hrd_geojson(bundle)
+    if hrd_geojson is not None:
+        paths["hrd.geojson"] = os.path.join(out_dir, "hrd.geojson")
+        contents["hrd.geojson"] = json.dumps(hrd_geojson,
+                                             default=_json_default)
     # Fase 1: scrivi tutti i tmp e poi replace (atomicità per file);
     # su errore il blocco viene interrotto e i vecchi file restano intatti.
     for name, path in paths.items():
@@ -1477,6 +1587,20 @@ def validate_outputs(out_dir):
             errors.append(f"{name} not FeatureCollection")
         if name == "storm_tracks.json" and not isinstance(payload.get("tracks"), list):
             errors.append("storm_tracks.json missing 'tracks' list")
+    # HRD DPC (additivo; richiesto solo se il file e' stato scritto).
+    hpath = os.path.join(out_dir, "hrd.geojson")
+    if os.path.exists(hpath):
+        try:
+            with open(hpath, encoding="utf-8") as fh:
+                hrd_doc = json.load(fh)
+        except (OSError, ValueError) as exc:
+            errors.append(f"hrd.geojson: {exc}")
+            hrd_doc = None
+        if isinstance(hrd_doc, dict):
+            if hrd_doc.get("type") != "FeatureCollection":
+                errors.append("hrd.geojson not FeatureCollection")
+            if not isinstance(hrd_doc.get("features"), list):
+                errors.append("hrd.geojson missing 'features' list")
     # descrittore SOI (additivo; richiesto se presente)
     spath = os.path.join(out_dir, "convective_structures.json")
     if os.path.exists(spath):

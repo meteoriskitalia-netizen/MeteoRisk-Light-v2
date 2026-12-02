@@ -1962,7 +1962,8 @@ ctxObj.stationsDaily = {
     b: { temp_delta_1h_c: -3.0, temp_delta_1h_coverage_frac: 1.0 },
     c: { temp_delta_1h_c: 5.0, temp_delta_1h_coverage_frac: 0.2 },
     d: { temp_delta_1h_c: null, temp_delta_1h_null_reason: 'prev_day_extremes_missing' },
-    e: { temp_delta_max_day_c: 4.2, temp_delta_max_day_coverage_frac: 1.0 }
+    e: { temp_delta_max_day_c: 4.2, temp_delta_max_day_coverage_frac: 1.0,
+         temp_delta_max_1h_c: 1.2, temp_delta_max_1h_coverage_frac: 1.0 }
   }
 };
 const mdSpec1 = ctxObj.stationFieldSpec('dtMean', '1h');
@@ -1974,10 +1975,22 @@ ok('dtMean: copertura dal campo coverage_frac',
 ok('dtMean 6h: temp_delta_6h_c', ctxObj.stationFieldSpec('dtMean', '6h').dailyField === 'temp_delta_6h_c');
 ok('dtMean 5m non pubblicata: resta sulla 1h', ctxObj.stationFieldSpec('dtMean', '5m').window === '1h');
 const mdSpecMax = ctxObj.stationFieldSpec('dtMax', '6h');
-ok('dtMax: finestra forzata a day e campo temp_delta_max_day_c',
-  mdSpecMax.window === 'day' && mdSpecMax.dailyField === 'temp_delta_max_day_c');
-ok('dtMin: campo temp_delta_min_day_c',
-  ctxObj.stationFieldSpec('dtMin', '1h').dailyField === 'temp_delta_min_day_c');
+ok('dtMax 6h: stessa finestra, campo temp_delta_max_6h_c',
+  mdSpecMax.window === '6h' && mdSpecMax.dailyField === 'temp_delta_max_6h_c');
+ok('dtMax day: campo temp_delta_max_day_c',
+  ctxObj.stationFieldSpec('dtMax', 'day').dailyField === 'temp_delta_max_day_c');
+ok('dtMax 5m non pubblicata: resta sulla 1h',
+  ctxObj.stationFieldSpec('dtMax', '5m').window === '1h' &&
+  ctxObj.stationFieldSpec('dtMax', '5m').dailyField === 'temp_delta_max_1h_c');
+ok('dtMin 1h: campo temp_delta_min_1h_c',
+  ctxObj.stationFieldSpec('dtMin', '1h').dailyField === 'temp_delta_min_1h_c' &&
+  ctxObj.stationFieldSpec('dtMin', '1h').window === '1h');
+ok('dtMin 3h: campo temp_delta_min_3h_c',
+  ctxObj.stationFieldSpec('dtMin', '3h').dailyField === 'temp_delta_min_3h_c');
+ok('nota di dtMax: STESSA finestra, non piu\' «FINO AD ORA»',
+  /STESSA finestra/.test(ctxObj.stationFieldSpec('dtMax', '1h').note) &&
+  /FINO AD ORA/.test(ctxObj.stationFieldSpec('dtMax', '1h').note) === false,
+  ctxObj.stationFieldSpec('dtMax', '1h').note.slice(0, 120));
 ok('nota del delta: dichiara ancora, grigio e gate (null, non 0)',
   /grigio/i.test(mdSpec1.note) && /null/.test(mdSpec1.note));
 

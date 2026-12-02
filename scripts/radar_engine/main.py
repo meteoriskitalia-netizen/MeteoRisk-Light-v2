@@ -56,6 +56,8 @@ from radar_engine import preprocess
 from radar_engine import footprint as footprint_mod
 from radar_engine import detect as detect_mod
 from radar_engine import tracking as track_mod
+from radar_engine import cell_trends as trends_mod
+from radar_engine import hrd as hrd_mod
 from radar_engine.config import load_config, CONFIG
 
 _OK = 0
@@ -1858,10 +1860,33 @@ def _phase2_evaluate(bundle, config):
                         or [int(r.time_ms) for r in frames])
             ref_rasters = {int(r.time_ms): r for r in (
                 getattr(bundle, "dpc_frames", None) or frames)}
+            # 1.3.0.90 — TENDENZE PER CELLA: per dvil_dt/detm_dt servono i raster
+            # VIL/ETM del frame corrente E dello slot precedente. Il bundle li
+            # scarica gia' per ogni slot ma li rilascia subito: qui si trattengono
+            # solo gli ultimi 3 slot per vil/etm, non l'intera matrice.
+            # `poh`/`sri` mantengono il default storico.
+            ref_slot_keep = int(frames[-1].time_ms)
+            _slot_set = sorted(set(int(s) for s in slots_ms) | {ref_slot_keep})
+            # Ultimi 3 slot (lo stesso lookback di phase2): coprono le strutture
+            # che non sono sull'ultimo frame, cosi' dvil_dt/detm_dt non restano
+            # null per un raster rilasciato quando il dato esiste.
+            _trend_slots = set(_slot_set[-3:])
+            _keep_non_ref = set(bcfg.get("retain_non_reference")
+                                or ["poh", "sri"])
+
+            def _retain_for_trends(name, slot):
+                slot = int(slot)
+                if name in _keep_non_ref:
+                    return True
+                if name in ("vil", "etm") and slot in _trend_slots:
+                    return True
+                return slot == ref_slot_keep
+
             dpc_bundle = fetch.fetch_product_bundle(
                 config, slots_ms, specs, warnings=warnings,
                 reference_slot_ms=frames[-1].time_ms,
-                reference_rasters=ref_rasters)
+                reference_rasters=ref_rasters,
+                retain=_retain_for_trends)
             bundle.dpc_bundle = dpc_bundle
         # 1.2.4.26 — ORDINE: prima i prodotti di struttura (VIL/ETM/POH, 3 file),
         # poi il GATE di plausibilita' grandine, poi i CAPPI. Il set completo da
@@ -2280,6 +2305,46 @@ def _phase2_evaluate(bundle, config):
                 "feature_error:{}".format(exc.__class__.__name__))
         c["rain"] = rain_feat
         _attach_poh_to_hail(c, poh_feat)
+
+        # --- 1.3.0.90: HRD DPC AFFIANCATO + TENDENZE TEMPORALI -------------
+        # `hrd` e' un campo di CONFRONTO: non entra in SOI/severe_stack e non
+        # sostituisce nessun indice del motore. I tre delta sono differenze
+        # euleriane al centroide fra due slot consecutivi, con finestra e motivo.
+        try:
+            c["hrd"] = hrd_mod.match_candidate(
+                c, getattr(bundle, "hrd", None))
+        except Exception as exc:
+            _warn("hrd match failed: %s" % exc)
+            c["hrd"] = {
+                "value": None,
+                "null_reason": "hrd_match_error:%s" % exc.__class__.__name__,
+                "source": hrd_mod.SOURCE,
+                "reference": hrd_mod.REFERENCE,
+                "not_replacement": True,
+            }
+        try:
+            _cand_slot = _candidate_frame_ms(bundle, c)
+            c.update(trends_mod.build_cell_trends(
+                c, _cand_slot,
+                getattr(bundle, "dpc_frames", None) or frames,
+                dpc_bundle))
+        except Exception as exc:
+            _warn("cell trends failed: %s" % exc)
+            c["dvim_dt"] = {
+                "value": None, "null_reason": "trend_error:%s"
+                % exc.__class__.__name__, "source": trends_mod.VMI_SOURCE,
+                "reference": trends_mod.REFERENCE_VMI}
+            c["dvil_dt"] = {
+                "value": None, "null_reason": "trend_error:%s"
+                % exc.__class__.__name__, "source": trends_mod.VIL_SOURCE,
+                "reference": trends_mod.REFERENCE_VIL}
+            c["detm_dt"] = {
+                "value": None, "null_reason": "trend_error:%s"
+                % exc.__class__.__name__, "source": trends_mod.ETM_SOURCE,
+                "reference": trends_mod.REFERENCE_ETM}
+
+    # Riepilogo verificabile delle tendenze (nessun dato raw in latest.json).
+    result["cell_trends"] = trends_mod.summarize(candidates)
 
     # --- AFA: riepilogo del frame (una voce per run, non per candidato) ------
     afa_values = [(c.get("lightning_afa") or {}).get("value")
@@ -2704,6 +2769,23 @@ def _run_pipeline(config, out_dir, product, max_frames, dry_run,
             bundle.warnings.append(f"convective_structure layer failed: {exc}")
             bundle.convective_structures = []
             bundle.structure_tracks_evaluated = 0
+
+    # ---- HRD RAW DPC (1.3.0.90, additivo): poligoni Heavy Rain Detection --
+    # Perche' qui e NON dentro phase2: il prodotto esiste anche quando non c'e'
+    # nessuna struttura convettiva (0 record = nessuna pioggia intensa), e il
+    # payload deve poterlo pubblicare lo stesso. `findLastProductByType` per
+    # HRD risponde 404: lo slot si chiede a downloadProduct usando il frame di
+    # riferimento. Nessun errore fa fallire il run.
+    if not dry_run:
+        try:
+            _hrd_slot = int((getattr(bundle, "dpc_frames", None)
+                             or bundle.frames)[-1].time_ms)
+            bundle.hrd = hrd_mod.fetch_hrd(
+                config, _hrd_slot, warnings=bundle.warnings)
+        except Exception as exc:      # additivo: mai rompere il pipeline
+            bundle.warnings.append(f"hrd layer failed: {exc}")
+            bundle.hrd = hrd_mod.empty_payload(
+                "unavailable", "dpc_hrd_layer_error:%s" % exc.__class__.__name__)
 
     # ---- PHASE 2 (Fase 2, additivo): sub-layer A1 -> SSI v2 sui candidati --
     # Layer ADDITIVO: nessun errore fa fallire il pipeline base (warning) e
