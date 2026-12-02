@@ -956,14 +956,22 @@ CONFIG = {
         "noise_method": "nonparametric",
         "thresholds_mmh": [0.5, 2.0, 5.0, 10.0, 20.0],
         "prob_decimals": 2,
-        # SOGLIA ALTA (2026-11-26): la probabilita' a 0.5 mm/h e' risultata
-        # informativa (IoU con la maschera d'intensita' 0,67/0,58/0,51 a
-        # +15/+30/+60) ma visivamente troppo simile all'intensita'. Le
-        # immagini pubblicate usano le soglie ALTE, dove l'intensita' e'
-        # ambigua; tutti i campi prob_* restano nel JSON.
-        "prob_image_threshold_mmh": 5.0,
-        "image_thresholds_mmh": [2.0, 5.0, 10.0],
-        "image_leads": [15, 30, 60],
+        # 1.3.0.93 - VISTA PRIMARIA DELLA PROBABILITA': soglia 0,5 mm/h
+        # ("piove / non piove") e un'immagine per OGNI lead del player.
+        # 18 lead (5..90) x 5 soglie = 90 WebP: nome nudo per lo 0,5
+        # (`nowcast_prob030.webp`), suffisso per 2/5/10/20
+        # (`nowcast_prob030_t5.webp`). Prima erano 3 lead x 3 soglie e la
+        # soglia di default era 5 mm/h: il client poteva mostrare solo
+        # +15/+30/+60.
+        "prob_image_threshold_mmh": 0.5,
+        "image_thresholds_mmh": [0.5, 2.0, 5.0, 10.0, 20.0],
+        "image_leads": [5, 10, 15, 20, 25, 30, 35, 40, 45,
+                        50, 55, 60, 65, 70, 75, 80, 85, 90],
+        # L'ensemble gira sugli STESSI lead delle immagini: `leads_min`
+        # decide quanti campi prob_* finiscono in nowcast.json, non cambia
+        # la fisica del modulo (membri, moto, rumore, soglie).
+        "leads_min": [5, 10, 15, 20, 25, 30, 35, 40, 45,
+                      50, 55, 60, 65, 70, 75, 80, 85, 90],
         "noise_support": "echo",           # "echo" | "domain" (A/B)
         # 1.3.0.91 — rumore di banda (non parametrico, varianza per banda
         # conservata) con guadagni g_b(n)=rho_b(n) dalla tabella MISURATA:

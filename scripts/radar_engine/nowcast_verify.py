@@ -724,6 +724,13 @@ def verify_pending(archive_root, verification_path, config, now=None,
         # stessi (il trasporto a +60 resta 12 passi cumulativi).
         compute_config = dict(config or {})
         compute_config["nowcast_leads_min"] = tuple(nf.OFFICIAL_LEADS)
+        # 1.3.0.93 - La verifica misura il DETERMINISTICO (CSI/POD/FAR contro
+        # l'osservato): l'ensemble probabilistico non entra nella metrica.
+        # Con l'ensemble a 18 lead ogni coppia costerebbe minuti e la verifica
+        # (2 calcoli A/B per slot) sfonderebbe il timeout. Spento SOLO nella
+        # copia di configurazione del verifier, non in produzione.
+        compute_config["ensemble"] = dict(
+            (config or {}).get("ensemble") or {}, enabled=False)
         try:
             payload, native = compute_fn(bundle, compute_config, clk)
         except Exception as exc:

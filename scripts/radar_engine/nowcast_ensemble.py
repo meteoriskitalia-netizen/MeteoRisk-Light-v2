@@ -65,9 +65,12 @@ Output (griglia nativa 1 km, 1400x1200)
 Per ogni lead: `prob_0p5`, `prob_2`, `prob_5`, `prob_10`, `prob_20`
 (probabilita' di superamento 0-1, quantizzata a 0,01), `p10`, `p50`, `p90`
 del campo di pioggia, `spread` (deviazione standard fra membri). Le immagini
-WebP mostrano la PROBABILITA' (colore), non l'intensita', con legenda 0-100%:
-`nowcast_prob015.webp`, `nowcast_prob030.webp`, `nowcast_prob060.webp`
-(soglia `prob_image_threshold_mmh`, default 0,5 mm/h = "piove / non piove").
+WebP mostrano la PROBABILITA' (colore), non l'intensita', con legenda 0-100%.
+Dalla 1.3.0.93 il client puo' mostrare la probabilita' a OGNI lead del player:
+18 lead (5..90) x 5 soglie = 90 immagini. Il nome senza suffisso e' la soglia
+di default (`prob_image_threshold_mmh`, 0,5 mm/h = "piove / non piove"):
+`nowcast_prob030.webp`; le altre soglie hanno `_t2`/`_t5`/`_t10`/`_t20`
+(`nowcast_prob030_t5.webp`).
 
 Onesta' dei numeri
 ------------------
@@ -164,15 +167,26 @@ PROB_ALPHA_MAX = 215
 # smussati: cambia la resa, non il dato.
 PROB_IMAGE_SMOOTH_PX = 1.5
 WEBP_QUALITY = 80
+# 1.3.0.93 - UN'immagine per OGNI lead del player (5..90 min) alla soglia di
+# default: il nome "nudo" e' la vista prob primaria (0,5 mm/h in produzione).
+# Le altre 4 soglie portano il suffisso `_t2` / `_t5` / `_t10` / `_t20`:
+# 18 lead x 5 soglie = 90 immagini, tutte elencate in `ensemble.leads[L].images`.
 PROB_IMAGE_NAMES = {
-    15: "nowcast_prob015.webp",
-    30: "nowcast_prob030.webp",
-    60: "nowcast_prob060.webp",
+    lead: "nowcast_prob%03d.webp" % lead for lead in range(5, 91, 5)
 }
 
 
-def prob_image_name(lead, thr):
-    """Nome dell'immagine per (lead, soglia): `nowcast_prob015_t2p0.webp`."""
+def prob_image_name(lead, thr, default_thr=None):
+    """Nome dell'immagine per (lead, soglia).
+
+    Con `thr == default_thr` (la soglia della vista prob primaria) il nome e'
+    quello nudo `nowcast_prob015.webp`; per le altre soglie
+    `nowcast_prob015_t2.webp`. La funzione NON assume quale sia la soglia
+    primaria: la riceve dal chiamante (`prob_image_threshold_mmh`).
+    """
+    if default_thr is not None and abs(float(thr) - float(default_thr)) < 1e-9:
+        return (PROB_IMAGE_NAMES.get(int(lead))
+                or "nowcast_prob%03d.webp" % int(lead))
     key = ("%g" % float(thr)).replace(".", "p")
     return "nowcast_prob%03d_t%s.webp" % (int(lead), key)
 

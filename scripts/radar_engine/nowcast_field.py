@@ -2635,10 +2635,10 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                     _key = "prob_%s" % ensemble_mod._thr_key(_thr_img)
                     if _key not in _fields[int(_lead)]["probabilities"]:
                         continue
-                    if abs(_thr_img - _prob_thr) < 1e-9:
-                        _name = ensemble_mod.PROB_IMAGE_NAMES.get(int(_lead))
-                    else:
-                        _name = ensemble_mod.prob_image_name(_lead, _thr_img)
+                    # 1.3.0.93 - soglia di default -> nome nudo (vista prob
+                    # primaria); le altre soglie -> suffisso _t2/_t5/_t10/_t20.
+                    _name = ensemble_mod.prob_image_name(
+                        _lead, _thr_img, default_thr=_prob_thr)
                     if _name:
                         _blk["images"][_key] = _name
             # VERIFICA DI RIDONDANZA (nessuna verita' futura): la mappa di
@@ -2660,8 +2660,14 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                             if _union else None)
                     try:
                         from scipy.stats import spearmanr
-                        _rho = round(float(spearmanr(_p05[_ok],
-                                                     _det[_ok]).statistic), 4)
+                        _rho_raw = float(spearmanr(_p05[_ok],
+                                                   _det[_ok]).statistic)
+                        # 1.3.0.93 - un campo COSTANTE (run asciutto o lead
+                        # senza eco) da' rho = NaN: NaN non e' JSON e faceva
+                        # fallire l'INTERO nowcast.json. Si pubblica null,
+                        # non un numero non serializzabile.
+                        _rho = round(_rho_raw, 4) if math.isfinite(_rho_raw) \
+                            else None
                     except Exception:
                         _rho = None
                     _blk["redundancy"] = {

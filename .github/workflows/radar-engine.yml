@@ -223,7 +223,10 @@ jobs:
 
       - name: Run radar engine (Fase 1)
         id: run
-        timeout-minutes: 8
+        # 1.3.0.93: l'ensemble probabilistico gira su 18 lead (90 WebP).
+        # Il costo MISURATO del nowcast passa da ~18 s (3 lead) a ~5,5 min
+        # (18 lead) sul runner: 8 min lasciava troppo poco margine.
+        timeout-minutes: 12
         run: |
           tmark() { printf '%s\t%s\n' "$1" "$(date +%s%3N)" >> "$RUNNER_TEMP/timings/marks.tsv"; }
           tmark begin:engine
