@@ -1,3 +1,17 @@
+VERSION=1.3.0.94
+BUILD=235
+DATE=2026-12-04
+APP_FILE=mri-light-1.3.0.94.html
+MeteoRisk Light - 1.3.0.94 - MASCHERA DI COPERTURA NEL NOWCAST: TRATTEGGIO SOLO FUORI DAL RADAR, LEGENDA CHE LO DICHIARA (BUILD=235, release)
+VERSION=1.3.0.94
+MAJOR=1
+MINOR=3
+PATCH=0
+BUILD=235
+RELEASE_TYPE=release
+DATE=2026-12-04
+NOTE=Release 1.3.0.94 BUILD=235 (bump da 1.3.0.93 BUILD=234; nuovo HTML mri-light-1.3.0.94.html, il file mri-light-1.3.0.93.html viene rimosso). 1) A - TRATTEGGIO DI COPERTURA: un layer a 45 gradi, grigio neutro #64748b, opacita' 0,14, nel pane z 405 (sopra i tile, sotto nuvole 406 e pioggia 407). Il tratteggio esiste SOLO fuori dai cerchi di copertura: dentro i cerchi il canvas viene forato (destination-out), quindi il sereno resta trasparente e la pioggia non e' mai attraversata. 2) DATO: `domain_mask` nel payload e' la sola STRINGA `latest_sri_valid_mask`, non la maschera; nessun asset della maschera e' pubblicato (tree di main 1038 voci, zero file mask). Usata la maschera geometrica dei 26 siti DPC da work_sites/sites_inventory.json (snapshot 2026-12-04T13:40Z), modello DICHIARATO C-band 150 km / X-band 80 km. 3) C - LEGENDA: nuova riga `tratteggio = fuori copertura radar` + `il nowcast copre solo dove il radar vede: fuori il dato non esiste, non e' sereno`. NON toccati: calcolo della pioggia, ensemble, timeline, altre funzioni.
+APP_FILE=mri-light-1.3.0.94.html
 VERSION=1.3.0.93
 BUILD=234
 DATE=2026-12-02

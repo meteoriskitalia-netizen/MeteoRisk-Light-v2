@@ -1295,6 +1295,19 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         .nowcast-ramp { display: flex; height: 10px; border: 1px solid #334155; border-radius: 3px; overflow: hidden; }
         .nowcast-ramp .nowcast-sw { flex: 1; }
         .nowcast-ticks { display: flex; justify-content: space-between; font-size: 10px; color: #94a3b8; margin-top: 2px; }
+        /* 1.3.0.94 - campione del tratteggio di copertura: stesso grigio neutro
+           e stessa inclinazione del layer disegnato sulla mappa. */
+        .nowcast-coverage-swatch {
+            display: inline-block;
+            width: 22px;
+            height: 12px;
+            flex: 0 0 auto;
+            border: 1px solid #475569;
+            border-radius: 2px;
+            background-color: rgba(100, 116, 139, 0.08);
+            background-image: repeating-linear-gradient(135deg, #64748b 0 1px, transparent 1px 5px);
+            vertical-align: middle;
+        }
         /* 1.3.0.93 - ETICHETTA DI VISTA sopra la mappa: dice SEMPRE cosa si sta
            guardando (intensita' prevista oppure probabilita' > soglia). Cambia
            insieme al frame: a +45 resta intensita', a +50 diventa probabilita'. */
@@ -2819,6 +2832,13 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 </div>
                 <div class="legend-row" id="nowcast-legend-note" style="font-size:10px; color:#cbd5e1;">il nowcast si ferma a +90 minuti: oltre, il rapporto d'aspetto delle strutture supera 1,5x l'osservato (misurato 1,65x a +120)</div>
                 <div class="legend-row" id="nowcast-lead-note" style="font-size:10px; color:#94a3b8;">lead contati dallo slot del frame (valid_time), non dall'ora corrente; i buchi fra frame sono dichiarati nel payload (gap_minutes)</div>
+                <!-- 1.3.0.94 - COPERTURA: il tratteggio e' l'UNICO segno che dice
+                     "qui il radar non vede". Non e' sereno e non e' pioggia: e'
+                     assenza di dato. La maschera e' geometrica (26 siti DPC). -->
+                <div class="legend-row" id="nowcast-coverage-legend" style="font-size:10px; color:#cbd5e1;" title="tratteggio = fuori copertura radar. Maschera geometrica dei 26 siti DPC (C-band 150 km, X-band 80 km), snapshot 2026-12-04T13:40Z; il dato per-slot della maschera non e' pubblicato.">
+                    <span class="nowcast-coverage-swatch" aria-hidden="true"></span>
+                    <span><b>tratteggio = fuori copertura radar</b> · il nowcast copre solo dove il radar vede: fuori il dato non esiste, non &egrave; &laquo;sereno&raquo;</span>
+                </div>
                 <div class="legend-row" id="nowcast-clouds-legend" style="display:none; font-size:10px; color:#cbd5e1;">
                     <span style="display:inline-block;width:64px;height:10px;background:linear-gradient(90deg,rgba(205,215,225,0.10),rgba(205,215,225,0.45),rgba(205,215,225,0.90));margin-right:4px;vertical-align:middle"></span>
                     IR 10.8 continuo: <b>bianco/grigio · tutte le nuvole</b>
@@ -3397,9 +3417,15 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.0.93';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
-    const APP_RELEASE_DATE = '2026-12-01';
+    const APP_VERSION = '1.3.0.94';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_RELEASE_DATE = '2026-12-04';
     const APP_CHANGELOG = [
+{ version: '1.3.0.94', date: '2026-12-04', changes: [
+  "A - TRATTEGGIO DI COPERTURA: nel prodotto Nowcast le zone fuori copertura radar mostrano un tratteggio diagonale leggero (grigio #64748b, opacita' 0,14, pane z 405 sotto nuvole e pioggia). Il tratteggio NON esiste dentro i cerchi di copertura: il sereno resta trasparente e la pioggia non viene attraversata.",
+  "DATO DI COPERTURA: il payload `domain_mask` e' solo la stringa `latest_sri_valid_mask`, non la maschera, e nessun file di maschera e' pubblicato. Usata la maschera geometrica dei 26 siti DPC (work_sites/sites_inventory.json, 2026-12-04T13:40Z): C-band 150 km, X-band 80 km (modello dichiarato). La maschera e' geometrica, non contiene lo stato per-slot dei singoli siti.",
+  "C - LEGENDA: nuova riga con campione del tratteggio e la frase `tratteggio = fuori copertura radar`; la riga dice anche che il nowcast copre solo dove il radar vede, quindi fuori il dato non esiste e non e' sereno.",
+  "INVARIATI: calcolo della pioggia, ensemble, player, timeline, palette e tutte le altre funzioni del pannello. Nessuna modifica ai WebP o al payload."
+] },
 { version: '1.3.0.93', date: '2026-12-02', changes: [
   "VISTA AUTOMATICA: fino a +45 min il player mostra l'INTENSITA' deterministica (CSI 0,55-0,67 a +15/+30); da +50 in poi la PROBABILITA' dell'ensemble (CSI 0,42 a +60, 0,30 a +90). Il passaggio +45 -> +50 e' esplicito: cambiano etichetta, legenda e layer, con un flash dell'etichetta.",
   "SOGLIA DI DEFAULT 0,5 mm/h nella vista probabilita'; 2/5/10/20 mm/h restano selezionabili. Il selettore lead separato («Entro») e' rimosso: il lead e' quello del frame del player.",
@@ -28930,13 +28956,52 @@ function toggleForecastMaps() {
     var NOWCAST_PLAY_MS = 700;
     var NOWCAST_REFRESH_MS = 5 * 60 * 1000;   // 5 min: il motore gira ogni 10, cosi' non si perde il giro
     var NOWCAST_STALE_MIN = 30;
+    // 1.3.0.94 - MASCHERA DI COPERTURA (A+C). Il payload nowcast porta
+    // `domain_mask` come STRINGA "latest_sri_valid_mask", non come maschera:
+    // nessun asset `latest_sri_valid_mask` e' pubblicato (verificato il
+    // 2026-12-04 sul tree di main: 1038 voci, zero file di maschera). Il
+    // client usa quindi la maschera geometrica dei 26 siti DPC, come da
+    // brief: `work_sites/sites_inventory.json` (snapshot 2026-12-04T13:40Z),
+    // modello DICHIARATO C-band 150 km / X-band 80 km. La maschera e'
+    // geometrica: NON contiene lo stato per-slot dei singoli siti.
+    var NOWCAST_COVERAGE_SITES = [
+        ['ARMIDDA', 39.8822, 9.4938, 150],
+        ['BRIC', 45.0228, 7.7239, 150],
+        ['CAPOCACCIA', 40.5700, 8.1700, 150],
+        ['CAPOFIUME', 44.6561, 11.6239, 150],
+        ['CROCIONE', 43.9561, 10.6072, 150],
+        ['DESIO', 45.6273, 9.1963, 150],
+        ['FIUMICINO', 41.9100, 12.2300, 150],
+        ['FLERO', 45.4814, 10.1768, 150],
+        ['FOSSALON', 45.7228, 13.4739, 150],
+        ['GATTATICO', 44.7894, 10.4906, 150],
+        ['GRANDE', 45.3561, 11.6739, 150],
+        ['ILMONTE', 41.9394, 14.6239, 150],
+        ['LAURO', 37.1228, 14.8239, 150],
+        ['LINATE', 45.3400, 9.2800, 150],
+        ['MACAION', 46.4894, 11.2072, 150],
+        ['MIDIA', 42.0500, 13.1800, 150],
+        ['PETTINASCURA', 39.3728, 16.6239, 150],
+        ['RASU', 40.4228, 9.0072, 150],
+        ['SAGITTARIA', 45.6894, 12.7906, 150],
+        ['SERANO', 42.8561, 12.7906, 150],
+        ['SETTEPANI', 44.2394, 8.1906, 150],
+        ['XBAND1', 40.8800, 14.2750, 80],
+        ['XBAND2', 38.0700, 15.6500, 80],
+        ['XBAND3', 41.1390, 16.7600, 80],
+        ['XBAND4', 37.4617, 15.0498, 80],
+        ['ZOUFPLAN', 46.5561, 12.9739, 150]
+    ];
+    var NOWCAST_COVERAGE_OPACITY = 0.14;
+    var nowcastCoverageCache = null;
     var nowcastBgLayer = null;
     var nowcastDimLayer = null;
     var nowcastState = {
         data: null, loaded: false, loading: false, waiters: [],
         layer: null, frame: 0, on: false, timelineActive: false,
         preloaded: [], preloadFor: null,
-        slot: null, blobs: {}, refreshTimer: null, refreshing: false, lastFetchMs: 0
+        slot: null, blobs: {}, refreshTimer: null, refreshing: false, lastFetchMs: 0,
+        coverageLayer: null, coverageSig: null
     };
     // NUVOLE IR (contesto): stato SEPARATO dal nowcast pioggia. Il toggle
     // non chiama nowcastShow/nowcastProductOn: nessuna pioggia accesa.
@@ -29207,6 +29272,7 @@ function toggleForecastMaps() {
         if (nowcastState.on) {
             // Riallinea etichetta/legenda/layer alla vista effettiva del
             // frame corrente dopo un refresh del payload.
+            nowcastCoverageAdd(d);
             nowcastApplyView(nowcastLeads()[nowcastState.frame] || null);
         }
         if (!changed) return false;
@@ -29358,6 +29424,122 @@ function toggleForecastMaps() {
             map.getPane('nowcastPane').style.pointerEvents = 'none';
         }
         return 'nowcastPane';
+    }
+    // 1.3.0.94 - TRATTEGGIO DI COPERTURA: pane z 405, sopra i tile e SOTTO
+    // nuvole (406) e pioggia (407). Il tratteggio esiste SOLO fuori dai cerchi
+    // dei 26 siti: dentro la copertura non c'e' texture, quindi il sereno resta
+    // trasparente e la pioggia non viene mai attraversata dal tratteggio.
+    function nowcastCoveragePane() {
+        if (!map) return 'overlayPane';
+        if (!map.getPane('nowcastCoveragePane')) {
+            map.createPane('nowcastCoveragePane');
+            map.getPane('nowcastCoveragePane').style.zIndex = 405;
+            map.getPane('nowcastCoveragePane').style.pointerEvents = 'none';
+        }
+        return 'nowcastCoveragePane';
+    }
+    function nowcastCoverageMercator(lon, lat) {
+        var R = 6378137.0;
+        var x = R * lon * Math.PI / 180.0;
+        var y = R * Math.log(Math.tan(Math.PI / 4.0 + (lat * Math.PI / 180.0) / 2.0));
+        return [x, y];
+    }
+    // Cerchio GEODESICO (raggio in km) proiettato in EPSG:3857: un cerchio di
+    // metri veri non resta un cerchio in Mercatore, e il layer viene stirato
+    // linearmente sui bounds 3857. 64 vertici: errore di corda < 0,1 km a 150 km.
+    function nowcastCoverageCircle(site) {
+        var lat1 = site[1] * Math.PI / 180.0;
+        var lon1 = site[2] * Math.PI / 180.0;
+        var d = site[3] / 6371.0088;
+        var n = 64;
+        var out = [];
+        for (var i = 0; i < n; i++) {
+            var brg = 2.0 * Math.PI * i / n;
+            var lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) +
+                                 Math.cos(lat1) * Math.sin(d) * Math.cos(brg));
+            var lon2 = lon1 + Math.atan2(
+                Math.sin(brg) * Math.sin(d) * Math.cos(lat1),
+                Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
+            out.push(nowcastCoverageMercator(lon2 * 180.0 / Math.PI,
+                                             lat2 * 180.0 / Math.PI));
+        }
+        return out;
+    }
+    // Canvas delle stesse dimensioni della griglia nowcast: tratteggio a 45
+    // gradi, poi "buco" (destination-out) dentro ogni cerchio. Il PNG e'
+    // generato una volta e riusato finche' bounds/dimensioni non cambiano.
+    function nowcastCoverageHatchUrl(bounds, width, height) {
+        var w = Math.max(64, Math.round(Number(width) || 1183));
+        var h = Math.max(64, Math.round(Number(height) || 1272));
+        var key = bounds.join(',') + '|' + w + 'x' + h;
+        if (nowcastCoverageCache && nowcastCoverageCache.key === key) {
+            return nowcastCoverageCache.url;
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        var step = 10;
+        for (var x = -h; x < w + h; x += step) {
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x + h, h);
+        }
+        ctx.stroke();
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = '#000';
+        var x0 = Number(bounds[0]), y0 = Number(bounds[1]);
+        var x1 = Number(bounds[2]), y1 = Number(bounds[3]);
+        var sx = w / (x1 - x0), sy = h / (y1 - y0);
+        for (var s = 0; s < NOWCAST_COVERAGE_SITES.length; s++) {
+            var pts = nowcastCoverageCircle(NOWCAST_COVERAGE_SITES[s]);
+            ctx.beginPath();
+            for (var p = 0; p < pts.length; p++) {
+                var px = (pts[p][0] - x0) * sx;
+                var py = (y1 - pts[p][1]) * sy;
+                if (p === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        var url = null;
+        try { url = canvas.toDataURL('image/png'); } catch (e) { url = null; }
+        if (url) nowcastCoverageCache = { key: key, url: url };
+        return url;
+    }
+    function nowcastCoverageAdd(d) {
+        if (!d || !d.grid || !d.grid.bounds) return false;
+        var sig = d.grid.bounds.join(',') + '|' + d.grid.width + 'x' + d.grid.height;
+        if (nowcastState.coverageLayer && nowcastState.coverageSig === sig) return true;
+        nowcastCoverageRemove();
+        var url = nowcastCoverageHatchUrl(d.grid.bounds, d.grid.width, d.grid.height);
+        if (!url) return false;
+        try {
+            nowcastState.coverageLayer = L.imageOverlay(url, nowcastBounds(d.grid.bounds), {
+                opacity: NOWCAST_COVERAGE_OPACITY,
+                pane: nowcastCoveragePane(),
+                className: 'nowcast-coverage',
+                interactive: false
+            }).addTo(map);
+            nowcastState.coverageSig = sig;
+        } catch (e) {
+            nowcastState.coverageLayer = null;
+            nowcastState.coverageSig = null;
+            return false;
+        }
+        return true;
+    }
+    function nowcastCoverageRemove() {
+        if (nowcastState.coverageLayer) {
+            try { map.removeLayer(nowcastState.coverageLayer); } catch (e) { }
+            nowcastState.coverageLayer = null;
+        }
+        nowcastState.coverageSig = null;
     }
     // Sfondo Geo Colour (OPACO) di giorno: z 405, sotto nuvole e pioggia.
     function nowcastBgPane() {
@@ -29603,6 +29785,7 @@ function toggleForecastMaps() {
         if (!on) {
             nowcastState.on = false;
             nowcastBackgroundRemove();
+            nowcastCoverageRemove();
             nowcastDimOff();
             ncProbOn = false;
             if (typeof ncProbClearLayer === 'function') ncProbClearLayer();
@@ -29631,6 +29814,7 @@ function toggleForecastMaps() {
         ncProbOn = false;
         nowcastMarkView();
         nowcastBackgroundAdd(d);
+        nowcastCoverageAdd(d);
         nowcastPreload();
         nowcastBuildLegend();
         var _bl = document.getElementById('nowcast-bg-note');
@@ -29748,6 +29932,9 @@ function toggleForecastMaps() {
             nowcastCloudsOff();
         }
         if (typeof nowcastDimOff === 'function') nowcastDimOff();
+        if (typeof nowcastCoverageRemove === 'function') {
+            nowcastCoverageRemove();
+        }
         if (typeof nowcastBackgroundRemove === 'function') {
             nowcastBackgroundRemove();
         }
