@@ -146,6 +146,18 @@ MOTION_FILL_MAX_RADIUS = 10     # px - raggio massimo del riempimento
 MOTION_SMOOTH_PX = 3            # mediana 3x3 dentro la pioggia (0 = spenta)
 RAIN_MIN_MMH = 0.05             # sotto: nessuna pioggia disegnata (0.0 e' valido)
 DOMAIN_MASK_SOURCE = "latest_sri_valid_mask"
+# 1.3.0.95 - ASSET DELLA MASCHERA. La `valid_mask` del frame SRI piu' recente
+# era gia' calcolata in memoria ma non pubblicata: il payload portava solo la
+# STRINGA `latest_sri_valid_mask` e nessun file esisteva su main (zero
+# `*valid_mask*`). Qui la si scrive come PNG 1-bit sulla STESSA griglia
+# EPSG:3857 dei WebP del nowcast (`_output_grid`), con polarita' dichiarata
+# bianco = coperto. Il client la usa per forare il tratteggio SOLO dove il
+# dato esiste davvero (non la geometria statica dei 26 siti).
+COVERAGE_MASK_NAME = "nowcast_coverage_mask.png"
+COVERAGE_MASK_MAX_BYTES = 100 * 1024       # soglia dichiarata
+COVERAGE_MASK_SCALES = (1, 2, 4)           # px di griglia per px di PNG
+COVERAGE_MASK_ENCODING = "1bit_png"
+COVERAGE_MASK_POLARITY = "white=covered"
 MOTION = "optical_flow"
 MOTION_ALGORITHM = "lucas_kanade_pyramidal"
 # ESTENSIONE DEL MOTO A TUTTO IL DOMINIO (fix del "muro", 2026-11-25).
@@ -283,6 +295,20 @@ def _iso(ms):
     return _dt.datetime.fromtimestamp(int(ms) / 1000.0,
                                       _dt.timezone.utc).strftime(
                                           "%Y-%m-%dT%H:%M:%SZ")
+
+
+def _domain_mask_unavailable(reason):
+    """Blocco `domain_mask` ONESTO quando l'asset non c'e' (1.3.0.95).
+
+    Il client distingue l'oggetto (usa il PNG) dalla vecchia stringa (fallback
+    geometrico). `available:false` + `null_reason` dicono perche' non c'e'.
+    """
+    return {
+        "available": False,
+        "source": DOMAIN_MASK_SOURCE,
+        "file": None,
+        "null_reason": str(reason),
+    }
 
 
 def _atomic_write_text(path, text):
@@ -1293,6 +1319,7 @@ def _unavailable(reason, clock, extra=None):
         # Anche senza nowcast il blocco esiste: il client sa che le nuvole
         # non sono disponibili e perche' (nessun campo inventato).
         "clouds": clouds_mod.disabled_info("nowcast_unavailable"),
+        "domain_mask": _domain_mask_unavailable(reason),
         "snow": {"method": "temperature_threshold", "available": False,
                  "null_reason": "nowcast_unavailable", "threshold_c": 1.5,
                  "note": ("stima da temperatura 2 m, non classificazione di "
@@ -1972,11 +1999,12 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
         _extra = {"frames_origin": origin, "frames_used": len(frames),
                   "clouds": clouds_mod.payload(_cloud0)}
         _native0 = None
-        if (_cloud0.get("info") or {}).get("available"):
+        if _rd0 is not None:
             _grid0 = _output_grid(_rd0)
             _extra["grid"] = {k: v for k, v in _grid0.items()
                               if k != "dst_transform"}
-            _native0 = {"_clouds": _cloud0, "_rd": _rd0, "_grid": _grid0}
+            _native0 = {"_clouds": _cloud0, "_rd": _rd0, "_grid": _grid0,
+                        "_domain": domain, "_slot": _iso(latest_ts)}
         return _unavailable("no_rain_in_latest_frame", clock, _extra), _native0
 
     # BANDA DEGLI INTERVALLI (2026-11-27): il moto usa il dt REALE; le coppie
@@ -2486,7 +2514,7 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
         "frames_used": len(frames),
         "frames_origin": origin,
         "frames_slots": [_iso(f[2]) for f in frames],
-        "domain_mask": DOMAIN_MASK_SOURCE,
+        "domain_mask": _domain_mask_unavailable("mask_not_written"),
         "leads_total": len(leads),
         "official_leads": list(OFFICIAL_LEADS),
         "leads": [
@@ -2751,6 +2779,7 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
     native["_domain"] = domain
     native["_grid"] = grid
     native["_rd"] = rd
+    native["_slot"] = payload.get("source_slot")
     native["_motion"] = (u, v)
     # Scala cumulata del cap di massa per lead: i frame restano CUMULATIVI
     # (f_L = scala_L/scala_prev * trasporto(f_prev)) e la scala e' dichiarata.
@@ -2884,6 +2913,109 @@ def _fallback_raster(config, clock, ts, warnings):
 # ---------------------------------------------------------------------------
 # scrittura
 # ---------------------------------------------------------------------------
+def write_coverage_mask(out_dir, native, payload, domain_on_grid=None):
+    """Scrive la maschera di copertura del dato come PNG (1.3.0.95).
+
+    La maschera e' `valid_mask` del frame SRI piu' recente RIPROIETTATA sulla
+    stessa griglia EPSG:3857 dei WebP (`native["_grid"]`), la stessa gia' usata
+    per `clouds.outside_domain_pixels`. Non e' una geometria inventata: e' il
+    dato che il motore usa per decidere dove il nowcast puo' esistere.
+
+    Formato: PNG 1-bit, bianco = coperto, nero = fuori copertura. Il PNG e'
+    scritto alla risoluzione della griglia; se supera `COVERAGE_MASK_MAX_BYTES`
+    si riduce di 2 o 4 volte e il fattore viene DICHIARATO in `scale`.
+
+    Ritorna il blocco `domain_mask` scritto nel payload, o None.
+    """
+    nat = native or {}
+    grid = nat.get("_grid")
+    dom = np.asarray(domain_on_grid, dtype=bool) \
+        if domain_on_grid is not None else None
+    if grid is None or dom is None or dom.ndim != 2 or dom.size == 0:
+        cur = payload.get("domain_mask")
+        if not isinstance(cur, dict) or cur.get("available") is not True:
+            if not isinstance(cur, dict) or \
+                    cur.get("null_reason") in (None, "mask_not_written"):
+                payload["domain_mask"] = _domain_mask_unavailable(
+                    "domain_mask_unavailable")
+        return None
+    if dom.shape != (int(grid["height"]), int(grid["width"])):
+        payload["domain_mask"] = _domain_mask_unavailable(
+            "domain_mask_grid_mismatch")
+        return None
+
+    os.makedirs(out_dir, exist_ok=True)
+    valid_fraction = round(float(dom.mean()), 6)
+    path = os.path.join(out_dir, COVERAGE_MASK_NAME)
+    try:
+        from PIL import Image
+        chosen = None
+        for scale in COVERAGE_MASK_SCALES:
+            w = max(1, int(math.ceil(grid["width"] / float(scale))))
+            h = max(1, int(math.ceil(grid["height"] / float(scale))))
+            arr = np.where(dom, 255, 0).astype(np.uint8)
+            img = Image.fromarray(arr, mode="L")
+            if (w, h) != (int(grid["width"]), int(grid["height"])):
+                img = img.resize((w, h), Image.Resampling.BOX)
+            img = img.convert("1", dither=Image.Dither.NONE)
+            fd, tmp = tempfile.mkstemp(dir=out_dir, prefix=".coverage-mask-",
+                                       suffix=".tmp")
+            os.close(fd)
+            try:
+                img.save(tmp, format="PNG", optimize=True)
+                size = int(os.path.getsize(tmp))
+                if size <= COVERAGE_MASK_MAX_BYTES or \
+                        scale == COVERAGE_MASK_SCALES[-1]:
+                    os.replace(tmp, path)
+                    chosen = (int(scale), int(w), int(h), size)
+                    break
+            except OSError:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                raise
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+        if chosen is None:
+            payload["domain_mask"] = _domain_mask_unavailable(
+                "domain_mask_write_failed")
+            return None
+        scale, w, h, size = chosen
+        with Image.open(path) as _im:
+            _px = np.asarray(_im.convert("L"), dtype=np.uint8)
+        png_valid = float(_px.mean()) / 255.0
+        info = {
+            "available": True,
+            "source": DOMAIN_MASK_SOURCE,
+            "file": COVERAGE_MASK_NAME,
+            "encoding": COVERAGE_MASK_ENCODING,
+            "polarity": COVERAGE_MASK_POLARITY,
+            "width": w,
+            "height": h,
+            "grid_width": int(grid["width"]),
+            "grid_height": int(grid["height"]),
+            "scale": scale,
+            "crs": grid["crs"],
+            "bounds": list(grid["bounds"]),
+            "slot": nat.get("_slot") or payload.get("source_slot"),
+            "valid_fraction": valid_fraction,
+            "valid_pixels": int(dom.sum()),
+            "total_pixels": int(dom.size),
+            "png_valid_fraction": round(float(png_valid), 6),
+            "bytes": size,
+            "max_bytes": COVERAGE_MASK_MAX_BYTES,
+            "over_budget": bool(size > COVERAGE_MASK_MAX_BYTES),
+            "null_reason": None,
+        }
+        payload["domain_mask"] = info
+        return info
+    except Exception as exc:
+        payload["domain_mask"] = _domain_mask_unavailable(
+            "domain_mask_write_failed:{}".format(exc.__class__.__name__))
+        return None
+
+
 def write_products(out_dir, payload, native, config=None):
     """Scrive i WebP dei lead pubblicati. Ritorna il dizionario delle misure
     (il JSON lo scrive `run` DOPO aver inserito le misure: un solo file).
@@ -2899,6 +3031,23 @@ def write_products(out_dir, payload, native, config=None):
     _nat = native or {}
     _clouds = _nat.get("_clouds")
     _cgrid = _nat.get("_grid")
+    # 1.3.0.95 - MASCHERA DI COPERTURA PUBBLICATA. La valid_mask SRI e' gia'
+    # in memoria; la si riproietta UNA volta sulla griglia dei WebP e si scrive
+    # il PNG. Vale anche per il ramo "nessuna pioggia": la copertura del radar
+    # non dipende dal fatto che piova.
+    _dom_mask = None
+    if _cgrid is not None and _nat.get("_domain") is not None and \
+            _nat.get("_rd") is not None:
+        try:
+            _dom_src = np.asarray(_nat["_domain"], bool)
+            _dom_mask = reproject_to_grid(
+                _dom_src.astype(np.float32), _dom_src, _nat["_rd"], _cgrid,
+                resampling="nearest", clamp_min=None) >= 0.5
+        except Exception:
+            _dom_mask = None
+    _mask_info = write_coverage_mask(out_dir, native, payload, _dom_mask)
+    if _mask_info:
+        measured["coverage_mask"] = {COVERAGE_MASK_NAME: _mask_info["bytes"]}
     _bg = {"enabled": False, "available": False,
            "null_reason": "no_grid"}
     if _cgrid is not None:
@@ -2924,11 +3073,8 @@ def write_products(out_dir, payload, native, config=None):
             payload["clouds"]["null_reason"] = "satellite_background"
     _dom_pub = None
     _feather = None
-    if _clouds and _cgrid and _nat.get("_domain") is not None:
-        _dom = np.asarray(_nat["_domain"], bool)
-        _dom_pub = reproject_to_grid(
-            _dom.astype(np.float32), _dom, _clouds["rd"], _cgrid,
-            resampling="nearest", clamp_min=None) >= 0.5
+    if _clouds and _cgrid and _dom_mask is not None:
+        _dom_pub = _dom_mask
         _fkm = float((config or {}).get("nowcast_clouds", {}).get(
             "domain_feather_km") or 27.0)
         if _fkm > 0:
@@ -3240,6 +3386,8 @@ def run(bundle, config, out_dir, clock=None, warnings=None):
     payload["output_bytes"] = {"images": measured["images"]}
     if measured.get("clouds"):
         payload["output_bytes"]["clouds"] = measured["clouds"]
+    if measured.get("coverage_mask"):
+        payload["output_bytes"]["coverage_mask"] = measured["coverage_mask"]
     if measured.get("clouds_error"):
         payload["output_bytes"]["clouds_error"] = measured["clouds_error"]
     if measured.get("image_errors"):

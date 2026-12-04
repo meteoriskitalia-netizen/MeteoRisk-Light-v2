@@ -250,7 +250,12 @@ def test_domain_mask_respected(tmp_path):
                                  clock_mod.Clock.at_ms(T0 + 2 * STEP_MS),
                                  bundle.warnings)
     assert payload["available"] is True
-    assert payload["domain_mask"] == "latest_sri_valid_mask"
+    dm = payload["domain_mask"]
+    assert dm["source"] == "latest_sri_valid_mask"
+    # `compute()` non scrive file: il blocco dichiara che l'asset arriva da
+    # `write_products()` (1.3.0.95), non piu' una stringa.
+    assert dm["available"] is False
+    assert dm["null_reason"] == "mask_not_written"
     for lead in nf.LEADS_MIN:
         assert float(native[lead][~domain].max(initial=0.0)) == 0.0
 

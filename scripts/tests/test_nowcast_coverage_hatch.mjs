@@ -68,10 +68,41 @@ ok('pane nuvole z 406 (sopra il tratteggio)',
    !!clouds && Number(clouds[1]) > Number(pane && pane[1]) && Number(clouds[1]) < Number(rain && rain[1]),
    clouds && clouds[1]);
 
-ok('canvas -> data URL (nessun asset di rete)',
+ok('canvas -> data URL per il tratteggio',
    html.includes("canvas.toDataURL('image/png')"));
 ok('fori dentro i cerchi con destination-out',
    html.includes("ctx.globalCompositeOperation = 'destination-out'"));
+
+// ---------------------------------------------------------------------------
+// 1.3.0.95 - MASCHERA DEL DATO (PNG) come sorgente PRIMARIA dei fori.
+// ---------------------------------------------------------------------------
+ok('directory della maschera data/radar/',
+   /var NOWCAST_COVERAGE_MASK_DIR = 'data\/radar\/';/.test(html));
+ok('descriptor domain_mask letto come OGGETTO (non stringa)',
+   html.includes("typeof dm !== 'object'"));
+ok('la maschera deve essere available:true con un file',
+   html.includes('dm.available !== true') &&
+   html.includes("typeof dm.file !== 'string'"));
+ok('loader del PNG con cache no-store (SW stale-while-revalidate)',
+   html.includes('function nowcastCoverageMaskLoad') &&
+   html.includes("fetch(url, { cache: 'no-store' })"));
+ok('alpha ricostruito dal PNG 1-bit (bianco = coperto)',
+   html.includes('function nowcastCoverageMaskAlpha') &&
+   html.includes('getImageData(0, 0, mw, mh)') &&
+   html.includes('px[i + 3] = (px[i] > 127) ? 255 : 0;'));
+ok('tratteggio forato con il canvas della maschera',
+   /if \(maskCanvas\) \{[\s\S]*?drawImage\(maskCanvas, 0, 0, w, h\)/.test(html));
+ok('firma hatch con maskCanvas + maskKey',
+   /function nowcastCoverageHatchUrl\(bounds, width, height, maskCanvas, maskKey\)/.test(html));
+ok('fallback geometrico ancora presente (26 cerchi)',
+   /for \(var s = 0; s < NOWCAST_COVERAGE_SITES\.length; s\+\+\)/.test(html));
+ok('fallback dichiarato quando il PNG non carica',
+   /catch\(function \(\) \{\s*\n\s*install\(null, 'sites', 'sites'\);/.test(html));
+ok('modalita del layer esposta per la verifica',
+   html.includes('nowcastState.coverageMode = mode'));
+ok('legenda: titolo dichiara la maschera del DATO e il fallback',
+   html.includes('valid_mask SRI del frame piu') &&
+   html.includes('FALLBACK geometrico'));
 ok('layer con pane dedicato e opacity',
    html.includes("pane: nowcastCoveragePane()") &&
    html.includes("opacity: NOWCAST_COVERAGE_OPACITY"));

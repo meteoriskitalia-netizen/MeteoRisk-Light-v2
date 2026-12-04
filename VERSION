@@ -1,3 +1,17 @@
+VERSION=1.3.0.95
+BUILD=236
+DATE=2026-12-04
+APP_FILE=mri-light-1.3.0.95.html
+MeteoRisk Light - 1.3.0.95 - MASCHERA DI COPERTURA REALE: IL TRATTEGGIO USA LA VALID_MASK SRI PUBBLICATA COME PNG, I 26 SITI SOLO COME FALLBACK (BUILD=236, release)
+VERSION=1.3.0.95
+MAJOR=1
+MINOR=3
+PATCH=0
+BUILD=236
+RELEASE_TYPE=release
+DATE=2026-12-04
+NOTE=Release 1.3.0.95 BUILD=236 (bump da 1.3.0.94 BUILD=235; nuovo HTML mri-light-1.3.0.95.html, il file mri-light-1.3.0.94.html viene rimosso). 1) MOTORE: la maschera `latest_sri_valid_mask` era gia' calcolata in memoria ma mai pubblicata; ora viene riproiettata sulla griglia EPSG:3857 dei WebP e scritta come PNG 1-bit `data/radar/nowcast_coverage_mask.png` (bianco = coperto), con `domain_mask` OGGETTO nel payload: file, width, height, crs, bounds, slot, valid_fraction, valid_pixels, bytes. Senza raster: `domain_mask.available=false` + motivo. 2) WORKFLOW: il PNG entra nella lista esplicita di `git add` di radar-engine.yml; il build Pages copia tutta data/radar. 3) CLIENT: il tratteggio viene forato con la maschera del DATO (PNG) dove il dato esiste; il buco di un sito spento (LAURO: 9,8% valido del disco) resta tratteggiato. 4) FALLBACK: se la maschera non c'e' o non carica, restano i 26 cerchi geometrici della 1.3.0.94, NON rimossi. NON toccati: calcolo della pioggia, ensemble, player, timeline, palette.
+APP_FILE=mri-light-1.3.0.95.html
 VERSION=1.3.0.94
 BUILD=235
 DATE=2026-12-04
