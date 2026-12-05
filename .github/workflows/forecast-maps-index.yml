@@ -14,14 +14,21 @@ name: Forecast Maps Index (index.json aggregato su fm2-rendered)
 #   domini, gli altri domini SPARIREBBERO dal client a ogni push (l'ultimo scrittore
 #   vince e cancella il lavoro degli altri). Con cinque scrittori concorrenti su un
 #   unico file il lost-update sarebbe la norma, non l'eccezione.
-#   SOLUZIONE: UN SOLO scrittore, questo workflow. Legge i 5 branch dati
+#   SOLUZIONE: un solo scrittore CANONICO, questo workflow. Legge i 5 branch dati
 #   (i manifest engine `data/fm2/<dominio>/latest.json` da ciascun branch fornitore)
 #   e i WebP aggregati da `fm2-rendered`, esegue `render_fm_webp.py --index-only` con
 #   la lista COMPLETA dei 7 domini e pubblica `data/fm2-rendered/<regione>/index.json`
 #   + `data/fm2-rendered/color_scales.json` su `fm2-rendered` (piu', da questa
 #   versione, `data/fm2-rendered/<regione>/timeline.json` generato da
-#   `scripts/forecast_v2/build_timeline_index.py`). Nessun altro workflow
-#   tocca quei file.
+#   `scripts/forecast_v2/build_timeline_index.py`).
+#
+# NOTA (2026-12-01, leva A): anche il renderer pubblica OGNI BLOCCO con
+#   `publish_fm2_render_block.py`, che riscrive `index.json`/`timeline.json`
+#   sostituendo SOLO `domains[<dominio>]` (gli altri domini restano). Quindi
+#   l'indice che il client legge e' aggiornato nello STESSO commit dei WebP:
+#   latenza 0 rispetto all'ultimo frame del blocco. Questo workflow resta il
+#   ricostruttore CANONICO (retention 3 run, head-trim, verifica) e gira dopo il
+#   `repository_dispatch` `LAST=1`: non e' piu' sul percorso critico del client.
 #
 # COESISTENZA COL MONOLITE (AZIONE RICHIESTA ALL'OPERATORE):
 #   Il vecchio `forecast-maps-v2.yml` e' ANCORA PRESENTE e il suo cron (:10 UTC)
@@ -58,12 +65,14 @@ name: Forecast Maps Index (index.json aggregato su fm2-rendered)
 #   (`find ... -name '*.om' | wc -l` = 0). Se una delle due condizioni salta lo
 #   step esce 1: meglio nessuna pubblicazione che un indice costruito su manifest
 #   scaricati a meta'.
-#   Da `fm2-rendered` NON si prendono i WebP: si materializzano
-#   i SOLI manifest JSON (1.339 path `.json` con `mapfile` + UN solo `git checkout`),
-#   perche' `rebuild_index --index-only` legge solo quelli; i `.webp` restano nel
-#   branch. `fm2-rendered` e' anche il branch di SCRITTURA dell'indice. I metodi di
-#   estrazione provati e SCARTATI, con i tempi misurati sui run reali, sono
-#   documentati nello step "Recupera i manifest JSON da fm2-rendered".
+#   Da `fm2-rendered` NON si prendono i WebP: si materializzano i SOLI manifest
+#   JSON (1.800 path al 2026-12-05), perche' `rebuild_index --index-only` legge
+#   solo quelli; i `.webp` restano nel branch. Il `git checkout` in batch (metodo
+#   storico) riusciva ma pagava un lazy-fetch promisor per blob: 640,3 s MISURATI
+#   sul run 47511560436 (10:54:17.9 -> 11:04:58.2). Il metodo in uso scarica i
+#   manifest dal CDN raw in parallelo e verifica OGNI file contro lo sha del blob
+#   dell'albero, con fallback `git checkout` sui soli falliti (dettagli e misure
+#   nello step "Recupera i manifest JSON da fm2-rendered").
 #   Un branch assente o mai popolato NON e' un errore: `git ls-tree` lo rileva e il
 #   checkout viene saltato (tolleranza, come nel resto della pipeline); il renderer
 #   escludera' da solo i domini senza manifest con
@@ -302,7 +311,10 @@ jobs:
             echo "[fetch] fm2-rendered: branch assente (prima pubblicazione): niente WebP."
             exit 0
           fi
-          if git ls-tree --name-only FETCH_HEAD -- "data/fm2-rendered" 2>/dev/null | grep -q .; then
+          git update-ref refs/fm2idx/base FETCH_HEAD
+          TIP="$(git rev-parse refs/fm2idx/base)"
+          echo "[fetch] fm2-rendered: tip $TIP"
+          if git ls-tree --name-only refs/fm2idx/base -- "data/fm2-rendered" 2>/dev/null | grep -q .; then
             # 1.2.4.13: il checkout integrale di `data/fm2-rendered` scaricava TUTTI i
             # blob WebP (albero da 8,37 GB / 45.771 blob, misurato il 2026-10-25) e il
             # job index-builder superava il timeout di 30'. Ma `rebuild_index
@@ -325,80 +337,105 @@ jobs:
             #       (3 round trip promisor contro 291, 9,94 s contro 26,14 s) NON si
             #       e' trasferito al runner. La causa esatta NON e' stata isolata: qui
             #       si riporta il fatto misurato, non l'ipotesi.
-            echo "[fetch] fm2-rendered: presente -> checkout dei SOLI manifest JSON."
-            mapfile -t JSON_PATHS < <(git ls-tree -r --name-only FETCH_HEAD -- "data/fm2-rendered" | grep -E '\.json$' || true)
+            echo "[fetch] fm2-rendered: presente -> manifest JSON, download parallelo verificato (ref pinnato)."
+            mapfile -t JSON_PATHS < <(git ls-tree -r --name-only refs/fm2idx/base -- "data/fm2-rendered" | grep -E '\.json$' || true)
             if [ "${#JSON_PATHS[@]}" -gt 0 ]; then
-              echo "[fetch] fm2-rendered: ${#JSON_PATHS[@]} manifest JSON in UN SOLO checkout (metodo b)."
-              # 1.339 path da ~90 byte = ~120 KB di argomenti: ampiamente sotto
-              # ARG_MAX, nessun `xargs` necessario.
-              if git checkout FETCH_HEAD -- "${JSON_PATHS[@]}"; then
-                echo "[fetch] checkout in batch: estrazione completata."
-              else
-                # FALLBACK 1 — NON MISURATO SU RUNNER: nei run del 24/10/2026 il
-                # checkout in batch e' riuscito al primo tentativo, quindi questo ramo
-                # non e' mai stato eseguito. Resta come rete di sicurezza perche' e' un
-                # trasporto DIVERSO (lettura di oggetti `cat-file --batch`, un solo
-                # processo) e non tocca l'indice del working tree.
-                echo "[fetch] checkout in batch fallito: fallback 1 = cat-file --batch."
-                # NB: il corpo dello heredoc e' indentato 10 spazi come il resto del
-                # blocco perche' e' YAML a togliere l'indentazione comune; dopo il
-                # dedent il codice Python parte da colonna 0.
-                if python - "${JSON_PATHS[@]}" <<'PY'
-          import os, subprocess, sys
+              echo "[fetch] fm2-rendered: ${#JSON_PATHS[@]} manifest JSON: raw in parallelo + verifica sha, fallback git sui falliti."
+              # PERCHE' NON `git checkout` (metodo storico, MISURATO il 2026-12-05 sul
+              # run 47511560436): il checkout in batch RIUSCIVA ma ogni blob mancante
+              # partiva come lazy-fetch promisor separato: 1800 blob in 640,3 s
+              # (10:54:17.9 -> 11:04:58.2), ~0,36 s/blob. Il filtro `blob:limit`
+              # non e' una alternativa: su questo branch i WebP piccoli sono
+              # 23.000+ (<8 KB), quindi scaricherebbe centinaia di MB inutili.
+              # Qui i manifest (22,6 MB, 1800 file) arrivano dal CDN raw in parallelo
+              # (misurato 56,6 s a 16 worker da un host esterno; il runner ha rete
+              # dedicata) e OGNI file e' verificato contro lo sha del blob
+              # dell'albero PRIMA di essere scritto. Un file che non combacia
+              # (branch mosso durante il download, cache del CDN) NON viene
+              # accettato: finisce nella lista dei falliti e lo riprende `git`.
+              # La verifica finale `git hash-object` qui sotto resta il gate vero.
+              DL_FAIL="$(mktemp)"
+              T_DL_0=$(date -u +%s)
+              if python - "$TIP" "$DL_FAIL" "${JSON_PATHS[@]}" <<'PY'
+          import concurrent.futures as cf
+          import hashlib
+          import os
+          import subprocess
+          import sys
+          import time
+          import urllib.request
 
-          # Estrae dal tree di FETCH_HEAD i soli path passati, con UNA invocazione di
-          # `git cat-file --batch` (un solo processo; nessun checkout, quindi l'indice
-          # del working tree non viene toccato e nessun WebP viene materializzato).
-          paths = sys.argv[1:]
-          ls = subprocess.run(["git", "ls-tree", "-r", "FETCH_HEAD", "--"] + paths,
+          tip, fail_file, paths = sys.argv[1], sys.argv[2], sys.argv[3:]
+          repo = os.environ.get("GITHUB_REPOSITORY", "")
+          base = "https://raw.githubusercontent.com/%s/fm2-rendered/" % repo
+
+          # path -> blob sha atteso, dallo STESSO ref pinnato del fetch (metadata, no blob)
+          ls = subprocess.run(["git", "ls-tree", "-r", "refs/fm2idx/base", "--"] + paths,
                               capture_output=True, check=True).stdout
-          sha_by_path = {}
+          oid_by_path = {}
           for line in ls.splitlines():
               meta, path = line.split(b"\t", 1)
-              sha_by_path[path.decode("utf-8", "surrogateescape")] = meta.split()[2].decode()
-          shas = [sha_by_path[p] for p in paths if p in sha_by_path]
-          if not shas:
-              raise SystemExit("[fetch] cat-file: nessun blob da estrarre")
-          proc = subprocess.run(["git", "cat-file", "--batch"],
-                                input=("\n".join(shas) + "\n").encode(), capture_output=True)
-          if proc.returncode != 0:
-              raise SystemExit("[fetch] cat-file --batch rc=%d" % proc.returncode)
-          buf, pos, by_sha = proc.stdout, 0, {}
-          while pos < len(buf):
-              nl = buf.index(b"\n", pos)
-              hdr = buf[pos:nl].decode().split()
-              pos = nl + 1
-              if len(hdr) < 3:
-                  raise SystemExit("[fetch] cat-file: oggetto assente: " + " ".join(hdr))
-              size = int(hdr[2])
-              by_sha[hdr[0]] = buf[pos:pos + size]
-              pos += size + 1
-          scritti = 0
-          for path in paths:
-              data = by_sha.get(sha_by_path.get(path))
-              if data is None:
-                  continue
-              d = os.path.dirname(path)
-              if d:
-                  os.makedirs(d, exist_ok=True)
-              with open(path, "wb") as fh:
-                  fh.write(data)
-              scritti += 1
-          print("[fetch] cat-file --batch: %d/%d blob scritti" % (scritti, len(paths)))
-          raise SystemExit(0 if scritti == len(paths) else 1)
+              oid_by_path[path.decode("utf-8", "surrogateescape")] = meta.split()[2].decode()
+
+
+          def blob_sha(data):
+              h = hashlib.sha1()
+              h.update(b"blob %d\0" % len(data))
+              h.update(data)
+              return h.hexdigest()
+
+
+          def one(path):
+              oid = oid_by_path.get(path)
+              if oid is None:
+                  return path, "path assente dall'albero"
+              url = base + path + "?v=" + tip
+              last = ""
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(url, timeout=30) as resp:
+                          data = resp.read()
+                      if blob_sha(data) != oid:
+                          last = "sha diverso dall'albero"
+                      else:
+                          dest = os.path.join(".", path)
+                          parent = os.path.dirname(dest)
+                          if parent:
+                              os.makedirs(parent, exist_ok=True)
+                          with open(dest, "wb") as fh:
+                              fh.write(data)
+                          return path, None
+                  except Exception as exc:  # noqa: BLE001
+                      last = str(exc)
+                  time.sleep(1.0 + attempt)
+              return path, last
+
+
+          failed = []
+          workers = int(os.environ.get("FM2_FETCH_WORKERS", "16"))
+          with cf.ThreadPoolExecutor(max_workers=workers) as ex:
+              for path, err in ex.map(one, paths):
+                  if err:
+                      failed.append(path)
+                      print("[fetch] download fallito: %s (%s)" % (path, err))
+          with open(fail_file, "w", encoding="utf-8", newline="\n") as fh:
+              fh.write("\n".join(failed) + ("\n" if failed else ""))
+          print("[fetch] download parallelo: %d/%d verificati, %d falliti" %
+                (len(paths) - len(failed), len(paths), len(failed)))
+          raise SystemExit(0 if not failed else 2)
           PY
-                then
-                  echo "[fetch] cat-file --batch: estrazione completata."
-                else
-                  # FALLBACK 2 = checkout per-file (il vecchio metodo (a)): lento ma
-                  # tollerante, un path alla volta. Un fallimento per singolo path non
-                  # interrompe: lo rileva la verifica qui sotto, che e' il gate vero.
-                  echo "[fetch] cat-file --batch fallito: fallback 2 = checkout per-file (tollerato)."
-                  for p in "${JSON_PATHS[@]}"; do
-                    git checkout FETCH_HEAD -- "$p" 2>/dev/null \
-                      || echo "[fetch]   $p: checkout non riuscito (tollerato)."
-                  done
+              then
+                echo "[fetch] download parallelo completato in $(( $(date -u +%s) - T_DL_0 ))s: tutti i manifest verificati."
+              else
+                echo "[fetch] download parallelo incompleto in $(( $(date -u +%s) - T_DL_0 ))s: fallback git sui path falliti."
+                if [ ! -s "$DL_FAIL" ]; then
+                  echo "[fetch] lista falliti vuota (errore del downloader): fallback checkout COMPLETO (lento)."
+                  git checkout refs/fm2idx/base -- "${JSON_PATHS[@]}" || true
+                elif ! git checkout refs/fm2idx/base --pathspec-from-file="$DL_FAIL" 2>/dev/null; then
+                  echo "[fetch] checkout dei falliti non riuscito: fallback checkout COMPLETO (lento)."
+                  git checkout refs/fm2idx/base -- "${JSON_PATHS[@]}" || true
                 fi
+                rm -f "$DL_FAIL"
               fi
             fi
             # VERIFICA (obbligatoria): ogni manifest atteso deve esistere e avere il
@@ -412,7 +449,7 @@ jobs:
             # precedente). Il gate dei path mancanti e' un `[ -f ]` (builtin): il
             # ciclo di preparazione non spawna processi.
             VERIFY_WORK="$(mktemp -d)"
-            git ls-tree -r FETCH_HEAD -- "data/fm2-rendered" | grep -E '\.json$' > "$VERIFY_WORK/tree.txt" || true
+            git ls-tree -r refs/fm2idx/base -- "data/fm2-rendered" | grep -E '\.json$' > "$VERIFY_WORK/tree.txt" || true
             VERIFY_N="$(wc -l < "$VERIFY_WORK/tree.txt")"
             : > "$VERIFY_WORK/paths.txt"
             : > "$VERIFY_WORK/expected.txt"
@@ -530,7 +567,7 @@ jobs:
             # frame citati dai manifest senza scaricare un solo blob WebP.
             raw="$TMP_OUT/tree_$r.txt"
             listing="$TMP_OUT/paths_$r.txt"
-            if ! git ls-tree -r --name-only FETCH_HEAD -- "data/fm2-rendered/$r/" > "$raw"; then
+            if ! git ls-tree -r --name-only refs/fm2idx/base -- "data/fm2-rendered/$r/" > "$raw"; then
               echo "::warning::timeline: inventario git ls-tree fallito per $r."
               status=2
               break
@@ -642,34 +679,25 @@ jobs:
           # 40148038238, ucciso dal tetto di 30') e nel run 40150515799 il fetch e'
           # risultato COMPLETATO alle 01:42:58, seguito da 12' di silenzio totale.
           echo "[commit] $(date -u +%H:%M:%S) step di commit avviato (job a 45', push con tetto 600s)."
+          # CONTROLLO DI FRESCHEZZA ("non sovrascrivere con dati vecchi"):
+          # `fm2-rendered` e' un bersaglio mobile (force-push orphan a ogni blocco).
+          # Se il tip remoto non e' piu' quello da cui sono stati costruiti indice e
+          # timeline, pubblicare adesso sovrascriverebbe dati piu' nuovi con dati
+          # vecchi: si SALTA (exit 0) e il prossimo dispatch ricostruisce sul tip
+          # corrente. Il publisher ha GIA' scritto index.json/timeline.json nel
+          # commit dei WebP, quindi il client non resta senza indice.
+          T_F_0=$(date -u +%s)
+          REMOTE="$(git ls-remote origin refs/heads/fm2-rendered 2>/dev/null | cut -f1 || true)"
+          LOCAL_TIP="$(git rev-parse --verify --quiet refs/fm2idx/base 2>/dev/null || true)"
+          echo "[commit] $(date -u +%H:%M:%S) ls-remote in $(( $(date -u +%s) - T_F_0 ))s: remoto=${REMOTE:-<assente>} costruito=${LOCAL_TIP:-<assente>}."
+          if [ -n "$REMOTE" ] && [ "$REMOTE" != "$LOCAL_TIP" ]; then
+            echo "::warning::fm2-rendered e' avanzato durante il build (${LOCAL_TIP:-<assente>} -> $REMOTE): indice costruito su dati precedenti, NON pubblicato (nessuna sovrascrittura con dati vecchi). Il prossimo dispatch rigenera sul tip corrente."
+            exit 0
+          fi
           for i in 1 2 3 4 5; do
-            # ── FETCH CONDIZIONALE ───────────────────────────────────────────────
-            # PERCHE': `fm2-rendered` e' un albero da 132.433 file (MISURATO il
-            # 2026-10-25T02:08Z con `git ls-tree -r | wc -l` su un clone del branch;
-            # la stima di 118.587 usata prima era superata, l'albero cresce a ogni
-            # run) e il suo `git fetch --depth=1` e' la voce piu' cara di questo step.
-            # Ma lo step "Recupera i manifest JSON da fm2-rendered", piu' sopra nello
-            # stesso job, ha GIA' fatto lo stesso fetch: se il tip remoto non si e'
-            # mosso, `FETCH_HEAD` e' gia' il commit giusto e il fetch e' RIDONDANTE.
-            # `git ls-remote` costa pochi KB (nessun oggetto scaricato: il server
-            # annuncia solo i ref) e dice subito se il branch si e' mosso; il fetch
-            # si paga SOLO quando serve davvero.
-            # NB: dal tentativo 2 in poi, dopo una race sul lease, il tip remoto e'
-            # diverso per costruzione -> il fetch viene rifatto: la semantica del
-            # retry non cambia.
-            T_F_0=$(date -u +%s)
-            REMOTE="$(git ls-remote origin refs/heads/fm2-rendered 2>/dev/null | cut -f1 || true)"
-            LOCAL_TIP="$(git rev-parse --verify --quiet FETCH_HEAD 2>/dev/null || true)"
-            if [ -n "$REMOTE" ] && [ "$REMOTE" = "$LOCAL_TIP" ]; then
-              echo "[commit] $(date -u +%H:%M:%S) fetch SALTATO: tip remoto == FETCH_HEAD ($REMOTE); ls-remote in $(( $(date -u +%s) - T_F_0 ))s."
-            else
-              echo "[commit] $(date -u +%H:%M:%S) fetch necessario: remoto=${REMOTE:-<assente>} locale=${LOCAL_TIP:-<assente>} (ls-remote in $(( $(date -u +%s) - T_F_0 ))s)."
-              git fetch --no-tags --depth=1 origin fm2-rendered || true
-              echo "[commit] $(date -u +%H:%M:%S) fetch terminato, durata totale $(( $(date -u +%s) - T_F_0 ))s."
-            fi
-            if git rev-parse --verify --quiet FETCH_HEAD >/dev/null 2>&1; then
-              BASE="$(git rev-parse FETCH_HEAD^{tree})"
-              PARENT="$(git rev-parse FETCH_HEAD)"
+            if [ -n "$LOCAL_TIP" ]; then
+              BASE="$(git rev-parse refs/fm2idx/base^{tree})"
+              PARENT="$LOCAL_TIP"
             else
               echo "[INFO] fm2-rendered non esiste ancora: questo e' il primo commit del branch."
               BASE="$(git hash-object -t tree /dev/null)"
@@ -796,7 +824,12 @@ jobs:
               echo "::error::push oltre 600s: processo ucciso da timeout (tentativo $i/5, ${PUSH_S}s). Le ultime righe del trace sopra dicono dove si e' fermato; file completo: $TRACE_LOG"
               exit 1
             fi
-            echo "[WARN] Push su fm2-rendered rifiutato (rc=$PUSH_RC, race sul branch) - tentativo $i/5"
+            REMOTE_AFTER="$(git ls-remote origin refs/heads/fm2-rendered 2>/dev/null | cut -f1 || true)"
+            if [ -n "$REMOTE_AFTER" ] && [ "$REMOTE_AFTER" != "$PARENT" ]; then
+              echo "::warning::push rifiutato: fm2-rendered e' avanzato (${PARENT:-<assente>} -> $REMOTE_AFTER). Indice non pubblicato (nessuna sovrascrittura con dati vecchi); il prossimo dispatch rigenera."
+              exit 0
+            fi
+            echo "[WARN] Push su fm2-rendered rifiutato (rc=$PUSH_RC, errore transitorio, tip invariato) - tentativo $i/5"
             sleep $((i*3))
           done
           echo "[ERROR] Push dell'indice su fm2-rendered non riuscito dopo 5 tentativi."

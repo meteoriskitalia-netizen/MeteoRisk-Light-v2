@@ -381,10 +381,49 @@ def publish_once(repo, branch, in_dir, out_dir, domain, regions, themes,
     return 0, parent
 
 
+def _github_get_json(url, token, timeout=15):
+    req = urllib.request.Request(url)
+    req.add_header("Authorization", "Bearer " + token)
+    req.add_header("Accept", "application/vnd.github+json")
+    req.add_header("X-GitHub-Api-Version", "2022-11-28")
+    req.add_header("User-Agent", "meteorisk-publish-render")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def index_builder_busy(repo_slug, token):
+    """True se l'index-builder e' in corso o in coda (DEBOUNCE del dispatch).
+
+    Il publisher ha GIA' scritto `index.json`/`timeline.json` nel commit dei WebP.
+    Un secondo dispatch mentre l'index-builder gira finirebbe in coda e verrebbe
+    CANCELLATO dal dispatch successivo (GitHub tiene UN solo pending per
+    concurrency group): misurato il 2026-12-05, 27/100 run CANCELLED. Il run in
+    corso o in coda legge comunque il branch aggiornato, quindi saltare il
+    dispatch non perde nulla. Fail-open: qualunque errore API -> False (si
+    dispatcha come prima, mai un blocco per un controllo accessorio).
+    """
+    url = ("https://api.github.com/repos/%s/actions/workflows/"
+           "forecast-maps-index.yml/runs?per_page=10" % repo_slug)
+    try:
+        data = _github_get_json(url, token)
+    except Exception as exc:  # noqa: BLE001 - il publisher non deve morire
+        print("%s debounce: controllo index-builder non disponibile (%s): dispatch."
+              % (LOG, exc))
+        return False
+    for run in data.get("workflow_runs") or []:
+        if run.get("status") not in (None, "completed"):
+            print("%s debounce: index-builder gia' %s (run %s): dispatch saltato."
+                  % (LOG, run.get("status"), run.get("id")))
+            return True
+    return False
+
+
 def dispatch_index(repo_slug):
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if not token or not repo_slug:
         print("%s dispatch indice saltato (token/repo assenti)" % LOG)
+        return
+    if index_builder_busy(repo_slug, token):
         return
     body = json.dumps({"event_type": "forecast-maps-published"}).encode("utf-8")
     req = urllib.request.Request(
