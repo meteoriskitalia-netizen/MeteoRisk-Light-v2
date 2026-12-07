@@ -3195,6 +3195,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             <div>
                 <div id="zone-type" class="zone-type-tag">Zona Selezionata</div>
                 <h2 id="zone-title">Seleziona un punto sulla mappa</h2>
+                <div id="zone-meta" style="display:none;font-size:11px;color:#94a3b8;margin-top:2px;"></div>
                 <span id="zone-badge" class="badge bg-low">In attesa...</span>
                 <div id="hail-indicator" class="hail-indicator">
                     <span class="hail-badge hail-none">❄️ Grandine: Assente</span>
@@ -4354,9 +4355,14 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.1';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.1.2';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-07';
     const APP_CHANGELOG = [
+{ version: '1.3.1.2', date: '2026-12-07', changes: [
+  "CLIC SULLE ZONE DPC: il pannello laterale ora mostra la ZONA cliccata, non la provincia. Il click su un poligono dpc-zone chiama selectZone (non piu' selectTile): #zone-title contiene il nome della zona ('Bacini di Roma', 'Basi-A1', ...), #zone-type mostra 'Zona DPC' e una nuova riga #zone-meta riporta geografia, quota media e numero di comuni della zona.",
+  "RISCHI DELLA ZONA: badge e riepilogo usano computeZoneRiskSummary e computeRisksForDualAgg sull'aggregato della zona (punto peggiore fra i punti di campionamento), con le stesse soglie e gli stessi colori delle province. Metriche (temperatura, umidita', pressione, raffica, probabilita', pioggia) dallo stesso aggregato.",
+  "FALLBACK ONESTO: se la zona non ha dati meteo il pannello resta della zona, mostra il nome e i dati territoriali e dichiara 'Dati non disponibili'; non ricade sulla provincia. Il comportamento 'Provincia di X' resta solo quando il dato delle zone manca del tutto. Bordi, tooltip e geometria delle zone non sono stati toccati."
+] },
 { version: '1.3.1.1', date: '2026-12-07', changes: [
   "MAPPA DEI RISCHI, BORDI PROVINCIA: con le 187 zone DPC attive i confini delle 107 province non vengono piu' disegnati (weight 0, opacity 0, anche per la provincia selezionata): in mappa resta UNA sola geometria, le zone colorate. Il fallback province, quando il dato zone manca, torna esattamente al comportamento di prima, bordi compresi.",
   "TOOLTIP DELLE ZONE RIPRISTINATO AL FORMATO 1.3.0.95: stessa struttura, stessa altezza, stessi campi del tooltip provincia che si usava prima. Titolo 'Zona DPC - nome', sottotitolo 'regione - criticita' previste', riga del driver del colore, finestra del colore, classe dei temporali e dischi dei rischi. RIMOSSI dal tooltip geografia, quota media, comuni, le due note e la riga della scheda meteo: il dettaglio resta nel popup che si apre al clic.",
@@ -8271,11 +8277,22 @@ function enabledLightningSourceIds() {
 
     // Mostra la barra riepilogo al fondo con livello di rischio + elenco rischi attivi.
     function showRiskSummary(idx) {
-        var agg = getAggregateForZone(idx);
-        if (!agg) return;
+        var _sz = (typeof selectedZoneIndex !== 'undefined' && selectedZoneIndex !== null) ? selectedZoneIndex : null;
+        var agg, item = null, risks, _rsTitle;
+        if (_sz !== null) {
+            agg = zoneAggFor(_sz);
+            if (!agg) return;
+            var _zi = zoneInfoFor(_sz);
+            _rsTitle = 'Zona DPC — ' + ((_zi && _zi.name) ? _zi.name : ('Zona ' + (_sz + 1)));
+            risks = computeRisksForDualAgg(agg);
+        } else {
+            agg = getAggregateForZone(idx);
+            if (!agg) return;
+            item = regionsData[idx];
+            _rsTitle = 'Provincia di ' + item.prov;
+            risks = computeActiveRisks(idx);
+        }
         var el = getRiskSummaryEl();
-        var item = regionsData[idx];
-        var risks = computeActiveRisks(idx);
         // 1.3.0.11 — filtro unico per TUTTO il riepilogo: elenco, dischi, note e
         // "Altri rischi" (che passano da riskDriverLine). Colore e livello del
         // badge restano calcolati su `agg`, NON su questa lista filtrata.
@@ -8305,7 +8322,7 @@ function enabledLightningSourceIds() {
         }
 
         var head = '<div class="rs-head">' +
-            '<span class="rs-title">' + 'Provincia di ' + item.prov + '</span>' +
+            '<span class="rs-title">' + _rsTitle + '</span>' +
             '<span class="rs-badge" style="background:' + zrColor + '" title="' + escapeHtml(zrText + (riskTempDetail(zr.components[0]) ? ' — ' + riskTempDetail(zr.components[0]) : '')) + '">' + zrText + '</span>' +
             '<div class="risk-disc-row" style="margin-top:0;">' + summaryRisks.map(riskDiscHtml).join('') + '</div>' +
             '<button class="rs-close" title="Chiudi">✕</button>' +
@@ -8363,7 +8380,8 @@ function enabledLightningSourceIds() {
     // Aggiorna la barra quando giorno/ora cambiano (solo se visibile e su una provincia)
     function refreshRiskSummary() {
         if (!riskSummaryEl || !riskSummaryEl.classList.contains('visible')) return;
-        if (isCustomCity || !weatherStore[selectedIndex]) return;
+        if (isCustomCity) return;
+        if ((typeof selectedZoneIndex === 'undefined' || selectedZoneIndex === null) && !weatherStore[selectedIndex]) return;
         showRiskSummary(selectedIndex);
     }
     let isHighRiskFilterActive = false;
@@ -8411,6 +8429,7 @@ function enabledLightningSourceIds() {
     let selectedIndex = 0;
     let currentMetric = 'risk';
     let isCustomCity = false;
+    let selectedZoneIndex = null;  // 1.3.1.2 - zona DPC selezionata (null = provincia)
     // ================= FORECAST MODE =================
     var forecastActive = false;
     var forecastMarkers = []; // array dei marker attivi
@@ -31653,6 +31672,7 @@ function toggleForecastMaps() {
                     var m = L.marker([lat, lon], { icon: icon, interactive: true }).addTo(riskBadgeLayer);
                     m.bindTooltip(buildZoneRiskTooltip(zi), { direction: 'top', sticky: true, className: 'province-tip' });
                     m.on('click', function () {
+                        if (typeof selectZone === 'function') { selectZone(zi); return; }
                         var pi = (typeof DPCZ !== 'undefined' && DPCZ.primaryProv) ? DPCZ.primaryProv(zi) : null;
                         if (pi !== null && pi !== undefined) selectTile(pi);
                     });
@@ -41688,10 +41708,167 @@ function renderContinuousOverlay() {
         return head + '<div class="syn-tele-block">' + svg + '</div>' + note + pnote + meta + '</div>';
     }
 
+    // ================= PANNELLO DELLA ZONA DPC =================
+    // 1.3.1.2 - il clic su una zona deve aprire la scheda della ZONA, non quella
+    // della provincia. La zona e' l'unita' spaziale della mappa: nome, geografia,
+    // quota media, comuni e rischi vengono dai dati della zona; i valori meteo
+    // sono il punto peggiore fra i punti di campionamento della zona (stessa
+    // funzione di score delle province). Se l'aggregato non e' disponibile la
+    // scheda resta della zona e dichiara "dati non disponibili": MAI la provincia.
+    function zoneInfoFor(zi) {
+        try {
+            if (typeof DPCZ !== 'undefined' && DPCZ && typeof DPCZ.zoneInfo === 'function') {
+                return DPCZ.zoneInfo(zi);
+            }
+        } catch (e) { /* modulo zone non pronto */ }
+        return null;
+    }
+
+    function zoneAggFor(zi) {
+        try {
+            if (typeof DPCZ !== 'undefined' && DPCZ && typeof DPCZ.aggFor === 'function') {
+                return DPCZ.aggFor(zi);
+            }
+        } catch (e) { /* aggregato non calcolabile */ }
+        return null;
+    }
+
+    function zoneHourSuffix() {
+        return (currentHour !== 'all') ? (' (Ore ' + String(currentHour).padStart(2, '0') + ':00)') : '';
+    }
+
+    function zoneSetText(id, txt) {
+        var el = document.getElementById(id);
+        if (el) el.innerText = txt;
+    }
+
+    function updateZonePanel(zi) {
+        var info = zoneInfoFor(zi);
+        var zoneName = (info && info.name) ? info.name : ('Zona DPC ' + (zi + 1));
+        var typeEl = document.getElementById('zone-type');
+        if (typeEl) typeEl.innerText = 'Zona DPC';
+        var titleEl = document.getElementById('zone-title');
+        if (titleEl) titleEl.innerText = zoneName + zoneHourSuffix();
+        var metaEl = document.getElementById('zone-meta');
+        if (metaEl) {
+            var bits = [];
+            if (info) {
+                if (info.geography) bits.push(info.geography);
+                if (info.mean_elevation_m !== null && info.mean_elevation_m !== undefined && isFinite(info.mean_elevation_m)) {
+                    bits.push('quota media ' + Math.round(info.mean_elevation_m) + ' m');
+                }
+                if (info.comuni_count !== null && info.comuni_count !== undefined) {
+                    bits.push(info.comuni_count + ' comuni');
+                }
+            }
+            metaEl.innerText = bits.length ? bits.join(' \u00b7 ') : 'dati non disponibili';
+            metaEl.style.display = '';
+        }
+        var agg = zoneAggFor(zi);
+        var badge = document.getElementById('zone-badge');
+        var hailWrap = document.getElementById('hail-indicator');
+        var hailBadge = hailWrap ? hailWrap.querySelector('.hail-badge') : null;
+        var hailDetail = document.getElementById('hail-detail');
+        if (!agg) {
+            if (badge) {
+                badge.className = 'badge bg-low';
+                badge.innerText = 'Dati non disponibili';
+                badge.title = 'Dati meteo non disponibili per questa zona';
+            }
+            zoneSetText('val-temp', '--');
+            zoneSetText('val-humidity', '-- %');
+            zoneSetText('val-pressure', '-- hPa');
+            zoneSetText('val-wind', '-- km/h');
+            zoneSetText('val-prob', '-- %');
+            zoneSetText('val-rain', '-- mm');
+            zoneSetText('val-summary', 'Dati meteo non disponibili per la zona \u00ab' + zoneName + '\u00bb. La zona resta selezionata: nome, geografia, quota e comuni sono quelli della zona, non della provincia.');
+            if (hailBadge) { hailBadge.className = 'hail-badge hail-none'; hailBadge.innerText = '\u2744\ufe0f Grandine: --'; }
+            if (hailDetail) hailDetail.innerText = 'CAPE: -- J/kg';
+            closeRiskSummary();
+            return;
+        }
+        var risks = computeRisksForDualAgg(agg);
+        var zr = computeZoneRiskSummary(agg);
+        var zrText = zr.level ? ((zr.driverPotential ? 'Basso' : GATE_LEVEL_WORD[Math.min(5, zr.level)]) + ' \u00b7 ' + zr.driverLabel) : 'Nessun rischio rilevante';
+        if (zr.level && /temporale/i.test(zr.driverLabel || '')) {
+            var tsOrg = thunderOrgRisk(risks);
+            var orgS = tsOrg ? orgShortOf(tsOrg) : '';
+            if (orgS) zrText += ' - ' + orgS;
+        }
+        var badgeClass = 'bg-low';
+        if (zr.level >= 4) badgeClass = 'bg-high';
+        else if (zr.level === 3) badgeClass = 'bg-mod-high';
+        else if (zr.level === 2) badgeClass = 'bg-mod';
+        if (badge) {
+            badge.className = 'badge ' + badgeClass;
+            badge.innerText = zrText;
+            badge.title = riskDriverLine(agg, risks);
+        }
+        if (currentHour === 'all') {
+            if (agg.tempMax !== null && agg.tempMax !== undefined && agg.tempMin !== null && agg.tempMin !== undefined) {
+                zoneSetText('val-temp', fmtNum(agg.tempMax, 1) + ' / ' + fmtNum(agg.tempMin, 1) + ' \u00b0C');
+            } else {
+                zoneSetText('val-temp', 'N/D');
+            }
+        } else {
+            zoneSetText('val-temp', (agg.singleTemp !== null && agg.singleTemp !== undefined) ? (fmtNum(agg.singleTemp, 1) + ' \u00b0C (Oraria)') : 'N/D');
+        }
+        zoneSetText('val-humidity', (agg.humidity !== null && agg.humidity !== undefined ? Math.round(agg.humidity) : '--') + ' %');
+        zoneSetText('val-pressure', (agg.pressure !== null && agg.pressure !== undefined ? Math.round(agg.pressure) : '--') + ' hPa');
+        var zGust = (agg.gusts !== null && agg.gusts !== undefined) ? agg.gusts : agg.wind;
+        zoneSetText('val-wind', (zGust !== null && zGust !== undefined) ? (fmtNum(zGust, 1) + ' km/h') : '--');
+        zoneSetText('val-prob', (agg.prob !== null && agg.prob !== undefined ? fmtNum(agg.prob, 0) : '--') + ' %');
+        zoneSetText('val-rain', (agg.rain !== null && agg.rain !== undefined ? fmtNum(agg.rain, 1) : '--') + ' mm');
+        var _drvLine = riskDriverLine(agg, risks);
+        var sumText = (zr.level ? (zrText + '. ' + _drvLine) : 'Nessun rischio rilevante per la zona') +
+            '. Valore della zona: punto peggiore fra i punti di campionamento. Rischio calcolato da MeteoRisk sui nostri dati; non e\' il livello del bollettino DPC.';
+        zoneSetText('val-summary', sumText);
+        var hm = agg.hailMetrics || null;
+        var hailLabels = { none: 'Assente', small: 'Piccola', 'small-medium': 'Piccola-Media', 'medium-large': 'Media-Grande', large: 'Grande', 'very-large': 'Molto Grande' };
+        var hailClasses = { none: 'hail-none', small: 'hail-small', 'small-medium': 'hail-small', 'medium-large': 'hail-medium', large: 'hail-large', 'very-large': 'hail-large' };
+        var hcat = (hm && hm.category) ? hm.category : 'none';
+        if (hailBadge) {
+            hailBadge.className = 'hail-badge ' + (hailClasses[hcat] || 'hail-none');
+            hailBadge.innerText = '\u2744\ufe0f Grandine: ' + (hcat === 'none' ? 'Assente' : (hailLabels[hcat] || hcat) + ' (stima)');
+        }
+        if (hailDetail) {
+            hailDetail.innerText = hm ? ('CAPE: ' + Math.round(hm.cape || 0) + ' J/kg \u00b7 WMS: ' + Math.round(hm.wmaxshear || 0)) : 'CAPE: -- J/kg';
+        }
+    }
+
+    function selectZone(zi) {
+        if (typeof DPCZ === 'undefined' || !DPCZ || typeof DPCZ.zoneInfo !== 'function') return false;
+        var info = DPCZ.zoneInfo(zi);
+        if (!info) return false;
+        selectedZoneIndex = zi;
+        var pi = (typeof DPCZ.primaryProv === 'function') ? DPCZ.primaryProv(zi) : null;
+        if (pi !== undefined && pi !== null && regionsData[pi]) { selectedIndex = pi; }
+        isCustomCity = false;
+        document.getElementById('city-search').value = '';
+        if (customMarker) { map.removeLayer(customMarker); customMarker = null; }
+        updateMarkerSelection();
+        updateUI();
+        var statusEl = document.getElementById('status-msg');
+        if (statusEl) statusEl.innerText = 'Zona DPC \u00b7 ' + info.name;
+        var cen = info.label_point || info.centroid;
+        if (cen && typeof updateMnwLivePanel === 'function') {
+            try { updateMnwLivePanel(cen[1], cen[0]).catch(function () {}); } catch (e) { /* pannello live opzionale */ }
+        }
+        if (zoneAggFor(zi)) { showRiskSummary(selectedIndex); } else { closeRiskSummary(); }
+        return true;
+    }
+
     function updateUI() {
         updateMapColors();
         // Aggiorna i marker previsioni se la modalità è attiva
         if (forecastActive) updateForecastMarkers();
+
+        if (!isCustomCity && typeof selectedZoneIndex !== 'undefined' && selectedZoneIndex !== null) {
+            updateZonePanel(selectedZoneIndex);
+            return;
+        }
+        var _zoneMetaEl = document.getElementById('zone-meta');
+        if (_zoneMetaEl) _zoneMetaEl.style.display = 'none';
 
         let dataSource, label, subLabel, lat, lon;
         if (isCustomCity && customCityData) {
@@ -41937,6 +42114,7 @@ function renderContinuousOverlay() {
 
     // ================= SEARCH =================
     function selectTile(index) {
+        selectedZoneIndex = null;
         selectedIndex = index;
         isCustomCity = false;
         document.getElementById('city-search').value = '';
@@ -45372,9 +45550,10 @@ initMap();
     }
 
     function onZoneClick(zi, ev) {
-        var pi = st.primaryProv[zi];
-        if (pi !== undefined && pi !== null && typeof W.selectTile === 'function') {
-            try { W.selectTile(pi); } catch (e) { /* la scheda non blocca il popup */ }
+        // 1.3.1.2 - la scheda laterale deve essere quella della ZONA, non della
+        // provincia: selectZone aggiorna #zone-title con il nome della zona.
+        if (typeof W.selectZone === 'function') {
+            try { W.selectZone(zi); } catch (e) { /* il popup resta disponibile */ }
         }
         var m = mapRef();
         if (!W.L || !m) { return; }
@@ -45475,6 +45654,10 @@ initMap();
         boot: boot,
         status: function () { return st.status; },
         features: function () { return st.features || []; },
+        zoneInfo: function (zi) {
+            if (!st.features || !st.features[zi]) { return null; }
+            return st.features[zi].properties;
+        },
         aggFor: aggFor,
         primaryProv: function (zi) { return st.primaryProv ? st.primaryProv[zi] : null; },
         zoneCount: function () { return st.features ? st.features.length : 0; },

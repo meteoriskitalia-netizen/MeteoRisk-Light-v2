@@ -75,8 +75,15 @@ failFast('fmtNum non estratta', typeof ctx.fmtNum === 'function');
     /document\.getElementById\('zone-title'\)\.innerText = zoneName \+/.test(src));
   ok('buildRiskTooltip: "<b>" + "Provincia di " + item.prov',
     /'<b>' \+ 'Provincia di ' \+ item\.prov \+ '<\/b>/.test(src));
-  ok('showRiskSummary: rs-title con "Provincia di " + item.prov',
-    /'<span class="rs-title">' \+ 'Provincia di ' \+ item\.prov \+ '<\/span>'/.test(src));
+  // 1.3.1.2: showRiskSummary e' zone-aware. Il ramo provincia conserva il
+  // prefisso "Provincia di ", il ramo zona usa il nome della zona; il titolo
+  // del riquadro e' _rsTitle (mai la provincia quando e' selezionata una zona).
+  ok('showRiskSummary: ramo provincia usa "Provincia di " + item.prov',
+    /_rsTitle = 'Provincia di ' \+ item\.prov;/.test(src));
+  ok('showRiskSummary: ramo zona usa il nome della zona (Zona DPC)',
+    /_rsTitle = 'Zona DPC [^']*' \+ \(\(_zi && _zi\.name\)/.test(src));
+  ok('showRiskSummary: rs-title usa _rsTitle (provincia o zona)',
+    /'<span class="rs-title">' \+ _rsTitle \+ '<\/span>'/.test(src));
   ok('selectTile: status-msg usa " · Provincia di " + item.prov',
     /statusEl\.innerText = item\.region \+ ' · Provincia di ' \+ item\.prov;/.test(src));
   ok('chiusura toolbar: status-msg usa " · Provincia di " + provItem.prov',
