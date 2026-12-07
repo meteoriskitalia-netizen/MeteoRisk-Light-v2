@@ -80,8 +80,8 @@ failFast('fmtNum non estratta', typeof ctx.fmtNum === 'function');
   // del riquadro e' _rsTitle (mai la provincia quando e' selezionata una zona).
   ok('showRiskSummary: ramo provincia usa "Provincia di " + item.prov',
     /_rsTitle = 'Provincia di ' \+ item\.prov;/.test(src));
-  ok('showRiskSummary: ramo zona usa il nome della zona (Zona DPC)',
-    /_rsTitle = 'Zona DPC [^']*' \+ \(\(_zi && _zi\.name\)/.test(src));
+  ok('showRiskSummary: ramo zona usa SOLO il nome della zona (nessun prefisso)',
+    /_rsTitle = \(\(_zi && _zi\.name\) \? _zi\.name : \('Zona ' \+ \(_sz \+ 1\)\)\);/.test(src));
   ok('showRiskSummary: rs-title usa _rsTitle (provincia o zona)',
     /'<span class="rs-title">' \+ _rsTitle \+ '<\/span>'/.test(src));
   ok('selectTile: status-msg usa " · Provincia di " + item.prov',

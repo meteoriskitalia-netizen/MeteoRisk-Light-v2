@@ -3400,7 +3400,7 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
  *  - SE E' PREVISTA NEVE, E' PREVISTA NEVE: nessuna soglia per zona;
  *  - soglie UNICHE per tutta l'Italia: 1/3/5/10 cm/6 h per la neve,
  *    0/-5/-10/-15 °C per il gelo secco;
- *  - la zona DPC serve solo ad AGGREGARE i dati e a mostrare la geografia
+ *  - la zona serve solo ad AGGREGARE i dati e a mostrare la geografia
  *    nel tooltip: NON cambia le soglie;
  *  - disgelo-rigelo implementato: neve al suolo -> fusione di giorno ->
  *    rigelo di notte -> lastre di ghiaccio;
@@ -4355,9 +4355,14 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.3';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.1.4';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-07';
     const APP_CHANGELOG = [
+{ version: '1.3.1.4', date: '2026-12-07', changes: [
+  "TOOLTIP DELLE ZONE, TITOLO: il nodo div.dpc-zone-tip-title mostra SOLO il nome della zona ('Bacini Costieri Nord'), senza il prefisso 'Zona DPC' e senza trattino. Il formato del tooltip resta quello della 1.3.0.95: altezza 132,88 px con rischi e 98,88 px senza, stessi campi, colori e bordi.",
+  "ALTRI TESTI VISIBILI: il prefisso non compare piu' nel tooltip di hover (titolo = nome zona, sottotitolo = regione + criticita' previste), nel riepilogo rischi in basso (titolo = nome zona), nel messaggio di stato della mappa dopo il clic (solo nome zona) e nel popup della zona. Il fallback provincia resta 'Provincia di X' con #zone-type visibile.",
+  "INVARIATI: badge, bordi, geometria, soglie, calcoli, contenuto del tooltip (geografia, quota media, comuni, note, dischi dei rischi) e fallback senza zone. Modifica solo client."
+] },
 { version: '1.3.1.3', date: '2026-12-07', changes: [
   "PANNELLO DELLA ZONA, ETICHETTA RIMOSSA: il tag #zone-type non mostra piu' 'Zona DPC'. Il pannello inizia dal NOME della zona in #zone-title; il tag viene svuotato e nascosto (display:none), senza lasciare spazio vuoto e senza sostituirlo con un'altra etichetta generica.",
   "GEOGRAFIA INVARIATA: geografia, quota media e numero di comuni restano nella riga #zone-meta, sotto il titolo. Il ramo provincia (fallback) ripristina il tag e la sua dicitura informativa ('LAZIO \u00b7 PROVINCIA'); il titolo resta 'Provincia di X'.",
@@ -8288,7 +8293,7 @@ function enabledLightningSourceIds() {
             agg = zoneAggFor(_sz);
             if (!agg) return;
             var _zi = zoneInfoFor(_sz);
-            _rsTitle = 'Zona DPC — ' + ((_zi && _zi.name) ? _zi.name : ('Zona ' + (_sz + 1)));
+            _rsTitle = ((_zi && _zi.name) ? _zi.name : ('Zona ' + (_sz + 1)));
             risks = computeRisksForDualAgg(agg);
         } else {
             agg = getAggregateForZone(idx);
@@ -8434,7 +8439,7 @@ function enabledLightningSourceIds() {
     let selectedIndex = 0;
     let currentMetric = 'risk';
     let isCustomCity = false;
-    let selectedZoneIndex = null;  // 1.3.1.2 - zona DPC selezionata (null = provincia)
+    let selectedZoneIndex = null;  // 1.3.1.2 - zona selezionata (null = provincia)
     // ================= FORECAST MODE =================
     var forecastActive = false;
     var forecastMarkers = []; // array dei marker attivi
@@ -31517,8 +31522,8 @@ function toggleForecastMaps() {
             var pi = DPCZ.primaryProv(zi);
             if (pi !== null && pi !== undefined && regionsData[pi]) region = regionsData[pi].region;
         } catch (e) { region = ''; }
-        var base = '<b>Zona DPC — ' + escapeHtml(p.name || 'zona') + '</b><br><span style="color:#94a3b8;">' +
-            escapeHtml(region || 'Zona DPC') + ' · criticità previste</span>';
+        var base = '<b>' + escapeHtml(p.name || 'zona') + '</b><br><span style="color:#94a3b8;">' +
+            (region ? escapeHtml(region) + ' · ' : '') + 'criticità previste</span>';
         var driver = agg ? riskDriverLine(agg, risks) : 'Nessun rischio rilevante';
         var line = '<div class="risk-driver" style="margin:4px 0 2px 0;font-size:10px;color:#cbd5e1;">' + driver + '</div>';
         var cutLine = (agg && agg.riskWindow)
@@ -41713,7 +41718,7 @@ function renderContinuousOverlay() {
         return head + '<div class="syn-tele-block">' + svg + '</div>' + note + pnote + meta + '</div>';
     }
 
-    // ================= PANNELLO DELLA ZONA DPC =================
+    // ================= PANNELLO DELLA ZONA =================
     // 1.3.1.2 - il clic su una zona deve aprire la scheda della ZONA, non quella
     // della provincia. La zona e' l'unita' spaziale della mappa: nome, geografia,
     // quota media, comuni e rischi vengono dai dati della zona; i valori meteo
@@ -41750,7 +41755,7 @@ function renderContinuousOverlay() {
     function updateZonePanel(zi) {
         var info = zoneInfoFor(zi);
         var zoneName = (info && info.name) ? info.name : ('Zona ' + (zi + 1));
-        // 1.3.1.3 - "Zona DPC" era un'etichetta interna: nel pannello il primo
+        // 1.3.1.3 - l'etichetta di tipo era interna: nel pannello il primo
         // testo e' il NOME della zona. Il nodo resta nel DOM per il ramo
         // provincia, ma qui viene svuotato e nascosto (nessuno spazio vuoto).
         var typeEl = document.getElementById('zone-type');
@@ -41857,7 +41862,7 @@ function renderContinuousOverlay() {
         updateMarkerSelection();
         updateUI();
         var statusEl = document.getElementById('status-msg');
-        if (statusEl) statusEl.innerText = 'Zona DPC \u00b7 ' + info.name;
+        if (statusEl) statusEl.innerText = info.name;
         var cen = info.label_point || info.centroid;
         if (cen && typeof updateMnwLivePanel === 'function') {
             try { updateMnwLivePanel(cen[1], cen[0]).catch(function () {}); } catch (e) { /* pannello live opzionale */ }
@@ -45530,7 +45535,7 @@ initMap();
               st.nearestKm[zi] + ' km.</div>'
             : '';
         return '<div class="dpc-zone-tip-inner">' +
-            '<div class="dpc-zone-tip-title">Zona DPC - ' + esc(p.name) + '</div>' +
+            '<div class="dpc-zone-tip-title">' + esc(p.name) + '</div>' +
             '<div class="dpc-zone-tip-meta">' + esc(geo) + ' - ' + (p.comuni_count || 0) + ' comuni</div>' +
             '<div class="dpc-zone-tip-risk">' + esc(riskLine(agg)) + '</div>' + near +
             '<div class="dpc-zone-tip-note">Rischio calcolato da MeteoRisk sui nostri dati; non e\' il livello del bollettino DPC.</div>' +

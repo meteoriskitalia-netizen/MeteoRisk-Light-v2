@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// TEST 1.3.1.3 - CLIC SU UNA ZONA DPC: IL PANNELLO E' QUELLO DELLA ZONA
-// E PARTE DAL NOME, SENZA L'ETICHETTA "Zona DPC".
+// TEST 1.3.1.4 - CLIC SU UNA ZONA: IL PANNELLO E IL TOOLTIP PARTONO DAL NOME
+// SENZA IL PREFISSO TECNICO NEI TESTI VISIBILI.
 // Contratto (misurato in browser reale con work_1313/scripts/e2e_1313.mjs):
 //  - onZoneClick chiama selectZone(zi), NON selectTile(provincia);
 //  - selectZone imposta selectedZoneIndex e aggiorna #zone-title con il nome zona;
-//  - updateZonePanel NON scrive "Zona DPC": svuota #zone-type e lo nasconde;
+//  - updateZonePanel svuota #zone-type e lo nasconde;
 //  - il ramo provincia ripristina #zone-type (display + label) e "Provincia di X";
 //  - updateZonePanel riempie nome, geografia, quota e comuni (#zone-meta);
 //  - senza dati meteo la scheda resta della zona e dice "Dati non disponibili";
@@ -48,7 +48,7 @@ ok('selectZone aggiorna #zone-title con il nome della zona',
   /titleEl\.innerText = zoneName \+ zoneHourSuffix\(\);/.test(updateZone));
 ok('updateZonePanel usa il nome della zona (info.name)',
   /var zoneName = \(info && info\.name\) \? info\.name/.test(updateZone));
-ok('updateZonePanel NON scrive "Zona DPC" in #zone-type',
+ok('updateZonePanel NON scrive il prefisso in #zone-type',
   !/typeEl\.innerText = 'Zona DPC'/.test(updateZone));
 ok('updateZonePanel svuota #zone-type (nessuna etichetta al posto del nome)',
   /typeEl\.innerText = '';/.test(updateZone));
@@ -75,6 +75,25 @@ ok('DPCZ espone zoneInfo(zi) con le proprieta della zona',
 ok('showRiskSummary usa _rsTitle (zona o provincia)',
   /'<span class="rs-title">' \+ _rsTitle \+ '<\/span>'/.test(src) &&
   /_rsTitle = 'Provincia di ' \+ item\.prov;/.test(src));
+const _srs = src.indexOf('function showRiskSummary');
+const showSummary = src.slice(_srs, src.indexOf('var el = getRiskSummaryEl();', _srs));
+const zoneTooltip = src.slice(src.indexOf('function buildZoneRiskTooltip'), src.indexOf('// Payload DICHIARATO'));
+const popupTip = src.slice(src.indexOf('function tooltipHtml'), src.indexOf('function popupHtml'));
+ok('showRiskSummary: ramo zona = SOLO nome (nessun prefisso)',
+  /_rsTitle = \(\(_zi && _zi\.name\) \? _zi\.name : \('Zona ' \+ \(_sz \+ 1\)\)\);/.test(showSummary) &&
+  !/Zona DPC/.test(showSummary));
+ok('tooltip di hover: titolo = solo nome, nessun prefisso',
+  /var base = '<b>' \+ escapeHtml\(p\.name \|\| 'zona'\)/.test(zoneTooltip) &&
+  !/Zona DPC/.test(zoneTooltip));
+ok('popup: dpc-zone-tip-title = solo nome, nessun prefisso',
+  /dpc-zone-tip-title">' \+ esc\(p\.name\)/.test(popupTip) &&
+  !/Zona DPC/.test(popupTip));
+ok('selectZone: status-msg = solo nome (nessun prefisso)',
+  /statusEl\.innerText = info\.name;/.test(selectZone) &&
+  !/Zona DPC/.test(selectZone));
+ok('fallback provincia: "Provincia di X" resta',
+  /_rsTitle = 'Provincia di ' \+ item\.prov;/.test(src) &&
+  /var zoneName = \(!isCustomCity && typeof subLabel === 'string'\) \? \('Provincia di ' \+ subLabel\) : subLabel;/.test(src));
 ok('la scheda ha il nodo #zone-meta', /<div id="zone-meta"/.test(src));
 
 console.log(`\nRESULT: ${failures === 0 ? 'PASS' : 'FAIL'} (${failures} errori)`);
