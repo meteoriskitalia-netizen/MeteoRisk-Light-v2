@@ -272,6 +272,33 @@ def hash_and_stage(repo, env, paths):
     return len(paths)
 
 
+def read_changed_list(repo, list_path, out_dir, regions, domain):
+    """Path (relativi al repo) dei WebP scritti dopo l'ultimo blocco riuscito.
+
+    Il renderer passa il delta in ``FM2_RENDER_BLOCK_FILES``; senza il file
+    (renderer vecchio o comando manuale) si torna allo staging completo. Ogni
+    path deve stare sotto ``<out>/<regione>/<dominio>/``: la lista non puo'
+    allargare lo scope del commit.
+    """
+    prefixes = tuple("%s/%s/%s/" % (out_dir, region, domain)
+                     for region in regions)
+    out = []
+    seen = set()
+    with open(list_path, "r", encoding="utf-8-sig") as fh:
+        for line in fh:
+            path = line.strip().replace("\\", "/")
+            if not path or path in seen:
+                continue
+            if os.path.isabs(path) or not path.startswith(prefixes):
+                raise RuntimeError(
+                    "FM2_RENDER_BLOCK_FILES: path fuori scope: %r" % path)
+            if not os.path.isfile(os.path.join(repo, path)):
+                continue
+            seen.add(path)
+            out.append(path)
+    return out
+
+
 def publish_once(repo, branch, in_dir, out_dir, domain, regions, themes,
                  message, base_cache):
     parent, base_tree = fetch_base(repo, branch)
@@ -332,9 +359,32 @@ def publish_once(repo, branch, in_dir, out_dir, domain, regions, themes,
 
         R.copy_color_scales(shard_root)
 
+        changed_list = (os.environ.get("FM2_RENDER_BLOCK_FILES") or "").strip()
         paths = []
+        if changed_list and os.path.isfile(changed_list):
+            # DELTA: i WebP gia' nel tree di base non si ri-hashano. Il tree
+            # finale e' identico allo staging completo (base_tree + delta).
+            delta = read_changed_list(repo, changed_list, out_dir, regions, domain)
+            paths.extend(delta)
+            print("%s delta: %d WebP nuovi/riscritti da list=%s"
+                  % (LOG, len(delta), os.path.basename(changed_list)))
+        else:
+            # Fallback storico: nessuna lista (comando manuale o renderer
+            # vecchio). Staging completo dello shard.
+            for region in regions:
+                paths.extend(local_files(repo, "%s/%s/%s"
+                                         % (out_dir, region, domain)))
+            print("%s delta: nessuna lista, staging completo dello shard" % LOG)
+        # I manifest per-variabile cambiano a OGNI blocco: sono ~35x3 file
+        # piccoli e vanno staggiati sempre (il client li legge per i frame).
         for region in regions:
-            paths.extend(local_files(repo, "%s/%s/%s" % (out_dir, region, domain)))
+            base = os.path.join(repo, out_dir, region, domain)
+            for dirpath, _dirnames, filenames in os.walk(base):
+                for name in filenames:
+                    if name == "latest.json":
+                        full = os.path.join(dirpath, name)
+                        paths.append(os.path.relpath(full, repo)
+                                     .replace(os.sep, "/"))
             for name in ("index.json", "timeline.json"):
                 full = os.path.join(repo, out_dir, region, name)
                 if os.path.isfile(full):

@@ -242,6 +242,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import traceback
 
@@ -1583,6 +1584,34 @@ COMPOSITE_LABEL_HALO_ON_DARK = (12, 18, 32, 220)
 COMPOSITE_ISOBAR_UNIT = "hPa"
 
 # --------------------------------------------------------------------------- #
+# PRIORITA' DELLA VISTA INIZIALE (solo ORDINE di lavoro, non contenuto)
+#
+# Il client apre le mappe su `temperature_2m` (`fmVariable` e
+# `fmPickDefaultVar` in mri-light-*.html). Le variabili che la vista iniziale
+# usa per prima sono le preferenze dichiarate DAL CLIENT:
+#   ['temperature_2m', 'pressure_msl', 'precipitation', 'cloud_cover',
+#    'geopotential_height_500hPa']
+# piu' la voce composita "Pressione / Geopotenziale" (`__pressure_geopot`,
+# raster Z500 + isobare MSL), che nella UI e' l'entry della pressione.
+# Sono sei: T2m, precipitazione e pressione (le tre nominate dal prodotto) +
+# nuvolosita', geopotenziale 500 hPa e composito.
+#
+# PERCHE' ESISTE: il renderer e' frame-major; senza questa lista i sei file
+# della vista iniziale di un frame arrivano solo dopo TUTTE le variabili di
+# quel frame. Qui i sei si renderizzano PRIMA, su tutti i frame disponibili,
+# e vengono pubblicati subito (--priority-publish-seconds), poi il resto.
+# L'ordine di scrittura non cambia un pixel: i nomi dei file sono deterministici
+# e la verifica e' byte-identica (vedi REPORT.md).
+INITIAL_VIEW_VARS = (
+    "temperature_2m",
+    "precipitation",
+    "pressure_msl",
+    "cloud_cover",
+    "geopotential_height_500hPa",
+    "__pressure_geopot",
+)
+
+# --------------------------------------------------------------------------- #
 # STILE DEL COMPOSITO SUL DISCO POLARE (1.2.4.49) - nero su bianco
 #
 # Il disco emisferico era l'unica carta in cui etichette e isobare erano ENTRAMBE
@@ -2090,18 +2119,29 @@ def _chain_segments(segs):
     if segs is None or len(segs) == 0:
         return []
 
-    def key(x, y):
-        return (round(float(x), 9), round(float(y), 9))
-
-    items = [(float(s[0]), float(s[1]), float(s[2]), float(s[3])) for s in segs]
+    # Shared endpoints are the SAME float pair by construction: both
+    # segments compute the crossing with the same corner values and the same
+    # formula. Keying on the exact floats is therefore exact (and was verified
+    # byte-identical on real frames); rounding 7M coordinates per frame was
+    # pure overhead. `tolist()` converts the (N,4) array in C, avoiding one
+    # Python-level tuple per segment.
+    items = segs.tolist() if hasattr(segs, "tolist") else [
+        (float(s[0]), float(s[1]), float(s[2]), float(s[3])) for s in segs]
     adj = {}
-    keys = [None] * len(items)
+    adj_get = adj.get
     for idx, (x0, y0, x1, y1) in enumerate(items):
-        k0 = key(x0, y0)
-        k1 = key(x1, y1)
-        keys[idx] = (k0, k1)
-        adj.setdefault(k0, []).append((idx, True))
-        adj.setdefault(k1, []).append((idx, False))
+        k0 = (x0, y0)
+        k1 = (x1, y1)
+        lst = adj_get(k0)
+        if lst is None:
+            adj[k0] = [(idx, True)]
+        else:
+            lst.append((idx, True))
+        lst = adj_get(k1)
+        if lst is None:
+            adj[k1] = [(idx, False)]
+        else:
+            lst.append((idx, False))
     used = [False] * len(items)
     lines = []
     for i in range(len(items)):
@@ -2109,11 +2149,12 @@ def _chain_segments(segs):
             continue
         used[i] = True
         x0, y0, x1, y1 = items[i]
+        # The endpoint tuple IS the adjacency key (exact floats), so `pts`
+        # doubles as the walk state: no parallel `pkeys` list.
         pts = [(x0, y0), (x1, y1)]
-        pkeys = [keys[i][0], keys[i][1]]
         while True:
             nxt = None
-            for idx, from_start in adj.get(pkeys[-1], []):
+            for idx, from_start in adj_get(pts[-1], ()):
                 if not used[idx]:
                     nxt = (idx, from_start)
                     break
@@ -2123,7 +2164,6 @@ def _chain_segments(segs):
             used[idx] = True
             a, b, c, d = items[idx]
             pts.append((c, d) if from_start else (a, b))
-            pkeys.append(keys[idx][1] if from_start else keys[idx][0])
         lines.append(pts)
     return lines
 
@@ -2306,32 +2346,41 @@ def _draw_contours(draw, sub, cgrid, scale, variant, interval, ss=1.0, placed=No
         if not lines:
             continue
         band_color = _level_color(variant, level) if color is None else color
-        polys = None
-        if smooth_joins:
-            polys = [[(x * ss, y * ss) for (x, y) in line] for line in lines]
+        # Per-segment drawing (the historical pixel-exact path), but through
+        # the low-level C call with the ink resolved ONCE per level:
+        # `draw.line` re-resolves the fill and allocates a 2-point list for
+        # every one of the ~millions of segments. `draw_lines` with a flat
+        # [x0,y0,x1,y1] draws the exact same pixels (verified byte-identical
+        # on real frames); only the Python overhead changes.
+        seg_list = seg_px.tolist()
+        band_ink = draw._getink(band_color)[0]
         if casing_color is not None:
             if casing_px is not None and float(casing_px) > 0.0:
                 cwidth = max(width + 1, int(round(float(casing_px) * ss)))
             else:
                 cwidth = width + max(2, int(round(2.0 * ss)))
-            if polys is not None:
-                for poly in polys:
+            casing_ink = draw._getink(casing_color)[0]
+            if smooth_joins:
+                for line in lines:
+                    poly = [(x * ss, y * ss) for (x, y) in line]
                     if len(poly) >= 2:
                         draw.line(poly, fill=casing_color, width=cwidth,
                                   joint="curve")
             else:
-                for (x0, y0, x1, y1) in seg_px:
-                    draw.line([(x0 * ss, y0 * ss), (x1 * ss, y1 * ss)],
-                              fill=casing_color, width=cwidth)
-        if polys is not None:
-            for poly in polys:
+                for (x0, y0, x1, y1) in seg_list:
+                    draw.draw.draw_lines(
+                        [x0 * ss, y0 * ss, x1 * ss, y1 * ss], casing_ink,
+                        cwidth)
+        if smooth_joins:
+            for line in lines:
+                poly = [(x * ss, y * ss) for (x, y) in line]
                 if len(poly) >= 2:
                     draw.line(poly, fill=band_color, width=width,
                               joint="curve")
         else:
-            for (x0, y0, x1, y1) in seg_px:
-                draw.line([(x0 * ss, y0 * ss), (x1 * ss, y1 * ss)],
-                          fill=band_color, width=width)
+            for (x0, y0, x1, y1) in seg_list:
+                draw.draw.draw_lines(
+                    [x0 * ss, y0 * ss, x1 * ss, y1 * ss], band_ink, width)
         drawn_levels.append(level)
         total = 0.0
         for line in lines:
@@ -4333,19 +4382,71 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
     publish_first = max(0, int(getattr(args, "publish_first", 0) or 0))
     publish_command = (getattr(args, "publish_command", "") or "").strip()
     publish_timeout = max(60, int(getattr(args, "publish_timeout", 900) or 900))
-    block_state = {"index": 0}
+    block_state = {"index": 0, "published": 0}
     next_publish_at = publish_first if (publish_every and publish_first) else publish_every
+    # File WebP scritti dopo l'ultima pubblicazione RIUSCITA. Passarli al
+    # publisher evita che ogni blocco ri-hashi l'intero prefisso (che cresce
+    # fino a ~8.700 file): il tree di base ha gia' i file dei blocchi
+    # precedenti, qui si stagia solo il delta. In caso di errore la lista NON
+    # si svuota: il blocco successivo ripubblica anche i file rimasti indietro.
+    block_files = set()
+    priority_frames_done = 0
+    last_publish_at = 0.0
 
-    def publish_render_block(is_final):
+    def publish_render_block(is_final, frames_value=None):
+        nonlocal last_publish_at
         if not publish_command:
             return True
         block_state["index"] += 1
+        # Throttle anche in caso di FALLIMENTO: senza, un publisher che
+        # fallisce verrebbe ritentato a ogni drain (ogni frame), non ogni
+        # --priority-publish-seconds.
+        last_publish_at = time.monotonic()
+        if frames_value is None:
+            frames_value = frames_done
         env = os.environ.copy()
         env["FM2_RENDER_BLOCK_INDEX"] = str(block_state["index"])
-        env["FM2_RENDER_BLOCK_FRAMES"] = str(frames_done)
+        env["FM2_RENDER_BLOCK_FRAMES"] = str(frames_value)
         env["FM2_RENDER_BLOCK_LAST"] = "1" if is_final else "0"
-        print("  [blocco %d] pubblicazione: %d frame resi (finale=%s)"
-              % (block_state["index"], frames_done, is_final), file=sys.stderr)
+        changes_path = None
+        # Il PRIMO blocco di questo processo elenca TUTTI i WebP dello shard:
+        # puo' contenere file scritti prima del processo (render incrementale,
+        # self-healing) che non sono in block_files. Dopo il primo push
+        # riuscito il tree di base li ha, quindi i blocchi seguenti passano
+        # solo il delta. La lista viaggia sempre in FM2_RENDER_BLOCK_FILES: il
+        # publisher non deve ri-scandire l'intero shard per sapere cosa stage.
+        publish_list = []
+        if block_state["published"]:
+            publish_list = sorted(block_files)
+        else:
+            # Tutte le regioni RICHIESTE, non solo quelle con un crop: lo
+            # staging completo storico includeva anche eventuali file di una
+            # regione non intersecante (es. `domain` di un dominio globale).
+            for _rname in regions:
+                _base = os.path.join(out_root, _rname, domain)
+                for _dirpath, _dirnames, _filenames in os.walk(_base):
+                    for _name in _filenames:
+                        if _name.lower().endswith(".webp"):
+                            publish_list.append(os.path.join(_dirpath, _name))
+            publish_list.sort()
+        if publish_list:
+            fd, changes_path = tempfile.mkstemp(prefix="fm2-block-",
+                                                suffix=".txt")
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                    for full in publish_list:
+                        fh.write(os.path.relpath(full, os.getcwd())
+                                 .replace(os.sep, "/") + "\n")
+                env["FM2_RENDER_BLOCK_FILES"] = changes_path
+            except Exception:  # noqa: BLE001 - il publisher fa il fallback
+                try:
+                    os.unlink(changes_path)
+                except OSError:
+                    pass
+                changes_path = None
+        print("  [blocco %d] pubblicazione: %d frame resi, %d WebP nella lista (finale=%s)"
+              % (block_state["index"], frames_value, len(publish_list), is_final),
+              file=sys.stderr)
         try:
             proc = subprocess.run(publish_command, shell=True, cwd=os.getcwd(),
                                   env=env, timeout=publish_timeout)
@@ -4357,14 +4458,28 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
             print("  ! [blocco %d] pubblicazione fallita: %s" % (block_state["index"], exc),
                   file=sys.stderr)
             return False
+        finally:
+            if changes_path:
+                try:
+                    os.unlink(changes_path)
+                except OSError:
+                    pass
         if proc.returncode != 0:
             print("  ! [blocco %d] pubblicazione rc=%d (non fatale)"
                   % (block_state["index"], proc.returncode), file=sys.stderr)
             return False
+        block_files.clear()
+        block_state["published"] = 1
+        last_publish_at = time.monotonic()
         return True
 
     seen_frames = set()
     watch_complete = not bool(args.watch_manifest)
+    priority_set = set()
+    if not getattr(args, "no_priority_first", False):
+        priority_set = set(_split_csv(getattr(args, "priority_vars", "")) or [])
+    priority_publish_seconds = max(
+        0, int(getattr(args, "priority_publish_seconds", 0) or 0))
     try:
       while True:
         if args.watch_manifest:
@@ -4388,6 +4503,12 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
             pending = frames
             frames = []
 
+        # ------------------------------------------------------------------
+        # PREPARAZIONE DEL DRENAGGIO: i metadati del frame si leggono UNA volta
+        # (apertura .om + elenco dei campi), poi il frame si puo' renderizzare
+        # in DUE fasi: prima le variabili della vista iniziale, poi le altre.
+        # ------------------------------------------------------------------
+        prepared = []
         for frame in pending:
             fname = frame.get("file")
             valid_time = frame.get("valid_time")
@@ -4459,7 +4580,29 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                     print("  ~ %s: vars absent in frame: %s"
                           % (valid_time, ",".join(missing)), file=sys.stderr)
 
-            base_name = valid_time_to_filename(valid_time)
+            prepared.append({
+                "frame_path": frame_path,
+                "valid_time": valid_time,
+                "base_name": valid_time_to_filename(valid_time),
+                "names": names,
+            })
+
+        def _render_frame_vars(item, keep, mark_key=None):
+            """Render one frame's variables selected by ``keep`` (None = all).
+
+            Returns ``(webp_written, had_todo)``. The counters and the
+            ``executor`` are shared with the historical one-pass loop.
+            ``mark_key`` records the variables handled without error, so the
+            second phase retries a priority variable that FAILED in the first
+            one instead of dropping it.
+            """
+            nonlocal rendered, already, var_tasks, cell_total, cell_done
+            nonlocal bytes_written, executor
+            names = item["names"]
+            if keep is not None:
+                names = [v for v in names if keep(v)]
+            if not names:
+                return 0, False
             todo = names
             todo_regions = None
             if incremental:
@@ -4475,15 +4618,16 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                     _regions_v = _allowed_regions(_v)
                     if not _regions_v:
                         continue          # qui la variabile non si produce
-                    _done = _published_regions(_v, base_name)
+                    _done = _published_regions(_v, item["base_name"])
                     cell_total += len(_regions_v)
                     cell_done += len(_done)
                     if len(_done) < len(_regions_v):
                         todo.append(_v)
                         todo_regions[_v] = [r for r in _regions_v if r not in _done]
                 if not todo:
-                    already += 1
-                    continue
+                    if mark_key:
+                        item.setdefault(mark_key, set()).update(names)
+                    return 0, False
                 var_tasks += len(todo)
             payloads = []
             for var in todo:
@@ -4496,39 +4640,90 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                     var_regions = _allowed_regions(var)
                 else:
                     var_regions = None
-                payloads.append((frame_path, var, valid_time, base_name,
-                                 var_regions))
+                payloads.append((item["frame_path"], var, item["valid_time"],
+                                 item["base_name"], var_regions))
             # One frame at a time (arrival order preserved in --watch-manifest
             # mode); the variables of THAT frame are rendered in parallel.
             results, executor = _run_var_tasks(executor, payloads)
+            written = 0
+            handled = set()
             for res in results:
                 var = res["var"]
                 if res.get("skip") == "no_scale":
+                    handled.add(var)
                     print("  ~ no color scale for %r (skip)" % var,
                           file=sys.stderr)
                     continue
                 if res.get("error"):
                     print("  ! %s" % res["error"], file=sys.stderr)
                     continue
+                handled.add(var)
                 if res.get("dir_error"):
                     print("  ! %s" % res["dir_error"], file=sys.stderr)
                 if var not in var_meta:
                     var_meta[var] = res.get("unit")
                 for rec in res["files"]:
                     rendered += 1
+                    written += 1
                     bytes_written += rec["bytes"]
                     record = {
                         "file": rec["file"],
-                        "valid_time": valid_time,
+                        "valid_time": item["valid_time"],
                         "bytes": rec["bytes"],
                     }
                     if var in ANOMALY_VARS:
                         # Il mese usato per la norma e' parte del dato: senza
                         # questo campo chi legge il manifest non sa CONTRO COSA
                         # e' stata calcolata l'anomalia di quel frame.
-                        record["month"] = valid_time_month(valid_time)
+                        record["month"] = valid_time_month(item["valid_time"])
                     var_frames[rec["region"]].setdefault(var, {}).setdefault(
                         "light", []).append(record)
+                    block_files.add(os.path.join(
+                        _theme_var_dir(out_root, rec["region"], domain, var,
+                                       "light", run_id),
+                        rec["file"]))
+            if mark_key:
+                item.setdefault(mark_key, set()).update(handled)
+            return written, True
+
+        priority_phase = bool(priority_set)
+        if priority_phase and requested:
+            # Se TUTTE le variabili richieste sono gia' prioritarie non c'e'
+            # una "seconda fase": si torna al ciclo storico a una passata
+            # (stessi blocchi, stesso ordine), senza un blocco in piu'.
+            priority_phase = bool(set(requested) - priority_set)
+        if priority_phase:
+            for item in prepared:
+                wrote, _had = _render_frame_vars(
+                    item, lambda v: v in priority_set,
+                    mark_key="priority_ok")
+                if wrote:
+                    item["priority_wrote"] = True
+                priority_frames_done += 1
+            # Pubblicazione PRIORITARIA: i sei WebP della vista iniziale (tutti
+            # i frame disponibili) non aspettano il blocco dei 30 frame.
+            if (publish_command and priority_publish_seconds > 0
+                    and block_files
+                    and time.monotonic() - last_publish_at
+                    >= priority_publish_seconds):
+                emit_manifests(is_final=False)
+                publish_render_block(is_final=False,
+                                     frames_value=priority_frames_done)
+
+        for item in prepared:
+            if priority_phase:
+                _ok = item.get("priority_ok") or ()
+                _keep = (lambda v, _ok=_ok: v not in priority_set
+                         or v not in _ok)
+            else:
+                _keep = None
+            wrote, had_todo = _render_frame_vars(item, _keep)
+            if (incremental and not had_todo and not item.get("priority_wrote")
+                    and item["names"]):
+                # Frame interamente gia' pubblicato: come il `continue`
+                # storico, NON conta come frame reso.
+                already += 1
+                continue
             frames_done += 1
             # BLOCCO: ogni N frame si riscrivono i manifest del prefisso e si
             # pubblicano WebP + manifest + indici. Il primo blocco puo' essere
@@ -5006,6 +5201,16 @@ def parse_args(argv=None):
                     help="comando shell che pubblica il blocco (riceve FM2_RENDER_BLOCK_INDEX/FRAMES/LAST)")
     ap.add_argument("--publish-timeout", type=int, default=900,
                     help="timeout (s) del comando di pubblicazione")
+    ap.add_argument("--priority-vars", default=",".join(INITIAL_VIEW_VARS),
+                    help="comma-separated variables rendered BEFORE the others on "
+                         "every available frame (default: the client initial view: "
+                         + ",".join(INITIAL_VIEW_VARS) + "); '' disables")
+    ap.add_argument("--no-priority-first", action="store_true",
+                    help="historical frame-major order (one pass, no priority phase)")
+    ap.add_argument("--priority-publish-seconds", type=int, default=120,
+                    help="during/before the rest, republish at most every N seconds "
+                         "when the priority phase wrote new WebP (0 = only the "
+                         "frame blocks of --publish-every)")
     ap.add_argument("--limit-frames", type=int, default=0,
                     help="render at most N frames per domain (debug)")
     ap.add_argument("--method", type=int, default=6,
