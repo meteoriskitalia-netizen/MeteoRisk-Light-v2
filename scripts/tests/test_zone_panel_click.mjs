@@ -1,8 +1,11 @@
 #!/usr/bin/env node
-// TEST 1.3.1.2 - CLIC SU UNA ZONA DPC: IL PANNELLO E' QUELLO DELLA ZONA.
-// Contratto (misurato in browser reale con work_1312/scripts/e2e_1312.mjs):
+// TEST 1.3.1.3 - CLIC SU UNA ZONA DPC: IL PANNELLO E' QUELLO DELLA ZONA
+// E PARTE DAL NOME, SENZA L'ETICHETTA "Zona DPC".
+// Contratto (misurato in browser reale con work_1313/scripts/e2e_1313.mjs):
 //  - onZoneClick chiama selectZone(zi), NON selectTile(provincia);
 //  - selectZone imposta selectedZoneIndex e aggiorna #zone-title con il nome zona;
+//  - updateZonePanel NON scrive "Zona DPC": svuota #zone-type e lo nasconde;
+//  - il ramo provincia ripristina #zone-type (display + label) e "Provincia di X";
 //  - updateZonePanel riempie nome, geografia, quota e comuni (#zone-meta);
 //  - senza dati meteo la scheda resta della zona e dice "Dati non disponibili";
 //  - selectTile azzera selectedZoneIndex (il ramo provincia resta invariato).
@@ -45,8 +48,18 @@ ok('selectZone aggiorna #zone-title con il nome della zona',
   /titleEl\.innerText = zoneName \+ zoneHourSuffix\(\);/.test(updateZone));
 ok('updateZonePanel usa il nome della zona (info.name)',
   /var zoneName = \(info && info\.name\) \? info\.name/.test(updateZone));
-ok('updateZonePanel imposta #zone-type = Zona DPC',
-  /typeEl\.innerText = 'Zona DPC'/.test(updateZone));
+ok('updateZonePanel NON scrive "Zona DPC" in #zone-type',
+  !/typeEl\.innerText = 'Zona DPC'/.test(updateZone));
+ok('updateZonePanel svuota #zone-type (nessuna etichetta al posto del nome)',
+  /typeEl\.innerText = '';/.test(updateZone));
+ok('updateZonePanel nasconde #zone-type quando e vuoto (nessuno spazio vuoto)',
+  /typeEl\.style\.display = 'none';/.test(updateZone));
+ok('ramo provincia: #zone-type torna visibile con la sua label',
+  /_provTypeEl\.style\.display = ''/.test(src) &&
+  /_provTypeEl\.innerText = label/.test(src));
+ok('il pannello inizia dal nome della zona (#zone-title)',
+  /titleEl\.innerText = zoneName \+ zoneHourSuffix\(\);/.test(updateZone) &&
+  /zoneName = \(info && info\.name\) \? info\.name/.test(updateZone));
 ok('#zone-meta contiene geografia, quota media e comuni',
   /info\.geography/.test(updateZone) && /quota media/.test(updateZone) && /info\.comuni_count/.test(updateZone));
 ok('fallback senza dati: badge "Dati non disponibili"',
