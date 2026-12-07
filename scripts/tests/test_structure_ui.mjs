@@ -3,11 +3,11 @@
 // Estrae le funzioni vere dall'HTML (nessuna copia) e le esegue in un sandbox.
 import fs from 'node:fs';
 import vm from 'node:vm';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { appPath } from './_app_path.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const html = fs.readFileSync(path.join(ROOT, 'mri-light-1.3.0.92.html'), 'utf8');
+// 1.3.1.0 - il nome dell'HTML non e' piu' congelato: si risolve da APP_FILE
+// di VERSION (stessa fonte di verita' del deploy), come gli altri test .mjs.
+const html = fs.readFileSync(appPath(), 'utf8');
 
 function extract(startMarker, endMarker) {
   const i = html.indexOf(startMarker);

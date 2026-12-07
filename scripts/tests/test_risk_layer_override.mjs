@@ -66,6 +66,12 @@ try {
     extractFn(src, 'riskLayerPaintAllowed'),
     extractFn(src, 'updateMapColors'),
     extractFn(src, 'updateRiskBadges'),
+    // 1.3.1.0 - updateRiskBadges usa il payload snow/ice e le zone DPC: il
+    // sandbox deve estrarre anche gli helper reali (nessuna copia).
+    extractFn(src, 'snowIceStatusAccumulate'),
+    extractFn(src, 'publishSnowBadgeStatus'),
+    extractFn(src, 'snowIceBadgeResultForAgg'),
+    extractFn(src, 'mergeSnowIceBadgeResults'),
     extractFn(src, 'renderLegend'),
     extractFn(src, 'syncContextualToggles'),
     extractFn(src, 'toggleRiskLayerOverride')
@@ -240,9 +246,12 @@ ok('O9: switch «Province» nascosto nel prodotto rischi, visibile in live; il t
 
 // ---------- O10: ordine dei gate in updateMapColors ----------
 const body = extractFn(src, 'updateMapColors').replace(/\/\/[^\r\n]*/g, '');
-const iPaint = body.indexOf('riskLayerPaintAllowed');
-const iColors = body.indexOf('!mapColorsVisible');
-const iCont = body.indexOf('continuousMode');
+// 1.3.1.0 - i gate si cercano come ISTRUZIONI `if (...)`, non come prima
+// occorrenza della variabile: il calcolo di _dpcZoneOn (zone DPC) nomina
+// mapColorsVisible/continuousMode prima dei rispettivi gate e falsava l'ordine.
+const iPaint = body.indexOf('if (!riskLayerPaintAllowed())');
+const iColors = body.indexOf('if (!mapColorsVisible)');
+const iCont = body.indexOf('if (continuousMode)');
 ok('O10: ordine dei gate in updateMapColors: riskLayerPaintAllowed < Colori OFF < vista continua',
   iPaint >= 0 && iColors > iPaint && iCont > iColors,
   'paint=' + iPaint + ' colors=' + iColors + ' continuous=' + iCont);
