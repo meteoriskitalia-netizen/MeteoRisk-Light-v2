@@ -4354,9 +4354,14 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.0';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.1.1';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-07';
     const APP_CHANGELOG = [
+{ version: '1.3.1.1', date: '2026-12-07', changes: [
+  "MAPPA DEI RISCHI, BORDI PROVINCIA: con le 187 zone DPC attive i confini delle 107 province non vengono piu' disegnati (weight 0, opacity 0, anche per la provincia selezionata): in mappa resta UNA sola geometria, le zone colorate. Il fallback province, quando il dato zone manca, torna esattamente al comportamento di prima, bordi compresi.",
+  "TOOLTIP DELLE ZONE RIPRISTINATO AL FORMATO 1.3.0.95: stessa struttura, stessa altezza, stessi campi del tooltip provincia che si usava prima. Titolo 'Zona DPC - nome', sottotitolo 'regione - criticita' previste', riga del driver del colore, finestra del colore, classe dei temporali e dischi dei rischi. RIMOSSI dal tooltip geografia, quota media, comuni, le due note e la riga della scheda meteo: il dettaglio resta nel popup che si apre al clic.",
+  "MISURA: tooltip della zona 'Bacini di Roma' da 406 px / 25 righe a 119 px / 4 righe (300 px di larghezza, come il tooltip provincia della 1.3.0.95). Nessun campo nuovo, nessun riordino, nessuna soglia o colore toccato."
+] },
 { version: '1.3.1.0', date: '2026-12-07', changes: [
   "BADGE NEVE / GELICIDIO / GHIACCIO / DISGELO-RIGELO / GELATE / GELO ESTREMO: sei categorie con soglie UNICHE per tutta l'Italia (neve 1/3/5/10 cm in 6 h; gelo secco 0/-5/-10/-15 C; gelicidio 0.1/0.5/2/5 mm/h; ghiaccio 0.2/1/5/10 mm/24 h; disgelo-rigelo 2/4/8/12 h). I vecchi rami `cold` (0/-2/-5/-8) e `snow` con il gate `freezing_level <= 1400` sono stati RIMOSSI: il -5 C secco mostra UN solo badge, Gelate L1.",
   "ZONE DPC: i badge non sono piu' ancorati alle 107 province ma alle 187 zone DPC (una zona, un badge). La zona NON cambia le soglie: cambia solo l'aggregazione e il tooltip (nome zona, geografia derivata, quota media, comuni). Se il dato zone non e' disponibile, restano le province come fallback.",
@@ -31472,6 +31477,10 @@ function toggleForecastMaps() {
     // 1.3.1.0 - I badge sono ancorati alle ZONE DPC (187 unita'), con le
     // province come FALLBACK se il layer zone non e' disponibile. La zona NON
     // cambia le soglie: cambia solo l'aggregazione (una zona, un badge).
+    // 1.3.1.1 - il tooltip della zona e' lo STESSO formato del tooltip provincia
+    // della 1.3.0.95 (buildRiskTooltip): titolo, sottotitolo, riga del driver,
+    // finestra del colore, classe dei temporali e dischi dei rischi. Nessun campo
+    // nuovo (geografia, quota, comuni e note restano nel popup che si apre al clic).
     function buildZoneRiskTooltip(zi) {
         var f = null;
         try { f = (DPCZ.features() || [])[zi]; } catch (e) { f = null; }
@@ -31479,29 +31488,30 @@ function toggleForecastMaps() {
         var agg = null;
         try { agg = DPCZ.aggFor(zi); } catch (e) { agg = null; }
         var risks = agg ? computeRisksForDualAgg(agg) : [];
-        risks.sort(function (a, b) {
-            if ((b.level || 0) !== (a.level || 0)) return (b.level || 0) - (a.level || 0);
-            return RISK_IMPORTANCE.indexOf(a.id) - RISK_IMPORTANCE.indexOf(b.id);
-        });
-        var lines = [];
-        for (var i = 0; i < risks.length && i < 8; i++) {
-            var r = risks[i];
-            var def = RISK_DEFS[r.id] || { label: r.id };
-            lines.push(def.label + ' — ' + (BADGE_LEVEL_NAME[r.level] || ('livello ' + r.level)));
-        }
-        var geo = p.geography ? ' · ' + p.geography : '';
-        var elev = (p.mean_elevation_m !== null && p.mean_elevation_m !== undefined)
-            ? ' · quota media ' + Math.round(p.mean_elevation_m) + ' m' : '';
-        var prov = '';
+        var region = '';
         try {
             var pi = DPCZ.primaryProv(zi);
-            if (pi !== null && pi !== undefined && regionsData[pi]) {
-                prov = '<br>Scheda meteo: provincia di ' + regionsData[pi].prov + '.';
-            }
-        } catch (e) { /* nessuna provincia */ }
-        return '<b>Zona DPC — ' + escapeHtml(p.name || 'zona') + '</b><br>' +
-            (p.comuni_count || 0) + ' comuni' + geo + elev +
-            (lines.length ? '<br>' + lines.join('<br>') : '') + prov;
+            if (pi !== null && pi !== undefined && regionsData[pi]) region = regionsData[pi].region;
+        } catch (e) { region = ''; }
+        var base = '<b>Zona DPC — ' + escapeHtml(p.name || 'zona') + '</b><br><span style="color:#94a3b8;">' +
+            escapeHtml(region || 'Zona DPC') + ' · criticità previste</span>';
+        var driver = agg ? riskDriverLine(agg, risks) : 'Nessun rischio rilevante';
+        var line = '<div class="risk-driver" style="margin:4px 0 2px 0;font-size:10px;color:#cbd5e1;">' + driver + '</div>';
+        var cutLine = (agg && agg.riskWindow)
+            ? '<div class="risk-cut" style="margin:2px 0;font-size:10px;color:#93c5fd;">Colore: ' +
+              escapeHtml(riskWindowText(agg.riskWindow)) + '</div>'
+            : '';
+        var tsOrgRisk = thunderOrgRisk(risks), orgLine = '';
+        if (tsOrgRisk) {
+            orgLine = '<div class="risk-org" style="margin:0 0 2px 0;font-size:10px;color:#cbd5e1;">Temporali: <b>' +
+                escapeHtml(orgPhrase(tsOrgRisk)) + '</b></div>';
+        }
+        if (!risks.length) {
+            return '<div title="' + escapeHtml(driver + (cutLine ? ' · ' + riskWindowText(agg.riskWindow) : '')) + '">' + base + line + cutLine +
+                '<div class="risk-disc-row"><span style="color:#64748b;font-size:10px;font-style:italic;">Nessuna criticità rilevante</span></div></div>';
+        }
+        return '<div title="' + escapeHtml(driver + (cutLine ? ' · ' + riskWindowText(agg.riskWindow) : '')) + '">' + base + line + cutLine + orgLine +
+            '<div class="risk-disc-row">' + risks.map(riskDiscHtml).join('') + '</div></div>';
     }
 
     // Payload DICHIARATO: snow_badges.available, counts_by_type, null_reasons.
@@ -31685,11 +31695,24 @@ function toggleForecastMaps() {
     // Definito a livello di script (non dentro initMap) per essere visibile ovunque.
     function restyleBorderOverlay() {
         if (!borderOverlayLayer) return;
+        // 1.3.1.1 - con le ZONE DPC attive i confini delle province NON esistono:
+        // in mappa resta una sola geometria (le zone colorate). Il fallback
+        // province (dato zone assente) torna al comportamento di sempre, bordi
+        // compresi. Vale anche per la provincia selezionata: nessun bordo
+        // provincia sopra le zone.
+        var _zoneBordersOff = false;
+        try {
+            _zoneBordersOff = !!(typeof DPCZ !== 'undefined' && DPCZ.isActive && DPCZ.isActive());
+        } catch (e) { _zoneBordersOff = false; }
         borderOverlayLayer.eachLayer(function(layer) {
             var feat = layer && layer.feature;
             var sigla = (feat && feat.properties && feat.properties.SIGLA) || '';
             var idx = provinceSiglaMap[sigla];
             var isSelected = (idx === selectedIndex) && !isCustomCity;
+            if (_zoneBordersOff) {
+                layer.setStyle({ fill: false, weight: 0, opacity: 0 });
+                return;
+            }
             if (isSelected) {
                 layer.setStyle({ color: '#38bdf8', weight: 3, opacity: 1 });
                 if (layer.bringToFront) { try { layer.bringToFront(); } catch (e) {} }
@@ -45377,8 +45400,16 @@ initMap();
                 style: styleZone,
                 onEachFeature: function (feature, lyr) {
                     var zi = feature.properties.index;
-                    lyr.bindTooltip(function () { return tooltipHtml(zi); },
-                        { direction: 'auto', sticky: true, className: 'dpc-zone-tip' });
+                    // 1.3.1.1 - tooltip della zona = STESSA nuvola condivisa del
+                    // tooltip provincia (openProvinceTip + classe province-tip).
+                    lyr.on('mouseover', function (ev) {
+                        if (typeof W.openProvinceTip === 'function' && typeof W.buildZoneRiskTooltip === 'function') {
+                            W.openProvinceTip(ev.latlng, W.buildZoneRiskTooltip(zi));
+                        }
+                    });
+                    lyr.on('mouseout', function () {
+                        if (typeof W.closeProvinceTip === 'function') { W.closeProvinceTip(); }
+                    });
                     lyr.on('click', function (ev) { onZoneClick(zi, ev); });
                 }
             });
