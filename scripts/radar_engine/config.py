@@ -998,6 +998,15 @@ CONFIG = {
     # 17:35Z 5,98 -> 3,23; CSI quasi invariato). 0 = disattivata (A/B).
     # Vedi `regularize_motion`.
     "nowcast_motion_divergence_sigma_km": 100.0,
+    # MOTO A SCALA GRANDE (C3, 1.3.1.7): `sm20` = gaussiana sigma 8 px
+    # (livello 20 px) normalizzata sulla maschera di pioggia, applicata ai
+    # lead <= +60; oltre resta il moto denso (a +90 l'ablazione perde CSI5).
+    # `off` riproduce la 1.3.1.6 e serve solo all'A/B appaiato.
+    "nowcast_motion_scale": "sm20",
+    # Proiezione divergence-free del campo a scala grande: 20 km, non 100.
+    # Il filtro a 100 km (tarato sul moto denso) cancellava il segnale a
+    # 20 px; a 20 km la divergenza di cella sparisce e il moto resta.
+    "nowcast_motion_scale_divergence_sigma_km": 20.0,
     # TRASPORTO A 3 KM (2026-11-26): media a blocchi 3x3 del campo e del
     # moto, warp a 3 km, upsample bilineare a 1 km. Elimina i bordi
     # frastagliati e le strutture a nastro del trasporto per pixel.

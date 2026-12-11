@@ -473,19 +473,31 @@ def test_frames_are_cumulative_and_coherent(tmp_path):
                                  bundle.warnings)
     assert payload["available"] is True
     # il campo di moto EFFETTIVO del run (dopo cap, riempimento, smoothing e
-    # estensione a tutto il dominio)
-    u, v = native["_motion"]
+    # estensione a tutto il dominio). Dal 1.3.1.7 il moto ha DUE campi: quello
+    # a scala grande (`sm20`, lead <= +60) e quello denso (lead > +60).
+    u_dense, v_dense = native["_motion"]
+    u_scale, v_scale = native["_motion_scale"]
     scale = native["_mass_scale"]
+    latest = nf._rain_array(rasters[-1])[0]
 
     def expect(steps, lead):
-        """Trasporto cumulativo, con la scala di massa DICHIARATA (cap)."""
-        adv = nf.semi_lagrangian(native[5], u, v, steps, domain)
-        return adv * np.float32(scale[lead] / scale[5])
+        """Trasporto cumulativo dalla OSSERVAZIONE, con la scala DICHIARATA.
 
-    assert np.allclose(expect(1, 10), native[10], rtol=1e-5, atol=1e-4)
-    assert np.allclose(expect(3, 20), native[20], rtol=1e-5, atol=1e-4)
-    # il +90 e' il +5 avanzato di altri 17 passi (18 totali), non un salto
-    assert np.allclose(expect(17, 90), native[90], rtol=1e-5, atol=1e-4)
+        Con due traiettorie il +90 NON e' piu' "il +5 avanzato": il moto
+        cambia a +65, quindi il riferimento comune e' il frame osservato e la
+        scala di massa cumulata del lead scelto."""
+        if lead <= nf.MOTION_SCALE_MAX_LEAD_MIN:
+            u, v = u_scale, v_scale
+        else:
+            u, v = u_dense, v_dense
+        adv = nf.semi_lagrangian(latest, u, v, steps, domain)
+        return adv * np.float32(scale[lead])
+
+    assert np.allclose(expect(2, 10), native[10], rtol=1e-5, atol=1e-4)
+    assert np.allclose(expect(4, 20), native[20], rtol=1e-5, atol=1e-4)
+    # il +90 e' l'osservato avanzato di 18 passi DENSI (il moto sm20 si ferma
+    # a +60), non un salto
+    assert np.allclose(expect(18, 90), native[90], rtol=1e-5, atol=1e-4)
 
 
 def test_composite_shift_is_one_interpolation(tmp_path):
@@ -510,10 +522,16 @@ def test_composite_shift_is_one_interpolation(tmp_path):
     assert payload["transport_mode"] == "single"
     assert payload["transport_order"] == 3          # cubico (letteratura)
     latest = nf._rain_array(rasters[-1])[0]
-    u, v = native["_motion"]
+    u_dense, v_dense = native["_motion"]
+    u_scale, v_scale = native["_motion_scale"]
     scale = native["_mass_scale"]
     dom = np.asarray(native["_domain"], dtype=bool)
     for lead in (10, 20, 90):
+        # C3: <= +60 si usa il moto a scala grande, oltre quello denso.
+        if lead <= nf.MOTION_SCALE_MAX_LEAD_MIN:
+            u, v = u_scale, v_scale
+        else:
+            u, v = u_dense, v_dense
         steps = lead // nf.STEP_MIN
         smp, inside = nf._warp(latest, -(u * np.float32(steps)),
                                -(v * np.float32(steps)),

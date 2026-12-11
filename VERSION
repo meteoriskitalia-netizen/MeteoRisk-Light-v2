@@ -1,7 +1,17 @@
-VERSION=1.3.1.6
-BUILD=244
-DATE=2026-12-11
-APP_FILE=mri-light-1.3.1.6.html
+VERSION=1.3.1.7
+BUILD=245
+DATE=2026-12-12
+APP_FILE=mri-light-1.3.1.7.html
+MeteoRisk Light - 1.3.1.7 - C3 MOTO A SCALA GRANDE (sm20): EVIDENZA DI PROTOCOLLO CSI5 +0,0253 / FSS15 +0,0733 A +30; A/B PRODUZIONE +0,0139 / +0,0082; BIAS@60 1,128; +90 INVARIATO (BUILD=245, release)
+VERSION=1.3.1.7
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=245
+RELEASE_TYPE=release
+DATE=2026-12-12
+NOTE=Release 1.3.1.7 BUILD=245 (bump dalla 1.3.1.6 BUILD=244). 1) C3 - MOTO A SCALA GRANDE (`sm20`): il nowcast usa il moto lisciato a 20 px (gaussiana sigma 8, convoluzione normalizzata sulla maschera di pioggia) per i lead fino a +60; a +65..+90 resta il moto denso invariato. L'ablazione del protocollo del 2026-12-11 (8 ancore informate, stesse metriche della produzione) misura CSI5 +0,0253 e FSS15 +0,0733 a +30, CSI5 +0,0078 e FSS15 +0,1394 a +60, centroide +60 da 57,7 a 20,4 km (11-20) e da 41,8 a 11,3 km (06-21). A +90 il CSI5 cala di -0,008: il moto a scala grande NON si applica oltre +60. 2) NESSUN PESO 5/10/20: l'ingrediente attivo e' il solo sm20, i pesi non sono validati e non sono stati introdotti. 3) IMPLEMENTAZIONE: sm20 e' applicato al moto RISOLTO (cap+fill+mediana), prima dell'estensione; il campo sm20 passa per estensione, fattore 0,8 e proiezione divergence-free a 20 km (non 100: il filtro a 100 km cancellava il segnale a 20 px; A/B sull'ancora 11-12: CSI5@30 +0,0231 contro +0,0000, aspetto p90@60 2,47 contro 2,45 osservato). Il campo denso (>+60) resta a 100 km. 4) PAYLOAD: motion_scale='sm20', motion_smoothing_px=20, motion_median_filter_px=3, motion_scale_leads=5..60, motion_scale_max_lead_min=60, motion_scale_info (stage, extend, regularization), bias_by_lead (bias di frequenza (H+F)/(H+M) a 5 mm/h dalle righe VERIFICATE di nowcast_verification.json, 7 gg). 5) MONITOR: se il bias a +60 supera 1,2 il run logga un warning nel summary (bundle.warnings) e il payload espone warning=true; senza serie il blocco e' null con motivo. 6) LIMITI: la misura C3 e' su 12 ancore (maggio-novembre 2026), non una climatologia; il bias operativo e' quello delle righe verificate, non il bias delle 8 ancore. 7) MISURA IN PRODUZIONE (12 ancore, sm20 vs off, stesso codice 1.3.1.7): CSI5 +0,0139 e FSS15 +0,0082 a +30 (le soglie del protocollo +0,02/+0,05 NON sono raggiunte sulla baseline 1.3.1.6, gia' migliorata: il criterio del protocollo resta +0,0253/+0,0733), CSI5 +0,0019 e FSS15 +0,0174 a +60, bias@60 1,128 (<=1,2), +90 identico 12/12. Per ancora 08-20 e 07-31 perdono CSI5 a +60 (dichiarato nel report). Dettaglio in docs/evidence/nowcast_motion_scale_20261212/. 8) INVARIATI: tail_factor, i 306 punti e le 187 zone non sono toccati. Nuovo html mri-light-1.3.1.7.html; rimosso mri-light-1.3.1.6.html; CACHE_NAME=mri-1.3.1.7.
+APP_FILE=mri-light-1.3.1.7.html
 MeteoRisk Light - 1.3.1.6 - 49 PUNTI DI COPERTURA DPC (306 PUNTI, 187/187 ZONE), BBOX DALLA GEOMETRIA, PRELOAD 1.3.1.5 INVARIATO (BUILD=244, release)
 VERSION=1.3.1.6
 MAJOR=1

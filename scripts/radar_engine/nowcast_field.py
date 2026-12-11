@@ -144,6 +144,36 @@ PAIR_MAX_CANDIDATES = 6
 SPEED_CAP_KMH = 110.0           # sopra: vettore SOSTITUITO dal vicinato
 MOTION_FILL_MAX_RADIUS = 10     # px - raggio massimo del riempimento
 MOTION_SMOOTH_PX = 3            # mediana 3x3 dentro la pioggia (0 = spenta)
+# C3 (1.3.1.7): MOTO A SCALA GRANDE (`sm20`). L'ablazione del protocollo
+# `work_variants/PROTOCOL.md` (2026-12-11, 8 ancore informate) ha misurato che
+# l'ingrediente attivo e' il SOLO smoothing del moto a 20 px (gaussiana
+# sigma 8, convoluzione normalizzata sulla maschera di pioggia), NON i pesi
+# 5/10/20 (non validati come tali e qui NON introdotti):
+#   +30: CSI5 +0,0253, FSS15 +0,0733;
+#   +60: CSI5 +0,0078, FSS15 +0,1394;
+#   centroide +60: 57,7 -> 20,4 km (11-20), 41,8 -> 11,3 km (06-21).
+# A +90 il CSI5 cala di -0,008: il moto a scala grande si applica SOLO ai
+# lead <= +60; oltre si torna al moto denso di produzione.
+MOTION_SCALE = "sm20"
+MOTION_SCALE_MODES = ("sm20", "off")
+MOTION_SCALE_SMOOTHING_PX = 20       # livello nominale (5/10/20 px di STEPS)
+MOTION_SCALE_SIGMA_PX = 8.0          # 20 px nominali -> gaussiana sigma 8
+MOTION_SCALE_MAX_LEAD_MIN = 60       # a +65..+90 non si applica
+MOTION_SCALE_BASIS = "work_variants/PROTOCOL.md addendum 2026-12-11"
+MOTION_SCALE_METHOD = "gaussian_normalized_on_rain_mask"
+# Il campo sm20 e' liscio a 8 px: la proiezione divergence-free a 100 km,
+# tarata sul moto denso, ne cancella il segnale (misurato: il guadagno C3
+# sparisce, +0,0001 CSI5 a +30). Per il solo campo sm20 la proiezione e' a
+# 20 km: rimuove la divergenza di cella e conserva il moto a scala grande.
+# A/B sulla stessa ancora: CSI5@30 +0,0231 (vs +0,0000 con 100 km), aspetto
+# p90@60 2,47 contro 2,45 osservato. Il campo denso (> +60) resta a 100 km.
+MOTION_SCALE_DIVERGENCE_SIGMA_KM = 20.0
+# Monitor del bias di frequenza a 5 mm/h: (H+F)/(H+M) pooled sulle righe
+# VERIFICATE della serie operativa (`nowcast_verification.json`, 7 giorni).
+# La misura C3 dava 1,13 a +60; sopra 1,2 il run logga un warning.
+MOTION_SCALE_BIAS_LIMIT = 1.2
+MOTION_SCALE_BIAS_THRESHOLD_MMH = 5.0
+MOTION_SCALE_BIAS_LEADS = (15, 30, 60)
 RAIN_MIN_MMH = 0.05             # sotto: nessuna pioggia disegnata (0.0 e' valido)
 DOMAIN_MASK_SOURCE = "latest_sri_valid_mask"
 # 1.3.0.95 - ASSET DELLA MASCHERA. La `valid_mask` del frame SRI piu' recente
@@ -1298,7 +1328,20 @@ def _unavailable(reason, clock, extra=None):
         "motion_filled_pixels": None,
         "motion_unfilled_pixels": None,
         "motion_null_reason": None,
-        "motion_smoothing_px": MOTION_SMOOTH_PX,
+        # C3 (1.3.1.7): il nowcast non e' disponibile, ma la CONFIGURAZIONE
+        # del moto a scala grande resta dichiarata (nessun numero inventato).
+        "motion_smoothing_px": MOTION_SCALE_SMOOTHING_PX,
+        "motion_median_filter_px": MOTION_SMOOTH_PX,
+        "motion_scale": MOTION_SCALE,
+        "motion_scale_applied": False,
+        "motion_scale_max_lead_min": MOTION_SCALE_MAX_LEAD_MIN,
+        "motion_scale_sigma_px": MOTION_SCALE_SIGMA_PX,
+        "motion_scale_info": {"applied": False,
+                              "null_reason": "nowcast_unavailable"},
+        "bias_by_lead": {"by_lead": None, "warning": False,
+                         "null_reason": "nowcast_unavailable",
+                         "threshold_mmh": MOTION_SCALE_BIAS_THRESHOLD_MMH,
+                         "limit": MOTION_SCALE_BIAS_LIMIT},
         "motion_extended": False,
         "motion_extended_method": MOTION_EXTEND_METHOD,
         "motion_extended_sigma_px": MOTION_EXTEND_SIGMA_PX,
@@ -1331,6 +1374,60 @@ def _unavailable(reason, clock, extra=None):
     return payload
 
 
+def bias_by_lead(series, leads=MOTION_SCALE_BIAS_LEADS,
+                 threshold=MOTION_SCALE_BIAS_THRESHOLD_MMH,
+                 limit=MOTION_SCALE_BIAS_LIMIT):
+    """Bias di frequenza `(H+F)/(H+M)` per lead dalle righe VERIFICATE.
+
+    Fonte: `series.rows` di `nowcast_verification.json` (schema 2, retention
+    7 giorni). Il bias non e' inventato ne' stimato dal run corrente: se la
+    serie non c'e' il blocco e' null con motivo. La soglia del monitor e'
+    5 mm/h, come il bias 1,13 misurato dall'ablazione C3 a +60.
+    """
+    rows = []
+    if isinstance(series, dict):
+        rows = series.get("rows") or []
+    by_lead = {}
+    for lead in leads:
+        sel = []
+        for r in rows:
+            if not isinstance(r, dict) or r.get("status") != "verified":
+                continue
+            try:
+                if int(r.get("lead_min")) != int(lead):
+                    continue
+                if abs(float(r.get("threshold_mmh"))
+                       - float(threshold)) > 1e-6:
+                    continue
+            except (TypeError, ValueError):
+                continue
+            sel.append(r)
+        h = sum(int(r.get("hits") or 0) for r in sel)
+        m = sum(int(r.get("misses") or 0) for r in sel)
+        f = sum(int(r.get("false_alarms") or 0) for r in sel)
+        den = h + m
+        bias = round((h + f) / float(den), 4) if den > 0 else None
+        row = {"bias": bias, "hits": h, "misses": m,
+               "false_alarms": f, "n_rows": len(sel)}
+        if bias is None:
+            row["null_reason"] = "no_observed_events"
+        by_lead[str(int(lead))] = row
+    b60 = (by_lead.get("60") or {}).get("bias")
+    warning = bool(b60 is not None and float(b60) > float(limit))
+    return {
+        "metric": "frequency_bias",
+        "formula": "(H+F)/(H+M)",
+        "threshold_mmh": float(threshold),
+        "limit": float(limit),
+        "leads": [int(x) for x in leads],
+        "by_lead": by_lead,
+        "warning": warning,
+        "warning_lead_min": 60 if warning else None,
+        "null_reason": None if rows else "verification_series_missing",
+        "source": "nowcast_verification.json:series",
+    }
+
+
 def load_verification(out_dir):
     """Risultato del replay (file piccolo, scritto dallo script di validazione).
 
@@ -1343,18 +1440,22 @@ def load_verification(out_dir):
     except (OSError, ValueError):
         return {"status": "not_evaluated", "beats_persistence": None,
                 "null_reason": "verification_file_missing",
-                "expected_file": VERIFICATION_FILE}
+                "expected_file": VERIFICATION_FILE,
+                "bias_by_lead": bias_by_lead(None)}
     if not isinstance(data, dict):
         return {"status": "not_evaluated", "beats_persistence": None,
-                "null_reason": "verification_file_invalid"}
+                "null_reason": "verification_file_invalid",
+                "bias_by_lead": bias_by_lead(None)}
+    data = dict(data)
     # Schema 2 (archivio/verifica): la SERIE completa (una riga per slot x lead
     # x soglia) resta nel file su disco. Incorporarla in nowcast.json, che viene
     # committato ogni 10 minuti, lo farebbe crescere con la serie (misurato:
     # 67 kB al primo run, fino a ~9 MB con la retention di 7 giorni). Qui si
-    # tiene solo il riassunto che serve al client (beats + conteggi).
+    # tiene solo il riassunto che serve al client (beats + conteggi) e il bias
+    # per lead (poche righe).
     series = data.get("series")
+    data["bias_by_lead"] = bias_by_lead(series)
     if isinstance(series, dict):
-        data = dict(data)
         data.pop("series", None)
         counts = series.get("counts") or {}
         data["series_summary"] = {
@@ -1407,6 +1508,78 @@ def resolve_motion(motion, latest, domain, pixel_km, step_s):
     u = np.where(np.isfinite(u), u, 0.0).astype(np.float32)
     v = np.where(np.isfinite(v), v, 0.0).astype(np.float32)
     return u, v, info
+
+
+def motion_scale_mode(config):
+    """Modalita' del moto a scala grande: `sm20` (default) o `off` (A/B).
+
+    `off` esiste SOLO per l'A/B appaiato e per i test: la produzione usa
+    `sm20`. Un valore sconosciuto ricade sul default, non su un moto diverso
+    in silenzio.
+    """
+    raw = str((config or {}).get("nowcast_motion_scale")
+              or MOTION_SCALE).strip().lower()
+    return raw if raw in MOTION_SCALE_MODES else MOTION_SCALE
+
+
+def smooth_motion_large_scale(u, v, rain, sigma_px=MOTION_SCALE_SIGMA_PX):
+    """Moto a scala grande (`sm20`): gaussiana normalizzata sulla pioggia.
+
+    Stessa definizione dell'ablazione C3: convoluzione gaussiana di `u,v`
+    pesata sulla maschera di pioggia e normalizzata per la sola pioggia
+    (`gaussian(u*w) / gaussian(w)`), cosi' i pixel asciutti non trascinano il
+    vettore verso 0. Dove la normalizzazione e' sotto 1e-6 (lontano dall'eco)
+    si usa la mediana del moto dentro la pioggia: il campo resta definito su
+    tutto il dominio e il trasporto, che campiona il vettore nel punto di
+    arrivo, non trova buchi.
+
+    Ritorna (u_sm, v_sm, info). Non solleva: maschera vuota o sigma <= 0
+    lasciano il moto invariato con un motivo esplicito.
+    """
+    u = np.asarray(u, dtype=np.float32)
+    v = np.asarray(v, dtype=np.float32)
+    mask = np.asarray(rain, dtype=bool) & np.isfinite(u) & np.isfinite(v)
+    info = {
+        "applied": False,
+        "mode": MOTION_SCALE,
+        "level_px": int(MOTION_SCALE_SMOOTHING_PX),
+        "sigma_px": round(float(sigma_px), 3),
+        "method": MOTION_SCALE_METHOD,
+        "rain_pixels": int(mask.sum()),
+        "pixels_changed": 0,
+        "median_abs_change_px": None,
+        "p95_abs_change_px": None,
+        "null_reason": None,
+    }
+    if sigma_px <= 0:
+        info["null_reason"] = "sigma_zero"
+        return u.copy(), v.copy(), info
+    if not bool(mask.any()):
+        info["null_reason"] = "no_rain_pixels"
+        return u.copy(), v.copy(), info
+    from scipy import ndimage
+
+    w = mask.astype(np.float32)
+    den = ndimage.gaussian_filter(w, float(sigma_px), mode="constant",
+                                  cval=0.0)
+    out = []
+    for a in (u, v):
+        num = ndimage.gaussian_filter(
+            np.where(mask, a, 0.0).astype(np.float32), float(sigma_px),
+            mode="constant", cval=0.0)
+        sm = np.where(den > 1e-6, num / np.maximum(den, 1e-6), np.nan)
+        fill = float(np.nanmedian(sm[mask]))
+        out.append(np.where(np.isfinite(sm), sm, fill).astype(np.float32))
+    du = out[0] - u
+    dv = out[1] - v
+    mag = np.hypot(du, dv)[mask]
+    info.update({
+        "applied": True,
+        "pixels_changed": int((np.abs(du) + np.abs(dv) > 1e-6).sum()),
+        "median_abs_change_px": round(float(np.median(mag)), 4),
+        "p95_abs_change_px": round(float(np.percentile(mag, 95)), 4),
+    })
+    return out[0], out[1], info
 
 
 def extend_motion(u, v, domain, sigma=MOTION_EXTEND_SIGMA_PX):
@@ -2047,9 +2220,40 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
 
     pixel_km = _pixel_km(rd)
     step_s = STEP_MIN * 60
-    u, v, motion_info = resolve_motion(motion, latest, domain, pixel_km,
-                                       step_s)
-    u, v, extend_info = extend_motion(u, v, domain)
+    u0, v0, motion_info = resolve_motion(motion, latest, domain, pixel_km,
+                                         step_s)
+    rain = domain & (latest > RAIN_MIN_MMH)
+    # C3 (1.3.1.7): MOTO A SCALA GRANDE (`sm20`). Lo smoothing e' applicato
+    # al moto RISOLTO (cap + riempimento + mediana), PRIMA dell'estensione:
+    # applicato al moto finale (gia' esteso e regolarizzato a 100 km) non
+    # cambia nulla (misurato: +0,0001 di CSI5 a +30). Il campo sm20 passa poi
+    # per estensione, fattore di velocita' e una proiezione divergence-free a
+    # 20 km, cosi' il segnale a 20 px non viene filtrato via. Si usa SOLO per
+    # i lead <= +60; a +65..+90 resta il moto denso invariato (a +90
+    # l'ablazione perdeva -0,008 di CSI5). `off` riproduce la 1.3.1.6.
+    scale_mode = motion_scale_mode(config)
+    if scale_mode == MOTION_SCALE:
+        us0, vs0, scale_info = smooth_motion_large_scale(u0, v0, rain)
+    else:
+        us0, vs0 = u0.copy(), v0.copy()
+        scale_info = {
+            "applied": False, "mode": "off",
+            "level_px": int(MOTION_SCALE_SMOOTHING_PX),
+            "sigma_px": float(MOTION_SCALE_SIGMA_PX),
+            "method": MOTION_SCALE_METHOD,
+            "rain_pixels": int(rain.sum()), "pixels_changed": 0,
+            "median_abs_change_px": None, "p95_abs_change_px": None,
+            "null_reason": "disabled_by_config",
+        }
+    u, v, extend_info = extend_motion(u0, v0, domain)
+    if scale_info.get("applied"):
+        us, vs, scale_extend = extend_motion(us0, vs0, domain)
+    else:
+        us, vs = us0, vs0
+        scale_extend = {"extended": False, "method": MOTION_EXTEND_METHOD,
+                        "sigma_px": int(MOTION_EXTEND_SIGMA_PX),
+                        "pixels_known": 0, "pixels_from_zero": 0,
+                        "null_reason": "not_applied"}
     # FATTORE DI VELOCITA' (taratura dichiarata): vedi MOTION_SPEED_FACTOR.
     # Override per il motore di ricerca `nowcast_motion_speed_factor`.
     try:
@@ -2061,6 +2265,9 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
     if speed_factor != 1.0:
         u = u * np.float32(speed_factor)
         v = v * np.float32(speed_factor)
+        if scale_info.get("applied"):
+            us = us * np.float32(speed_factor)
+            vs = vs * np.float32(speed_factor)
     # REGOLARIZZAZIONE DEL MOTO: rimuove la divergenza a scala di cella
     # (vedi `regularize_motion`). `nowcast_motion_divergence_sigma_km = 0`
     # disattiva (A/B); il default e' la costante dichiarata.
@@ -2073,10 +2280,39 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
     sigma_px = (sigma_km / pixel_km) if sigma_km > 0 else 0.0
     u, v, reg_info = regularize_motion(u, v, sigma_px)
     reg_info["sigma_km"] = round(float(sigma_km), 3)
-    # `speed` e' il moto EFFETTIVO applicato (dopo estensione, fattore e
-    # regolarizzazione)
+    # Proiezione divergence-free del campo sm20: 20 km (non 100), perche' il
+    # filtro a 100 km cancellava il segnale a 20 px (misurato, v. costante).
+    scale_sigma_km = config.get("nowcast_motion_scale_divergence_sigma_km",
+                                MOTION_SCALE_DIVERGENCE_SIGMA_KM)
+    try:
+        scale_sigma_km = float(scale_sigma_km)
+    except (TypeError, ValueError):
+        scale_sigma_km = MOTION_SCALE_DIVERGENCE_SIGMA_KM
+    if scale_info.get("applied") and scale_sigma_km > 0:
+        us, vs, scale_reg = regularize_motion(
+            us, vs, scale_sigma_km / pixel_km)
+    else:
+        scale_reg = {"method": MOTION_DIVERGENCE_METHOD, "applied": False,
+                     "null_reason": ("not_applied"
+                                     if not scale_info.get("applied")
+                                     else "sigma_zero"),
+                     "divergence_before": None, "divergence_after": None}
+    scale_reg["sigma_km"] = round(float(scale_sigma_km), 3)
+    scale_info["stage"] = "after_resolve_before_extend"
+    scale_info["extend"] = scale_extend
+    scale_info["regularization"] = scale_reg
+    scale_leads = tuple(int(l) for l in leads
+                        if int(l) <= MOTION_SCALE_MAX_LEAD_MIN)
+    scale_used = bool(scale_info.get("applied"))
+    if scale_used:
+        u_scale, v_scale = us, vs
+    else:
+        u_scale, v_scale = u, v
+    # `speed` e' il moto EFFETTIVO denso applicato ai lead > +60 (e il
+    # riferimento per il monitor): resta invariato.
     speed = pixel_speed_kmh(u, v, pixel_km, step_s)
-    rain = domain & (latest > RAIN_MIN_MMH)
+    speed_scale = (pixel_speed_kmh(u_scale, v_scale, pixel_km, step_s)
+                   if scale_used else None)
     grid = _output_grid(rd)
     # TREND PER CELLE CONVETTIVE (V-a) — SPENTO IN PRODUZIONE DAL 2026-12-01:
     # con UNA sola interpolazione per frame il rho d'area e' negativo in tutti
@@ -2168,9 +2404,13 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                          "nuvola."),
             })
     stepped = latest.copy()
+    # C3: seconda traiettoria solo per lo stato incrementale (`steps`); nel
+    # path di produzione (`single`/`coarse`) ogni lead e' indipendente.
+    stepped_scale = latest.copy() if scale_used else None
     done = 0
     mass_capped = 0
     mass_scale = 1.0
+    mass_scale_scale = 1.0
     mass_scale_by_lead = {}
     # TRASPORTO A SPOSTAMENTO COMPOSTO (default): un solo campionamento per
     # lead sullo spostamento TOTALE (v * lead), invece di `lead/5` passi
@@ -2232,40 +2472,49 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
         # in unita' frazionarie (i lead di produzione sono multipli di 5).
         steps_f = float(lead) / float(STEP_MIN)
         steps_i = int(round(steps_f))
+        # C3: il moto a scala grande vale SOLO fino a +60. Oltre si torna al
+        # moto denso, quindi il frame +65..+90 e' identico alla 1.3.1.6.
+        use_scale = bool(scale_used
+                         and int(lead) <= MOTION_SCALE_MAX_LEAD_MIN)
+        lead_u = u_scale if use_scale else u
+        lead_v = v_scale if use_scale else v
         if first_lead_observed and int(lead) == 5:
             # Primo frame = osservato esatto: nessun coarse, nessun HF,
             # nessuna erosione. Il player non deve mostrare un salto.
             stepped = np.asarray(latest, np.float32).copy()
             mass_scale = 1.0
+            stepped_for_lead = stepped
+            mass_scale_for_lead = 1.0
             mass_scale_by_lead[lead] = 1.0
         elif coarse_factor >= 2:
             # TRASPORTO A 3 KM (media a blocchi + warp + upsample): niente
             # bordi frastagliati e niente nastri. Il mass cap e' dentro.
-            stepped, mass_scale = coarse_warp(
-                latest, domain, u, v, lead, factor=coarse_factor,
+            stepped_for_lead, mass_scale_for_lead = coarse_warp(
+                latest, domain, lead_u, lead_v, lead, factor=coarse_factor,
                 order=transport_order)
-            if mass_scale < 1.0:
+            if mass_scale_for_lead < 1.0:
                 mass_capped += 1
-            mass_scale_by_lead[lead] = round(float(mass_scale), 8)
+            mass_scale_by_lead[lead] = round(float(mass_scale_for_lead), 8)
         elif transport_mode == "single":
             # spostamento TOTALE in pixel: u,v sono per STEP_MIN (5 min)
-            tot_u = (u * np.float32(steps_f)).astype(np.float32)
-            tot_v = (v * np.float32(steps_f)).astype(np.float32)
+            tot_u = (lead_u * np.float32(steps_f)).astype(np.float32)
+            tot_v = (lead_v * np.float32(steps_f)).astype(np.float32)
             smp, inside = _warp(transport_source, -tot_u, -tot_v,
                                 order=transport_order,
                                 prefilter=(transport_source is latest))
-            stepped = np.where(inside & domain, smp, 0.0).astype(np.float32)
+            stepped_for_lead = np.where(inside & domain, smp,
+                                        0.0).astype(np.float32)
             before = float(latest[domain].sum())
-            cur = float(stepped.sum())
+            cur = float(stepped_for_lead.sum())
             # CAP DELLA SOLA CRESCITA, come nel path a passi: il cubico ha
             # lobi negativi e puo' aggiungere massa. Il calo (pioggia che esce
             # dal dominio) resta: non viene re-inflazza.
-            mass_scale = 1.0
+            mass_scale_for_lead = 1.0
             if cur > before > 0.0:
-                mass_scale = before / cur
-                stepped *= np.float32(mass_scale)
+                mass_scale_for_lead = before / cur
+                stepped_for_lead *= np.float32(mass_scale_for_lead)
                 mass_capped += 1
-            mass_scale_by_lead[lead] = round(float(mass_scale), 8)
+            mass_scale_by_lead[lead] = round(float(mass_scale_for_lead), 8)
         else:
             while done < steps_i:
                 before = float(stepped.sum())
@@ -2278,20 +2527,38 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                 if cur > before > 0.0:
                     stepped *= np.float32(before / cur)
                     mass_scale *= before / cur
-                    mass_capped += 1
+                    if not use_scale:
+                        mass_capped += 1
+                if stepped_scale is not None:
+                    before_s = float(stepped_scale.sum())
+                    stepped_scale = semi_lagrangian(
+                        stepped_scale, u_scale, v_scale, 1, domain)
+                    cur_s = float(stepped_scale.sum())
+                    if cur_s > before_s > 0.0:
+                        stepped_scale *= np.float32(before_s / cur_s)
+                        mass_scale_scale *= before_s / cur_s
+                        if use_scale:
+                            mass_capped += 1
                 done += 1
-            mass_scale_by_lead[lead] = round(float(mass_scale), 8)
+            if use_scale:
+                stepped_for_lead = stepped_scale
+                mass_scale_for_lead = mass_scale_scale
+            else:
+                stepped_for_lead = stepped
+                mass_scale_for_lead = mass_scale
+            mass_scale_by_lead[lead] = round(float(mass_scale_for_lead), 8)
         if trend_state is not None and \
                 bool((trend_state.get("info") or {}).get("enabled")):
-            stepped, _trend_info = trend_mod.apply(
-                stepped, lead, trend_state, u, v, domain)
+            stepped_for_lead, _trend_info = trend_mod.apply(
+                stepped_for_lead, lead, trend_state, u, v, domain)
             trend_lead_info[lead] = _trend_info
         if oro_ctx and oro_ctx.get("applied"):
-            corrected, st = orography_mod.apply(stepped, oro_ctx, oro_cfg)
+            corrected, st = orography_mod.apply(stepped_for_lead, oro_ctx,
+                                                oro_cfg)
             native[lead] = corrected
             oro_lead_stats[lead] = st
         else:
-            native[lead] = stepped
+            native[lead] = stepped_for_lead
         # NUVOLE: stessa advezione del nowcast, sul campo °C continuo.
         # `method: advected` nel payload: e' un'estrapolazione dichiarata,
         # non una previsione della nuvola.
@@ -2456,7 +2723,25 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
         "motion_unfilled_pixels": motion_info["unfilled"],
         "motion_null_reason": ("no_neighbor_motion"
                                if motion_info["unfilled"] else None),
-        "motion_smoothing_px": motion_info["smooth_px"],
+        # C3 (1.3.1.7): moto a scala grande (`sm20`, gaussiana sigma 8 =
+        # livello 20 px) applicato ai soli lead <= +60. `motion_smoothing_px`
+        # dichiara il livello ATTIVO; il vecchio filtro mediano 3x3 resta in
+        # `motion_median_filter_px` (nome esplicito, stesso valore di prima).
+        "motion_smoothing_px": (MOTION_SCALE_SMOOTHING_PX
+                                if scale_used else MOTION_SMOOTH_PX),
+        "motion_median_filter_px": motion_info["smooth_px"],
+        "motion_scale": (MOTION_SCALE if scale_used else "off"),
+        "motion_scale_applied": bool(scale_used),
+        "motion_scale_max_lead_min": int(MOTION_SCALE_MAX_LEAD_MIN),
+        "motion_scale_sigma_px": float(MOTION_SCALE_SIGMA_PX),
+        "motion_scale_leads": list(scale_leads),
+        "motion_scale_basis": MOTION_SCALE_BASIS,
+        "motion_scale_info": scale_info,
+        "motion_scale_speed_kmh": ({
+            "median": round(float(np.median(speed_scale[rain])), 2),
+            "p95": round(float(np.percentile(speed_scale[rain], 95)), 2),
+            "median_dense": round(float(np.median(speed[rain])), 2),
+        } if scale_used else None),
         # estensione del moto a tutto il dominio (fix "muro"): senza, il
         # bordo d'attacco resta fermo e le eco piccole spariscono.
         "motion_extended": bool(extend_info["extended"]),
@@ -2769,8 +3054,24 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
     payload["ensemble"] = _ens_payload
 
     verification = verification_for(bundle, config, out_dir)
+    if not isinstance(verification, dict):
+        verification = {"status": "not_evaluated",
+                        "null_reason": "verification_invalid"}
+    bias = verification.get("bias_by_lead")
+    if not isinstance(bias, dict):
+        bias = bias_by_lead(verification.get("series"))
     payload["verification"] = verification
     payload["beats_persistence"] = verification.get("beats_persistence")
+    payload["bias_by_lead"] = bias
+    if bias.get("warning"):
+        warnings.append(
+            "nowcast C3: bias@+60={:.3f} oltre il limite {:.2f} "
+            "(sovra-copertura a {:.1f} mm/h)".format(
+                float(((bias.get("by_lead") or {}).get("60") or {})
+                      .get("bias")),
+                float(bias.get("limit") or MOTION_SCALE_BIAS_LIMIT),
+                float(bias.get("threshold_mmh")
+                      or MOTION_SCALE_BIAS_THRESHOLD_MMH)))
     payload["reliability_by_lead"] = reliability
     payload["low_reliability_over_min"] = LOW_RELIABILITY_OVER_MIN
     ab = verification.get("orography_ab") or {}
@@ -2781,6 +3082,9 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
     native["_rd"] = rd
     native["_slot"] = payload.get("source_slot")
     native["_motion"] = (u, v)
+    # C3 (1.3.1.7): campo a scala grande usato per i lead <= +60 (per A/B e
+    # test; `_motion` resta il moto denso, invariato per i consumatori).
+    native["_motion_scale"] = (u_scale, v_scale)
     # Scala cumulata del cap di massa per lead: i frame restano CUMULATIVI
     # (f_L = scala_L/scala_prev * trasporto(f_prev)) e la scala e' dichiarata.
     native["_mass_scale"] = mass_scale_by_lead
