@@ -1,7 +1,17 @@
-VERSION=1.3.1.4
-BUILD=242
-DATE=2026-12-07
-APP_FILE=mri-light-1.3.1.4.html
+VERSION=1.3.1.5
+BUILD=243
+DATE=2026-12-11
+APP_FILE=mri-light-1.3.1.5.html
+MeteoRisk Light - 1.3.1.5 - PRELOAD ONESTO: CONTA I FRAME ATTESI DELLA RUN, NON QUELLI PRESENTI (BUILD=243, release)
+VERSION=1.3.1.5
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=243
+RELEASE_TYPE=release
+DATE=2026-12-11
+NOTE=Release 1.3.1.5 BUILD=243 (patch client sopra la 1.3.1.4 BUILD=242). 1) DIFETTO: fmStartPreload usava n = times.length come denominatore e fmPreloadAdvance chiudeva con n/n ✓: con GFS a 143 frame su expected_frames=209 il preload mostrava 143/143 ✓, dichiarando completo un set incompleto. 2) FIX: il denominatore e' expected_frames della run corrente (timeline.json -> domains.<dominio>.runs[] con current_run; fallback index.json -> run selezionata; fallback finale n, dichiarato); lo stato e' 0/expected e done/expected; il ✓ compare SOLO se done >= expected; altrimenti done/expected SENZA ✓ con l'ultimo valid_time reale (' · fino al 19/12 00:00', UTC, da times[times.length-1]). Una coda di run precedente non produce 86/85: il numeratore mostrato non supera expected. 3) INVARIATI: concorrenza 4, cache 6, skip 8, ordine ciclico, fallback WebP -> .om, warm-ahead. Nuovo html mri-light-1.3.1.5.html; rimosso mri-light-1.3.1.4.html; CACHE_NAME=mri-1.3.1.5.
+APP_FILE=mri-light-1.3.1.5.html
 MeteoRisk Light - 1.3.1.4 - TOOLTIP DELLE ZONE SENZA PREFISSO: IL TITOLO E' SOLO IL NOME DELLA ZONA (BUILD=242, release)
 VERSION=1.3.1.4
 MAJOR=1

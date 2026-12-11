@@ -4355,9 +4355,13 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.4';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.1.5';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-07';
     const APP_CHANGELOG = [
+{ version: '1.3.1.5', date: '2026-12-11', changes: [
+  "PRELOAD ONESTO: il contatore usa expected_frames della run, non il numero di frame presenti. Con la timeline (GFS 143 frame su 209 attesi) mostra 143/209 SENZA segno di spunta, con l'ultimo valid_time reale accanto (' · fino al 19/12 00:00'); il ✓ compare SOLO quando done >= expected (run completa, es. ECMWF 85/85 ✓). Se expected_frames manca, il denominatore torna al numero di frame disponibili (fallback dichiarato).",
+  "INVARIATI: concorrenza 4, cache 6, skip 8, ordine ciclico dal frame successivo, fallback WebP -> .om e warm-ahead finale. Modifica solo client (HTML) piu' i test statici della nuova logica."
+] },
 { version: '1.3.1.4', date: '2026-12-07', changes: [
   "TOOLTIP DELLE ZONE, TITOLO: il nodo div.dpc-zone-tip-title mostra SOLO il nome della zona ('Bacini Costieri Nord'), senza il prefisso 'Zona DPC' e senza trattino. Il formato del tooltip resta quello della 1.3.0.95: altezza 132,88 px con rischi e 98,88 px senza, stessi campi, colori e bordi.",
   "ALTRI TESTI VISIBILI: il prefisso non compare piu' nel tooltip di hover (titolo = nome zona, sottotitolo = regione + criticita' previste), nel riepilogo rischi in basso (titolo = nome zona), nel messaggio di stato della mappa dopo il clic (solo nome zona) e nel popup della zona. Il fallback provincia resta 'Provincia di X' con #zone-type visibile.",
@@ -29233,6 +29237,39 @@ function fmResetPlayerForModelChange(reason) {
 }
     function fmPreloadStatus(txt) { var s = fmEl('fm-preload-status'); if (s) s.textContent = txt; }
 
+    // 1.3.1.5 - PRELOAD: ATTESI DELLA RUN E TESTO DI STATO.
+    // `runRecord` e' il record della run corrente (timeline.json ->
+    // domains.<dominio>.runs[], oppure index.json -> runs[]): `expected_frames`
+    // e' il numero di frame che la RUN dichiara. La timeline puo' averne MENO
+    // (run parziale: GFS 143/209) o qualcuno in PIU' (coda di una run
+    // precedente). Se il campo manca si usa il numero di frame realmente
+    // disponibili: fallback dichiarato, niente "completo" inventato.
+    function fmPreloadExpectedFrames(n, runRecord) {
+        var declared = runRecord ? Number(runRecord.expected_frames) : 0;
+        if (isFinite(declared) && declared > 0) return Math.floor(declared);
+        return Math.max(0, Math.floor(Number(n) || 0));
+    }
+    // Ultimo frame REALE della timeline, in UTC come i valid_time:
+    // " · fino al 19/12 00:00".
+    function fmPreloadFinoA(validIso) {
+        if (!validIso) return '';
+        var d = new Date(validIso);
+        if (isNaN(d.getTime())) return '';
+        return ' · fino al ' + fmPad2(d.getUTCDate()) + '/' + fmPad2(d.getUTCMonth() + 1) + ' ' +
+            fmPad2(d.getUTCHours()) + ':' + fmPad2(d.getUTCMinutes());
+    }
+    // PURA (testata da scripts/tests/test_fm_preload_status.mjs): testo del
+    // contatore. Il numeratore mostrato non supera mai expected (la coda di
+    // una run vecchia non deve produrre "86/85"); il ✓ compare SOLO a corsa
+    // finita e con done >= expected.
+    function fmPreloadStatusText(done, expected, finished, lastValid) {
+        var exp = Math.max(0, Math.floor(Number(expected) || 0));
+        var d = Math.max(0, Math.floor(Number(done) || 0));
+        if (!finished) return Math.min(d, exp) + '/' + exp;
+        if (exp > 0 && d >= exp) return exp + '/' + exp + ' ✓';
+        return d + '/' + exp + fmPreloadFinoA(lastValid);
+    }
+
     function fmStopPreload() {
         fmPreloadGen++;
         if (fmPendingPreloadLayers.length) {
@@ -29259,10 +29296,19 @@ function fmResetPlayerForModelChange(reason) {
         var btn = fmEl('fm-preload-btn');
         if (btn) { btn.textContent = '⏳ Preload...'; btn.disabled = true; }
         var n = times.length;
-        fmPreloadStatus('0/' + n);
+        // 1.3.1.5: denominatore = expected_frames della run corrente, non n.
+        var runRecord = null;
+        if (fmTimelineFramesActive().length) {
+            var currentRunId = fmTimelineCurrentRunId();
+            if (currentRunId) runRecord = fmTimelineRunRecord({ run_id: currentRunId });
+        }
+        if (!runRecord && typeof fmSelectedRun === 'function') runRecord = fmSelectedRun();
+        var expected = fmPreloadExpectedFrames(n, runRecord);
+        var lastValid = times[n - 1] || null;
+        fmPreloadStatus('0/' + expected);
         var queue = [];
         for (var i = 0; i < n; i++) queue.push((fmIdx + 1 + i) % n); // ordine ciclico dal frame successivo
-        var state = { done: 0, total: n, running: 0, queue: queue };
+        var state = { done: 0, total: n, expected: expected, lastValid: lastValid, running: 0, queue: queue };
         var launch = function () {
             if (gen !== fmPreloadGen) return;
             while (state.running < FM_PRELOAD_CONCURRENCY && state.queue.length) {
@@ -29279,12 +29325,14 @@ function fmResetPlayerForModelChange(reason) {
         if (gen !== fmPreloadGen) return;
         state.done++;
         state.running--;
-        fmPreloadStatus(state.done + '/' + state.total);
-        if (state.done >= state.total) {
+        // La corsa finisce quando sono stati processati TUTTI i frame reali
+        // (state.total = n); il ✓ dipende da expected_frames (state.expected).
+        var finished = state.done >= state.total;
+        fmPreloadStatus(fmPreloadStatusText(state.done, state.expected, finished, state.lastValid));
+        if (finished) {
             fmPreloadActive = false;
             var btn = fmEl('fm-preload-btn');
             if (btn) { btn.textContent = '⏬ Preload'; btn.disabled = false; }
-            fmPreloadStatus(state.total + '/' + state.total + ' ✓');
             fmWarmWebpNext();
             fmWarmNext();
             return;
