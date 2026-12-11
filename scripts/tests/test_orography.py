@@ -285,10 +285,10 @@ def test_generatore_points_schema_e_supporto(temp_a):
     assert (g["nx"], g["ny"]) == (160, 130)
     n_nodata = int(np.sum(vals == NODATA))
     assert n_nodata == doc["stats"]["cells_nodata"]
-    assert n_nodata > 0, "A deve dichiarare il supporto limitato delle 257 stazioni"
+    assert n_nodata > 0, "A deve dichiarare il supporto limitato delle 306 stazioni"
     assert 0 < np.max(vals) < 3000, "A non puo' raggiungere le cime reali"
     assert doc["stats"]["loo_error_m"]["mae"] > 100, "il LOO di A e' grande per costruzione"
-    assert doc["inputs"]["points_n"] == 257
+    assert doc["inputs"]["points_n"] == 306
 
 
 # ------------------------------------------------------------ decisione A/B

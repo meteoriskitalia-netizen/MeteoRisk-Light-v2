@@ -4,7 +4,7 @@
 
 Due modalita', dichiarate e misurabili:
 
-  --mode points   (A) interpola le 257 quote di punto di
+  --mode points   (A) interpola le 306 quote di punto di
                   data/latest/meteorisk-points.json (Open-Meteo GLO-90,
                   campo "elevation") con IDW su una griglia regolare.
                   Nessun download. Risoluzione effettiva ~30 km (distanza
@@ -153,14 +153,14 @@ def _xy_km(lat: np.ndarray, lon: np.ndarray):
 
 
 # =============================================================================
-# (A) IDW dalle 257 quote di punto
+# (A) IDW dalle 306 quote di punto
 # =============================================================================
 def _idw(lat_q, lon_q, z_q, lat_c, lon_c, power=IDW_POWER, radius_km=IDW_MAX_SUPPORT_KM,
          exclude=None):
     """IDW locale: pesa solo le stazioni entro radius_km. Fuori -> NaN.
 
     Il taglio a 60 km evita che stazioni lontane (Alpi) contaminino aree di
-    pianura: con IDW su tutte le 257 stazioni la Pianura Padana risultava
+    pianura: con IDW su tutte le 306 stazioni la Pianura Padana risultava
     196 m invece di ~45 m. Il peso al bordo (1/R^2) e' ~3e-4, quindi
     l'ingresso/uscita di una stazione al taglio non produce salti visibili.
     """
@@ -198,8 +198,8 @@ def build_points(points_path: str, res: float, verbose=True):
     lat_q = np.array([p["lat"] for p in pts], dtype=np.float64)
     lon_q = np.array([p["lon"] for p in pts], dtype=np.float64)
     z_q = np.array([p["elevation"] for p in pts], dtype=np.float64)
-    if z_q.size != 257:
-        raise SystemExit("attesi 257 punti, trovati %d" % z_q.size)
+    if z_q.size != 306:
+        raise SystemExit("attesi 306 punti, trovati %d" % z_q.size)
 
     nx = int(round((BBOX["lon1"] - BBOX["lon0"]) / res))
     ny = int(round((BBOX["lat1"] - BBOX["lat0"]) / res))
@@ -256,14 +256,14 @@ def build_points(points_path: str, res: float, verbose=True):
 
     meta = {
         "schema": "meteorisk.orography/1",
-        "id": "orography_it_%s_idw257" % _res_tag(res),
+        "id": "orography_it_%s_idw306" % _res_tag(res),
         "generated_at": None,
         "inputs": {
             "points_file": os.path.basename(points_path),
             "points_sha256": _sha256_file(points_path),
             "points_n": int(z_q.size),
         },
-        "source": "meteorisk-points.json (campo points[i].elevation), 257 quote di punto",
+        "source": "meteorisk-points.json (campo points[i].elevation), 306 quote di punto",
         "source_detail": (
             "Quote di punto Open-Meteo GLO-90 (mediana 294 m, max 2563 m) sui "
             "capoluoghi/sentinelle gia' presenti in data/latest/meteorisk-points.json"
@@ -303,7 +303,7 @@ def build_points(points_path: str, res: float, verbose=True):
         "units": "m",
         "dtype": "int16",
         "note": (
-            "Interpolata da 257 quote di punto (Open-Meteo GLO-90), risoluzione "
+            "Interpolata da 306 quote di punto (Open-Meteo GLO-90), risoluzione "
             "effettiva ~30 km: NON e' un DEM. Griglia liscia, non rappresenta "
             "valli e creste; i massimi reali (es. Monte Bianco 4807 m) non sono "
             "presenti perche' nessuna stazione li campiona. Usare come descrittore "

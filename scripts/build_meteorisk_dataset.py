@@ -419,7 +419,10 @@ def main():
             "id": idx,
             "provinceIdx": meta["provinceIdx"],
             "sigla": meta["sigla"],
-            "coordIdx": meta["coordIdx"],
+            # meta.get: un punto senza coordIdx non deve far esplodere il build
+            # con KeyError (difetto della 1.2.x). I punti di copertura DPC
+            # valorizzano comunque coordIdx 1..k.
+            "coordIdx": meta.get("coordIdx"),
             "lat": common.r2(meta["lat"], 6),
             "lon": common.r2(meta["lon"], 6),
             "elevation": common.r2(elev, 1) if elev is not None else None,

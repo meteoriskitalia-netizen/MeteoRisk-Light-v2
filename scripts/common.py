@@ -567,14 +567,85 @@ def set_sampling_override(v):
     _sampling_override = int(v)
 
 
+# ---------------------------------------------------------------------------
+# PUNTI DI COPERTURA DPC (187 zone di allertamento)
+# ---------------------------------------------------------------------------
+# Il campionamento per provincia (V2) lascia 49 delle 187 zone DPC senza alcun
+# punto dentro il poligono (misurato: 138/187 coperte). Questi 49 punti stanno
+# al `label_point` della zona (tutti dentro il poligono, distanza minima dal
+# bordo 0,295 km), prendono la provincia che li contiene (verificata 49/49) e
+# un `coordIdx` 1..k (non-zero: il validatore li tratta come non-capoluogo e
+# applica il check territoriale). ID 257..305 contigui.
+#
+# PERSISTENZA: la lista e' QUI, non solo nel JSON finale. `generate_real_points()`
+# la accoda SEMPRE: senza, il ciclo successivo rigenererebbe i soli 257 punti
+# da V1/V2 e le 49 zone tornerebbero scoperte.
+COVERAGE_POINTS = (
+    {"index": 257, "provinceIdx": 13, "sigla": 'BL', "coordIdx": 4, "lat": 46.136830, "lon": 12.400150},
+    {"index": 258, "provinceIdx": 32, "sigla": 'FC', "coordIdx": 1, "lat": 44.044390, "lon": 11.985610},
+    {"index": 259, "provinceIdx": 97, "sigla": 'TV', "coordIdx": 1, "lat": 45.925310, "lon": 12.311980},
+    {"index": 260, "provinceIdx": 22, "sigla": 'CE', "coordIdx": 1, "lat": 41.279480, "lon": 14.321010},
+    {"index": 261, "provinceIdx": 73, "sigla": 'PV', "coordIdx": 1, "lat": 44.901970, "lon": 9.202330},
+    {"index": 262, "provinceIdx": 7, "sigla": 'AR', "coordIdx": 3, "lat": 43.572170, "lon": 11.561670},
+    {"index": 263, "provinceIdx": 38, "sigla": 'GE', "coordIdx": 3, "lat": 44.551680, "lon": 9.182910},
+    {"index": 264, "provinceIdx": 23, "sigla": 'CH', "coordIdx": 1, "lat": 42.082190, "lon": 14.574460},
+    {"index": 265, "provinceIdx": 74, "sigla": 'PZ', "coordIdx": 5, "lat": 40.950760, "lon": 15.730370},
+    {"index": 266, "provinceIdx": 74, "sigla": 'PZ', "coordIdx": 6, "lat": 40.642530, "lon": 15.582830},
+    {"index": 267, "provinceIdx": 57, "sigla": 'MT', "coordIdx": 2, "lat": 40.254550, "lon": 16.575280},
+    {"index": 268, "provinceIdx": 27, "sigla": 'CR', "coordIdx": 1, "lat": 45.065520, "lon": 10.343990},
+    {"index": 269, "provinceIdx": 54, "sigla": 'MN', "coordIdx": 1, "lat": 45.045350, "lon": 10.946720},
+    {"index": 270, "provinceIdx": 82, "sigla": 'SA', "coordIdx": 3, "lat": 40.145620, "lon": 15.483500},
+    {"index": 271, "provinceIdx": 34, "sigla": 'FG', "coordIdx": 4, "lat": 41.797160, "lon": 15.190460},
+    {"index": 272, "provinceIdx": 95, "sigla": 'TR', "coordIdx": 2, "lat": 42.816880, "lon": 12.096770},
+    {"index": 273, "provinceIdx": 66, "sigla": 'PG', "coordIdx": 4, "lat": 43.055940, "lon": 12.690320},
+    {"index": 274, "provinceIdx": 103, "sigla": 'VI', "coordIdx": 2, "lat": 45.372500, "lon": 11.597890},
+    {"index": 275, "provinceIdx": 102, "sigla": 'VE', "coordIdx": 2, "lat": 45.231350, "lon": 12.218250},
+    {"index": 276, "provinceIdx": 33, "sigla": 'FE', "coordIdx": 2, "lat": 44.755150, "lon": 12.178290},
+    {"index": 277, "provinceIdx": 75, "sigla": 'RA', "coordIdx": 1, "lat": 44.301130, "lon": 12.292570},
+    {"index": 278, "provinceIdx": 46, "sigla": 'LI', "coordIdx": 1, "lat": 43.196220, "lon": 10.578780},
+    {"index": 279, "provinceIdx": 13, "sigla": 'BL', "coordIdx": 5, "lat": 46.027490, "lon": 11.761800},
+    {"index": 280, "provinceIdx": 51, "sigla": 'MC', "coordIdx": 4, "lat": 43.297980, "lon": 13.002920},
+    {"index": 281, "provinceIdx": 15, "sigla": 'BO', "coordIdx": 1, "lat": 44.178470, "lon": 11.062320},
+    {"index": 282, "provinceIdx": 55, "sigla": 'MO', "coordIdx": 1, "lat": 44.304080, "lon": 10.515430},
+    {"index": 283, "provinceIdx": 32, "sigla": 'FC', "coordIdx": 2, "lat": 43.877200, "lon": 11.965170},
+    {"index": 284, "provinceIdx": 40, "sigla": 'GR', "coordIdx": 3, "lat": 42.766770, "lon": 11.088990},
+    {"index": 285, "provinceIdx": 102, "sigla": 'VE', "coordIdx": 3, "lat": 45.154260, "lon": 12.103790},
+    {"index": 286, "provinceIdx": 64, "sigla": 'PD', "coordIdx": 1, "lat": 45.229620, "lon": 11.563160},
+    {"index": 287, "provinceIdx": 97, "sigla": 'TV', "coordIdx": 2, "lat": 45.640830, "lon": 12.225230},
+    {"index": 288, "provinceIdx": 55, "sigla": 'MO', "coordIdx": 2, "lat": 44.765050, "lon": 11.035850},
+    {"index": 289, "provinceIdx": 97, "sigla": 'TV', "coordIdx": 3, "lat": 45.775800, "lon": 12.657870},
+    {"index": 290, "provinceIdx": 81, "sigla": 'RO', "coordIdx": 1, "lat": 45.045740, "lon": 12.013310},
+    {"index": 291, "provinceIdx": 77, "sigla": 'RE', "coordIdx": 1, "lat": 44.764410, "lon": 10.638380},
+    {"index": 292, "provinceIdx": 77, "sigla": 'RE', "coordIdx": 2, "lat": 44.893850, "lon": 10.571220},
+    {"index": 293, "provinceIdx": 104, "sigla": 'VR', "coordIdx": 2, "lat": 45.662360, "lon": 10.923420},
+    {"index": 294, "provinceIdx": 97, "sigla": 'TV', "coordIdx": 4, "lat": 46.008900, "lon": 12.316390},
+    {"index": 295, "provinceIdx": 97, "sigla": 'TV', "coordIdx": 5, "lat": 45.919800, "lon": 12.029940},
+    {"index": 296, "provinceIdx": 71, "sigla": 'PT', "coordIdx": 1, "lat": 44.056240, "lon": 10.957480},
+    {"index": 297, "provinceIdx": 67, "sigla": 'PI', "coordIdx": 3, "lat": 43.785650, "lon": 10.358640},
+    {"index": 298, "provinceIdx": 49, "sigla": 'LU', "coordIdx": 2, "lat": 43.903280, "lon": 10.445360},
+    {"index": 299, "provinceIdx": 34, "sigla": 'FG', "coordIdx": 5, "lat": 41.370230, "lon": 15.242600},
+    {"index": 300, "provinceIdx": 82, "sigla": 'SA', "coordIdx": 4, "lat": 40.455260, "lon": 15.508430},
+    {"index": 301, "provinceIdx": 66, "sigla": 'PG', "coordIdx": 5, "lat": 43.081530, "lon": 12.166540},
+    {"index": 302, "provinceIdx": 82, "sigla": 'SA', "coordIdx": 5, "lat": 40.740610, "lon": 15.122320},
+    {"index": 303, "provinceIdx": 35, "sigla": 'FI', "coordIdx": 3, "lat": 43.502920, "lon": 10.934280},
+    {"index": 304, "provinceIdx": 4, "sigla": 'AO', "coordIdx": 4, "lat": 45.582030, "lon": 7.264210},
+    {"index": 305, "provinceIdx": 7, "sigla": 'AR', "coordIdx": 4, "lat": 43.634490, "lon": 12.099280},
+)
+
+
 def generate_real_points():
-    """Returns the list of REAL sample points the app would fetch (V2 default)."""
+    """Returns the list of REAL sample points the app would fetch (V2 default).
+
+    Aggiunge SEMPRE i 49 punti di copertura DPC (ID 257..305): la lista vive
+    in COVERAGE_POINTS, quindi non si perde al ciclo successivo. Con il
+    campionamento V2 standard il risultato e' 306 punti (257 + 49)."""
     regions = _load_regions()
     geojson = _load_geojson()
     sigla_map = {r["sigla"]: r["idx"] for r in regions}
     v1 = build_province_samples_v1(geojson, regions, sigla_map)
     v2 = build_province_samples_v2(geojson, regions, sigla_map, len(v1)) if v1 else []
-    return v2 if v2 else v1
+    base = v2 if v2 else v1
+    return base + [dict(p) for p in COVERAGE_POINTS]
 
 
 # ---------------------------------------------------------------------------
