@@ -1920,24 +1920,74 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
             background: rgba(15,23,42,0.93);
             border: 1px solid #334155;
             border-radius: 10px;
-            padding: 8px 10px;
+            padding: 0;
             color: #e2e8f0;
             font-size: 11px;
             line-height: 1.35;
             box-shadow: 0 4px 14px rgba(0,0,0,0.35);
         }
         .hydro-panel[hidden] { display: none; }
-        .hydro-title {
+        .hydro-details { width: 100%; display: flex; flex-direction: column-reverse; }
+        /* 1.3.1.9 - RIGA UNICA, chiusa di default: il dettaglio si apre al click.
+           Il pannello ufficiale DPC non viene nascosto, si compatta. */
+        .hydro-summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+            margin: 0;
+            padding: 8px 10px;
+            background: transparent;
+            border: 0;
+            border-radius: 10px;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+        .hydro-summary:hover { background: rgba(51,65,85,0.45); }
+        .hydro-summary:focus-visible { outline: 2px solid #38bdf8; outline-offset: -2px; }
+        .hydro-summary-main {
             display: flex;
             align-items: baseline;
-            justify-content: space-between;
-            gap: 6px;
-            flex-wrap: wrap;
-            font-size: 12px;
-            font-weight: 700;
-            margin-bottom: 5px;
+            gap: 5px;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
         }
-        .hydro-title .hydro-bulletin { font-size: 9.5px; font-weight: 400; color: #94a3b8; }
+        #hydro-panel-title { font-size: 12px; font-weight: 700; flex: 0 0 auto; }
+        .hydro-compact-date, .hydro-compact-levels {
+            font-size: 11px;
+            color: #94a3b8;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .hydro-compact-date::before, .hydro-compact-levels::before {
+            content: '·';
+            margin-right: 5px;
+            color: #64748b;
+        }
+        .hydro-compact-levels.hydro-lv-yellow { color: #f8f865; font-weight: 600; }
+        .hydro-compact-levels.hydro-lv-orange { color: #f0bf01; font-weight: 600; }
+        .hydro-compact-levels.hydro-lv-red { color: #fd6767; font-weight: 600; }
+        .hydro-compact-levels.hydro-lv-none { color: #94a3b8; }
+        .hydro-chevron {
+            flex: 0 0 auto;
+            color: #94a3b8;
+            font-size: 11px;
+            line-height: 1;
+            transition: transform 0.15s ease;
+        }
+        .hydro-summary[aria-expanded="true"] .hydro-chevron { transform: rotate(90deg); }
+        .hydro-body {
+            margin: 0;
+            padding: 0 10px 8px 10px;
+            border-bottom: 1px solid #334155;
+        }
+        .hydro-body[hidden] { display: none; }
+        .hydro-body-head { padding-top: 6px; }
+        .hydro-bulletin { font-size: 9.5px; color: #94a3b8; }
         .hydro-legend { display: flex; flex-direction: column; gap: 3px; margin: 0 0 5px 0; }
         .hydro-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
         .hydro-chip {
@@ -1975,10 +2025,10 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         .hydro-fill-thunderstorm-red       { fill: url(#hydroDotRed); }
         #switch-hydro-wrap { width: auto; min-width: 110px; }
         #hydro-risk-wrap { display: none; width: auto; min-width: 110px; }
-        .hydro-risks-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px; margin: 6px 0; }
-        .hydro-risk-cell { background: rgba(15,23,42,.45); border: 1px solid #334155; border-radius: 5px; padding: 5px; min-width: 0; }
-        .hydro-risk-name { font-weight: 700; color: #e2e8f0; margin-bottom: 3px; }
-        .hydro-risk-bars { display: flex; flex-wrap: wrap; gap: 5px; }
+        .hydro-risks-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 4px; margin: 5px 0; }
+        .hydro-risk-cell { background: rgba(15,23,42,.45); border: 1px solid #334155; border-radius: 5px; padding: 4px 5px; min-width: 0; }
+        .hydro-risk-name { font-weight: 700; color: #e2e8f0; margin-bottom: 2px; font-size: 10.5px; }
+        .hydro-risk-bars { display: flex; flex-wrap: wrap; gap: 4px; }
         .hydro-risk-lv { display: inline-flex; align-items: center; gap: 3px; font-size: 9.5px; color: #cbd5e1; font-variant-numeric: tabular-nums; }
         .hydro-risk-lv i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
         .hydro-risk-enc { font-size: 9px; color: #94a3b8; margin-top: 3px; }
@@ -1986,16 +2036,6 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         .hydro-combined-key { font-size: 9.5px; color: #cbd5e1; line-height: 1.35; margin-bottom: 4px; }
         .hydro-days { font-size: 9.5px; color: #94a3b8; margin: 4px 0; }
         .hydro-day-kind { color: #64748b; }
-        /* FIX 1.3.0.7 - vista compatta ripiegabile: nessuna emoji/ombra/gradiente
-           nuovo. I 3 rischi restano badge separati, non fusi in un indice unico. */
-        .hydro-details { width: 100%; }
-        .hydro-summary { display: flex; flex-direction: column; gap: 4px; list-style: none; }
-        .hydro-summary-main { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 12px; font-weight: 700; }
-        .hydro-mini { display: flex; gap: 4px; flex-wrap: wrap; }
-        .hydro-mini-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; color: #cbd5e1; background: rgba(15,23,42,.45); border: 1px solid #334155; border-radius: 4px; padding: 2px 3px; font-variant-numeric: tabular-nums; }
-        .hydro-mini-badge b { color: #e2e8f0; font-weight: 700; }
-        .hydro-mini-sw { display: inline-block; width: 6px; height: 6px; border-radius: 1px; }
-        .hydro-body { margin-top: 6px; }
         @media (max-width: 600px) {
             .hydro-panel { left: 6px; right: 6px; bottom: 6px; width: auto; max-width: none; font-size: 10.5px; }
         }
@@ -2616,19 +2656,23 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
              (nessuna/gialla/arancione/rossa) e attribuzione obbligatoria.
              `hidden` finche' il layer non viene acceso. -->
         <div id="hydro-panel" class="hydro-panel" hidden>
-            <!-- FIX 1.3.0.40 - legenda DPC SEMPRE VISIBILE: il pannello non e' piu'
-                 un <details> chiuso con [+], unica legenda dell'app a richiedere un
-                 click. Stessi ID/classi per CSS e JS (nessun codice usa .open/toggle
-                 su questo elemento: verificato 0 riferimenti nel sorgente). -->
+            <!-- 1.3.1.9 - PANNELLO COMPATTO: una sola riga chiusa di default
+                 («Criticità DPC · 14/12 · 0 gialle»). Un click apre il dettaglio
+                 con i 3 rischi separati. Il pannello ufficiale DPC non viene
+                 nascosto: resta accessibile, si compatta. -->
             <div id="hydro-details" class="hydro-details">
-                <div class="hydro-summary">
+                <button type="button" id="hydro-toggle" class="hydro-summary" aria-expanded="false" aria-controls="hydro-body" onclick="hydroTogglePanel(event)" title="Apri/chiudi il dettaglio del bollettino DPC: i 3 rischi (idrogeologico, idraulico, temporali) restano separati">
                     <span class="hydro-summary-main">
-                        <span id="hydro-panel-title">Criticità DPC — 3 rischi separati</span>
-                        <span class="hydro-bulletin" id="hydro-bulletin"></span>
+                        <span id="hydro-panel-title">Criticità DPC</span>
+                        <span id="hydro-compact-date" class="hydro-compact-date"></span>
+                        <span id="hydro-compact-levels" class="hydro-compact-levels"></span>
                     </span>
-                    <span class="hydro-mini" id="hydro-mini" title="Il bollettino DPC pubblica solo 3 rischi: idraulico, temporali, idrogeologico. Vento, neve, caldo, gelate e gelicidio NON sono pubblicati nel bollettino nazionale DPC."></span>
-                </div>
-                <div class="hydro-body">
+                    <span class="hydro-chevron" aria-hidden="true">▸</span>
+                </button>
+                <div id="hydro-body" class="hydro-body" hidden>
+                    <div class="hydro-body-head">
+                        <span class="hydro-bulletin" id="hydro-bulletin"></span>
+                    </div>
                     <div class="hydro-legend" id="hydro-legend"></div>
                     <div class="hydro-status" id="hydro-status">Bollettino non ancora caricato.</div>
                     <div class="hydro-attrib">
@@ -4355,9 +4399,13 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.8';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.1.9';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-12';
     const APP_CHANGELOG = [
+{ version: '1.3.1.9', date: '2026-12-12', changes: [
+  "PANNELLO CRITICITA' DPC COMPATTO: da sempre aperto (302x463,9 px, 48,8% dell'altezza del viewport) a UNA riga chiusa di default «Criticita DPC · 12/12 · 0 gialle» (302x34,2 px, 3,6%). Un click apre il dettaglio con i 3 rischi separati (idrogeologico, idraulico, temporali) e un click lo richiude.",
+  "NIENTE «0 0 0 0»: nel dettaglio la tabella mostra solo i livelli presenti (es. «2 gialle», «1 arancione») e «nessuna» quando il rischio e' zero. Se il giorno non e' coperto dal bollettino la riga dice «non disponibile», non uno zero falso. Non toccati zone, badge, tooltip e switch «Criticita DPC»."
+] },
 { version: '1.3.1.8', date: '2026-12-12', changes: [
   "CONFINI REGIONALI SOTTO LE ZONE DPC: il riempimento delle 187 zone diventa opaco, cosi' la basemap OSM (che contiene i confini delle 20 regioni) e i riempimenti delle 107 province non trasparivano piu' sotto le zone e non sembrano piu' 'regioni sfocate'. Non esiste un layer vettoriale regions/admin1 nell'app: misurati 0 path; le regioni sono nelle tile OSM.",
   "GATE INVARIATO: lo stile opaco esiste solo con DPCZ attivo (stesso gate di _zoneBordersOff). Se il dato zone manca, il modulo non parte e regioni/province tornano. Non toccati badge, tooltip, 306 punti e nowcast."
@@ -46348,6 +46396,13 @@ window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: 
         var p = iso.split('-');
         return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : iso;
     }
+    /* 1.3.1.9 - data CORTA per la riga compatta: «14/12», senza anno.
+       L'anno resta nel dettaglio aperto (itDate e availabilityHtml). */
+    function shortDate(iso) {
+        if (!iso) return '—';
+        var p = iso.split('-');
+        return p.length === 3 ? (p[2] + '/' + p[1]) : iso;
+    }
     /* Indice di calendario: 0=Oggi, 1=Domani, 2=Dopodomani. Legge il pulsante
        ATTIVO della .day-selector globale (unica fonte di verita' per l'utente);
        in fallback usa currentDay - currentDayOffset (mai il solo currentDay). */
@@ -46597,17 +46652,65 @@ window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: 
         }
         return c;
     }
+    /* 1.3.1.9 - etichetta di conteggio solo per i livelli presenti:
+       «11 gialle», «1 arancione», «2 rosse». Zero non viene mostrato. */
+    function levelCountLabel(n, code) {
+        if (code === 'orange') return n + ' arancion' + (n === 1 ? 'e' : 'i');
+        if (code === 'red') return n + ' ross' + (n === 1 ? 'a' : 'e');
+        return n + ' giall' + (n === 1 ? 'a' : 'e');
+    }
+    /* Riga compatta: conteggio delle ZONE per livello MASSIMO fra i 3 rischi
+       (stessa semantica del dpc_map_class: nessuna somma in un indice unico).
+       Se il giorno non e' coperto dal bollettino lo dice, invece di mostrare
+       uno zero che sembrerebbe «nessuna criticità». */
+    function compactSummary(zones, day) {
+        if (!day || !zones.length) {
+            return {
+                text: 'non disponibile',
+                cls: 'hydro-lv-none',
+                title: 'Bollettino DPC non disponibile per questo giorno: il DPC pubblica oggi e domani. Clicca per il dettaglio.'
+            };
+        }
+        var n = { yellow: 0, orange: 0, red: 0 }, i, j, r, lv, worst;
+        for (i = 0; i < zones.length; i++) {
+            worst = 'none';
+            for (j = 0; j < HYDRO_RISKS.length; j++) {
+                r = HYDRO_RISKS[j];
+                lv = (zones[i].levels && zones[i].levels[r.key]) || 'unknown';
+                if (LV_RANK[lv] > LV_RANK[worst]) worst = lv;
+            }
+            if (n[worst] !== undefined) n[worst]++;
+        }
+        var parts = [], out;
+        if (n.red) parts.push(levelCountLabel(n.red, 'red'));
+        if (n.orange) parts.push(levelCountLabel(n.orange, 'orange'));
+        if (n.yellow) parts.push(levelCountLabel(n.yellow, 'yellow'));
+        if (!parts.length) parts.push('0 gialle');
+        out = parts.join(' · ');
+        return {
+            text: out,
+            cls: n.red ? 'hydro-lv-red' : n.orange ? 'hydro-lv-orange' : n.yellow ? 'hydro-lv-yellow' : 'hydro-lv-none',
+            title: 'Zone con criticità (livello massimo fra i 3 rischi): ' + out + '. Clicca per il dettaglio dei 3 rischi separati.'
+        };
+    }
     function riskTableHtml(zones) {
-        var html = '<div class="hydro-risks-grid">', i, j, r, c, code;
+        var html = '<div class="hydro-risks-grid">', i, j, r, c, code, parts;
         for (i = 0; i < HYDRO_RISKS.length; i++) {
             r = HYDRO_RISKS[i]; c = countsFor(zones, r.key);
-            html += '<div class="hydro-risk-cell"><div class="hydro-risk-name">' + r.short + '</div><div class="hydro-risk-bars">';
-            for (j = 0; j < CODES.length; j++) {
+            parts = [];
+            /* 1.3.1.9 - niente «0 0 0 0»: si mostrano solo i livelli presenti;
+               se sono tutti zero la cella dice «nessuna» con il verde DPC. */
+            for (j = 1; j < CODES.length; j++) {
                 code = CODES[j];
-                html += '<span class="hydro-risk-lv" title="' + HYDRO_LABELS[code] + '"><i style="background:' +
-                    HYDRO_COLORS[code] + '"></i>' + c[code] + '</span>';
+                if (!c[code]) continue;
+                parts.push('<span class="hydro-risk-lv" title="' + HYDRO_LABELS[code] + '"><i style="background:' +
+                    HYDRO_COLORS[code] + '"></i>' + levelCountLabel(c[code], code) + '</span>');
             }
-            html += '</div><div class="hydro-risk-enc">' + r.enc + (c.unknown ? ' · non definita ' + c.unknown : '') + '</div></div>';
+            if (!parts.length) {
+                parts.push('<span class="hydro-risk-lv"><i style="background:' + HYDRO_COLORS.none + '"></i>nessuna</span>');
+            }
+            html += '<div class="hydro-risk-cell"><div class="hydro-risk-name">' + r.short + '</div><div class="hydro-risk-bars">' +
+                parts.join('') + '</div><div class="hydro-risk-enc">' + r.enc + (c.unknown ? ' · non definita ' + c.unknown : '') + '</div></div>';
         }
         return html + '</div>';
     }
@@ -46629,37 +46732,29 @@ window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: 
     function renderPanel() {
         var panel = byId('hydro-panel');
         if (!panel) return;
-        var d = dayEntry(), t = targetDate(), zones = dayZones(), ci = calendarIndex();
+        var d = dayEntry(), t = targetDate(), zones = dayZones();
+        /* 1.3.1.9 - riga unica: «Criticità DPC · 14/12 · 0 gialle».
+           Il nome del giorno (Oggi/Domani/Dopodomani) resta nella .day-selector
+           globale; qui la data corta senza anno. */
         var title = byId('hydro-panel-title');
-        if (title) {
-            title.textContent = 'Criticità DPC — ' + (DAY_NAMES[ci] || 'Oggi') + ' ' + itDate(t) + ' · 3 rischi separati';
+        if (title) title.textContent = 'Criticità DPC';
+        var compactDate = byId('hydro-compact-date');
+        if (compactDate) compactDate.textContent = shortDate(t);
+        var compactLevels = byId('hydro-compact-levels');
+        if (compactLevels) {
+            var summary = compactSummary(zones, d);
+            compactLevels.textContent = summary.text;
+            compactLevels.className = 'hydro-compact-levels ' + summary.cls;
+            compactLevels.title = summary.title;
         }
         var bul = byId('hydro-bulletin');
         if (bul) bul.textContent = (d && d.source && d.source.index_label) || '';
-        // FIX 1.3.0.7 - riga compatta SEMPRE visibile: 3 badge SEPARATI, uno per
-        // rischio, con i 4 livelli affiancati negli stessi colori DPC validati.
-        // Solo presentazione: riusa countsFor(), nessun calcolo meteorologico nuovo.
-        var mini = byId('hydro-mini');
-        if (mini) {
-            var mh = '', mi, mj, mr, mc, mcode;
-            for (mi = 0; mi < HYDRO_RISKS.length; mi++) {
-                mr = HYDRO_RISKS[mi]; mc = countsFor(zones, mr.key);
-                mh += '<span class="hydro-mini-badge"><b>' + mr.short + '</b>';
-                for (mj = 0; mj < CODES.length; mj++) {
-                    mcode = CODES[mj];
-                    mh += '<span title="' + HYDRO_LABELS[mcode] + '"><i class="hydro-mini-sw" style="background:' +
-                        HYDRO_COLORS[mcode] + '"></i>' + mc[mcode] + '</span>';
-                }
-                mh += '</span>';
-            }
-            mini.innerHTML = mh;
-        }
         var container = byId('hydro-legend');
         if (container) {
             var html = '<div class="hydro-combined-head">Vista combinata come la DPC — i 3 rischi restano SEPARATI (nessuna somma in un indice unico)</div>';
-            // FIX 1.3.0.40 - legenda DPC riscritta: pieno/righe/puntini e i tre
-            // colori di livello con lettera di classificazione (G/A/R), ben
-            // visibili. Nessun testo "clicca": il pannello e' sempre aperto.
+            // 1.3.1.9 - legenda DPC: pieno/righe/puntini e i tre colori di
+            // livello con lettera di classificazione (G/A/R). Vive nel dettaglio
+            // aperto al click: la riga compatta resta una sola.
             html += '<div class="hydro-combined-key">Come leggere la mappa (convenzione DPC): <b>pieno = rischio idraulico</b> · ' +
                 '<b>righe bianche diagonali = rischio idrogeologico</b> · <b>puntini bianchi = temporali</b>. ' +
                 'Il colore del riempimento e del bordo e il livello MASSIMO ufficiale (dpc_map_class); ' +
@@ -46671,8 +46766,8 @@ window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: 
                 '<br>I tre valori ufficiali restano separati nella tabella qui sotto.</div>';
             html += riskTableHtml(zones);
             html += availabilityHtml();
-            // FIX 1.3.0.7 - nota didattica .hydro-only3 RIMOSSA dallo schermo:
-            // lo stesso testo e' ora nel title di #hydro-mini (non piu' a schermo).
+            // 1.3.1.9 - la nota didattica resta nel title della riga compatta
+            // (#hydro-compact-levels) e nel title del bottone, non a schermo.
             container.innerHTML = html;
         }
         var status = byId('hydro-status');
@@ -46810,6 +46905,21 @@ window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: 
 
 
 
+    /* 1.3.1.9 - apertura/chiusura del dettaglio. Il pannello resta in pagina:
+       non si nasconde, si compatta. Chi tocca il bottone non muove la mappa. */
+    function setHydroExpanded(on) {
+        var body = byId('hydro-body');
+        var btn = byId('hydro-toggle');
+        if (body) body.hidden = !on;
+        if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    }
+    window.hydroTogglePanel = function (ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        var body = byId('hydro-body');
+        if (!body) return;
+        setHydroExpanded(body.hidden);
+    };
+
     window.toggleHydroLayer = function (on) {
         var cb = byId('switch-hydro');
         if (cb && cb.checked !== !!on) cb.checked = !!on;
@@ -46818,11 +46928,14 @@ window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: 
         if (!on) {
             if (panel) panel.hidden = true;
             if (wrap) wrap.style.display = 'none';
+            setHydroExpanded(false);
             clearLayers();
             resumeRiskPaint();
             return;
         }
         if (panel) panel.hidden = false;
+        /* 1.3.1.9 - all'accensione del layer il pannello parte CHIUSO (una riga). */
+        setHydroExpanded(false);
         suspendRiskPaint();
         renderPanel();
         if (!mapReady()) {
