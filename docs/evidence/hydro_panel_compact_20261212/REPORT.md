@@ -67,6 +67,10 @@ Il criterio richiesto (**≤ 60 px, 1 riga**) è rispettato: **34,2 px, 1 riga**
 
 - Oggi 12/12 (dato presente, tutti zero): `Criticità DPC · 12/12 · 0 gialle`.
 - Domani 13/12 (non coperto dal bollettino): `Criticità DPC · 13/12 · non disponibile`.
+- **Dopodomani 14/12** (il caso esatto della schermata utente, misurato LIVE
+  su Pages): `Criticità DPC · 14/12 · non disponibile`, **34,2 px, 1 riga**.
+  Il DPC non pubblica il 14/12: uno zero sarebbe falso. Se il giorno fosse
+  pubblicato con tutti i livelli a zero la riga sarebbe `14/12 · 0 gialle`.
 - Con un giorno coperto e criticità presenti la stessa riga diventa, per
   esempio, `Criticità DPC · 12/12 · 2 gialle · 1 arancione` (ordine
   rosso → arancione → giallo, conteggio delle zone per livello massimo fra i
@@ -165,9 +169,13 @@ Evidenze locali: `work_1319/evidence/` (screenshot completi e crop,
   - click reale (`Input.dispatchMouseEvent`, 268,5 / 804,9) → **381,6 px**,
     `aria-expanded=true`, 3 celle rischio, 3 etichette «nessuna»;
   - secondo click → **34,2 px**, `aria-expanded=false`;
+  - **Dopodomani 14/12 selezionato live**: riga
+    `Criticità DPC · 14/12 · non disponibile`, **34,2 px, 1 riga** (il DPC
+    non pubblica il 14/12: nessuno zero falso);
   - centro mappa **42.500000 / 12.500000**, zoom **6** invariati in tutti e
     3 gli stati; **0 eccezioni JS**.
 - Screenshot live: `live_1319_closed_panel.png` (chiuso),
-  `live_1319_open_panel.png` (aperto al click); misure in
+  `live_1319_open_panel.png` (aperto al click),
+  `live_1319_dopodomani_panel.png` (caso esatto «14/12»); misure in
   `live_1319_click.json`.
 
