@@ -144,7 +144,30 @@ Evidenze locali: `work_1319/evidence/` (screenshot completi e crop,
 `before_1318_measure.json`, `after_1319_measure.json`,
 `click_test_1319.json`, composite `before_after_panel.png`).
 
-## Verifica LIVE (Pages)
+## Verifica LIVE (Pages, 2026-12-12)
 
-Da compilare dopo il deploy: commit di release, run Pages, sha256 servito,
-misura del pannello live e screenshot.
+- Push: release commit **`abe91b8e549f3cb79b28ccfba24b7329be848920`**
+  (2026-12-12T13:52:07Z), tree `35f429f1fee8f904b3ae092dcffd86130ac64c17`,
+  **1006 blob**. Post-check **14/14** blob identici;
+  `mri-light-1.3.1.8.html` assente.
+- Pages: run **`48982137761`** (`workflow_dispatch`), `completed success`
+  alle 13:53:34Z. `index.html` servito = **4.684.096 byte**, sha256
+  **`43b7c7629c90dafcc564d05c72c3abf47833e9f0d4154cf8873a3abae3e39a63`**,
+  0 CR → **MATCH** con il file locale. `sw.js` servito = **36.340 byte**,
+  sha256 **`e9d3800d01d204c997f2f0349e52310ea48018ae3ffaeb719018bfb65ededf2e`**
+  → **MATCH**.
+- CDP live (Edge headless, viewport 1400 × 950, URL Pages):
+  - APP_VERSION **1.3.1.9**; **187** path `hydro-zone`; switch
+    `#switch-hydro` checked, **755,5 / 272 · 110 × 22 px** (invariato);
+  - pannello chiuso **302 × 34,2 px**, **3,60%** dell'altezza, **0,78%**
+    dell'area, **1 riga**, **7 elementi visibili**, **0** badge/numeri;
+    riga `Criticità DPC · 12/12 · 0 gialle`;
+  - click reale (`Input.dispatchMouseEvent`, 268,5 / 804,9) → **381,6 px**,
+    `aria-expanded=true`, 3 celle rischio, 3 etichette «nessuna»;
+  - secondo click → **34,2 px**, `aria-expanded=false`;
+  - centro mappa **42.500000 / 12.500000**, zoom **6** invariati in tutti e
+    3 gli stati; **0 eccezioni JS**.
+- Screenshot live: `live_1319_closed_panel.png` (chiuso),
+  `live_1319_open_panel.png` (aperto al click); misure in
+  `live_1319_click.json`.
+
