@@ -4355,9 +4355,13 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.7';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.1.8';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-12';
     const APP_CHANGELOG = [
+{ version: '1.3.1.8', date: '2026-12-12', changes: [
+  "CONFINI REGIONALI SOTTO LE ZONE DPC: il riempimento delle 187 zone diventa opaco, cosi' la basemap OSM (che contiene i confini delle 20 regioni) e i riempimenti delle 107 province non trasparivano piu' sotto le zone e non sembrano piu' 'regioni sfocate'. Non esiste un layer vettoriale regions/admin1 nell'app: misurati 0 path; le regioni sono nelle tile OSM.",
+  "GATE INVARIATO: lo stile opaco esiste solo con DPCZ attivo (stesso gate di _zoneBordersOff). Se il dato zone manca, il modulo non parte e regioni/province tornano. Non toccati badge, tooltip, 306 punti e nowcast."
+] },
 { version: '1.3.1.7', date: '2026-12-12', changes: [
   "MOTO A SCALA GRANDE (C3): il nowcast usa il moto lisciato a 20 px (gaussiana sigma 8, normalizzata sulla maschera di pioggia) per i lead fino a +60; oltre +60 resta il moto denso. L'ablazione del protocollo 2026-12-11 misura CSI5 +0,0253 e FSS15 +0,0733 a +30, CSI5 +0,0078 e FSS15 +0,1394 a +60, centroide +60 da 57,7 a 20,4 km (11-20) e da 41,8 a 11,3 km (06-21).",
   "I pesi 5/10/20 NON sono introdotti: l'ingrediente attivo e' il solo sm20. A +90 il moto a scala grande non si applica (CSI5 -0,008 nell'ablazione).",
@@ -45588,7 +45592,19 @@ initMap();
             weight: 0.6,
             opacity: 0.8,
             fillColor: zoneColor(agg),
-            fillOpacity: agg ? 0.55 : 0.10
+            /* 1.3.1.8 - SOTTO LE ZONE NON SI VEDE PIU' NULLA.
+               I confini delle 20 regioni NON sono un layer vettoriale
+               dell'app (non esiste un layer `regions`/`admin1`: 0 path nel
+               DOM; l'app ha solo 107 province e 187 zone DPC). Le regioni
+               sono disegnate DENTRO le tile OSM: con fill 0.55 le linee
+               viola della basemap e i riempimenti delle province
+               trasparivano e sembravano "regioni sfocate" sotto le zone.
+               Il riempimento diventa OPACO: la basemap non passa piu'
+               attraverso le zone. Il gate e' lo stesso di _zoneBordersOff:
+               questo stile viene applicato SOLO quando DPCZ e' attivo; se
+               il dato zone manca il modulo non parte, la basemap resta
+               quella di sempre e regioni/province tornano (fallback). */
+            fillOpacity: 1
         };
     }
 

@@ -364,7 +364,19 @@
             weight: 0.6,
             opacity: 0.8,
             fillColor: zoneColor(agg),
-            fillOpacity: agg ? 0.55 : 0.10
+            /* 1.3.1.8 - SOTTO LE ZONE NON SI VEDE PIU' NULLA.
+               I confini delle 20 regioni NON sono un layer vettoriale
+               dell'app (non esiste un layer `regions`/`admin1`: 0 path nel
+               DOM; l'app ha solo 107 province e 187 zone DPC). Le regioni
+               sono disegnate DENTRO le tile OSM: con fill 0.55 le linee
+               viola della basemap e i riempimenti delle province
+               trasparivano e sembravano "regioni sfocate" sotto le zone.
+               Il riempimento diventa OPACO: la basemap non passa piu'
+               attraverso le zone. Il gate e' lo stesso di _zoneBordersOff:
+               questo stile viene applicato SOLO quando DPCZ e' attivo; se
+               il dato zone manca il modulo non parte, la basemap resta
+               quella di sempre e regioni/province tornano (fallback). */
+            fillOpacity: 1
         };
     }
 
