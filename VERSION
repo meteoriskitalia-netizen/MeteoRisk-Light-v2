@@ -1,7 +1,17 @@
-VERSION=1.3.1.14
-BUILD=252
-DATE=2026-12-17
-APP_FILE=mri-light-1.3.1.14.html
+VERSION=1.3.1.15
+BUILD=253
+DATE=2026-12-18
+APP_FILE=mri-light-1.3.1.15.html
+MeteoRisk Light - 1.3.1.15 - PIOGGE PREVISTE (ECMWF IFS 0.025, ITALIA): voce #metric-select 'Piogge previste' con raster composito __precip_snowlevel (pioggia palette precipitation + neve solida viola palette snow_solid dove snow_fraction >= 0,5 e SWE > 0 + isolinee quota neve FL-500 ogni 500 m con etichette '1500 m'), preset del pannello mappe previsionali, legenda dedicata, uscita con ripristino poligoni. (BUILD=253, release)
+VERSION=1.3.1.15
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=253
+RELEASE_TYPE=release
+DATE=2026-12-18
+NOTE=Release 1.3.1.15 BUILD=253 (bump dalla 1.3.1.14 BUILD=252). PEZZO MAPPA PIOGGE PREVISTE (work_snowmap). A) RENDERER (render_fm_webp.py + color_scales.json): nuovo composito __precip_snowlevel, gate esplicito ecmwf_ifs025 + regione italia, legge 8 campi dello stesso frame (precipitation, snowfall_water_equivalent, snow_fraction, temperature_850hPa, temperature_500hPa, geopotential_height_1000hPa, _850hPa, _500hPa). Pioggia = max(precipitation - SWE, 0) fuori dalla maschera neve; neve = SWE dove snow_fraction >= 0,5 e SWE > 0; nuova scala snow_solid (16 bande 0..30 mm, prima trasparente, viola/lavanda). Quota neve = FL - 500 m (Metodo B): T1000* = T850 + 6,5*(Z850-Z1000)/1000 solo ramo T850<=0, FL = primo passaggio >0 -> <=0 tra (Z1000,T1000*), (Z850,T850), (Z500,T500); isolinee ogni 500 m, etichette 'NNNN m'; legenda/manifest con campi e formula. T+0 escluso (mancano precipitation/SWE/snow_fraction): 84/85 frame compositabili. scale_sha256 del composito include anche snow_solid e lo stile (soglia/quota/intervallo/label_unit); gli altri digest restano identici. B) CLIENT: option #metric-select value=precip_snow 'Piogge previste'; snowMapActivate imposta fmDomain=ecmwf_ifs025, fmVariable=__precip_snowlevel, fmRegion=italy, apre #forecast-maps-panel in preset (classe fm-snow-preset nasconde dominio/variabile/area, titolo Piogge previste, player/slider/run esistenti), legenda dedicata fmPrecipSnowLegend (pioggia mm passo modello, neve viola, snow_fraction >= 0,5, isolinee quota neve FL-500 ogni 500 m, stima +/-300 m, fonte ECMWF via Open-Meteo); updateMapColors/renderLegend escono subito con snowMapActive; uscita con snowMapDeactivate (selectMetric altra metrica, chiusura pannello, productDefs().rischi.off) che chiude il pannello via toggleForecastMaps e ripristina overlay di rischio, preset e controlli; nessun fallback .om per il composito. C) TEST: test_render_fm_webp_precip_snow.py, test_precip_snow_map.mjs, sezione K in test_fm_webp_palette_sync.mjs, test_html_js_syntax, node --check, suite radar_engine. Nuovo html mri-light-1.3.1.15.html; rimosso mri-light-1.3.1.14.html; CACHE_NAME=mri-1.3.1.15; evidenze in docs/evidence/precip_snow_20261218/.
+APP_FILE=mri-light-1.3.1.15.html
 MeteoRisk Light - 1.3.1.14 - ENSEMBLE: RINORMALIZZAZIONE DEL SUPPORTO DEL RUMORE DI BANDA (spread-skill reale@+60 dev 2,99->1,91, confirm 2,65->1,83; BSS5@+60 +0,0312 confirm; CRPS -0,00178 confirm) + tail_dispersion SPENTO a 0.0 con getter corretto (bug or 0.15: 0 non diventa piu' 0,15). Payload noise.noise_renorm=true, noise_support, tail_dispersion. (BUILD=252, release)
 VERSION=1.3.1.14
 MAJOR=1

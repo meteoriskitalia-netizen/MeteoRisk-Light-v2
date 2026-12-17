@@ -462,6 +462,23 @@ def scale_sha256(scales: dict, var: str, theme: str = "light"):
     same digest as the current one, so the pixels can never be silently reused
     with a scale of another theme.
     """
+    comp = composite_def(var)
+    if comp and comp.get("extra_scales"):
+        variant = _scale_variant(scales, palette_var(var), theme)
+        if variant is None:
+            return None
+        extra = {}
+        for name in comp["extra_scales"]:
+            ev = _scale_variant(scales, name, theme)
+            if ev is None:
+                return None
+            extra[name] = ev
+        doc = {"theme": theme, "scale": variant, "extra_scales": extra}
+        if comp.get("digest_style"):
+            doc["style"] = comp["digest_style"]
+        text = json.dumps(doc, sort_keys=True, separators=(",", ":"),
+                          ensure_ascii=False)
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()
     variant = _scale_variant(scales, palette_var(var), theme)
     if variant is None:
         return None
@@ -572,6 +589,9 @@ def composite_ready(var: str, present) -> bool:
         names = set(present)
     except TypeError:
         return False
+    fields = comp.get("fields")
+    if fields:
+        return all(f in names for f in fields)
     return comp["raster"] in names and comp["isobars"] in names
 
 
@@ -589,6 +609,90 @@ def contour_interval_for(var: str, region: str | None = None):
     if region is not None and region in table:
         return table[region]
     return table.get("default")
+
+
+# --------------------------------------------------------------------------- #
+# GATE DEI COMPOSITI RISTRETTI (1.3.1.15)
+#
+# ``__precip_snowlevel`` (Piogge previste) si produce SOLO per ECMWF IFS 0.025
+# e SOLO per la regione Italia (385x453): gli altri domini non hanno il set di
+# campi verificato e le altre regioni non sono previste dal prodotto. Il gate e'
+# esplicito (dominio + regione) e vale sia per l'aggiunta automatica del
+# composito nel ciclo di render sia dentro il worker (seconda serratura).
+# --------------------------------------------------------------------------- #
+COMPOSITE_DOMAINS = {"__precip_snowlevel": frozenset({"ecmwf_ifs025"})}
+COMPOSITE_REGIONS = {"__precip_snowlevel": frozenset({"italia"})}
+
+
+def composite_allowed(var, domain, region=None) -> bool:
+    """True when the composite ``var`` may be produced for domain/region."""
+    if not composite_def(var):
+        return False
+    doms = COMPOSITE_DOMAINS.get(var)
+    if doms is not None and domain not in doms:
+        return False
+    regs = COMPOSITE_REGIONS.get(var)
+    if regs is not None and region is not None and region not in regs:
+        return False
+    return True
+
+
+def snow_level_grid(t850, t500, z1000, z850, z500, offset_m=500.0):
+    """Snow-level estimate ``FL - offset_m`` (metres) from pressure levels.
+
+    FL = first >0 -> <=0 degC crossing of the linear profile
+    [(Z1000, T1000*), (Z850, T850), (Z500, T500)], with
+    ``T1000* = T850 + 6.5 * (Z850 - Z1000) / 1000`` used ONLY in the cold
+    branch (``T850 <= 0``). In the warm branch (``T850 > 0``) the crossing is
+    between 850 and 500 hPa. Returns NaN where FL is undefined: no crossing
+    (e.g. ``T500 > 0``) or ``T1000* <= 0`` (freezing level below the 1000 hPa
+    level: snow level <= 0 m, no positive contour).
+    """
+    t850 = np.asarray(t850, dtype=np.float64)
+    t500 = np.asarray(t500, dtype=np.float64)
+    z1000 = np.asarray(z1000, dtype=np.float64)
+    z850 = np.asarray(z850, dtype=np.float64)
+    z500 = np.asarray(z500, dtype=np.float64)
+    out = np.full(t850.shape, np.nan, dtype=np.float64)
+    fin = (np.isfinite(t850) & np.isfinite(t500)
+           & np.isfinite(z850) & np.isfinite(z500))
+    warm = fin & (t850 > 0.0) & (t500 <= 0.0) & (t500 < t850)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        fl_warm = z850 + (0.0 - t850) * (z500 - z850) / (t500 - t850)
+    out = np.where(warm, fl_warm, out)
+    t1000s = t850 + 6.5 * (z850 - z1000) / 1000.0
+    cold = (np.isfinite(t850) & np.isfinite(z850) & np.isfinite(z1000)
+            & np.isfinite(t1000s) & (t850 <= 0.0) & (t1000s > 0.0)
+            & (t1000s > t850) & (z850 > z1000))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        fl_cold = z1000 + (0.0 - t1000s) * (z850 - z1000) / (t850 - t1000s)
+    out = np.where(cold, fl_cold, out)
+    out = out - float(offset_m)
+    out[~np.isfinite(out)] = np.nan
+    return out
+
+
+def precip_snow_fields(precip, swe, snow_fraction, t850, t500, z1000,
+                       z850, z500, threshold=0.5, offset_m=500.0):
+    """Rain, solid-snow and snow-level fields of ``__precip_snowlevel``.
+
+    * snow mask = ``snow_fraction >= threshold`` AND ``SWE > 0`` (NaN -> 0);
+    * snow (mm water equivalent) = SWE where the mask is true, else 0;
+    * rain (mm) = ``max(precipitation - SWE, 0)`` outside the mask, else 0
+      (ECMWF SWE can slightly exceed precipitation: clip at 0, never invent rain);
+    * snow level (m) = ``snow_level_grid(...)`` (NaN where undefined).
+    """
+    precip = np.asarray(precip, dtype=np.float64)
+    swe = np.asarray(swe, dtype=np.float64)
+    sf = np.asarray(snow_fraction, dtype=np.float64)
+    precip = np.where(np.isfinite(precip) & (precip > 0.0), precip, 0.0)
+    swe = np.where(np.isfinite(swe) & (swe > 0.0), swe, 0.0)
+    sf = np.where(np.isfinite(sf), sf, 0.0)
+    snow_mask = (sf >= float(threshold)) & (swe > 0.0)
+    rain = np.where(snow_mask, 0.0, np.maximum(precip - swe, 0.0))
+    snow = np.where(snow_mask, swe, 0.0)
+    snow_level = snow_level_grid(t850, t500, z1000, z850, z500, offset_m)
+    return rain, snow, snow_mask.astype(np.float64), snow_level
 
 
 # --------------------------------------------------------------------------- #
@@ -1555,6 +1659,42 @@ COMPOSITE_VARS = {
         # incollato addosso a un altro numero (vedi `strict_labels`).
         "strict_labels": True,
     },
+    # 1.3.1.15 - "Piogge previste": pioggia liquida (palette precipitation) +
+    # neve solida (palette snow_solid, viola/lavanda) + isolinee di quota neve
+    # (FL - 500 m) ogni 500 m con etichette "NNNN m". Legge gli 8 campi dallo
+    # stesso frame .om di ECMWF; solo dominio ecmwf_ifs025, solo regione italia.
+    "__precip_snowlevel": {
+        "kind": "precip_snowlevel",
+        "raster": "precipitation",
+        "fields": (
+            "precipitation",
+            "snowfall_water_equivalent",
+            "snow_fraction",
+            "temperature_850hPa",
+            "temperature_500hPa",
+            "geopotential_height_1000hPa",
+            "geopotential_height_850hPa",
+            "geopotential_height_500hPa",
+        ),
+        "snow_scale": "snow_solid",
+        "snow_fraction_threshold": 0.5,
+        "snow_level_offset_m": 500.0,
+        "isobar_color": (255, 255, 255, int(round(CONTOUR_ALPHA * 255.0))),
+        "isobar_casing": (15, 23, 42, 150),
+        "isobar_interval": {"default": 500.0},
+        "isobar_unit": "m",
+        "label_unit": " m",
+        "strict_labels": True,
+        "extra_scales": ("snow_solid",),
+        "digest_style": {
+            "snow_fraction_threshold": 0.5,
+            "snow_level_offset_m": 500.0,
+            "isobar_interval": 500.0,
+            "isobar_color": [255, 255, 255],
+            "isobar_casing": [15, 23, 42, 150],
+            "label_unit": " m",
+        },
+    },
 }
 
 # Font delle etichette del composito (px di output). Il composito e' UNA sola
@@ -2252,7 +2392,7 @@ def _draw_contours(draw, sub, cgrid, scale, variant, interval, ss=1.0, placed=No
                    color=None, strict_labels=False, casing_color=None,
                    bg_rgba=None, casing_px=None, label_ink=None, label_halo=None,
                    label_halo_px=None, smooth_joins=False, label_pad_px=None,
-                   label_gap_px=None):
+                   label_gap_px=None, label_unit=None):
     """Draw the isolines of ``sub`` (and their VALUE labels) on ``draw``.
 
     ``draw`` is an ImageDraw on the SUPERSAMPLED overlay: every coordinate is
@@ -2387,7 +2527,8 @@ def _draw_contours(draw, sub, cgrid, scale, variant, interval, ss=1.0, placed=No
             total += _polyline_length(line)
         if total < LABEL_MIN_POLYLINE_PX and not force_labels:
             continue
-        text = _format_level(level, interval)
+        text = _format_level(level, interval) + (
+            "" if not label_unit else str(label_unit))
         candidates = _label_candidates(lines, LABEL_MIN_SPACING_PX)
         if force_labels and not candidates and lines and not strict_labels:
             # Pressione e geopotenziale devono mantenere il valore anche sui
@@ -2928,7 +3069,8 @@ def _overlay_drawer(sub, cgrid, scale, variant, interval, placed,
                     contour_color=None, strict_labels=False,
                     contour_casing=None, contour_bg=None, contour_casing_px=None,
                     label_ink=None, label_halo=None, label_halo_px=None,
-                    smooth_joins=False, label_pad_px=None, label_gap_px=None):
+                    smooth_joins=False, label_pad_px=None, label_gap_px=None,
+                    label_unit=None):
     """Build the draw callback of the overlay (isolines + wind arrows).
 
     ``sub`` is the data-grid field (for the isolines), ``speed_out``/
@@ -2954,7 +3096,7 @@ def _overlay_drawer(sub, cgrid, scale, variant, interval, placed,
                            casing_px=contour_casing_px, label_ink=label_ink,
                            label_halo=label_halo, label_halo_px=label_halo_px,
                            smooth_joins=smooth_joins, label_pad_px=label_pad_px,
-                           label_gap_px=label_gap_px)
+                           label_gap_px=label_gap_px, label_unit=label_unit)
         if speed_out is not None and dir_out is not None:
             _draw_wind_arrows(draw, speed_out, dir_out,
                               arrow_grid if arrow_grid is not None else cgrid,
@@ -3584,13 +3726,27 @@ def _render_var_task(payload) -> dict:
 
         # Composito: il secondo campo dello stesso frame disegna le isolinee.
         iso_arr = None
-        if comp:
+        if comp and comp.get("isobars"):
             try:
                 iso_arr = read_frame_array(reader, comp["isobars"])
             except Exception as exc:
                 return {"var": var, "valid_time": valid_time,
                         "error": "%s/%s read failed: %s"
                                  % (valid_time, comp["isobars"], exc)}
+        # 1.3.1.15 - composito "Piogge previste": gli altri campi dello STESSO
+        # frame (neve, frazione neve, temperature e geopotenziali per la quota).
+        comp_fields_arr = None
+        if comp and comp.get("kind") == "precip_snowlevel":
+            try:
+                comp_fields_arr = {}
+                for _fn in comp["fields"]:
+                    if _fn == comp["raster"]:
+                        continue        # gia' letto in `arr`
+                    comp_fields_arr[_fn] = read_frame_array(reader, _fn)
+            except Exception as exc:
+                return {"var": var, "valid_time": valid_time,
+                        "error": "%s/%s read failed: %s"
+                                 % (valid_time, var, exc)}
 
         # Wind arrows: the direction array has no color scale of its own; it
         # is read explicitly from the SAME frame (one read per direction var,
@@ -3644,6 +3800,37 @@ def _render_var_task(payload) -> dict:
                              % (valid_time, var, exc)}
         palette_scale = float(anom.get("palette_scale") or 1.0)
 
+    comp_kind = comp.get("kind") if comp else None
+    snow_lookup = None
+    rain_arr = snow_val_arr = snow_mask_arr = snow_level_arr = None
+    if comp_kind == "precip_snowlevel":
+        # Campi calcolati sulla griglia SORGENTE, prima di crop/resample: la
+        # maschera neve, i due raster (pioggia/neve) e la quota neve (isolinee).
+        if comp_fields_arr is None or any(
+                _fn not in comp_fields_arr for _fn in comp["fields"]
+                if _fn != comp["raster"]):
+            return {"var": var, "valid_time": valid_time,
+                    "error": "%s/%s: campi del composito mancanti"
+                             % (valid_time, var)}
+        snow_scale = comp["snow_scale"]
+        if snow_scale not in st["lookups"]:
+            st["lookups"][snow_scale] = make_lookup(scales, snow_scale, "light")
+        snow_lookup = st["lookups"][snow_scale]
+        if snow_lookup is None:
+            return {"var": var, "valid_time": valid_time, "skip": "no_scale"}
+        rain_arr, snow_val_arr, snow_mask_arr, snow_level_arr = \
+            precip_snow_fields(
+                arr,
+                comp_fields_arr["snowfall_water_equivalent"],
+                comp_fields_arr["snow_fraction"],
+                comp_fields_arr["temperature_850hPa"],
+                comp_fields_arr["temperature_500hPa"],
+                comp_fields_arr["geopotential_height_1000hPa"],
+                comp_fields_arr["geopotential_height_850hPa"],
+                comp_fields_arr["geopotential_height_500hPa"],
+                threshold=comp["snow_fraction_threshold"],
+                offset_m=comp["snow_level_offset_m"])
+
     files = []
     for rname, crop in st["crops"].items():
         if regions is not None and rname not in regions:
@@ -3651,10 +3838,30 @@ def _render_var_task(payload) -> dict:
         if anom and rname not in ANOMALY_REGIONS:
             # Seconda serratura: le anomalie esistono solo su europa/north.
             continue
+        if comp and not composite_allowed(var, st["domain"], rname):
+            # Seconda serratura: composito ristretto a dominio/regione (Italia).
+            continue
         sub = arr[crop["row0"]:crop["row1"], crop["col0"]:crop["col1"]]
         polar = crop.get("kind") == "polar"
         mask = None
-        if polar:
+        if comp_kind == "precip_snowlevel":
+            if polar:
+                continue          # composito solo Mercatore (regione italia)
+            _r0, _r1 = crop["row0"], crop["row1"]
+            _c0, _c1 = crop["col0"], crop["col1"]
+            r_out = crop["resample"](rain_arr[_r0:_r1, _c0:_c1])
+            s_out = crop["resample"](snow_val_arr[_r0:_r1, _c0:_c1])
+            m_out = crop["resample"](snow_mask_arr[_r0:_r1, _c0:_c1])
+            rgba_rain = lk(r_out)
+            rgba_snow = snow_lookup(s_out)
+            snow_sel = m_out >= float(comp["snow_fraction_threshold"])
+            rgba = np.where(snow_sel[:, :, None], rgba_snow,
+                            rgba_rain).astype(np.uint8)
+            arr_out = r_out
+            overlay_grid = crop["grid"]
+            overlay_scale = crop["scale"]
+            clip_circle = None
+        elif polar:
             arr_out, mask = crop["resample"](sub, categorical=categorical)
             overlay_grid = crop["overlay_grid"]
             overlay_scale = 1
@@ -3664,10 +3871,11 @@ def _render_var_task(payload) -> dict:
             overlay_grid = crop["grid"]
             overlay_scale = crop["scale"]
             clip_circle = None
-        rgba = lk(arr_out if palette_scale == 1.0 else arr_out * palette_scale)
-        if mask is not None:
-            # Polar disc: HARD circular alpha mask (0 outside the 20N circle).
-            rgba = mask_rgba_to_disc(rgba, mask)
+        if comp_kind != "precip_snowlevel":
+            rgba = lk(arr_out if palette_scale == 1.0 else arr_out * palette_scale)
+            if mask is not None:
+                # Polar disc: HARD circular alpha mask (0 outside the 20N circle).
+                rgba = mask_rgba_to_disc(rgba, mask)
 
         # Tratteggio della fase solida: sopra il raster, sotto le isolinee.
         if snow_arr is not None:
@@ -3683,7 +3891,10 @@ def _render_var_task(payload) -> dict:
         # layer and alpha-composited: the base raster is NEVER resampled.
         if interval is not None or dir_arr is not None or iso_arr is not None:
             iso_sub = sub
-            if iso_arr is not None:
+            if comp_kind == "precip_snowlevel":
+                iso_sub = snow_level_arr[crop["row0"]:crop["row1"],
+                                         crop["col0"]:crop["col1"]]
+            elif iso_arr is not None:
                 iso_sub = iso_arr[crop["row0"]:crop["row1"],
                                   crop["col0"]:crop["col1"]]
             dir_out = None
@@ -3733,7 +3944,9 @@ def _render_var_task(payload) -> dict:
                 # L'adattivo resta acceso SOLO fuori dal disco: nel disco
                 # l'inchiostro e' fisso e ``bg_rgba`` viene ignorato comunque.
                 contour_bg=(rgba if (comp and (style is None or bool(
-                    style.get("adaptive_labels")))) else None)),
+                    style.get("adaptive_labels")))) else None),
+                label_unit=((style or comp).get("label_unit")
+                            if comp else None)),
                 ss=POLAR_OVERLAY_SUPERSAMPLE if polar else None)
             if mask is not None:
                 # The overlay (isolines/labels/arrows) is composited on the full
@@ -4052,6 +4265,9 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
         means "the whole region set of this domain".
         """
         base = list(crops) if missing is None else list(missing)
+        if var in COMPOSITE_REGIONS:
+            allowed = COMPOSITE_REGIONS[var]
+            return [r for r in base if r in allowed]
         if var not in ANOMALY_VARS:
             return missing if missing is not None else base
         return [r for r in base if r in ANOMALY_REGIONS]
@@ -4103,8 +4319,10 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                     # conosce i compositi (non sono campi del frame): senza
                     # questa aggiunta il composito resterebbe fuori dallo stato
                     # incrementale e verrebbe riscritto a ogni run.
-                    vars_here = list(requested) + [c for c in COMPOSITE_VARS
-                                                   if c not in requested]
+                    vars_here = list(requested) + [
+                        c for c in COMPOSITE_VARS
+                        if c not in requested
+                        and composite_allowed(c, domain, rname)]
             else:
                 vars_here = sorted({k[3] for k in existing_map
                                     if k[0] == rname and k[1] == domain
@@ -4112,6 +4330,8 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
             for var in vars_here:
                 if _scale_variant(scales, palette_var(var), "light") is None:
                     continue  # nessuna scala: la variabile non e' mai resa
+                if var in COMPOSITE_VARS and not composite_allowed(var, domain, rname):
+                    continue  # composito ristretto ad altro dominio/regione
                 if var in ANOMALY_VARS and var not in anom_here:
                     continue  # qui l'anomalia non si produce: niente stato
                 stt = var_publish_state(
@@ -4279,16 +4499,48 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                         # unita' e il suo passo. Senza questi campi chi legge il
                         # manifest vedrebbe solo "m" e non saprebbe che le linee
                         # bianche sono hPa.
-                        vmanifest["composite"] = {
-                            "raster": _comp["raster"],
-                            "isobars": _comp["isobars"],
-                            "isobar_unit": COMPOSITE_ISOBAR_UNIT,
-                            "isobar_interval": contour_interval_for(var, rname),
-                            "raster_labels": False,
-                            "label_font_px": max(
-                                int(crops[rname].get("font_px") or LABEL_FONT_PX),
-                                COMPOSITE_LABEL_FONT_PX),
-                        }
+                        _comp_label_font = max(
+                            int(crops[rname].get("font_px") or LABEL_FONT_PX),
+                            COMPOSITE_LABEL_FONT_PX)
+                        if _comp.get("kind") == "precip_snowlevel":
+                            vmanifest["composite"] = {
+                                "kind": "precip_snowlevel",
+                                "raster": _comp["raster"],
+                                "rain_scale": palette_var(var),
+                                "snow_scale": _comp["snow_scale"],
+                                "snow_fraction_threshold":
+                                    _comp["snow_fraction_threshold"],
+                                "snow_level_offset_m":
+                                    _comp["snow_level_offset_m"],
+                                "snow_level_formula": (
+                                    "T1000*=T850+6.5*(Z850-Z1000)/1000 "
+                                    "(ramo T850<=0); FL=primo passaggio "
+                                    ">0-><=0 tra (Z1000,T1000*),(Z850,T850),"
+                                    "(Z500,T500); quota_neve=FL-500 m "
+                                    "(stima +/-300 m)"),
+                                "fields": list(_comp["fields"]),
+                                "isobar_unit": _comp.get("isobar_unit", "m"),
+                                "isobar_interval":
+                                    contour_interval_for(var, rname),
+                                "label_unit": str(
+                                    _comp.get("label_unit") or "").strip(),
+                                "raster_labels": False,
+                                "label_font_px": _comp_label_font,
+                                "regions": sorted(
+                                    COMPOSITE_REGIONS.get(var, ())),
+                                "domains": sorted(
+                                    COMPOSITE_DOMAINS.get(var, ())),
+                            }
+                        else:
+                            vmanifest["composite"] = {
+                                "raster": _comp["raster"],
+                                "isobars": _comp["isobars"],
+                                "isobar_unit": COMPOSITE_ISOBAR_UNIT,
+                                "isobar_interval":
+                                    contour_interval_for(var, rname),
+                                "raster_labels": False,
+                                "label_font_px": _comp_label_font,
+                            }
                     if projection:
                         vmanifest["projection"] = projection
                     if projection_meta:
@@ -4543,7 +4795,9 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                     pass
 
             names = [v for v in requested
-                     if (v in present or composite_ready(v, present)
+                     if (v in present
+                         or (composite_ready(v, present)
+                             and composite_allowed(v, domain))
                          or (v in anom_here and anomaly_ready(v, present)))] \
                 if requested else present
             # I compositi NON esistono nel frame: sono il prodotto di due campi
@@ -4558,7 +4812,9 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
             names = list(names)
             if not args.vars:
                 for _cid in COMPOSITE_VARS:
-                    if _cid not in names and composite_ready(_cid, present):
+                    if (_cid not in names and composite_ready(_cid, present)
+                            and composite_allowed(_cid, domain)
+                            and _allowed_regions(_cid)):
                         names.append(_cid)
                 for _aid in anom_here:
                     if _aid not in names and anomaly_ready(_aid, present):
@@ -4574,7 +4830,9 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                           % (domain, _hv, _hsrc), file=sys.stderr)
             if args.vars:
                 missing = [v for v in requested
-                           if v not in present and not composite_ready(v, present)
+                           if v not in present
+                           and not (composite_ready(v, present)
+                                    and composite_allowed(v, domain))
                            and not (v in anom_here and anomaly_ready(v, present))]
                 if missing:
                     print("  ~ %s: vars absent in frame: %s"

@@ -533,6 +533,48 @@ ok('J: temperature_2m light == dark (palette identica)',
     scaleMatchesJson(jsT2mBp, jsT2mColors, badCol) === false);
 }
 
+// ---------- K. SNOW_SOLID (composito "Piogge previste", 1.3.1.15) ----------
+// La palette della neve solida e' usata dal renderer per i pixel neve del composito
+// __precip_snowlevel e dal client per la legenda dedicata: deve essere IDENTICA in
+// scripts/forecast_v2/color_scales.json (scales.snow_solid) e nelle costanti JS.
+const jsSnowSolidBp = extractArrayLiteral('FM_SNOWSOLID_BREAKPOINTS');
+const jsSnowSolidColors = extractArrayLiteral('FM_SNOWSOLID_COLORS');
+ok('K: FM_SNOWSOLID_BREAKPOINTS / COLORI estratti',
+  Array.isArray(jsSnowSolidBp) && Array.isArray(jsSnowSolidColors) &&
+  jsSnowSolidBp.length === 16 && jsSnowSolidColors.length === 16,
+  `${jsSnowSolidBp && jsSnowSolidBp.length}/${jsSnowSolidColors && jsSnowSolidColors.length}`);
+ok('K: snow_solid presente in color_scales.json (light+dark)',
+  !!(scales.snow_solid && scales.snow_solid.light && scales.snow_solid.dark));
+ok('K: snow_solid breakpoints == client == 16 bande 0..30 mm',
+  !!scales.snow_solid && eq(jsSnowSolidBp, scales.snow_solid.light.breakpoints) &&
+  eq(jsSnowSolidBp, [0, 0.1, 0.2, 0.5, 1, 2, 3, 4.5, 6, 8, 10, 12.5, 15, 20, 25, 30]));
+ok('K: snow_solid colori client == JSON (light e dark)',
+  scaleMatchesJson(jsSnowSolidBp, jsSnowSolidColors, scales.snow_solid));
+ok('K: snow_solid light == dark (palette identica)',
+  !!scales.snow_solid && eq(scales.snow_solid.light, scales.snow_solid.dark));
+ok('K: snow_solid unita\' "mm" in JSON e nel client',
+  !!scales.snow_solid && scales.snow_solid.light.unit === 'mm' &&
+  /var\s+FM_SNOWSOLID_COLOR_SCALE\s*=\s*\{[^}]*unit:\s*'mm'/.test(src));
+ok('K: FM_COLOR_SCALE_OVERRIDES registra snow_solid',
+  /snow_solid:\s*FM_SNOWSOLID_COLOR_SCALE/.test(src));
+ok('K: snow_solid prima banda trasparente, alpha 0 solo sulla prima',
+  jsSnowSolidColors[0][3] === 0 &&
+  jsSnowSolidColors.filter((c) => c[3] === 0).length === 1);
+ok('K: snow_solid distinta dalla palette precipitazione',
+  !jsSnowSolidColors.slice(1).some((c) => jsColors.some((r) => eq(c, r))));
+// sensibilita': mutare un breakpoint o un colore della neve deve far fallire il comparatore
+{
+  const good = JSON.parse(JSON.stringify(scales.snow_solid));
+  const badBp = JSON.parse(JSON.stringify(good));
+  badBp.light.breakpoints[2] = 0.25;
+  ok('K: sensibilita\' snow_solid - breakpoint mutato => FALLISCE',
+    scaleMatchesJson(jsSnowSolidBp, jsSnowSolidColors, badBp) === false);
+  const badCol = JSON.parse(JSON.stringify(good));
+  badCol.light.colors[4] = [1, 2, 3, 1];
+  ok('K: sensibilita\' snow_solid - colore mutato => FALLISCE',
+    scaleMatchesJson(jsSnowSolidBp, jsSnowSolidColors, badCol) === false);
+}
+
 // ---------- ESITO ----------
 console.log(`\n${failures === 0 ? 'PASS' : 'FAIL'}: ${checks - failures}/${checks} controlli superati`);
 process.exit(failures === 0 ? 0 : 1);

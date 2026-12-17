@@ -143,6 +143,9 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         .fm-close:hover { opacity: 1; }
         .fm-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow: auto; }
         .fm-row { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #94a3b8; }
+        /* 1.3.1.15 - preset "Piogge previste": dominio, variabile e area sono
+           fissi (ECMWF IFS 0.025 / composito / Italia) e i tre selettori si nascondono. */
+        #forecast-maps-panel.fm-snow-preset .fm-row { display: none; }
         .fm-select { background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 5px 6px; font-size: 12px; }
         .fm-player { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         .fm-btn { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 13px; }
@@ -2635,6 +2638,11 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
     <label for="metric-select" style="font-size:11px;color:#94a3b8;white-space:nowrap;">Metrica</label>
     <select id="metric-select" class="fm-select" onchange="onMetricSelectChange(this.value)" title="Scegli la metrica da mostrare: rischio, temperature, umidità, vento e altre" style="font-size:12px;">
         <option value="risk">Rischio complessivo</option>
+        <!-- 1.3.1.15 - "Piogge previste": raster composito ECMWF (pioggia +
+             neve viola + isolinee quota neve) in modalita' preset del
+             pannello mappe previsionali; i poligoni tornano scegliendo un'altra
+             metrica (o chiudendo il pannello). -->
+        <option value="precip_snow">Piogge previste</option>
         <option value="tempmax">Temp. Max</option>
         <option value="tempmin">Temp. Min</option>
         <option value="humidity">Umidità</option>
@@ -2711,7 +2719,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
         <!-- Mappe previsionali (Open-Meteo Weather Map Layer) -->
         <div id="forecast-maps-panel" class="fm-panel">
             <div class="fm-header">
-                <span>🗺️ Mappe previsionali</span>
+                <span id="fm-panel-title">🗺️ Mappe previsionali</span>
                 <span class="fm-close" role="button" tabindex="0" title="Chiudi il pannello delle mappe previsionali" onclick="toggleForecastMaps()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleForecastMaps();}">✕</span>
             </div>
             <div class="fm-body">
@@ -4425,9 +4433,14 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.14';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
-    const APP_RELEASE_DATE = '2026-12-17';
+    const APP_VERSION = '1.3.1.15';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_RELEASE_DATE = '2026-12-18';
     const APP_CHANGELOG = [
+{ version: '1.3.1.15', date: '2026-12-18', changes: [
+  "PIOGGE PREVISTE (ECMWF IFS 0.025, ITALIA): nuova voce 'Piogge previste' in #metric-select (dopo Rischio complessivo). Attivandola la mappa dei rischi lascia il posto a un raster composito pubblicato dal renderer (variabile __precip_snowlevel, solo dominio ecmwf_ifs025 e regione italia, 385x453), con il player, lo slider e il selettore run gia' esistenti del pannello mappe previsionali in modalita' preset (dominio/variabile/area nascosti, titolo 'Piogge previste · ECMWF IFS 0.025').",
+  "COMPOSITO: pioggia liquida con la palette precipitation (max(precipitation - SWE, 0)); neve solida in viola/lavanda con la nuova scala snow_solid (16 bande 0..30 mm, prima banda trasparente) dove snow_fraction >= 0,5 e SWE > 0; isolinee bianche ogni 500 m di quota neve = zero termico FL meno 500 m, con etichette numeriche tipo '1500 m'. FL dallo stesso frame ECMWF: T1000* = T850 + 6,5*(Z850-Z1000)/1000 solo nel ramo freddo T850<=0, poi primo passaggio >0 -> <=0 tra (Z1000,T1000*), (Z850,T850), (Z500,T500). Il T+0 (senza precipitation/SWE/snow_fraction) resta escluso: 84 frame compositabili su 85. Legenda dedicata: barra pioggia (mm, passo del modello 3 h/6 h), barra neve viola (mm acqua equivalente), soglia snow_fraction >= 0,5, isolinee quota neve 500 m, nota 'quota neve stimata da ECMWF FL-500 (±300 m)', fonte ECMWF via Open-Meteo.",
+  "USCITA E COMPORTAMENTO: scegliendo un'altra metrica, chiudendo il pannello o cambiando prodotto (productDefs().rischi.off chiama snowMapDeactivate) il pannello si chiude, i poligoni delle province e la legenda dei rischi tornano come prima e i controlli temporali della mappa dei rischi sono ripristinati. Nessun fallback .om per il composito: se il WebP composito non c'e' viene dichiarato l'assenza. updateMapColors/renderLegend escono subito con snowMapActive. Manifest del composito con campi, soglia, regola quota neve, unita' e passo; il digest incrementale palette_var_sha256 include anche la scala neve e lo stile (soglia/quota/intervallo/etichetta). Test dedicati renderer e client, palette sync aggiornato, test_html_js_syntax, node --check."
+] },
 { version: '1.3.1.14', date: '2026-12-17', changes: [
   "ENSEMBLE NOWCAST - RUMORE DI BANDA: RINORMALIZZAZIONE DEL SUPPORTO ECHO. Dopo irfft2 la maschera echo riduceva la varianza/spread del rumore; ora il rumore mascherato viene moltiplicato per 1/sqrt(f) (f = pixel del supporto / pixel del dominio), conservando la varianza per banda rimossa dalla maschera. Campione 60 ancore (40 dev / 20 confirm, work_enscal 2026-12-17): spread-skill reale a +60 dev 2,99 -> 1,91 (delta -1,075 IC90 [-1,755; -0,784]), confirm 2,65 -> 1,83 (delta -0,819 IC90 [-1,665; -0,492]); confirm CRPS@+60 delta -0,00178 IC90 [-0,00333; -0,00050], BSS5@+60 delta +0,0312 IC90 [+0,0103; +0,0560]; reliability confirm 0,113 / 0,129 / 0,145 (migliora su 2 e 5 mm/h; G1 <=0,10 non ancora raggiunto in conferma, dichiarato). Payload ensemble: noise.noise_support, noise.noise_renorm=true, noise.support_renorm, noise.tail_dispersion. Nessun effetto su caso senza rumore o senza supporto.",
   "ENSEMBLE NOWCAST - tail_dispersion SPENTO (0.0) E BUG GETTER CORRETTO: la dispersione fra membri del fattore di coda e' piatta (0 / 0,05 / 0,15 su 40 dev: delta reliability <= 0,001, CRPS <= 2,2e-5, BSS <= 4e-4) -> default 0.0. Il getter usava 'cfg.get(\"tail_dispersion\") or 0.15' e trasformava 0 in 0,15: ora default esplicito 0,0 (un valore assente o None -> 0,0; 0 resta 0). Gli altri parametri restano invariati: tail_factor 1,8, intensity_sigma 0,3, occurrence_scale 2,0, motion_inflation 1,5, members 20."
@@ -27023,8 +27036,19 @@ var FM_SYNTH_PRESSURE_GEOPOT = '__pressure_geopot';
 // si torna al percorso storico `.om` Z500 + overlay vettoriale MSL, e per manifest,
 // timeline, URL `.om` e scala colori serve la variabile RASTER sottostante.
 var FM_SYNTH_GEOPOT_RASTER = 'geopotential_height_500hPa';
+// 1.3.1.15 - COMPOSITO "Piogge previste" (voce #metric-select value="precip_snow"):
+// pioggia liquida (palette precipitation) + neve solida viola/lavanda (snowfall_water_equivalent
+// dove snow_fraction >= 0.5) + isolinee bianche di quota neve (FL - 500 m) ogni 500 m.
+// Pubblicato dal renderer SOLO per ecmwf_ifs025 / regione italia; il client lo chiede
+// come variabile propria (fmVariable = FM_SYNTH_PRECIP_SNOW) e la regione UI e' 'italy'.
+var FM_SYNTH_PRECIP_SNOW = '__precip_snowlevel';
+var FM_SYNTH_PRECIP_SNOW_RASTER = 'precipitation';
+var FM_SYNTH_PRECIP_SNOW_DOMAIN = 'ecmwf_ifs025';
+var FM_SYNTH_PRECIP_SNOW_REGION = 'italy';
+var FM_PRECIP_SNOW_NOTE = 'Quota neve stimata da ECMWF FL\u2212500 (\u00b1300 m)';
 function fmRasterVarFor(v) {
     v = v || fmVariable;
+    if (v === FM_SYNTH_PRECIP_SNOW) return FM_SYNTH_PRECIP_SNOW_RASTER;
     return v === FM_SYNTH_PRESSURE_GEOPOT ? FM_SYNTH_GEOPOT_RASTER : v;
 }
 var FM_CAT_ORDER = ['Pressione', 'Livelli di pressione', 'Temperatura', 'Umidita', 'Precipitazione e neve', 'Nuvolosita', 'Vento', 'Instabilita', 'Quote termiche', 'Radiazione', 'Codice meteo', 'Altro'];
@@ -27158,6 +27182,15 @@ var FM_SNOWWE_COLOR_SCALE = { type: 'breakpoint', unit: 'mm (acqua equivalente)'
 var FM_SNOWFRAC_BREAKPOINTS = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1];
 var FM_SNOWFRAC_COLORS = [[0, 0, 0, 0], [205, 230, 255, 1], [170, 210, 250, 1], [120, 185, 245, 1], [70, 150, 235, 1], [35, 110, 215, 1], [10, 70, 180, 1]];
 var FM_SNOWFRAC_COLOR_SCALE = { type: 'breakpoint', unit: 'frazione 0-1', min: null, max: null, breakpoints: FM_SNOWFRAC_BREAKPOINTS, colors: { light: FM_SNOWFRAC_COLORS, dark: FM_SNOWFRAC_COLORS } };
+// 1.3.1.15 - PALETTE NEVE SOLIDA del composito "Piogge previste" (viola/lavanda).
+// Copia IDENTICA di scales.snow_solid in scripts/forecast_v2/color_scales.json:
+// 16 bande (breakpoint di snowfall_water_equivalent, 0..30 mm), banda [0, 0.1)
+// trasparente come precipitation, poi #ddd6fe -> #8b5cf6 -> #4c1d95 -> #9d174d ->
+// #3c0818. La usano il renderer per i pixel neve e questa legenda; la coerenza e'
+// bloccata da scripts/tests/test_fm_webp_palette_sync.mjs.
+var FM_SNOWSOLID_BREAKPOINTS = [0, 0.1, 0.2, 0.5, 1, 2, 3, 4.5, 6, 8, 10, 12.5, 15, 20, 25, 30];
+var FM_SNOWSOLID_COLORS = [[0, 0, 0, 0], [221, 214, 254, 1], [196, 181, 253, 1], [167, 139, 250, 1], [139, 92, 246, 1], [124, 58, 237, 1], [109, 40, 217, 1], [91, 33, 182, 1], [76, 29, 149, 1], [88, 28, 135, 1], [112, 26, 117, 1], [134, 25, 143, 1], [157, 23, 77, 1], [136, 19, 55, 1], [99, 14, 40, 1], [60, 8, 24, 1]];
+var FM_SNOWSOLID_COLOR_SCALE = { type: 'breakpoint', unit: 'mm', min: null, max: null, breakpoints: FM_SNOWSOLID_BREAKPOINTS, colors: { light: FM_SNOWSOLID_COLORS, dark: FM_SNOWSOLID_COLORS } };
 // 1.2.4.28 - weather_code CATEGORICO (45 codici WMO, una banda per codice).
 // Prima di questa release il client non registrava alcuna scala `weather_code`: la libreria
 // la risolveva per prefisso e il raster .om usciva con la rampa della TEMPERATURA, cioe' un
@@ -27248,7 +27281,7 @@ var FM_ANOM_Z500_COLOR_SCALE = { type: 'breakpoint', unit: 'dam (anomalia)', min
 // pressure_msl_anomaly: scales.pressure_msl_anomaly di scripts/forecast_v2/color_scales.json (light == dark)
 var FM_ANOM_MSL = [[11, 30, 107, 1], [42, 65, 138, 1], [61, 97, 165, 1], [77, 126, 190, 1], [98, 158, 215, 1], [155, 191, 231, 1], [207, 227, 247, 1], [255, 255, 255, 1], [247, 220, 220, 1], [239, 185, 185, 1], [227, 147, 147, 1], [203, 113, 109, 1], [180, 84, 78, 1], [153, 54, 46, 1], [122, 11, 11, 1]];
 var FM_ANOM_MSL_COLOR_SCALE = { type: 'breakpoint', unit: 'hPa (anomalia)', min: null, max: null, breakpoints: [-20, -15, -11, -8, -5, -3, -1, 0, 1, 3, 5, 8, 11, 15, 20], colors: { light: FM_ANOM_MSL, dark: FM_ANOM_MSL } };
-var FM_COLOR_SCALE_OVERRIDES = { temperature_2m: FM_TEMP2M_COLOR_SCALE, precipitation_cum: FM_PRECUM_COLOR_SCALE, precipitation: FM_PRECIP_COLOR_SCALE, rain: FM_PRECIP_COLOR_SCALE, showers: FM_PRECIP_COLOR_SCALE, geopotential_height_500hPa: FM_GEOP_500_COLOR_SCALE, geopotential_height_850hPa: FM_GEOP_850_COLOR_SCALE, geopotential_height_1000hPa: FM_GEOP_1000_COLOR_SCALE, pressure_msl: FM_MSL_COLOR_SCALE, wind_speed_10m: FM_WIND_COLOR_SCALE, wind_speed_850hPa: FM_WIND_COLOR_SCALE, wind_speed_300hPa: FM_JET_COLOR_SCALE, temperature_10hPa: FM_T10_COLOR_SCALE, temperature_850hPa: FM_T850_COLOR_SCALE, temperature_500hPa: FM_T500_COLOR_SCALE, geopotential_height_10hPa: FM_GEOP_10_COLOR_SCALE, wind_speed_10hPa: FM_JET10_COLOR_SCALE, snowfall_water_equivalent: FM_SNOWWE_COLOR_SCALE, snow_fraction: FM_SNOWFRAC_COLOR_SCALE, weather_code: FM_WCODE_COLOR_SCALE, precipitation_6h: FM_PRECIP6H_COLOR_SCALE, snow_fraction_6h: FM_SNOWFRAC6H_COLOR_SCALE, temperature_850hPa_anomaly: FM_ANOM_T850_COLOR_SCALE, geopotential_height_500hPa_anomaly: FM_ANOM_Z500_COLOR_SCALE, pressure_msl_anomaly: FM_ANOM_MSL_COLOR_SCALE };
+var FM_COLOR_SCALE_OVERRIDES = { temperature_2m: FM_TEMP2M_COLOR_SCALE, precipitation_cum: FM_PRECUM_COLOR_SCALE, precipitation: FM_PRECIP_COLOR_SCALE, rain: FM_PRECIP_COLOR_SCALE, showers: FM_PRECIP_COLOR_SCALE, geopotential_height_500hPa: FM_GEOP_500_COLOR_SCALE, geopotential_height_850hPa: FM_GEOP_850_COLOR_SCALE, geopotential_height_1000hPa: FM_GEOP_1000_COLOR_SCALE, pressure_msl: FM_MSL_COLOR_SCALE, wind_speed_10m: FM_WIND_COLOR_SCALE, wind_speed_850hPa: FM_WIND_COLOR_SCALE, wind_speed_300hPa: FM_JET_COLOR_SCALE, temperature_10hPa: FM_T10_COLOR_SCALE, temperature_850hPa: FM_T850_COLOR_SCALE, temperature_500hPa: FM_T500_COLOR_SCALE, geopotential_height_10hPa: FM_GEOP_10_COLOR_SCALE, wind_speed_10hPa: FM_JET10_COLOR_SCALE, snowfall_water_equivalent: FM_SNOWWE_COLOR_SCALE, snow_fraction: FM_SNOWFRAC_COLOR_SCALE, weather_code: FM_WCODE_COLOR_SCALE, precipitation_6h: FM_PRECIP6H_COLOR_SCALE, snow_fraction_6h: FM_SNOWFRAC6H_COLOR_SCALE, temperature_850hPa_anomaly: FM_ANOM_T850_COLOR_SCALE, geopotential_height_500hPa_anomaly: FM_ANOM_Z500_COLOR_SCALE, pressure_msl_anomaly: FM_ANOM_MSL_COLOR_SCALE, snow_solid: FM_SNOWSOLID_COLOR_SCALE };
 var FM_VAR_LABELS = {
     temperature_2m: 'Temperatura 2 m',
     dew_point_2m: 'Punto di rugiada 2 m',
@@ -28258,13 +28291,15 @@ async function fmRevalidateRendered(opts) {
 function fmFmtNum(v) { if (v === '' || v === null || v === undefined) return ''; var n = Number(v); return isFinite(n) ? (Math.round(n * 100) / 100) : String(v); }
 function fmVarLabel(v) {
     if (v === FM_SYNTH_PRESSURE_GEOPOT) return 'Pressione / Geopotenziale';
+    if (v === FM_SYNTH_PRECIP_SNOW) return 'Piogge previste';
     if (FM_VAR_LABELS[v]) return FM_VAR_LABELS[v];
     var m = v.match(/^(.+)_(\d{2,4})hPa$/);
     if (m) { var k = FM_LEVEL_KIND_LABELS[m[1]] || m[1]; return k + ' ' + m[2] + ' hPa'; }
     return v.replace(/_/g, ' ');
 }
 function fmCategory(v) {
-    if (/_(\d{2,4})hPa$/.test(v)) return 'Livelli di pressione';
+    if (v === FM_SYNTH_PRECIP_SNOW) return 'Precipitazione e neve';
+    if (/_\d{2,4}hPa$/.test(v)) return 'Livelli di pressione';
     if (/^temperature/.test(v) || /dew_point/.test(v) || /apparent_temperature/.test(v) || /wet_bulb/.test(v) || /surface_temperature/.test(v) || /soil_temperature/.test(v)) return 'Temperatura';
     if (/relative_humidity|soil_moisture/.test(v)) return 'Umidita';
     if (/precipitation|^rain$|^showers$|snowfall|snow_depth|snow_fraction|freezing_rain|graupel|precipitable_water/.test(v)) return 'Precipitazione e neve';
@@ -28983,6 +29018,9 @@ function fmCurrentOmUrl() {
 }
 function fmContourInterval(v) {
     var base = 2;
+    // 1.3.1.15 - il composito "Piogge previste" ha le isolinee di quota neve
+    // (500 m) gia' cotte nel WebP; nessun overlay vettoriale dal client.
+    if (v === FM_SYNTH_PRECIP_SNOW) return 0;
     // 1.2.4.60 - ANOMALIE: NESSUNA ISOLINEA. Il renderer non le disegna (ANOMALY_VARS
     // non compare in CONTOUR_INTERVALS) e il client non deve chiederle: senza questa
     // uscita il match per prefisso restituirebbe 40 su Z500 e 5 su MSL, cioe' un
@@ -29287,6 +29325,17 @@ function fmRebuild() {
     // resta vuota. Raster `.om` = Z500, isobare MSL disegnate dal client.
     var fmSynthFallback = (fmVariable === FM_SYNTH_PRESSURE_GEOPOT && !webp);
     if (fmSynthFallback) fmOverlayVariable = 'pressure_msl';
+    // 1.3.1.15 - "Piogge previste": NIENTE fallback `.om`. Il raster .om di
+    // precipitation non contiene la neve colorata ne' le isolinee di quota neve:
+    // mostrarlo sarebbe una carta diversa da quella promessa. Si dichiara l'assenza.
+    if (fmVariable === FM_SYNTH_PRECIP_SNOW && !webp) {
+        fmRemoveLayers();
+        fmLayerKey = null;
+        fmPlaybackSetFramePending(false);
+        fmSetStatus('Piogge previste: WebP composito non disponibile per questa run. Arriver\u00e0 col prossimo ciclo ECMWF.');
+        fmUpdateLegend();
+        return;
+    }
     var cur = webp ? null : fmCurrentOmUrl();
     if (!cur && !webp) {
         // 1.2.4.23: con la timeline un frame morto non lascia la mappa vuota: si salta
@@ -29601,9 +29650,48 @@ function fmWeatherCodeLegend(el, cs) {
         + '<div class="fm-legend-labels"><span>' + bp[0] + '</span><span>' + (cs.unit || 'codice WMO') + '</span><span>' + bp[bp.length - 1] + '</span></div>'
         + '<div class="fm-legend-overlay">' + shown + ' codici WMO, un colore per codice</div>';
 }
+// 1.3.1.15 - LEGENDA del composito "Piogge previste": barra pioggia (palette
+// precipitation, passo del modello 3 h/6 h), barra neve (palette snow_solid
+// viola/lavanda, mm acqua equivalente), nota isolinee quota neve FL-500 ogni 500 m.
+function fmPrecipSnowLegend(el) {
+    var rgba = function (c) {
+        var a = (c[3] === null || c[3] === undefined) ? 1 : c[3];
+        return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+    };
+    var barHtml = function (bp, colors, unit) {
+        var n = colors.length;
+        var bandW = 100 / n;
+        var bands = [];
+        for (var k = 0; k < n; k++) {
+            var bLo = bp[k];
+            var bHi = bp[k + 1];
+            var hiTxt = (bHi === undefined) ? '\u221e' : fmFmtNum(bHi);
+            var tip = '[' + fmFmtNum(bLo) + ' \u2013 ' + hiTxt + ') ' + unit;
+            bands.push('<span class="fm-legend-band" title="' + tip + '" style="left:' + (k * bandW) + '%;width:' + bandW + '%;background:' + rgba(colors[k]) + '"></span>');
+        }
+        return '<div class="fm-legend-bar">' + bands.join('') + '</div>'
+            + '<div class="fm-legend-labels"><span>' + fmFmtNum(bp[0]) + '</span><span>' + unit + '</span><span>' + fmFmtNum(bp[bp.length - 1]) + '</span></div>';
+    };
+    var stepH = fmValidTimeStepHours();
+    var stepTxt = stepH ? fmFmtStepHours(stepH) : '';
+    var rainUnit = 'mm' + (stepTxt ? (' \u00b7 ' + stepTxt) : '');
+    el.innerHTML = '<div class="fm-legend-cat">Pioggia</div>'
+        + barHtml(FM_PRECIP_BREAKPOINTS, FM_PRECIP_COLORS, rainUnit)
+        + '<div class="fm-legend-overlay">Neve (acqua equivalente) \u00b7 mm \u00b7 viola/lavanda</div>'
+        + barHtml(FM_SNOWSOLID_BREAKPOINTS, FM_SNOWSOLID_COLORS, 'mm')
+        + '<div class="fm-legend-overlay">Neve colorata dove snow_fraction \u2265 0,5 (SWE &gt; 0)</div>'
+        + '<div class="fm-legend-overlay">Isolinee bianche: quota neve (m) = zero termico \u2212 500 m \u00b7 ogni 500 m</div>'
+        + '<div class="fm-legend-note" title="' + FM_PRECIP_SNOW_NOTE + '">' + FM_PRECIP_SNOW_NOTE + '</div>'
+        + '<div class="fm-legend-note">Fonte: ECMWF IFS 0.025 via Open-Meteo (CC BY 4.0)</div>';
+}
 function fmUpdateLegend() {
     var el = fmEl('fm-legend');
     if (!el) return;
+    // 1.3.1.15 - composito "Piogge previste": legenda dedicata (pioggia + neve + quota neve).
+    if (typeof FM_SYNTH_PRECIP_SNOW !== 'undefined' && fmVariable === FM_SYNTH_PRECIP_SNOW) {
+        fmPrecipSnowLegend(el);
+        return;
+    }
     if (!fmModule || typeof fmModule.getColorScale !== 'function' || !fmVariable) { el.innerHTML = ''; return; }
     // 1.2.4.33: la scala da mostrare e' quella del RASTER (`geopotential_height_500hPa`),
     // non quella della variabile composita, che non ha una scala propria.
@@ -29826,6 +29914,10 @@ function fmLoadDomain(dom) {
         // resta selezionato se il dominio ha il raster Z500, altrimenti si ricade.
         var fmVarKnown = vars.indexOf(fmVariable) >= 0
             || (fmVariable === FM_SYNTH_PRESSURE_GEOPOT && vars.indexOf(FM_SYNTH_GEOPOT_RASTER) >= 0)
+            // 1.3.1.15: il composito "Piogge previste" non e' nel manifest .om; esiste se
+            // il dominio ha il raster precipitation (la pubblicazione vera la decide
+            // l'index.json/timeline della regione italia).
+            || (fmVariable === FM_SYNTH_PRECIP_SNOW && vars.indexOf(FM_SYNTH_PRECIP_SNOW_RASTER) >= 0)
             // 1.2.4.60: le anomalie non sono nel manifest `.om`; la disponibilita' vera
             // la decide fmAnomalyFallbackForView sull'index.json (qui non si azzera).
             || FM_ANOMALY_VARS.indexOf(fmVariable) >= 0;
@@ -30300,7 +30392,11 @@ function productDefs() {
            la tendina metrica e il toggle high-risk. Nessun nuovo handler:run
            richiama selectMetric, off riallinea lo stato della tendina. */
         'rischi':        { run: function () { selectMetric('risk'); },
-            off: function () { if (typeof syncProductUI === 'function') syncProductUI(); },
+            // 1.3.1.15 - prima di riallineare la UI chiude l'eventuale modalita'
+            // "Piogge previste" (pannello preset + layer di rischio ripristinati):
+            // senza, passando a "Mappe previsionali" il pannello verrebbe creduto
+            // gia' attivo e i selettori resterebbero nascosti.
+            off: function () { if (typeof snowMapDeactivate === 'function') snowMapDeactivate(); if (typeof syncProductUI === 'function') syncProductUI(); },
             dev: false, on: function () { return activeProductId === 'rischi'; }, label: 'Mappa dei rischi' },
         'radar':         { run: toggleRadar, off: toggleRadar, dev: false,
             on: function () { return isRadarActive; }, label: 'Radar Timeline' },
@@ -30538,6 +30634,96 @@ function selectLiveFromProductButton() {
         selectProduct('live');
     }
 }
+// 1.3.1.15 - stato della modalita' raster "Piogge previste" (voce #metric-select
+// precip_snow): il pannello #forecast-maps-panel viene usato in modalita' PRESET
+// (dominio ECMWF IFS 0.025, variabile composita __precip_snowlevel, regione Italia,
+// selettori dominio/variabile/area nascosti). snowMapActive fa uscire subito
+// updateMapColors/renderLegend (niente poligoni/legenda dei rischi).
+var snowMapActive = false;
+var snowMapInternalClose = false;
+var snowMapPrevPreset = null;
+function snowMapApplyPresetUI() {
+    var panel = document.getElementById('forecast-maps-panel');
+    if (panel) panel.classList.add('fm-snow-preset');
+    var ttl = document.getElementById('fm-panel-title');
+    if (ttl) ttl.textContent = '🌧️❄️ Piogge previste \u00b7 ECMWF IFS 0.025';
+}
+function snowMapClearPresetUI() {
+    var panel = document.getElementById('forecast-maps-panel');
+    if (panel) panel.classList.remove('fm-snow-preset');
+    var ttl = document.getElementById('fm-panel-title');
+    if (ttl) ttl.textContent = '🗺️ Mappe previsionali';
+}
+function snowMapActivate() {
+    if (typeof isFeatureEnabled === 'function' && !isFeatureEnabled('forecastMaps')) return;
+    if (snowMapActive) { snowMapApplyPresetUI(); return; }
+    // Stato precedente del pannello: ripristinato all'uscita.
+    snowMapPrevPreset = {
+        domain: fmDomain,
+        variable: fmVariable,
+        region: fmRegion,
+        regionUserChosen: !!fmRegionUserChosen,
+        selectedRunId: fmSelectedRunId,
+        runManual: !!fmRunManual
+    };
+    snowMapActive = true;
+    var tc = document.querySelector('.time-controls'); if (tc) tc.style.display = 'none';
+    var hsw = document.getElementById('hour-slider-wrap'); if (hsw) hsw.style.display = 'none';
+    var lg = document.getElementById('legend-container'); if (lg) lg.style.display = 'none';
+    fmDomain = FM_SYNTH_PRECIP_SNOW_DOMAIN;
+    fmVariable = FM_SYNTH_PRECIP_SNOW;
+    fmRegion = FM_SYNTH_PRECIP_SNOW_REGION;
+    fmRegionUserChosen = true;
+    fmRunManual = false;
+    fmSelectedRunId = null;
+    fmOverlayVariable = null;
+    fmLayerKey = null;
+    snowMapApplyPresetUI();
+    var panel = document.getElementById('forecast-maps-panel');
+    if (panel && panel.classList.contains('active')) {
+        // pannello gia' attivo (es. override Province con le mappe previsionali aperte)
+        fmPopulateDomains();
+        fmLoadDomain();
+    } else {
+        snowMapInternalClose = false;
+        toggleForecastMaps();
+    }
+}
+function snowMapDeactivate(opts) {
+    opts = opts || {};
+    if (!snowMapActive) { snowMapClearPresetUI(); return; }
+    var panel = document.getElementById('forecast-maps-panel');
+    if (!opts.panelAlreadyClosed && panel && panel.classList.contains('active')) {
+        // Chiude il pannello con lo stesso handler (ferma il player, rimuove i layer,
+        // ripristina i layer di rischio). snowMapInternalClose evita la ricorsione.
+        snowMapInternalClose = true;
+        try { toggleForecastMaps(); } finally { snowMapInternalClose = false; }
+    }
+    snowMapActive = false;
+    snowMapClearPresetUI();
+    var prev = snowMapPrevPreset;
+    snowMapPrevPreset = null;
+    if (prev) {
+        fmDomain = prev.domain;
+        fmVariable = prev.variable;
+        fmRegion = prev.region;
+        fmRegionUserChosen = prev.regionUserChosen;
+        fmSelectedRunId = prev.selectedRunId;
+        fmRunManual = prev.runManual;
+    } else {
+        fmDomain = '';
+        fmVariable = '';
+        fmRegion = 'domain';
+        fmRegionUserChosen = false;
+        fmSelectedRunId = null;
+        fmRunManual = false;
+    }
+    var tc = document.querySelector('.time-controls'); if (tc) tc.style.display = '';
+    var hsw = document.getElementById('hour-slider-wrap');
+    if (hsw) hsw.style.display = (typeof currentMetric !== 'undefined' && (currentMetric === 'tempmax' || currentMetric === 'tempmin')) ? 'none' : '';
+    var lg = document.getElementById('legend-container');
+    if (lg) lg.style.display = '';
+}
 function toggleForecastMaps() {
     if (!isFeatureEnabled('forecastMaps')) return;
     var panel = fmEl('forecast-maps-panel');
@@ -30554,6 +30740,20 @@ function toggleForecastMaps() {
         fmStopPreload();
         fmStopWarm();
         fmRestoreRiskOverlays();   // 1.2.4.16: torna lo stato per-layer precedente
+        // 1.3.1.15 - chiusura del pannello mentre e' attiva la modalita' "Piogge
+        // previste" (X del pannello o cambio prodotto): si esce dalla modalita' e
+        // si torna alla metrica Rischio con i poligoni ripristinati. Quando la
+        // chiusura arriva da snowMapDeactivate (snowMapInternalClose) lo stato lo
+        // gestisce gia' snowMapDeactivate.
+        if (typeof snowMapActive !== 'undefined' && snowMapActive && !snowMapInternalClose) {
+            snowMapDeactivate({ panelAlreadyClosed: true });
+            if (typeof currentMetric !== 'undefined') currentMetric = 'risk';
+            var _smSel = document.getElementById('metric-select');
+            if (_smSel) _smSel.value = 'risk';
+            document.querySelectorAll('.metric-tab').forEach(function (btnT) { btnT.classList.toggle('active', btnT.dataset.metric === 'risk'); });
+            var _hsw = document.getElementById('hour-slider-wrap'); if (_hsw) _hsw.style.display = '';
+            var _tcs = document.querySelector('.time-controls'); if (_tcs) _tcs.style.display = '';
+        }
         // 1.3.0.54 - chiudendo le mappe previsionali i fill tornano al prodotto
         // attivo (o neutri se il prodotto e' «forecast-maps»): niente colori stale.
         if (typeof updateMapColors === 'function') updateMapColors();
@@ -38533,6 +38733,16 @@ function renderContinuousOverlay() {
     }
 
     function updateMapColors() {
+        // 1.3.1.15 - modalita' "Piogge previste": il raster composito vive nel
+        // pannello mappe previsionali, i poligoni delle province sono nascosti
+        // (fmHideRiskOverlays) e la legenda e' #fm-legend. Niente fill/badge/legenda rischi.
+        if (typeof snowMapActive !== 'undefined' && snowMapActive) {
+            if (typeof hideContinuousOverlay === 'function') hideContinuousOverlay();
+            if (typeof clearRiskBadges === 'function') clearRiskBadges();
+            var _lgSnow = document.getElementById('legend-container');
+            if (_lgSnow) _lgSnow.style.display = 'none';
+            return;
+        }
         var _dpcZoneOn = false;
         try {
             _dpcZoneOn = !!(typeof DPCZ !== 'undefined' && DPCZ.isActive && DPCZ.isActive()) &&
@@ -38620,6 +38830,9 @@ function renderContinuousOverlay() {
     }
 
     function renderLegend() {
+        // 1.3.1.15 - con "Piogge previste" attiva la legenda dei rischi non si tocca
+        // (la legenda della carta e' #fm-legend, dentro il pannello).
+        if (typeof snowMapActive !== 'undefined' && snowMapActive) return;
         // 1.3.0.54 - la legenda dei rischi appartiene al prodotto «rischi».
         // ⚠️ #legend-container e' CONDIVISO con renderDpcLegend (allerte DPC),
         // con il layer Criticita' DPC (window.hydroRiskSuspended) e con l'embed
@@ -38906,6 +39119,12 @@ function renderContinuousOverlay() {
         selectMetric(v);
     }
     function selectMetric(metric) {
+        // 1.3.1.15 - uscendo da "Piogge previste" (qualsiasi altra metrica) si chiude
+        // il pannello preset, si ripristinano i layer di rischio e il preset FM; i
+        // controlli temporali tornano visibili piu' sotto.
+        if (metric !== 'precip_snow' && typeof snowMapActive !== 'undefined' && snowMapActive) {
+            if (typeof snowMapDeactivate === 'function') snowMapDeactivate();
+        }
         currentMetric = metric;
         // 1.3.0.18 - la voce di metrica e' il punto di accesso agli indici:
         // stesso handler (toggleNewIndices) e stessa logica (getRiskProfileNew).
@@ -38917,9 +39136,13 @@ function renderContinuousOverlay() {
         if (_metricSel) _metricSel.value = metric;
         document.querySelectorAll('.metric-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.metric === metric));
         // Nessuna modalita' allerte DPC separata: rimossa con toggleDpcAlert().
-        // Mostra lo SLIDER orario (sotto la mappa) per tutte le metriche tranne tempmax e tempmin
+        // Mostra lo SLIDER orario (sotto la mappa) per tutte le metriche tranne tempmax,
+        // tempmin e "Piogge previste" (che ha il proprio player nel pannello).
         var hwrap = document.getElementById('hour-slider-wrap');
-        if (hwrap) hwrap.style.display = (metric === 'tempmax' || metric === 'tempmin') ? 'none' : '';
+        if (hwrap) hwrap.style.display = (metric === 'tempmax' || metric === 'tempmin' || metric === 'precip_snow') ? 'none' : '';
+        // 1.3.1.15 - i controlli giorno/ora della mappa rischi si nascondono con "Piogge previste".
+        var _timeControls = document.querySelector('.time-controls');
+        if (_timeControls) _timeControls.style.display = (metric === 'precip_snow') ? 'none' : '';
         syncHourSlider();
         // Mostra il selettore indice termico solo per thermalrisk
         var trSel = document.getElementById('thermalrisk-index-select');
@@ -38938,6 +39161,11 @@ function renderContinuousOverlay() {
         // Nessun selettore Allerte DPC: rimosso con toggleDpcAlert().
         // Quando si seleziona thermalrisk, attiva la modalità
         isThermalRiskActive = (metric === 'thermalrisk');
+        // 1.3.1.15 - "Piogge previste": attiva il preset raster ECMWF (dopo aver
+        // impostato i controlli: updateMapColors usce subito con snowMapActive).
+        if (metric === 'precip_snow') {
+            if (typeof snowMapActivate === 'function') snowMapActivate();
+        }
         syncMetricSelectEnabled();
         updateMapColors();
         updateWindArrows();

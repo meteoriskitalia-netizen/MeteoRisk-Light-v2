@@ -1,0 +1,30 @@
+﻿{
+  "host": "Windows, CPython 3.14.7, host condiviso",
+  "date": "2026-12-17/18",
+  "frame_sample": {
+    "domain": "ecmwf_ifs025",
+    "run": "2026-12-17T12:00:00Z",
+    "reference_time": "2026-12-17T12:00:00Z",
+    "frames_downloaded": ["2026-12-17T12:00Z (T+0)", "2026-12-17T18:00Z (T+6)", "2026-12-20T00:00Z (T+60)", "2026-12-22T12:00Z (T+120)", "2026-12-31T12:00Z (T+348)"],
+    "note": "T+0 non compositabile (mancano precipitation/SWE/snow_fraction): 4/5 file prodotti, solo regione italia (385x453)"
+  },
+  "production_method": {
+    "method": 4,
+    "workers_1_one_frame_1800Z": {"in_render_s": 1.3, "wall_s": 2.39, "webp_bytes": 55608},
+    "workers_1_four_frames": {"in_render_s": 2.9, "wall_s": 3.83, "webp_files": 4, "webp_bytes": 227340, "marginal_s_per_frame": 0.533},
+    "workers_4_four_frames": {"in_render_s": 5.0, "wall_s": 6.01, "note": "avvio processi pool dominante su 4 frame, host condiviso"},
+    "estimate_84_frames_serial_s": 45.5,
+    "estimate_note": "1.3 + 83*0.533 = 45.5 s su questo host, solo composito italia; stima non misura dei 84 frame reali. Nel render ECMWF completo (41 variabili x 84 frame x regioni) il composito e' 1 file per frame (solo italia): costo relativo trascurabile."
+  },
+  "non_production_method_6": {
+    "method": 6,
+    "workers_1_one_frame_1800Z": {"in_render_s": 8.6, "wall_s": 9.61, "webp_bytes": 53308, "profile_webp_encode_s": 7.54},
+    "note": "Il default del renderer e' --method 6: 7.54 s dei 8.6 s sono PIL WebPEncode (385x453). Il workflow forecast-maps-ecmwf.yml passa --method 4, quindi la stima di produzione e' quella sopra."
+  },
+  "storage": {
+    "webp_italia_method4_bytes": [55608],
+    "sample_4_frames_total_bytes": 227340,
+    "estimated_per_long_run_84_frames_mb": 4.6,
+    "estimated_3_runs_mb": 13.8
+  }
+}
