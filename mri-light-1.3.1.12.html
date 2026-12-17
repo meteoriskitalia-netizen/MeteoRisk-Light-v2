@@ -2552,6 +2552,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
     <div id="sc-caption" class="live-legend" hidden style="margin:0 10px 6px 10px;">
         <div class="legend-title">Cosa significano i valori — didascalia</div>
         <div class="legend-row"><span><b>SOI</b> — 0-100: struttura della cella (nucleo, organizzazione, forma, persistenza, crescita). Da 65 il record viene pubblicato. <b>Non</b> è una probabilità.</span></div>
+        <div class="legend-row"><span><b>Tipo</b> — tipo di sistema (<code>system_type</code>, candidato): Cella isolata · Sistema multicella · Linea convettiva (candidato) · MCS (candidato) · Sistema areale non lineare · Convezione incorporata · Scudo stratiforme. Derivato da regole radar (area, celle/core, elongazione PCA dell'outline, durata, echo top CAPPI), <b>scelta ingegneristica non validata</b> su casi italiani; il contesto NWP è escluso (<code>nwp_influence=none</code>) e non è una probabilità.</span></div>
         <div class="legend-row"><span><b>SOI v2</b> — 0-100: SOI 60% + Hook 15% + Strutt.V 10% + Env 8% + OT 4% + Fulmini 3%; i pesi dei campi mancanti si ridistribuiscono sui presenti.</span></div>
         <div class="legend-row"><span><b>dBZ</b> — riflettività massima della cella (decibel). Il motore usa 45 dBZ come soglia di nucleo convettivo (gate del record e di Hook) e normalizza fra 35 e 55 dBZ. È il dato radar osservato, non Doppler.</span></div>
         <div class="legend-row"><span><b>Hook</b> — 0-100: quanto il nucleo ≥45 dBZ ha forma di uncino. È morfologia radar, non una diagnosi.</span></div>
@@ -4399,9 +4400,14 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.11';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.1.12';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-17';
     const APP_CHANGELOG = [
+{ version: '1.3.1.12', date: '2026-12-17', changes: [
+  "TASSONOMIA ATTIVA (taxonomy.py): ogni struttura di convective_structures.json pubblica il tipo di sistema sintetico system_type (Cella isolata / Sistema multicella / Linea convettiva candidato / MCS candidato / Sistema areale non lineare / Convezione incorporata / Scudo stratiforme) con basis, evidenza, supporto di regole e confidenza max medium, piu' gli assi taxonomy (echo_regime, organization_mode, system_scale, tag morfologici/evolutivi) costruiti su evidenze multi-frame dei soli punti osservati. Il pannello Struttura convettiva (anche nella lista LIVE) mostra Tipo: <system_type> · fase: <lifecycle_stage>; aggiunta la didascalia. Contesto NWP escluso (nwp_influence=none), nessuna probabilita' calibrata.",
+  "ETICHETTE CORRETTE: l'isteresi morfologica azzera la classe quando il raw e' None (sparita la cella singola su un blob da 7.586 km2 con raw None da 3 frame); MCS non piu' soppressa (isteresi MCS 2 frame: il gate e' gia' durata >=60 min + echo top >=6000 m; track 28 area 7272 km2, 8 celle, 65 min, echo top 10000 m -> MCS); niente piu' active/on_latest per un track morto con ultimo punto coasted (on_latest/status/forecast dall'ultima OSSERVAZIONE; last_estimated separato; CS-sto060 non piu' attiva ne' con cono); outline/elongazione calcolati anche per i track morti risolvendo l'indice timeline e scaricando il solo raster VMI dell'ultima osservazione candidata (prima 2/7, ora 7/7).",
+  "SUMMARY: conteggi advanced e taxonomy calcolati sui soli record pubblicati (non piu' sui candidati scartati); MCS dichiarato raggiungibile (non piu' unreachable); sistema di tipo e assi nei record e riepilogo in latest.json/convective_structures.json."
+] },
 { version: '1.3.1.11', date: '2026-12-17', changes: [
   "NEBBIA DA VISIBILITÀ (WMO) VISIBILE DI DEFAULT: non è più spenta dietro Sviluppo e non dipende più dal solo codice WMO 45/48. Livello dal campo visibility (m) previsto alla stessa ora: L1 < 1000 m (definizione WMO di nebbia), L2 < 500 m (fitta), L3 < 200 m (densa), L4 < 50 m (molto densa). Il codice WMO 45/48 resta come fallback (L1) dove visibility non è disponibile. Badge Nebbia con gradazione di densità e titolo con la visibilità prevista.",
   "SCALA UNICA BADGE-FILL: R2 e badge usano le stesse soglie (pioggia >1/15/45/90 mm, raffiche >25/40/60/80 km/h, probabilità >60% = pioggia L1, rovescio convettivo = pioggia L1). Il temporale esce da R2_COVERED_RISK_IDS (componente autonomo del fill) e la vista giornaliera usa le soglie giornaliere sulle cumulate 24 h, non più le soglie orarie. Misura: incoerenze badge-fill da 217/561 a 0 sul campione (audit rifatto).",
@@ -14942,8 +14948,61 @@ removeLightningTile();
             text: txt,
             title: 'Classe morfologica 2D dal poligono (senza Doppler): ' + label + raw +
                    (h.frames ? ' · isteresi ' + h.frames + ' frame' : '') +
-                   '. NON e\' una probabilita\'; MCS/BOW/supercella non sono producibili con la VMI 2D.'
+                   '. NON e\' una probabilita\'; BOW/supercella richiedono dati non disponibili (bow_score/VRADH), MCS e\' producibile con i CAPPI.'
         };
+    }
+
+    // 1.3.1.12 — TIPO DI SISTEMA (system_type) nel pannello. Etichetta
+    // sintetica a una voce dal modulo taxonomy (candidato, regole radar,
+    // nessun NWP) + fase del ciclo di vita. Fallback al payload precedente:
+    // resta la classe morfologica morphology_class.
+    var SC_SYSTEM_TYPE_LABELS = {
+        isolated_cell: 'Cella isolata',
+        multicell_cluster: 'Sistema multicella',
+        linear_system_candidate: 'Linea convettiva (candidato)',
+        mcs_candidate: 'MCS (candidato)',
+        areal_nonlinear_system: 'Sistema areale non lineare',
+        embedded_convection: 'Convezione incorporata',
+        stratiform_shield: 'Scudo stratiforme',
+        unknown: 'Non determinato'
+    };
+    var SC_LIFECYCLE_LABELS = {
+        GENESIS: 'genesi',
+        DEVELOPING: 'sviluppo',
+        INTENSIFYING: 'intensificazione',
+        MATURE: 'matura',
+        WEAKENING: 'indebolimento',
+        DISSIPATING: 'dissipazione'
+    };
+    function scSystemType(c) {
+        var st = c && c.system_type;
+        if (!st || typeof st !== 'object') {
+            // Payload precedente alla 1.3.1.12: nessun system_type, si mostra
+            // la classe morfologica come prima (degrado dichiarato).
+            return scMorphologyClass(c);
+        }
+        if (!st.value) {
+            return { text: 'Tipo: non determinato',
+                     title: 'Tipo di sistema non determinato (motivo nel JSON system_type.null_reason).' };
+        }
+        var label = SC_SYSTEM_TYPE_LABELS[st.value] || String(st.value);
+        var phase = '';
+        var lf = c && c.lifecycle_stage;
+        if (lf && lf.value) {
+            phase = ' · fase: ' + (SC_LIFECYCLE_LABELS[lf.value] || String(lf.value));
+        }
+        var ev = st.evidence || {};
+        var bits = [];
+        if (st.basis) bits.push('regola: ' + st.basis);
+        if (typeof st.rule_support === 'number') bits.push('supporto regole ' + st.rule_support + ' (non è una probabilità)');
+        if (st.confidence) bits.push('confidenza ' + st.confidence);
+        if (st.nwp_influence) bits.push('contesto NWP: ' + st.nwp_influence);
+        if (ev.aspect_ratio !== null && ev.aspect_ratio !== undefined) bits.push('elongazione ' + ev.aspect_ratio);
+        if (ev.length_km !== null && ev.length_km !== undefined) bits.push('lunghezza ' + ev.length_km + ' km');
+        if (ev.echo_top_m !== null && ev.echo_top_m !== undefined) bits.push('echo top ' + Math.round(ev.echo_top_m) + ' m');
+        return { text: 'Tipo: ' + label + phase,
+                 title: 'Tipo di sistema (candidato) — ' + label +
+                        (bits.length ? ' · ' + bits.join(' · ') : '') };
     }
 
     function scCompass(deg) {
@@ -16040,16 +16099,18 @@ removeLightningTile();
             ' · percorso ' + (distKm === null ? 'n/d' : scFmtInt(distKm) + ' km') +
             (areaTxt ? ' · ' + areaTxt : '');
         var morphClass = scMorphologyClass(c);
+        var systemType = scSystemType(c);
         row.innerHTML =
             '<div class="sc-row-line sc-row-title">' + titleParts.join(' · ') + ' ' + phaseChip + fresh + '</div>' +
             '<div class="sc-row-line">' + pos + ' · ' + distTxt + '</div>' +
             '<div class="sc-row-line sc-row-soi">' + soiTxt + ' · organizzazione stimata (morfologia, senza Doppler)</div>' +
-            '<div class="sc-row-line sc-row-class" title="' + morphClass.title + '">' + morphClass.text + '</div>' +
+            '<div class="sc-row-line sc-row-class sc-row-system" title="' + systemType.title + '">' + systemType.text + '</div>' +
             (shearTxt ? '<div class="sc-row-line sc-row-doppler' + shearCls + '">' + shearTxt + '</div>' : '') +
             '<div class="sc-row-line sc-row-motion">' + scMotionLine(c) + '</div>' +
             '<details class="sc-row-detail"><summary>Dettaglio traccia, descrittori e forecast</summary>' +
             '<div class="sc-detail-lines">' +
             '<span>' + trackTxt + '</span>' +
+            '<span>' + morphClass.text + '</span>' +
             '<span>' + soiV2Txt + hookTxt + ' · ' + structTxt + ' · ' + otTxt + ' · ' + lightningTxt + ' · ' + envTxt + '</span>' +
             '<span>' + scForecastLine(c) + '</span>' +
             '</div></details>';

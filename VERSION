@@ -1,7 +1,17 @@
-VERSION=1.3.1.11
-BUILD=249
+VERSION=1.3.1.12
+BUILD=250
 DATE=2026-12-17
-APP_FILE=mri-light-1.3.1.11.html
+APP_FILE=mri-light-1.3.1.12.html
+MeteoRisk Light - 1.3.1.12 - TASSONOMIA ATTIVA: TIPO DI SISTEMA (system_type: CELLA ISOLATA / MULTICELLA / LINEA CONVETTIVA / MCS / AREALE NON LINEARE / CONVEZIONE INCORPORATA / SCUDO STRATIFORME; basis+evidenza+confidenza max medium; assi taxonomy multi-frame) NEL PAYLOAD E NEL PANNELLO (Tipo: ... · fase: ...); ETICHETTE CORRETTE (ISTERESI AZZERA SU RAW None; MCS NON SOPPRESSO; NIENTE active/on_latest PER TRACK MORTO O COASTED; OUTLINE/ELONGATION PER TUTTE LE 7 STRUTTURE) (BUILD=250, release)
+VERSION=1.3.1.12
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=250
+RELEASE_TYPE=release
+DATE=2026-12-17
+NOTE=Release 1.3.1.12 BUILD=250 (bump dalla 1.3.1.11 BUILD=249). PEZZO 4 dell'audit tracking radar del 2026-12-17 (work_tracking/AUDIT_TRACKING_RADAR_2026-12-17.md): SOLO etichettatura del tipo di sistema e correzione delle etichette sbagliate; non toccati score/match del tracker, coasting, salti di centroide, singleton ne' display LIVE degli eventi. A) TAXONOMY.PY ATTIVATA (config.taxonomy.enabled=True; prima 0/7 strutture): evidenze multi-frame ricostruite dai soli punti osservati del track (build_frame_evidence), geom PCA riparata per MultiPolygon, assi echo_regime/organization_mode/system_scale/tag + campo sintetico system_type (meteorisk.system_type/1) con basis, evidence, rule_support (supporto regole NON probabilita'), confidence max medium, nwp_influence=none, confirmed=false. Soglie: 35/41 dBZ, 50 km2, 500/1000/5000 km2, 75/100 km, ratio 3, 3 frame, durata 60 min, echo top 6000 m, celle 3/4: SCELTA INGEGNERISTICA con riferimenti Gallus 2008, Rigo & Llasat 2004, Parker & Johnson 2000, Ashley 2019, BAMS 105(8), Witt 1998. Pannello: Tipo: <system_type> · fase: <lifecycle_stage> (pannello Struttura convettiva e lista LIVE) + didascalia. B) ETICHETTE CORRETTE: (1) isteresi morphology_class azzera la classe quando raw=None (cel002 7586 km2 non piu' SINGLE_CELL con raw None da 3 frame); (2) MCS non soppresso: mcs_hysteresis_frames=2 (gate MCS gia' persistente: durata>=60 min, echo top>=6000 m), MCS tolto da morphology_class_unreachable e dichiarato raggiungibile/condizionale; (3) on_latest_frame/status/forecast/last_seen usano l'ultima OSSERVAZIONE (last_observed), position=ultima osservata, last_estimated separato: un track morto o con ultimo punto coasted non e' piu' active/on_latest ne' riceve cono (sto060); status 'coasting' se raw active ma ultimo punto stimato; (4) outline/elongazione per tutte le strutture: footprint._frame_index_by_iso usa frame_slots_iso (timeline) e _rasters_by_frame usa raster_by_frame_index; il motore scarica on-demand il solo raster VMI dell'ultima osservazione delle track candidate mancanti dal lookback incrementale (fetch_outline_rasters); fallback shape_2d da convex hull/bbox su qualsiasi frame o eccentricita' del punto; (5) summary advanced/taxonomy ricalcolati sui soli record pubblicati (7, non 9 candidati). Nuovo html mri-light-1.3.1.12.html; rimosso mri-light-1.3.1.11.html; CACHE_NAME=mri-1.3.1.12. Test dedicati + suite radar_engine + test_html_js_syntax + node --check; evidenze in docs/evidence/taxonomy_etichette_20261217/.
+APP_FILE=mri-light-1.3.1.12.html
 MeteoRisk Light - 1.3.1.11 - MAPPA RISCHI P0: NEBBIA DA VISIBILITA' (WMO: <1000 m L1, <500 L2, <200 L3, <50 L4; VISIBILE DI DEFAULT; FALLBACK CODICE WMO 45/48 DOVE VISIBILITA' MANCA; VISIBILITY/CLOUD_COVER/SWE IN HOURLY_PARAMS), SCALA UNICA BADGE-FILL (STESSE SOGLIE PER R2 E BADGE; THUNDERSTORM FUORI DA R2_COVERED; GIORNALIERA SU CUMULATE 24 H), selectDay() AGGIORNA IL PANNELLO DPC (BUILD=249, release)
 VERSION=1.3.1.11
 MAJOR=1

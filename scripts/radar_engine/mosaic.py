@@ -260,12 +260,15 @@ def _pixel_area_km2(raster):
         return None
 
 
-def apply(frames, config, now_ms=None, measure_bytes=True):
+def apply(frames, config, now_ms=None, measure_bytes=True, historical=False):
     """Applica il merge OPERA a TUTTI i frame di una run.
 
     Degrado pulito: se il listing o la lettura OPERA falliscono, `status` e'
     "unavailable"/"partial" con `reason` e i frame restano DPC-only. Nessuna
     eccezione propagata: il motore deve continuare (requisito di produzione).
+    `historical=True` (1.3.1.12): i frame sono ricostruzioni di slot passati
+    (prefetch raster per outline): nessun gate di freschezza assoluta, si
+    applica solo l'allineamento di slot come per i frame storici della run.
     Ritorna MosaicResult (mai None se `opera.enabled`)."""
     ocfg = _cfg(config)
     if not ocfg.get("enabled", False):
@@ -348,7 +351,7 @@ def apply(frames, config, now_ms=None, measure_bytes=True):
         mf = merge_frame(raster, opera_dbz,
                          opera_frame.time_ms if opera_frame is not None else None,
                          config, now_ms=now_ms,
-                         is_latest=(i == len(frames) - 1))
+                         is_latest=False if historical else (i == len(frames) - 1))
         out.append(mf)
 
     meta["seconds"] = round(time.perf_counter() - t0, 3)

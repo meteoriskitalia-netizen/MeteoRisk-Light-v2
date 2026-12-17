@@ -458,6 +458,12 @@ CONFIG = {
         # la rotazione NON e' misurabile (rotation_measurable=false in output) e
         # nessun campo dichiara mesocicloni o diagnosi che il dato non contiene.
         "enabled": True,
+        # 1.3.1.12 — outline/elongazione per TUTTE le strutture candidate:
+        # con il fetch incrementale i frame vecchi hanno solo celle archiviate;
+        # il motore scarica il solo raster VMI dello slot dell'ultima
+        # osservazione candidata mancante dalla mappa raster_by_frame_index.
+        # False = rollback al solo lookback (outline null con motivo).
+        "on_demand_outline_frames": True,
         "weights": {
             "intensity_core": 0.25,
             "organization": 0.30,
@@ -515,18 +521,23 @@ CONFIG = {
         # dopo N frame consecutivi. Misurata: transizioni/frame 0,121 -> 0,035
         # (screening) e 0,131 -> 0,037 (finale), stesso POD.
         "morphology_hysteresis_frames": 3,
+        # 1.3.1.12 — MCS ha gia' un gate persistente (durata >=60 min, area
+        # >=5000 km2, >=4 celle, echo top >=6000 m): 2 frame consecutivi
+        # bastano, altrimenti un MCS reale nato negli ultimi 2 frame della
+        # traccia resta soppresso dall'isteresi a 3. SCELTA INGEGNERISTICA.
+        "mcs_hysteresis_frames": 2,
     },
     # -----------------------------------------------------------------
     # 2026-11-21 — TASSONOMIA MULTI-ASSE AGGIUNTIVA (script/radar_engine/
-    # taxonomy.py). DEFAULT OFF: con `enabled=False` nessun campo nuovo viene
-    # pubblicato e l'output resta byte-identico. Se attivo, ogni record
-    # convective_structures riceve SOLO chiavi nuove (`taxonomy`, schema
-    # meteorisk.taxonomy/1): nessun campo esistente e' toccato, nessuna
-    # classe e' mai promossa a "confirmed" e il contesto NWP resta separato.
-    # Le soglie 75/100 km, ratio 3 e 3 frame sono SCELTA INGEGNERISTICA NON
-    # validata su casi italiani (fonti e motivi in taxonomy.REFERENCE).
+    # taxonomy.py). ATTIVA dalla 1.3.1.12 (BUILD 250): ogni record
+    # convective_structures riceve chiavi nuove (`taxonomy`, schema
+    # meteorisk.taxonomy/1, e `system_type` sintetico per il pannello).
+    # Nessun campo esistente e' toccato, nessuna classe e' mai promossa a
+    # "confirmed" e il contesto NWP resta separato. Le soglie 75/100 km,
+    # ratio 3 e 3 frame sono SCELTA INGEGNERISTICA NON validata su casi
+    # italiani (fonti e motivi in taxonomy.REFERENCE).
     "taxonomy": {
-        "enabled": False,
+        "enabled": True,
         "schema": "meteorisk.taxonomy/1",
         "hysteresis_consecutive_frames": 2,
         "reference": (

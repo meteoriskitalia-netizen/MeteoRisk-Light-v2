@@ -593,6 +593,11 @@ def _resolve_outline(candidate_ctx, bundle):
     if not cells:
         meta["null_reason"] = source or "cell_not_found"
         return meta, None
+    _rmap = footprint_mod._rasters_by_frame(bundle)
+    raster = _rmap.get(int(frame_index))
+    if raster is None:
+        meta["null_reason"] = "frame_raster_unavailable"
+        return meta, None
     # I frame RICOSTRUITI dall'archivio rolling hanno `cell.frame_index=None`
     # (history._cell_from_payload -> -1): la maschera va risolta sul frame del
     # record, non su un indice mancante. L'override e' temporaneo (ripristinato
@@ -615,7 +620,6 @@ def _resolve_outline(candidate_ctx, bundle):
     if win is None or mask is None:
         meta["null_reason"] = "cell_mask_not_resolved"
         return meta, None
-    raster = bundle.frames[frame_index]
     px_area = float(raster.pixel_area_km2)
     meta["source"] = source
     meta["pixel_count"] = int(mask.sum())

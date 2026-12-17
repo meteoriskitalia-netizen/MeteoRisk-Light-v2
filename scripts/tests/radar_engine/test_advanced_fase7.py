@@ -430,6 +430,17 @@ def test_smooth_class_sequence_hysteresis():
     # il cambio vale al TERZO frame consecutivo (indice 3), non prima
     assert adv._smooth_class_sequence(seq2, 3) == [
         "SINGLE_CELL", "SINGLE_CELL", "SINGLE_CELL", "MULTICELL", "MULTICELL"]
-    # un frame None non e' un cambio e non azzera la classe stabile
+    # 1.3.1.12 — un frame None AZZERA la classe stabile: nessuna etichetta
+    # conservata quando il dato 2D non produce una classe.
     seq3 = ["SINGLE_CELL", None, "SINGLE_CELL"]
-    assert adv._smooth_class_sequence(seq3, 3) == ["SINGLE_CELL"] * 3
+    assert adv._smooth_class_sequence(seq3, 3) == [
+        "SINGLE_CELL", None, "SINGLE_CELL"]
+    # tre None finali (caso reale cel002 con raw None da 3 frame): value None
+    seq4 = ["SINGLE_CELL"] * 13 + [None, None, None]
+    assert adv._smooth_class_sequence(seq4, 3)[-1] is None
+    # MCS non soppresso: 2 frame consecutivi bastano (gate gia' persistente)
+    seq5 = ["MULTICELL"] * 12 + ["MCS", "MCS"]
+    assert adv._smooth_class_sequence(seq5, 3, mcs_frames=2)[-1] == "MCS"
+    # per le altre classi restano 3 frame consecutivi
+    assert adv._smooth_class_sequence(
+        ["SINGLE_CELL", "MULTICELL", "MULTICELL"], 3)[-1] == "SINGLE_CELL"

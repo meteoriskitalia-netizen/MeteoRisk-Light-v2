@@ -412,15 +412,38 @@ def _candidate_dict(bundle, track, track_type, cfg, soi,
         motion_null_reason = motion_null_reason or "velocity_unavailable"
     # REGOLA UNICA (tracking.is_latest_frame): len(cells_by_frame)-1, anche con
     # frame vuoti intercalati. Stessa funzione usata da forecast.py.
-    on_latest = is_latest_frame(last.frame_index,
-                                getattr(bundle, "cells_by_frame", None))
+    # 1.3.1.12 — on_latest/status/forecast dall'ultima OSSERVAZIONE, non dal
+    # punto coasted (stima): un track morto o con ultimo punto stimato non
+    # puo' essere pubblicato come active/on_latest.
+    on_latest = is_latest_frame(
+        getattr(last_obs, "frame_index", None),
+        getattr(bundle, "cells_by_frame", None))
     phase = "birth" if candidate and n <= int(cfg.get("birth_frames", 3)) else \
         ("sustained" if candidate else "n/a")
     max_dbz_max = max(p.max_dbz for p in track.points)
     mean_dbz_mean = sum(p.mean_dbz for p in track.points) / max(n, 1)
-    # D2 (1.2.4.17): lo stato pubblicato dipende dal frame. Un track chiuso a
-    # fine ciclo ma osservato sull'ULTIMO frame non e' "dead": e' attivo.
-    status = "active" if on_latest else track.status
+    last_pt_observed = bool(
+        getattr(last, "observed", True)
+        and getattr(last, "position_source", None) != "coasted")
+    if on_latest:
+        status = "active"
+    elif last_pt_observed:
+        status = track.status
+    elif track.status == "active":
+        # Track ancora "active" nel tracker ma l'ultimo punto e' una stima:
+        # non e' un'osservazione corrente e non riceve forecast.
+        status = "coasting"
+    else:
+        status = track.status
+    last_estimated = None
+    if not last_pt_observed:
+        last_estimated = {
+            "timestamp": last.timestamp_iso,
+            "frame_index": int(getattr(last, "frame_index", -1)),
+            "position": [round(last.lonlat[0], 5), round(last.lonlat[1], 5)],
+            "distance_from_last_observed_km": round(
+                haversine_km(last.lonlat, last_obs.lonlat), 2),
+        }
     conf = derive_confidence(gates=gates, n_points=n,
                              coverage=None, cfg=cfg)
     key, origin, window = _system_key(bundle, track, track_type, cfg)
@@ -505,7 +528,11 @@ def _candidate_dict(bundle, track, track_type, cfg, soi,
         "rotation_measurable": False,
         "rotation_null_reason": ROTATION_NULL_REASON,
         "first_seen": track.points[0].timestamp_iso,
-        "last_seen": last.timestamp_iso,
+        # 1.3.1.12 — last_seen = ultima OSSERVAZIONE (stesso istante del
+        # poligono pubblicato); l'eventuale punto stimato e' separato in
+        # `last_estimated` (None se l'ultimo punto e' osservato).
+        "last_seen": last_obs.timestamp_iso,
+        "last_estimated": last_estimated,
         # Tempo dell'ultima OSSERVAZIONE: e' l'istante a cui appartiene il
         # poligono pubblicato (il punto coasted non ha una maschera).
         "last_observed": last_obs.timestamp_iso,
@@ -514,7 +541,8 @@ def _candidate_dict(bundle, track, track_type, cfg, soi,
         "coasted_points": int(n - len(observed)),
         "last_observed_position": [round(last_obs.lonlat[0], 5),
                                    round(last_obs.lonlat[1], 5)],
-        "position": [round(last.lonlat[0], 5), round(last.lonlat[1], 5)],
+        "position": [round(last_obs.lonlat[0], 5),
+                     round(last_obs.lonlat[1], 5)],
         "intensity": {
             "max_dbz": round(max_dbz_max, 2),
             "mean_dbz": round(mean_dbz_mean, 2),
@@ -712,6 +740,37 @@ def _copy_motion(rec, block, meta):
         return
     for key in _MOTION_FIELDS:
         rec[key] = (meta or {}).get(key)
+
+
+def outline_frame_indices(bundle, cfg=None):
+    """Indici timeline dell'ultima OSSERVAZIONE delle track candidate.
+
+    1.3.1.12 — con il fetch incrementale i frame vecchi sono ricostruiti
+    dall'archivio celle (nessun raster in memoria): il chiamante puo'
+    scaricare il solo raster VMI di questi slot per calcolare outline e
+    elongazione anche dei track morti. Stessa selezione di `evaluate`.
+    """
+    cfg = cfg or _cfg_defaults()
+    out = set()
+    for track, _track_type in _evaluated_tracks(bundle):
+        if len(track.points) < 2:
+            continue
+        try:
+            _soi, _level, candidate, _gates, _comp, _w = _integral_soi(
+                track, cfg)
+        except Exception:
+            continue
+        if not candidate:
+            continue
+        obs = [p for p in track.points
+               if getattr(p, "observed", True)
+               and int(getattr(p, "frame_index", -1)) >= 0]
+        if not obs:
+            continue
+        idx = int(getattr(obs[-1], "frame_index", -1))
+        if idx >= 0:
+            out.add(idx)
+    return sorted(out)
 
 
 def evaluate(bundle, cfg=None):

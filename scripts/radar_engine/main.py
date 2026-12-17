@@ -2794,6 +2794,72 @@ def _run_pipeline(config, out_dir, product, max_frames, dry_run,
     if cs_cfg.get("enabled"):
         try:
             from radar_engine import convective_structure as cs_mod
+            # 1.3.1.12 — OUTLINE/ELONGATION PER TUTTE LE STRUTTURE: con il
+            # fetch incrementale i frame vecchi hanno solo le celle archiviate
+            # (nessun raster). Si scarica il SOLO raster VMI dell'ultima
+            # osservazione delle track candidate mancanti dalla mappa
+            # raster_by_frame_index: cosi' outline e geometria PCA esistono
+            # anche per i track morti (prima frame_not_found su 5/7).
+            if cs_cfg.get("on_demand_outline_frames", True):
+                try:
+                    _need_idx = cs_mod.outline_frame_indices(bundle, cs_cfg)
+                    _rmap = getattr(bundle, "raster_by_frame_index", None)
+                    _slots_ms = getattr(bundle, "frame_slots_ms", None) or []
+                    _missing = []
+                    for _idx in _need_idx:
+                        if isinstance(_rmap, dict) and _idx in _rmap:
+                            continue
+                        if 0 <= _idx < len(_slots_ms):
+                            _missing.append(int(_slots_ms[_idx]))
+                    if _missing:
+                        with timers.stage("fetch_outline_frames"):
+                            _fetched, _fwarn = fetch.fetch_outline_rasters(
+                                config, _missing,
+                                product=(config.get("source") or {}).get(
+                                    "product_type"))
+                            # 1.3.1.12 — le celle archiviate erano state
+                            # rilevate sul mosaico DPC+OPERA: per ricostruire
+                            # lo STESSO footprint si applica il merge OPERA
+                            # storico anche ai raster on-demand (solo dove DPC
+                            # non ha dato valido, come in produzione; nessun
+                            # gate di freschezza).
+                            if (_fetched and
+                                    ((config.get("opera") or {}).get("enabled"))):
+                                try:
+                                    from radar_engine import mosaic as _mosaic_mod
+                                    _items = sorted(_fetched.items())
+                                    _mres = _mosaic_mod.apply(
+                                        [r for _, r in _items], config,
+                                        now_ms=clock.now_ms(),
+                                        measure_bytes=False, historical=True)
+                                    if (_mres.frames
+                                            and len(_mres.frames) == len(_items)):
+                                        _fetched = {
+                                            slot: _mf.raster
+                                            for (slot, _), _mf in zip(
+                                                _items, _mres.frames)}
+                                    if _mres.status != "ok":
+                                        _fwarn = list(_fwarn or []) + [
+                                            "outline raster mosaic status=%s (%s)"
+                                            % (_mres.status, _mres.reason)]
+                                except Exception as exc:
+                                    _fwarn = list(_fwarn or []) + [
+                                        "outline raster mosaic failed: %s"
+                                        % exc]
+                        bundle.warnings.extend(_fwarn)
+                        _rmap = getattr(bundle, "raster_by_frame_index", None)
+                        if not isinstance(_rmap, dict):
+                            _rmap = {}
+                            bundle.raster_by_frame_index = _rmap
+                        _slot_to_idx = {int(ms): i for i, ms in enumerate(
+                            _slots_ms)}
+                        for _slot, _raster in (_fetched or {}).items():
+                            _i = _slot_to_idx.get(int(_slot))
+                            if _i is not None and _raster is not None:
+                                _rmap[int(_i)] = _raster
+                except Exception as exc:  # prefetch additivo: mai rompere il run
+                    bundle.warnings.append(
+                        f"outline raster prefetch failed: {exc}")
             with timers.stage("convective_structure"):
                 cs_mod.evaluate(bundle, cs_cfg)
         except Exception as exc:  # layer additivo: mai rompere il pipeline base

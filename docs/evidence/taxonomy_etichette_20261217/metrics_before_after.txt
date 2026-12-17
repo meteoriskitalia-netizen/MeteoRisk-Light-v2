@@ -1,0 +1,48 @@
+MISURE PRIMA/DOPO — release 1.3.1.12 (BUILD 250) — snapshot radar 2026-12-17T17:55:00Z
+
+PRIMA = payload pubblicato dalla 1.3.1.11 al 17:55Z (work_13111/build/data/radar),
+        metrics_before_1755.json (structured_generated_at 2026-12-17T18:06:18Z)
+DOPO  = replay deterministico 1.3.1.12: --as-of 2026-12-17T17:55:00Z --max-frames 18
+        (stesse 924 celle, 140 track, 7 strutture dello snapshot; nowcast saltato
+        nel wrapper locale, non pertinente) -> local_run_1755/radar,
+        metrics_after_1755.json
+INCREMENTALE (produzione simulata, 1.3.1.12): run live locale a 19:50Z con
+        history-local-history, 18 slot (15 ricostruiti + 3 scaricati):
+        4 strutture, system_type 4/4, outline 4/4 (dopo merge OPERA storico),
+        metrics_after_local_live2.json
+
+| Misura                                              | PRIMA 1.3.1.11 | DOPO 1.3.1.12 |
+|-----------------------------------------------------|----------------|---------------|
+| Strutture pubblicate                                | 7              | 7             |
+| Con taxonomy (assi multi-frame)                     | 0/7            | 7/7           |
+| Con system_type                                     | 0/7            | 7/7           |
+| system_type: mcs_candidate                          | 0              | 1             |
+| system_type: areal_nonlinear_system                 | 0              | 2             |
+| system_type: multicell_cluster                      | 0              | 2             |
+| system_type: isolated_cell                          | 0              | 2             |
+| morphology_class MCS (valore pubblicato)            | 0              | 1             |
+| MCS raw soppresso (raw=MCS, value!=MCS)             | 1 (sto028)     | 0             |
+| SINGLE_CELL con raw_value None                      | 1 (cel002)     | 0             |
+| active con track_status_raw dead                    | 1 (sto060)     | 0             |
+| on_latest_frame con last_seen != last_observed      | 1 (sto060)     | 0             |
+| forecast su track raw dead                          | 1 (sto060)     | 0             |
+| outline presente                                    | 2/7            | 7/7           |
+| elongazione presente                                | 2/7            | 7/7           |
+| summary advanced somma conteggi (pubblicate=7)      | 9 (candidati)  | 6 (su 7, 1 null) |
+| summary MCS tra le classi irraggiungibili           | si             | no            |
+| taxonomy present nel payload                        | no             | si (7/7)      |
+
+DETTAGLIO STRUTTURE (replay 17:55, DOPO):
+- sto028  mcs_candidate (medium): storm_object & area>=5000 km2 & celle>=4 &
+          durata>=60 min & echo_top>=6000 m — morphology_class MCS (prima MULTICELL)
+- sto060  multicell_cluster (medium): celle>=2 & area>=150 km2 — status dead,
+          last_seen=last_observed=17:45Z, forecast=null/not_on_latest_frame
+          (prima status active, on_latest_frame true, last_seen 17:55Z coasted,
+          forecast presente)
+- cel002  areal_nonlinear_system (medium): area>=1000 km2 & ratio<3.0 &
+          frame>=3 — morphology_class value=None, raw_value=None
+          (prima value SINGLE_CELL con raw None da 3 frame)
+- sto001  areal_nonlinear_system (medium): area>=1000 km2 & ratio<3.0
+- sto032  multicell_cluster (medium): celle>=2 & area>=150 km2
+- sto098  isolated_cell (medium): celle<=1 & area<=500 km2 & ratio<2.0
+- sto088  isolated_cell (low): fallback dichiarato (nessun gate superiore)

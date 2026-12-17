@@ -304,6 +304,48 @@ def fetch_window(config, product=None, max_frames=None, anchor_ms=None,
 
 
 
+def fetch_outline_rasters(config, slots_ms, product=None, period_s=None):
+    """Scarica (in parallelo) i raster VMI di slot specifici per l'outline.
+
+    1.3.1.12 — con il fetch incrementale i frame vecchi sono ricostruiti
+    dall'archivio celle senza raster: per calcolare outline/elongazione
+    anche delle strutture morte serve il raster VMI del loro ultimo frame
+    osservato. Scarica SOLO gli slot richiesti (tipicamente pochi), con gli
+    stessi parametri/worker di fetch_window. Non solleva mai: un errore
+    diventa warning e lo slot resta assente (outline null con motivo).
+    Ritorna ({slot_ms_richiesto: raster}, warnings).
+    """
+    src = (config or {}).get("source") or {}
+    prod = _resolve_product(config, product or src.get("product_type") or "VMI")
+    try:
+        period = int(period_s or src.get("period_s") or 300)
+    except (TypeError, ValueError):
+        period = 300
+    slots = sorted({int(s) for s in (slots_ms or [])})
+    if not slots:
+        return {}, []
+    workers = _parallel_workers(config, len(slots))
+    warnings = []
+    try:
+        if workers > 1:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                fetched = list(pool.map(
+                    lambda ts: _fetch_one_frame(config, prod, ts, period),
+                    slots))
+        else:
+            fetched = [_fetch_one_frame(config, prod, ts, period)
+                       for ts in slots]
+    except Exception as exc:
+        return {}, ["outline raster fetch failed: %s: %s" % (
+            exc.__class__.__name__, exc)]
+    out = {}
+    for slot, (raster, fwarn) in zip(slots, fetched):
+        warnings.extend(fwarn)
+        if raster is not None:
+            out[int(slot)] = raster
+    return out, warnings
+
+
 def src_preprocess_nodata(config):
     return config["preprocess"].get("nodata_values", [])
 

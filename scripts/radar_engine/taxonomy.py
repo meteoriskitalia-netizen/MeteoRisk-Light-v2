@@ -40,6 +40,22 @@ CANDIDATE = "candidate"
 
 ECHO_REGIMES = ("convective_like", "stratiform_like", "mixed", "no_echo",
                 "unknown")
+# 1.3.1.12 — etichetta sintetica per il pannello (campo `system_type`).
+SYSTEM_TYPES = (
+    "isolated_cell", "multicell_cluster", "linear_system_candidate",
+    "mcs_candidate", "areal_nonlinear_system", "embedded_convection",
+    "stratiform_shield", "unknown",
+)
+SYSTEM_TYPE_LABELS = {
+    "isolated_cell": "Cella isolata",
+    "multicell_cluster": "Sistema multicella",
+    "linear_system_candidate": "Linea convettiva (candidato)",
+    "mcs_candidate": "MCS (candidato)",
+    "areal_nonlinear_system": "Sistema areale non lineare",
+    "embedded_convection": "Convezione incorporata",
+    "stratiform_shield": "Scudo stratiforme",
+    "unknown": "Non determinato",
+}
 ORGANIZATION_MODES = (
     "isolated_cell_candidate", "cell_cluster", "broken_line",
     "linear_system_candidate", "embedded_convection",
@@ -88,8 +104,18 @@ DEFAULT_THRESHOLDS = {
     "min_persistence_frames": 3,
     "cell_max_area_km2": 500.0,
     "isolated_aspect_ceiling": 2.0,
+    "isolated_max_duration_min": 60.0,
     "cluster_min_cell_count": 2,
+    "cluster_min_area_km2": 150.0,
     "areal_min_area_km2": 1000.0,
+    # 1.3.1.12 — regole del `system_type` sintetico (report audit §4.2).
+    "linear_min_cell_count": 3,
+    "mcs_min_area_km2": 1000.0,
+    "mcs_full_min_area_km2": 5000.0,
+    "mcs_min_cell_count": 4,
+    "mcs_min_duration_min": 60.0,
+    "mcs_min_echo_top_m": 6000.0,
+    "embedded_min_area_km2": 150.0,
     "bow_min_core_dbz": 40.0,
     "bow_score_gate": 0.6,
     "bow_min_frames": 2,
@@ -175,6 +201,25 @@ REFERENCE = {
         "SCELTA INGEGNERISTICA: cambiamento di classe solo dopo 2 frame "
         "consecutivi con lo stesso gate; un datum invalido azzera lo stato "
         "(nessuna classe conservata oltre l'ultimo dato valido)."),
+    "system_type": (
+        "SCELTA INGEGNERISTICA (report work_tracking/"
+        "AUDIT_TRACKING_RADAR_2026-12-17.md §4.2; nessuna validazione "
+        "locale su etichette italiane): tipo sintetico a una etichetta per "
+        "il pannello, derivato SOLO da descrittori radar osservati (echo "
+        "regime, area, celle/core, geometria PCA dell'outline, durata, echo "
+        "top CAPPI). Ordine: MCS (area>=5000 km2, >=4 celle, durata>=60 "
+        "min, echo top>=6000 m; oppure asse>=100 km, ratio>=3, area>=1000) "
+        "-> linea (lunghezza>=75 km, ratio>=3, >=3 celle, >=3 frame) -> "
+        "sistema areale non lineare (area>=1000 km2, ratio<3, >=3 frame) -> "
+        "cluster multicella (>=2 celle, area>=150 km2) -> cella isolata "
+        "(<=1 cella, area<=500 km2, ratio<2, durata<=60 min) -> convezione "
+        "incorporata (max>=35 dBZ, mean<35, area>=150 km2) -> scudo "
+        "stratiforme (20<=max<35 dBZ, area>=50 km2). Riferimenti: Gallus et "
+        "al. 2008 WAF 23:101-113; Rigo & Llasat 2004 NHESS 4:59-68; Parker "
+        "& Johnson 2000 MWR 128:3413-3436; Ashley et al. 2019 WAF "
+        "34:1605-1631; BAMS 105(8) E1619-E1643; Witt et al. 1998 WAF "
+        "13:286-303. Il contesto NWP resta fuori (nwp_influence=none); "
+        "nessuna probabilita' calibrata; status sempre candidate."),
 }
 
 LOGICAL_VARIABLES = (
@@ -259,33 +304,63 @@ def _support(passed, total):
     return round(min(1.0, max(0.0, int(passed) / n)) if n else 0.0, 3)
 
 
-def _geometry(record):
-    """Length/aspect della componente convettiva dall'outline VMI (km).
+def _largest_ring(geom):
+    """Anello esterno del poligono piu' grande (Polygon o MultiPolygon).
 
-    Proiezione locale lon/lat -> km e PCA 2x2 del poligono. Nessun dato
-    inventato: senza outline valido restituisce {} e i gate che richiedono
-    geometria restano null.
+    L'outline pubblicato dal motore 1.3.0.87 e' un MultiPolygon (tutti i
+    nuclei >=35 dBZ): usare coordinates[0] come anello leggeva una lista di
+    anelli e restituiva {} (nessuna geometria). Nessun dato inventato: None
+    se il poligono manca o non e' valido.
     """
-    outline = record.get("outline") if isinstance(record, dict) else None
-    coords = outline.get("coordinates") if isinstance(outline, dict) else None
-    if not isinstance(coords, list) or not coords:
+    if not isinstance(geom, dict):
+        return None
+    polys = []
+    if geom.get("type") == "Polygon":
+        polys = [geom.get("coordinates") or []]
+    elif geom.get("type") == "MultiPolygon":
+        polys = list(geom.get("coordinates") or [])
+    else:
+        return None
+    best = None
+    best_area = -1.0
+    for poly in polys:
+        if not isinstance(poly, (list, tuple)) or not poly:
+            continue
+        ring = poly[0] if isinstance(poly[0], (list, tuple)) else None
+        if not isinstance(ring, list) or len(ring) < 4:
+            continue
+        try:
+            area = 0.0
+            for (x0, y0), (x1, y1) in zip(ring, list(ring[1:]) + [ring[0]]):
+                area += float(x0) * float(y1) - float(x1) * float(y0)
+            area = abs(area) * 0.5
+        except (TypeError, ValueError):
+            continue
+        if area > best_area:
+            best_area = area
+            best = ring
+    return best
+
+
+def _ring_geometry(pts, source="outline (maschera cella VMI, PCA 2D)"):
+    """Length/width/aspect (km) da una lista di punti [lon,lat] (PCA 2x2)."""
+    if not isinstance(pts, (list, tuple)) or len(pts) < 4:
         return {}
-    ring = coords[0]
-    if not isinstance(ring, list) or len(ring) < 4:
-        return {}
-    pts = []
-    for p in ring:
+    clean = []
+    for p in pts:
         if not isinstance(p, (list, tuple)) or len(p) < 2:
             return {}
         try:
-            pts.append((float(p[0]), float(p[1])))
+            clean.append((float(p[0]), float(p[1])))
         except (TypeError, ValueError):
             return {}
-    n = len(pts)
-    lat0 = sum(p[1] for p in pts) / n
+    n = len(clean)
+    if n < 4:
+        return {}
+    lat0 = sum(p[1] for p in clean) / n
     kx = 111.32 * max(math.cos(math.radians(lat0)), 0.01)
     ky = 110.57
-    xy = [(lon * kx, lat * ky) for lon, lat in pts]
+    xy = [(lon * kx, lat * ky) for lon, lat in clean]
     cx = sum(x for x, _ in xy) / n
     cy = sum(y for _, y in xy) / n
     sxx = sum((x - cx) ** 2 for x, _ in xy) / n
@@ -300,8 +375,23 @@ def _geometry(record):
     length = max(pu) - min(pu)
     width = max(max(pv) - min(pv), 0.001)
     return {"length_km": round(length, 2), "width_km": round(width, 2),
-            "aspect_ratio": round(length / width, 3),
-            "source": "outline (maschera cella VMI, PCA 2D)"}
+            "aspect_ratio": round(length / width, 3), "source": source}
+
+
+def _geometry(record):
+    """Length/aspect della componente convettiva dall'outline VMI (km).
+
+    Proiezione locale lon/lat -> km e PCA 2x2 del poligono. Nessun dato
+    inventato: senza outline valido restituisce {} e i gate che richiedono
+    geometria restano null.
+    """
+    outline = record.get("outline") if isinstance(record, dict) else None
+    if not isinstance(outline, dict):
+        return {}
+    ring = _largest_ring(outline)
+    if not isinstance(ring, list) or len(ring) < 4:
+        return {}
+    return _ring_geometry(ring)
 
 
 def _bow_metric(record, geometry):
@@ -313,12 +403,13 @@ def _bow_metric(record, geometry):
     """
     direction = _finite(_get(record, "motion", "direction_toward_deg"))
     outline = record.get("outline") if isinstance(record, dict) else None
-    coords = outline.get("coordinates") if isinstance(outline, dict) else None
-    if direction is None or not isinstance(coords, list) or not coords:
+    if direction is None or not isinstance(outline, dict):
         return None
     if not geometry:
         return None
-    ring = coords[0]
+    ring = _largest_ring(outline)
+    if not isinstance(ring, list) or len(ring) < 4:
+        return None
     pts = []
     for p in ring:
         if not isinstance(p, (list, tuple)) or len(p) < 2:
@@ -726,8 +817,424 @@ def evaluate_evolution(observations, th=None):
     return out, []
 
 
+# ---------------------------------------------------------------------------
+# 1.3.1.12 — evidenze multi-frame dal bundle e tipo sintetico `system_type`
+# ---------------------------------------------------------------------------
+def _track_for_record(bundle, record):
+    """Track (cella o storm object) del record, o None."""
+    if not isinstance(record, dict):
+        return None
+    ttype = record.get("track_type")
+    pool = (getattr(bundle, "storm_tracks", None)
+            if ttype == "storm_object" else getattr(bundle, "tracks", None))
+    tid = record.get("track_id")
+    if tid is None:
+        return None
+    for trk in pool or []:
+        try:
+            if int(getattr(trk, "track_id", -1)) == int(tid):
+                return trk
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def _storm_obj_for_point(bundle, point):
+    """StormObject del punto (stesso id, frame del punto), o None."""
+    frames = getattr(bundle, "storm_objects_by_frame", None) or []
+    sid = getattr(point, "storm_object_id", None)
+    if sid is None:
+        obj = getattr(point, "_obj", None)
+        return obj if obj is not None else None
+    idx = getattr(point, "frame_index", None)
+    order = []
+    if idx is not None and 0 <= int(idx) < len(frames):
+        order.append(int(idx))
+    order.extend(i for i in range(len(frames)) if i not in order)
+    for i in order:
+        for obj in frames[i] or []:
+            if (str(getattr(obj, "storm_object_id", "")) == str(sid)
+                    or str(getattr(obj, "track_id", "")) == str(sid)):
+                return obj
+    return None
+
+
+def _point_geometry(bundle, record, point, is_last_observed):
+    """Geometria (length/width/aspect) di UN frame del track.
+
+    Per l'ultima osservazione usa l'outline pubblicato (PCA del poligono).
+    Per gli altri frame: convex hull dello storm object (approssimazione) o
+    eccentricita' del punto cella (ellisse equivalente). Nessun valore
+    inventato: {} se non calcolabile.
+    """
+    if is_last_observed:
+        geom = _geometry(record)
+        if geom:
+            return geom
+    if (isinstance(record, dict)
+            and record.get("track_type") == "storm_object"):
+        obj = _storm_obj_for_point(bundle, point)
+        hull = getattr(obj, "convex_hull_lonlat", None) if obj is not None else None
+        if isinstance(hull, (list, tuple)) and len(hull) >= 3:
+            ring = [list(p) for p in hull]
+            ring.append(list(hull[0]))
+            geom = _ring_geometry(
+                ring, "storm_object.convex_hull_pca (evidenza frame)")
+            if geom:
+                return geom
+        # storm object con 1 cella (o hull <3 punti): eccentricita' della
+        # cella membro piu' grande (archiviata con il record).
+        cells = list(getattr(obj, "cells", None) or []) if obj is not None else []
+        cell = max(cells, key=lambda c: float(getattr(c, "area_km2", 0.0) or 0.0),
+                   default=None)
+        if cell is not None:
+            ecc_c = _finite(getattr(cell, "eccentricity", None))
+            area_c = _finite(getattr(cell, "area_km2", None))
+            if (ecc_c is not None and 0.0 < ecc_c < 1.0
+                    and area_c is not None and area_c > 0.0):
+                aspect_c = 1.0 / math.sqrt(max(1.0 - ecc_c * ecc_c, 1e-9))
+                width_c = math.sqrt(max(4.0 * area_c / (math.pi * aspect_c), 1e-6))
+                return {"length_km": round(aspect_c * width_c, 2),
+                        "width_km": round(width_c, 2),
+                        "aspect_ratio": round(aspect_c, 3),
+                        "source": ("storm_object.cell.eccentricity (ellisse "
+                                   "equivalente, evidenza frame)")}
+    ecc = _finite(getattr(point, "eccentricity", None))
+    area = _finite(getattr(point, "area_km2", None))
+    if ecc is not None and 0.0 < ecc < 1.0 and area is not None and area > 0.0:
+        aspect = 1.0 / math.sqrt(max(1.0 - ecc * ecc, 1e-9))
+        width = math.sqrt(max(4.0 * area / (math.pi * aspect), 1e-6))
+        return {"length_km": round(aspect * width, 2),
+                "width_km": round(width, 2),
+                "aspect_ratio": round(aspect, 3),
+                "source": ("track_point.eccentricity (ellisse equivalente, "
+                           "evidenza frame)")}
+    return {}
+
+
+def build_frame_evidence(bundle, records):
+    """Evidenze radar multi-frame per `taxonomy.attach` dai track del bundle.
+
+    Usa SOLO punti OSSERVATI (observed=True, position_source != coasted);
+    nessun punto stimato entra nelle regole. Per ogni struttura del record
+    pubblica la sequenza delle osservazioni con area, dBZ, crescita,
+    persistenza (numero di osservazioni cumulate), celle e geometria
+    disponibile. Chiave = structure_id/system_key.
+    """
+    out = {}
+    for rec in records or []:
+        if not isinstance(rec, dict):
+            continue
+        key = rec.get("structure_id") or rec.get("system_key")
+        if key is None:
+            continue
+        trk = _track_for_record(bundle, rec)
+        if trk is None or not getattr(trk, "points", None):
+            continue
+        last_obs = rec.get("last_observed") or rec.get("last_seen")
+        obs = []
+        prev = None
+        n_obs = 0
+        for p in trk.points:
+            if not getattr(p, "observed", True):
+                continue
+            if getattr(p, "position_source", None) == "coasted":
+                continue
+            try:
+                if int(getattr(p, "frame_index", -1)) < 0:
+                    continue
+            except (TypeError, ValueError):
+                continue
+            ts = getattr(p, "timestamp_iso", None)
+            area = _finite(getattr(p, "area_km2", None))
+            mx = _dbz(getattr(p, "max_dbz", None))
+            mean = _dbz(getattr(p, "mean_dbz", None))
+            delta_dbz = None
+            growth = None
+            if prev is not None:
+                pmx = _dbz(getattr(prev, "max_dbz", None))
+                parea = _finite(getattr(prev, "area_km2", None))
+                if mx is not None and pmx is not None:
+                    delta_dbz = round(mx - pmx, 3)
+                if area is not None and parea not in (None, 0.0):
+                    growth = round(100.0 * (area - parea) / parea, 3)
+            n_obs += 1
+            geom = _point_geometry(bundle, rec, p, ts == last_obs)
+            cells = _finite(getattr(p, "cell_count", None))
+            if cells is None and rec.get("track_type") != "storm_object":
+                cells = 1.0
+            obs.append({
+                "valid_time": ts,
+                "max_dbz": mx,
+                "mean_dbz": mean,
+                "delta_dbz": delta_dbz,
+                "area_km2": area,
+                "area_growth_pct": growth,
+                "persistence_frames": n_obs,
+                "cell_count": cells,
+                "length_km": geom.get("length_km"),
+                "width_km": geom.get("width_km"),
+                "aspect_ratio": geom.get("aspect_ratio"),
+                "bow_score": None,
+                "notch_depth_km": None,
+                "upstream_regeneration_frames": None,
+                "vs_anchor_frames": None,
+                "echo_6km_dbz": None,
+                "ir_image_valid": False,
+                "enhanced_v_signature": None,
+                "lineage_events": None,
+                "valid": (mx is not None or area is not None),
+            })
+            prev = p
+        if obs:
+            out[key] = obs
+    return out
+
+
+def _system_type_field(value, *, basis, evidence, passed, total,
+                       confidence="low"):
+    """Campo `system_type` con lo stesso contratto dei campi taxonomy."""
+    f = field(value, null_reason=None,
+              rule_support=_support(passed, total),
+              confidence=confidence, reference=REFERENCE["system_type"],
+              schema="meteorisk.system_type/1",
+              basis=basis, evidence=evidence,
+              label=SYSTEM_TYPE_LABELS.get(value, value),
+              confirmed=False)
+    return f
+
+
+def derive_system_type(record, taxonomy=None, observations=None, th=None):
+    """Tipo di sistema sintetico a una etichetta per il pannello.
+
+    Solo descrittori radar osservati; nessun NWP. Ogni ritorno e' un campo
+    con value/basis/evidence/rule_support/confidence/null_reason/source/
+    reference/nwp_influence. Ordine delle regole in REFERENCE["system_type"].
+    """
+    t = th or DEFAULT_THRESHOLDS
+    rec = record if isinstance(record, dict) else {}
+    obs_list = [o for o in (observations or []) if isinstance(o, dict)]
+    base_obs = observation_from_record(rec)
+    geom = _geometry(rec)
+    if not geom and obs_list:
+        last = obs_list[-1]
+        if last.get("length_km") is not None and last.get("aspect_ratio") is not None:
+            geom = {"length_km": _finite(last.get("length_km")),
+                    "width_km": _finite(last.get("width_km")),
+                    "aspect_ratio": _finite(last.get("aspect_ratio")),
+                    "source": "frame_evidence"}
+    length = _finite(geom.get("length_km"))
+    width = _finite(geom.get("width_km"))
+    aspect = _finite(geom.get("aspect_ratio"))
+    area = _finite(rec.get("area_km2"))
+    if area is None:
+        area = _finite(base_obs.get("area_km2"))
+    max_dbz = _dbz(_get(rec, "intensity", "max_dbz"))
+    mean_dbz = _dbz(_get(rec, "intensity", "mean_dbz"))
+    if max_dbz is None:
+        max_dbz = _dbz(base_obs.get("max_dbz"))
+    if mean_dbz is None:
+        mean_dbz = _dbz(base_obs.get("mean_dbz"))
+    tcells = _finite(rec.get("cell_count"))
+    if tcells is None:
+        tcells = _finite(base_obs.get("cell_count"))
+    core_count = _finite(rec.get("outline_core_count"))
+    track_type = rec.get("track_type") or "cell"
+    # Il layer cella ha SEMPRE cell_count=1 per costruzione (blob 20 dBZ):
+    # per la geometria/regole si usano i nuclei >=35 dBZ dell'outline come
+    # evidenza di celle multiple; il conteggio pubblicato resta quello del
+    # record (non viene alterato).
+    if track_type == "cell":
+        cells_eff = max(tcells if tcells is not None else 0.0,
+                        core_count if core_count is not None else 0.0)
+    else:
+        cells_eff = tcells
+    duration = _finite(_get(rec, "motion", "duration_min"))
+    obs_count = _finite(rec.get("observed_points"))
+    if obs_count is None:
+        obs_count = _finite(rec.get("n_points"))
+    if obs_count is None and obs_list:
+        obs_count = float(len(obs_list))
+    frames = int(obs_count) if obs_count is not None else 0
+    echo_top = _finite(_get(rec, "morphology_organization", "values",
+                            "echo_top_m"))
+    valid = (max_dbz is not None or area is not None)
+    evidence = {
+        "track_type": track_type,
+        "area_km2": area,
+        "max_dbz": max_dbz,
+        "mean_dbz": mean_dbz,
+        "length_km": length,
+        "width_km": width,
+        "aspect_ratio": aspect,
+        "geometry_source": geom.get("source"),
+        "cell_count_recorded": tcells,
+        "outline_core_count": core_count,
+        "cell_count_effective": cells_eff,
+        "duration_min": duration,
+        "persistence_frames": frames,
+        "echo_top_m": echo_top,
+        "observed_points": int(obs_count) if obs_count is not None else None,
+        "echo_regime_raw": base_obs.get("max_dbz") is not None and (
+            raw_echo_regime(base_obs, t)[0]),
+    }
+    conf = "medium" if (frames >= 2 and max_dbz is not None
+                        and area is not None and geom) else "low"
+    gates = {
+        "valid": valid,
+        "mcs_full": bool(track_type == "storm_object"
+                         and area is not None
+                         and area >= t["mcs_full_min_area_km2"]
+                         and cells_eff is not None
+                         and cells_eff >= t["mcs_min_cell_count"]
+                         and duration is not None
+                         and duration >= t["mcs_min_duration_min"]
+                         and echo_top is not None
+                         and echo_top >= t["mcs_min_echo_top_m"]),
+        "mcs_linear": bool(track_type == "storm_object"
+                           and length is not None and aspect is not None
+                           and length >= t["mcs_min_length_km"]
+                           and aspect >= t["min_aspect_ratio"]
+                           and area is not None
+                           and area >= t["mcs_min_area_km2"]
+                           and cells_eff is not None
+                           and cells_eff >= t["mcs_min_cell_count"]
+                           and duration is not None
+                           and duration >= t["mcs_min_duration_min"]
+                           and echo_top is not None
+                           and echo_top >= t["mcs_min_echo_top_m"]),
+        "linear": bool(max_dbz is not None
+                       and max_dbz >= t["convective_max_dbz"]
+                       and length is not None and aspect is not None
+                       and length >= t["linear_min_length_km"]
+                       and aspect >= t["min_aspect_ratio"]
+                       and cells_eff is not None
+                       and cells_eff >= t["linear_min_cell_count"]
+                       and frames >= t["min_persistence_frames"]),
+        "areal": bool(max_dbz is not None
+                      and max_dbz >= t["convective_max_dbz"]
+                      and area is not None and area >= t["areal_min_area_km2"]
+                      and (aspect is None or aspect < t["min_aspect_ratio"])
+                      and frames >= t["min_persistence_frames"]),
+        "cluster": bool(max_dbz is not None
+                        and max_dbz >= t["convective_max_dbz"]
+                        and cells_eff is not None
+                        and cells_eff >= t["cluster_min_cell_count"]
+                        and area is not None
+                        and area >= t["cluster_min_area_km2"]),
+        "isolated": bool(max_dbz is not None
+                         and max_dbz >= t["convective_max_dbz"]
+                         and cells_eff is not None
+                         and cells_eff <= t["cluster_min_cell_count"] - 1
+                         and area is not None
+                         and area <= t["cell_max_area_km2"]
+                         and (aspect is None
+                              or aspect < t["isolated_aspect_ceiling"])),
+        "embedded": bool(max_dbz is not None and max_dbz >= t["convective_max_dbz"]
+                         and mean_dbz is not None
+                         and t["stratiform_min_dbz"] <= mean_dbz
+                         < t["mixed_mean_ceiling_dbz"]
+                         and area is not None
+                         and area >= t["embedded_min_area_km2"]),
+        "stratiform": bool(max_dbz is not None
+                           and t["stratiform_min_dbz"] <= max_dbz
+                           < t["stratiform_max_dbz"]
+                           and area is not None
+                           and area >= t["convective_min_area_km2"]),
+    }
+    evidence["gates"] = gates
+    if not valid:
+        return field("unknown", null_reason="no_valid_radar_datum",
+                     rule_support=0.0, confidence="low",
+                     reference=REFERENCE["system_type"],
+                     schema="meteorisk.system_type/1",
+                     basis="nessun dato radar valido (max_dbz e area assenti)",
+                     evidence=evidence, label=SYSTEM_TYPE_LABELS["unknown"],
+                     confirmed=False)
+    if gates["mcs_full"]:
+        return _system_type_field(
+            "mcs_candidate",
+            basis=("storm_object & area>=%.0f km2 & celle>=%d & "
+                   "durata>=%.0f min & echo_top>=%.0f m")
+            % (t["mcs_full_min_area_km2"], t["mcs_min_cell_count"],
+               t["mcs_min_duration_min"], t["mcs_min_echo_top_m"]),
+            evidence=evidence, passed=4, total=4, confidence=conf)
+    if gates["mcs_linear"]:
+        return _system_type_field(
+            "mcs_candidate",
+            basis=("storm_object & lunghezza>=%.0f km & ratio>=%.1f & "
+                   "area>=%.0f km2 & celle>=%d & durata>=%.0f min & "
+                   "echo_top>=%.0f m")
+            % (t["mcs_min_length_km"], t["min_aspect_ratio"],
+               t["mcs_min_area_km2"], t["mcs_min_cell_count"],
+               t["mcs_min_duration_min"], t["mcs_min_echo_top_m"]),
+            evidence=evidence, passed=5, total=5, confidence=conf)
+    if gates["linear"]:
+        return _system_type_field(
+            "linear_system_candidate",
+            basis=("lunghezza>=%.0f km & ratio>=%.1f & celle>=%d & "
+                   "frame>=%d") % (
+                       t["linear_min_length_km"], t["min_aspect_ratio"],
+                       t["linear_min_cell_count"], t["min_persistence_frames"]),
+            evidence=evidence, passed=4, total=4, confidence=conf)
+    if gates["areal"]:
+        return _system_type_field(
+            "areal_nonlinear_system",
+            basis=("area>=%.0f km2 & ratio<%.1f (o geometria assente) & "
+                   "frame>=%d") % (
+                       t["areal_min_area_km2"], t["min_aspect_ratio"],
+                       t["min_persistence_frames"]),
+            evidence=evidence, passed=3, total=3, confidence=conf)
+    if gates["isolated"]:
+        return _system_type_field(
+            "isolated_cell",
+            basis=("celle<=1 & area<=%.0f km2 & ratio<%.1f") % (
+                t["cell_max_area_km2"], t["isolated_aspect_ceiling"]),
+            evidence=evidence, passed=3, total=3, confidence=conf)
+    if gates["cluster"]:
+        return _system_type_field(
+            "multicell_cluster",
+            basis=("celle>=%d & area>=%.0f km2") % (
+                t["cluster_min_cell_count"], t["cluster_min_area_km2"]),
+            evidence=evidence, passed=2, total=2, confidence=conf)
+    if gates["embedded"]:
+        return _system_type_field(
+            "embedded_convection",
+            basis=("max_dbz>=%.0f & %.0f<=mean<%.0f dBZ & area>=%.0f km2")
+            % (t["convective_max_dbz"], t["stratiform_min_dbz"],
+               t["mixed_mean_ceiling_dbz"], t["embedded_min_area_km2"]),
+            evidence=evidence, passed=3, total=3, confidence=conf)
+    if gates["stratiform"]:
+        return _system_type_field(
+            "stratiform_shield",
+            basis=("%.0f<=max_dbz<%.0f & area>=%.0f km2")
+            % (t["stratiform_min_dbz"], t["stratiform_max_dbz"],
+               t["convective_min_area_km2"]),
+            evidence=evidence, passed=2, total=2, confidence=conf)
+    if max_dbz is not None and max_dbz < t["stratiform_min_dbz"]:
+        return field("unknown", null_reason="no_echo_below_20dbz",
+                     rule_support=0.0, confidence="low",
+                     reference=REFERENCE["system_type"],
+                     schema="meteorisk.system_type/1",
+                     basis="max_dbz < 20 dBZ (nessun eco convettivo/stratiforme)",
+                     evidence=evidence, label=SYSTEM_TYPE_LABELS["unknown"],
+                     confirmed=False)
+    # Fallback dichiarato: dato valido ma fuori dai gate specifici.
+    if cells_eff is not None and cells_eff >= t["cluster_min_cell_count"]:
+        value, basis = "multicell_cluster", "fallback: celle>=2 senza gate superiori"
+    elif area is not None and area >= t["areal_min_area_km2"]:
+        value, basis = "areal_nonlinear_system", "fallback: area>=1000 km2"
+    elif max_dbz is not None and max_dbz < t["convective_max_dbz"]:
+        value, basis = "stratiform_shield", "fallback: max_dbz<35"
+    else:
+        value, basis = "isolated_cell", "fallback: nessun gate superiore"
+    return _system_type_field(value, basis=basis, evidence=evidence,
+                              passed=0, total=1, confidence="low")
+
+
 def annotate_records(records, *, frame_observations=None, config=None):
-    """Aggiunge ``record['taxonomy']`` (schema .../1) a ogni record.
+    """Aggiunge ``record['taxonomy']`` (schema .../1) e ``record['system_type']``
+    a ogni record.
 
     ``frame_observations``: dizionario opzionale
     ``{structure_id: [obs_frame_1, obs_frame_2, ...]}`` con evidenze radar
@@ -748,6 +1255,7 @@ def annotate_records(records, *, frame_observations=None, config=None):
         "echo_regime_counts": {k: 0 for k in ECHO_REGIMES},
         "organization_mode_counts": {k: 0 for k in ORGANIZATION_MODES},
         "system_scale_counts": {k: 0 for k in SYSTEM_SCALES},
+        "system_type_counts": {k: 0 for k in SYSTEM_TYPES},
         "morphology_tag_counts": {},
         "evolution_tag_counts": {},
         "unknown_by_axis": {k: 0 for k in LOGICAL_VARIABLES},
@@ -811,6 +1319,12 @@ def annotate_records(records, *, frame_observations=None, config=None):
             "nwp_fields_ignored": list(NWP_FIELDS_IGNORED),
         }
         rec["taxonomy"] = taxonomy
+        sys_type = derive_system_type(
+            rec, taxonomy=taxonomy, observations=observations, th=th)
+        rec["system_type"] = sys_type
+        st_val = sys_type.get("value")
+        st_key = st_val if st_val in summary["system_type_counts"] else "unknown"
+        summary["system_type_counts"][st_key] += 1
 
         for axis, f in (("echo_regime", echo),
                         ("organization_mode", org),
@@ -853,16 +1367,101 @@ def annotate_records(records, *, frame_observations=None, config=None):
     return recs, summary
 
 
+def resummarize_for_records(records, base_summary=None):
+    """Ricalcola il summary taxonomy sui SOLI record pubblicati.
+
+    `attach` gira sui candidati prima di `split_publishable`: pubblicando 7
+    strutture su 9 il summary deve descrivere i 7 record che entrano in
+    `convective_structures.json` (stesso principio del summary advanced).
+    """
+    base = dict(base_summary) if isinstance(base_summary, dict) else {}
+    recs = [r for r in (records or []) if isinstance(r, dict)]
+    summary = {
+        "schema": base.get("schema") or SCHEMA,
+        "version": base.get("version") or TAXONOMY_VERSION,
+        "source": base.get("source") or SOURCE,
+        "structures_total": len(recs),
+        "echo_regime_counts": {k: 0 for k in ECHO_REGIMES},
+        "organization_mode_counts": {k: 0 for k in ORGANIZATION_MODES},
+        "system_scale_counts": {k: 0 for k in SYSTEM_SCALES},
+        "system_type_counts": {k: 0 for k in SYSTEM_TYPES},
+        "morphology_tag_counts": {},
+        "evolution_tag_counts": {},
+        "unknown_by_axis": {k: 0 for k in LOGICAL_VARIABLES},
+        "null_reason_counts": {},
+        "confirmed_count": 0,
+        "nwp_influence": "none",
+        "rule_support_is_probability": False,
+        "reference": base.get("reference") or dict(REFERENCE),
+    }
+    for rec in recs:
+        blk = rec.get("taxonomy") if isinstance(rec.get("taxonomy"), dict) else {}
+        for axis, counts_key in (
+                ("echo_regime", "echo_regime_counts"),
+                ("organization_mode", "organization_mode_counts"),
+                ("system_scale", "system_scale_counts")):
+            f = blk.get(axis) if isinstance(blk.get(axis), dict) else {}
+            v = f.get("value")
+            if isinstance(v, str):
+                summary[counts_key][v] = summary[counts_key].get(v, 0) + 1
+            if v == UNKNOWN or v is None:
+                summary["unknown_by_axis"][axis] += 1
+            if f.get("null_reason"):
+                r = f["null_reason"]
+                summary["null_reason_counts"][r] = (
+                    summary["null_reason_counts"].get(r, 0) + 1)
+        mt = blk.get("morphology_tags") if isinstance(blk.get("morphology_tags"), dict) else {}
+        mtags = mt.get("tags") if isinstance(mt.get("tags"), list) else []
+        for d in mtags:
+            if isinstance(d, dict) and d.get("tag"):
+                summary["morphology_tag_counts"][d["tag"]] = (
+                    summary["morphology_tag_counts"].get(d["tag"], 0) + 1)
+        ev = blk.get("evolution_stage") if isinstance(blk.get("evolution_stage"), dict) else {}
+        etags = ev.get("tags") if isinstance(ev.get("tags"), list) else []
+        for d in etags:
+            if isinstance(d, dict) and d.get("tag"):
+                summary["evolution_tag_counts"][d["tag"]] = (
+                    summary["evolution_tag_counts"].get(d["tag"], 0) + 1)
+        if not mtags:
+            summary["unknown_by_axis"]["morphology_tags"] += 1
+        if not etags:
+            summary["unknown_by_axis"]["evolution_stage"] += 1
+        ir = blk.get("enhanced_V_IR") if isinstance(blk.get("enhanced_V_IR"), dict) else {}
+        if ir.get("value") is None:
+            summary["unknown_by_axis"]["enhanced_V_IR"] += 1
+            if ir.get("null_reason"):
+                r = ir["null_reason"]
+                summary["null_reason_counts"][r] = (
+                    summary["null_reason_counts"].get(r, 0) + 1)
+        st = rec.get("system_type") if isinstance(rec.get("system_type"), dict) else {}
+        sv = st.get("value")
+        summary["system_type_counts"][sv if sv in summary["system_type_counts"]
+                                      else "unknown"] += 1
+    n = max(1, len(recs))
+    summary["unknown_rate_echo_regime"] = round(
+        summary["unknown_by_axis"]["echo_regime"] / n, 4)
+    summary["unknown_rate_all_axes"] = round(
+        sum(summary["unknown_by_axis"].values())
+        / (n * len(LOGICAL_VARIABLES)), 4)
+    return summary
+
+
 def attach(bundle, config=None):
     """Wiring additivo: scrive i campi SOLO se ``config['taxonomy']['enabled']``.
 
     Nessun campo esistente viene toccato. Ritorna ``None`` se disabilitato.
+    Se il chiamante non ha gia' popolato ``bundle.taxonomy_frame_evidence``,
+    le evidenze multi-frame vengono ricostruite dai track osservati del
+    bundle (solo punti observed=True, mai coasted).
     """
     cfg = config.get("taxonomy") if isinstance(config, dict) else None
     if not isinstance(cfg, dict) or not cfg.get("enabled"):
         return None
     structures = getattr(bundle, "convective_structures", None) or []
     evidence = getattr(bundle, "taxonomy_frame_evidence", None)
+    if not isinstance(evidence, dict) or not evidence:
+        evidence = build_frame_evidence(bundle, structures)
+        bundle.taxonomy_frame_evidence = evidence
     _, summary = annotate_records(
         structures, frame_observations=evidence, config=config)
     bundle.taxonomy_summary = summary

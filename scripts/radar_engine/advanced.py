@@ -108,22 +108,32 @@ DEFAULT_THRESHOLDS = {
     # 1.3.0.87 — isteresi della classe: un cambio vale dopo N frame
     # consecutivi. 3 = valore misurato nello sweep 2026-11-27.
     "morphology_hysteresis_frames": 3,
+    # 1.3.1.12 — MCS: il gate e' gia' persistente (>=60 min, >=5000 km2,
+    # >=4 celle, echo top >=6000 m); 2 frame consecutivi per non sopprimere
+    # un MCS reale nato negli ultimi 2 frame della traccia.
+    "mcs_hysteresis_frames": 2,
 }
 
 REFERENCE = {
     "morphology_class": (
-        "SCELTA INGEGNERISTICA: 7 classi nel lessico, ma il dato VMI 2D puo' "
-        "produrne 3 (SINGLE_CELL, MULTICELL, SQUALL_LINE). L'elongazione e' "
-        "PCA del poligono pubblicato (non il bbox) e SQUALL_LINE richiede "
-        ">=3 celle. BOW_ECHO richiede bow_score, non calcolato: resta non "
-        "producibile. MCS richiede echo top >=6000 m (CAPPI) e durata >=60 "
-        "min: con la finestra a 6 frame (25 min) e' strutturalmente "
-        "irraggiungibile; resta null con motivo esplicito. "
-        "SUPERCELL_CANDIDATE/HP_SUPERCELL_CANDIDATE richiedono rotazione "
-        "VRADH persistente; senza, restano null con " + ROTATION_NULL_REASON +
-        ". Isteresi: un cambio di classe vale dopo "
-        "morphology_hysteresis_frames frame consecutivi (misurato: "
-        "transizioni/frame 0,121 -> 0,035 su 7 eventi di screening)."),
+        "SCELTA INGEGNERISTICA: 7 classi nel lessico; con la VMI 2D e i "
+        "CAPPI sono producibili SINGLE_CELL, MULTICELL, SQUALL_LINE e MCS. "
+        "L'elongazione e' PCA del poligono pubblicato (non il bbox) e "
+        "SQUALL_LINE richiede >=3 celle. MCS richiede area >=5000 km2, "
+        "durata >=60 min, >=4 celle ed echo top >=6000 m (CAPPI): con il "
+        "profilo CAPPI completo e' raggiungibile (misurato sul run "
+        "2026-12-17T17:55Z, track 28: area 7272 km2, 8 celle, 65 min, echo "
+        "top 10000 m). BOW_ECHO richiede bow_score, non calcolato: resta non "
+        "producibile. SUPERCELL_CANDIDATE/HP_SUPERCELL_CANDIDATE richiedono "
+        "rotazione VRADH persistente; senza, restano null con " +
+        ROTATION_NULL_REASON + ". Isteresi: un cambio di classe vale dopo "
+        "morphology_hysteresis_frames frame consecutivi (3; misurato: "
+        "transizioni/frame 0,121 -> 0,035 su 7 eventi di screening). "
+        "ECCEZIONE MCS: mcs_hysteresis_frames=2 frame consecutivi, perche' "
+        "il gate MCS include gia' durata >=60 min ed echo top >=6000 m; "
+        "un MCS che raggiunge il gate negli ultimi 2 frame non viene "
+        "soppresso. Un frame con raw None azzera la classe stabile "
+        "(nessuna etichetta conservata quando il dato 2D non la produce)."),
     "supercell_evaluation": (
         "Regola di gate: rotation_measurable=True AND persistence_scans>=2 AND "
         "classification in {ROTATION_SUSPECTED,ROTATION_DETECTED,"
@@ -941,28 +951,43 @@ def _shape_2d_for(bundle, candidate):
     shape = _outline_shape(candidate.get("outline"))
     if shape is not None:
         return shape
+    # Fallback 1: storm object della STESSA track su QUALSIASI frame (non
+    # solo l'ultimo: per una struttura morta l'ultimo frame non la contiene).
     soid = candidate.get("storm_object_id")
-    if soid is None:
-        return {}
-    frames = getattr(bundle, "storm_objects_by_frame", None) or []
-    if not frames:
-        return {}
-    for obj in frames[-1] or []:
-        if getattr(obj, "storm_object_id", None) != soid:
+    if soid is not None:
+        frames = getattr(bundle, "storm_objects_by_frame", None) or []
+        for fr in reversed(list(frames)):
+            for obj in fr or []:
+                if (getattr(obj, "storm_object_id", None) != soid
+                        and str(getattr(obj, "storm_object_id", "")) != str(soid)):
+                    continue
+                bbox = getattr(obj, "bbox_lonlat", None)
+                if not bbox or len(bbox) != 4:
+                    continue
+                lon0, lat0, lon1, lat1 = [float(v) for v in bbox]
+                latm = math.radians((lat0 + lat1) / 2.0)
+                dx = abs(lon1 - lon0) * 111.32 * max(math.cos(latm), 0.01)
+                dy = abs(lat1 - lat0) * 110.57
+                if dx <= 0 or dy <= 0:
+                    continue
+                elong = max(dx, dy) / min(dx, dy)
+                return {"elongation": round(elong, 3), "bow_score": None,
+                        "bow_null_reason": "outline_unavailable",
+                        "source": "storm_object.bbox_lonlat (fallback dichiarato)"}
+    # Fallback 2: cella — eccentricita' dell'ultimo punto osservato.
+    # Per un'ellisse e = sqrt(1 - (b/a)^2) => a/b = 1/sqrt(1-e^2).
+    track = _track_for_record(bundle, candidate)
+    pts = list(getattr(track, "points", None) or []) if track else []
+    for p in reversed(pts):
+        if not getattr(p, "observed", True):
             continue
-        bbox = getattr(obj, "bbox_lonlat", None)
-        if not bbox or len(bbox) != 4:
-            return {}
-        lon0, lat0, lon1, lat1 = [float(v) for v in bbox]
-        latm = math.radians((lat0 + lat1) / 2.0)
-        dx = abs(lon1 - lon0) * 111.32 * max(math.cos(latm), 0.01)
-        dy = abs(lat1 - lat0) * 110.57
-        if dx <= 0 or dy <= 0:
-            return {}
-        elong = max(dx, dy) / min(dx, dy)
+        ecc = _finite(getattr(p, "eccentricity", None))
+        if ecc is None or ecc <= 0.0 or ecc >= 1.0:
+            continue
+        elong = 1.0 / math.sqrt(max(1.0 - ecc * ecc, 1e-9))
         return {"elongation": round(elong, 3), "bow_score": None,
                 "bow_null_reason": "outline_unavailable",
-                "source": "storm_object.bbox_lonlat (fallback dichiarato)"}
+                "source": "track_point.eccentricity (fallback dichiarato)"}
     return {}
 
 
@@ -1007,11 +1032,16 @@ def _prefix_class_sequence(bundle, rec, shape, cfg):
     return seq
 
 
-def _smooth_class_sequence(seq, n):
+def _smooth_class_sequence(seq, n, mcs_frames=None):
     """Isteresi: il nuovo valore vale dopo n frame consecutivi.
 
-    I frame senza classe (None) NON sono un cambio: non azzerano la classe
-    stabile. Con n<=1 il comportamento e' quello storico (nessuna isteresi).
+    1.3.1.12 — un frame con raw None (dato 2D che non produce una classe)
+    AZZERA la classe stabile: non si conserva un'etichetta oltre il dato che
+    la giustifica. La prima classe valida dopo un None riparte subito (come
+    all'inizio della sequenza). MCS usa `mcs_frames` (default n): il suo gate
+    include gia' durata >=60 min ed echo top >=6000 m, quindi 2 frame
+    consecutivi bastano a non sopprimerlo.
+    Con n<=1 il comportamento e' quello storico (nessuna isteresi).
     """
     if int(n) <= 1:
         return list(seq)
@@ -1019,22 +1049,31 @@ def _smooth_class_sequence(seq, n):
     stable = None
     pending = None
     streak = 0
+    mcs_n = int(mcs_frames) if mcs_frames is not None else int(n)
+    mcs_n = max(1, min(int(n), mcs_n))
     for v in seq:
+        if v is None:
+            # Dato assente/non classificabile: nessuna classe conservata.
+            stable = None
+            pending = None
+            streak = 0
+            out.append(None)
+            continue
         if stable is None:
-            if v is not None:
-                stable = v
+            stable = v
+            pending = None
+            streak = 0
         elif v == stable:
             pending = None
             streak = 0
-        elif v is None:
-            pass
         else:
             if v == pending:
                 streak += 1
             else:
                 pending = v
                 streak = 1
-            if streak >= int(n):
+            need = mcs_n if v == "MCS" else int(n)
+            if streak >= need:
                 stable = v
                 pending = None
                 streak = 0
@@ -1052,6 +1091,7 @@ def attach_advanced(bundle, config=None):
     cfg = (config or {}).get("advanced") if isinstance(config, dict) else None
     th = thresholds_from_config(cfg)
     hyst = int(th["morphology_hysteresis_frames"])
+    mcs_hyst = int(th.get("mcs_hysteresis_frames", 2))
     structures = getattr(bundle, "convective_structures", None) or []
     rot = _rotation_evidence(bundle)
     n_levels = sum(1 for rd in (getattr(bundle, "_volume_cappi", None) or {}).values()
@@ -1068,11 +1108,16 @@ def attach_advanced(bundle, config=None):
         "morphology_class_raw_null": 0,
         "morphology_class_transitions": 0,
         "morphology_hysteresis_frames": hyst,
+        "mcs_hysteresis_frames": mcs_hyst,
         "morphology_class_reachable": ["SINGLE_CELL", "MULTICELL",
-                                       "SQUALL_LINE"],
+                                       "SQUALL_LINE", "MCS"],
+        "morphology_class_conditional": {
+            "SQUALL_LINE": "requires_shape_2d_elongation_ge_3_and_cells_ge_3",
+            "MCS": ("requires_area_ge_5000_duration_ge_60_cells_ge_4_"
+                    "echo_top_ge_6000"),
+        },
         "morphology_class_unreachable": {
             "BOW_ECHO": "bow_score_not_computed",
-            "MCS": "requires_60min_and_echo_top_6000m",
             "SUPERCELL_CANDIDATE": ROTATION_NULL_REASON,
             "HP_SUPERCELL_CANDIDATE": ROTATION_NULL_REASON,
         },
@@ -1105,7 +1150,7 @@ def attach_advanced(bundle, config=None):
         # `hyst` frame consecutivi; `raw_value` resta per audit.
         raw_value = mfield.get("value")
         seq = _prefix_class_sequence(bundle, rec, shape, cfg)
-        smoothed = _smooth_class_sequence(seq, hyst)
+        smoothed = _smooth_class_sequence(seq, hyst, mcs_frames=mcs_hyst)
         if smoothed:
             stable = smoothed[-1]
             mfield["raw_value"] = raw_value
@@ -1220,3 +1265,109 @@ def attach_advanced(bundle, config=None):
             summary["hail_nuclei_null"] += 1
     bundle.advanced_summary = summary
     return structures, summary
+
+
+def resummarize_for_records(records, base_summary=None):
+    """Ricalcola i conteggi advanced sui SOLI record PUBBLICATI.
+
+    1.3.1.12 — il summary del layer advanced e' calcolato prima di
+    `split_publishable` (9 candidati) mentre `convective_structures.json`
+    pubblica i record coerenti (7): i conteggi devono coincidere con il file
+    pubblicato. I campi globali (cappi_levels, rotation_evidence_available,
+    reference, ...) restano quelli di `base_summary`; i conteggi per classe
+    e i motivi null vengono ricomputati dai record passati.
+    """
+    base = dict(base_summary) if isinstance(base_summary, dict) else {}
+    recs = [r for r in (records or []) if isinstance(r, dict)]
+    out = dict(base)
+    out["structures_total"] = len(recs)
+    out["morphology_class_counts"] = {k: 0 for k in MORPHOLOGY_CLASSES}
+    out["morphology_class_raw_counts"] = {k: 0 for k in MORPHOLOGY_CLASSES}
+    out["morphology_class_null"] = 0
+    out["morphology_class_raw_null"] = 0
+    out["morphology_class_transitions"] = 0
+    out["morphology_null_reasons"] = {}
+    out["lifecycle_stage_counts"] = {k: 0 for k in LIFECYCLE_STAGES}
+    out["lifecycle_null"] = 0
+    out["lifecycle_null_reasons"] = {}
+    out["tracking_phase_counts"] = {k: 0 for k in TRACKING_PHASES}
+    out["tracking_phase_null"] = 0
+    out["tracking_phase_null_reasons"] = {}
+    out["bwer_candidate_true"] = 0
+    out["bwer_candidate_null"] = 0
+    out["bwer_profile_present"] = 0
+    out["bwer_profile_null_reasons"] = {}
+    out["overhang_candidate_true"] = 0
+    out["overhang_candidate_null"] = 0
+    out["hail_nuclei_tracks_total"] = 0
+    out["hail_nuclei_null"] = 0
+    for rec in recs:
+        m = rec.get("morphology_class") if isinstance(rec.get("morphology_class"), dict) else None
+        if m is None:
+            out["morphology_class_null"] += 1
+            out["morphology_class_raw_null"] += 1
+            out["morphology_null_reasons"]["morphology_class_missing"] = (
+                out["morphology_null_reasons"].get("morphology_class_missing", 0) + 1)
+        else:
+            rv = m.get("raw_value")
+            if rv is None:
+                out["morphology_class_raw_null"] += 1
+            elif rv in out["morphology_class_raw_counts"]:
+                out["morphology_class_raw_counts"][rv] += 1
+            mv = m.get("value")
+            if mv is None:
+                out["morphology_class_null"] += 1
+                rr = m.get("null_reason") or "unknown"
+                out["morphology_null_reasons"][rr] = (
+                    out["morphology_null_reasons"].get(rr, 0) + 1)
+            elif mv in out["morphology_class_counts"]:
+                out["morphology_class_counts"][mv] += 1
+            h = m.get("hysteresis") if isinstance(m.get("hysteresis"), dict) else {}
+            sm = h.get("smoothed")
+            if isinstance(sm, list):
+                out["morphology_class_transitions"] += sum(
+                    1 for a, b in zip(sm, sm[1:]) if a != b)
+        lf = rec.get("lifecycle_stage") if isinstance(rec.get("lifecycle_stage"), dict) else {}
+        lv = lf.get("value")
+        if lv is None:
+            out["lifecycle_null"] += 1
+            rr = lf.get("null_reason") or "unknown"
+            out["lifecycle_null_reasons"][rr] = (
+                out["lifecycle_null_reasons"].get(rr, 0) + 1)
+        elif lv in out["lifecycle_stage_counts"]:
+            out["lifecycle_stage_counts"][lv] += 1
+        pf = rec.get("tracking_phase") if isinstance(rec.get("tracking_phase"), dict) else {}
+        pv = pf.get("value")
+        if pv is None:
+            out["tracking_phase_null"] += 1
+            rr = pf.get("null_reason") or "unknown"
+            out["tracking_phase_null_reasons"][rr] = (
+                out["tracking_phase_null_reasons"].get(rr, 0) + 1)
+        elif pv in out["tracking_phase_counts"]:
+            out["tracking_phase_counts"][pv] += 1
+        bf = rec.get("bwer_candidate") if isinstance(rec.get("bwer_candidate"), dict) else {}
+        if bf.get("candidate") is True:
+            out["bwer_candidate_true"] += 1
+        else:
+            out["bwer_candidate_null"] += 1
+        prof = rec.get("cappi_profile")
+        if (isinstance(prof, dict) and prof.get("null_reason") is None
+                and prof.get("low_dbz") is not None):
+            out["bwer_profile_present"] += 1
+        else:
+            rr = (prof or {}).get("null_reason") if isinstance(prof, dict) else None
+            rr = rr or "bwer_profile_unavailable"
+            out["bwer_profile_null_reasons"][rr] = (
+                out["bwer_profile_null_reasons"].get(rr, 0) + 1)
+        of = rec.get("overhang_candidate") if isinstance(rec.get("overhang_candidate"), dict) else {}
+        if of.get("candidate") is True:
+            out["overhang_candidate_true"] += 1
+        else:
+            out["overhang_candidate_null"] += 1
+        hf = rec.get("hail_nuclei_tracking") if isinstance(rec.get("hail_nuclei_tracking"), dict) else {}
+        if hf.get("value") is not None:
+            out["hail_nuclei_tracks_total"] += int(
+                (hf.get("value") or {}).get("tracks_total") or 0)
+        else:
+            out["hail_nuclei_null"] += 1
+    return out

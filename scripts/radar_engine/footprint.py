@@ -100,7 +100,9 @@ def frame_labels(bundle, frame_index, cfg_detect):
     Cache per (bundle, frame): una sola passata di labelling per frame."""
     import scipy.ndimage as ndi
 
-    rd = bundle.frames[int(frame_index)]
+    rd = _rasters_by_frame(bundle).get(int(frame_index))
+    if rd is None:
+        raise KeyError("frame_raster_unavailable:%s" % frame_index)
     key = (id(bundle), int(frame_index), rd.time_iso, rd.source_path)
     hit = _LABELS.get(key)
     if hit is not None:
@@ -492,15 +494,39 @@ def geometry_centroid(geom):
 # Risoluzione del footprint di un record / di una cella
 # ---------------------------------------------------------------------------
 def _frame_index_by_iso(bundle, iso):
+    """Indice TIMELINE del timestamp iso (non quello di bundle.frames).
+
+    1.3.1.12 — con il fetch incrementale `bundle.frames` contiene SOLO i
+    raster scaricati (es. ultimi 3 slot) mentre gli indici di cella sono
+    quelli della timeline completa (`frame_slots_iso`). Cercare l'iso nella
+    lista compatta rendeva `frame_not_found` ogni track morto piu' vecchio
+    del lookback. Prima si usa `frame_slots_iso`; fallback su bundle.frames
+    per i bundle storici/sintetici senza timeline.
+    """
     if not iso:
         return None
+    slots = getattr(bundle, "frame_slots_iso", None)
+    if isinstance(slots, (list, tuple)) and slots:
+        for idx, value in enumerate(slots):
+            if value == iso:
+                return idx
     for idx, rd in enumerate(getattr(bundle, "frames", None) or []):
-        if rd.time_iso == iso:
+        if getattr(rd, "time_iso", None) == iso:
             return idx
     return None
 
 
 def _rasters_by_frame(bundle):
+    """Mappa indice timeline -> raster (o enumerate di bundle.frames).
+
+    1.3.1.12 — in fetch incrementale `bundle.raster_by_frame_index` e' la
+    mappa affidabile (gli indici di `bundle.frames` sono compatti e NON
+    coincidono con `cell.frame_index`). Senza mappa (bundle storici/test)
+    resta il comportamento di sempre.
+    """
+    rmap = getattr(bundle, "raster_by_frame_index", None)
+    if isinstance(rmap, dict) and rmap:
+        return {int(k): v for k, v in rmap.items() if v is not None}
     return {idx: rd for idx, rd in enumerate(getattr(bundle, "frames", None) or [])}
 
 
@@ -555,7 +581,10 @@ def record_footprint(bundle, record, cfg_detect):
     if win is None or mask is None:
         return {"null_reason": "cell_mask_not_resolved", "frame_iso": frame_iso,
                 "resolution": how}
-    raster = bundle.frames[frame_index]
+    raster = _rasters_by_frame(bundle).get(int(frame_index))
+    if raster is None:
+        return {"null_reason": "frame_raster_unavailable",
+                "frame_iso": frame_iso}
     px_area = float(raster.pixel_area_km2)
     core = mask
     core_win = win

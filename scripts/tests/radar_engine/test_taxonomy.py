@@ -277,17 +277,20 @@ def test_18_rule_support_not_probability():
     assert not any(k == "probability" for k in blk)
 
 
-def test_19_config_default_off_and_attach_wiring():
-    assert cfg_mod.CONFIG["taxonomy"]["enabled"] is False
+def test_19_config_default_on_and_attach_wiring():
+    # 1.3.1.12 — la tassonomia e' ATTIVA di default (prima era off: 0/7).
+    assert cfg_mod.CONFIG["taxonomy"]["enabled"] is True
     assert "SCELTA INGEGNERISTICA" in cfg_mod.CONFIG["taxonomy"]["reference"]
     rec = _record()
     bundle = SimpleNamespace(convective_structures=[rec])
-    assert tax.attach(bundle, cfg_mod.CONFIG) is None
+    assert tax.attach(bundle, {"taxonomy": {"enabled": False}}) is None
     assert "taxonomy" not in rec
-    out = tax.attach(bundle, {"taxonomy": {"enabled": True}})
+    out = tax.attach(bundle, cfg_mod.CONFIG)
     assert out is not None
     assert rec["taxonomy"]["schema"] == tax.SCHEMA
+    assert rec["system_type"]["schema"] == "meteorisk.system_type/1"
     assert bundle.taxonomy_summary["structures_total"] == 1
+    assert sum(bundle.taxonomy_summary["system_type_counts"].values()) == 1
 
 
 def _bundle(rec):
@@ -369,7 +372,7 @@ def test_23_existing_record_fields_are_untouched():
     tax.attach(_bundle(rec), {"taxonomy": {"enabled": True}})
     for key, value in before.items():
         assert rec[key] == value, key
-    assert set(rec) - set(before) == {"taxonomy"}
+    assert set(rec) - set(before) == {"taxonomy", "system_type"}
 
 
 def test_24_validate_rejects_confirmed_flag(tmp_path):

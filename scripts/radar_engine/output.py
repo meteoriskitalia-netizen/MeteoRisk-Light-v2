@@ -600,6 +600,13 @@ def build_latest(bundle, engine_meta=None, previous=None):
     # convective_structures.json sotto `structures[*].taxonomy`.
     tax = getattr(bundle, "taxonomy_summary", None)
     if isinstance(tax, dict) and tax:
+        try:
+            from radar_engine import taxonomy as _tx
+            _pub, _ = cs_mod.split_publishable(
+                getattr(bundle, "convective_structures", None) or [])
+            tax = _tx.resummarize_for_records(_pub, tax)
+        except Exception:
+            pass
         payload["taxonomy"] = {
             "schema": tax.get("schema"),
             "version": tax.get("version"),
@@ -607,6 +614,7 @@ def build_latest(bundle, engine_meta=None, previous=None):
             "echo_regime_counts": tax.get("echo_regime_counts"),
             "organization_mode_counts": tax.get("organization_mode_counts"),
             "system_scale_counts": tax.get("system_scale_counts"),
+            "system_type_counts": tax.get("system_type_counts"),
             "morphology_tag_counts": tax.get("morphology_tag_counts"),
             "evolution_tag_counts": tax.get("evolution_tag_counts"),
             "unknown_rate_echo_regime": tax.get("unknown_rate_echo_regime"),
@@ -893,7 +901,8 @@ def _structure_summary(bundle):
             "skipped_incoherent": skipped_incoherent,
             "short_track_published": 0,
             **morph_summary,
-            **_advanced_summary(bundle),
+            **_advanced_summary(bundle, cells),
+            **_taxonomy_summary(bundle, cells),
         }
     births = sum(1 for c in cells if c.get("phase") == "birth")
     on_latest = sum(1 for c in cells if c.get("on_latest_frame"))
@@ -907,20 +916,49 @@ def _structure_summary(bundle):
         "short_track_published": sum(
             1 for c in cells if c.get("short_track_published") is True),
         **morph_summary,
-        **_advanced_summary(bundle),
+        **_advanced_summary(bundle, cells),
+        **_taxonomy_summary(bundle, cells),
     }
 
 
-def _advanced_summary(bundle):
+def _taxonomy_summary(bundle, records):
+    """Riepilogo taxonomy/system_type sui record PUBBLICATI (nessun raw)."""
+    tax = getattr(bundle, "taxonomy_summary", None)
+    if not isinstance(tax, dict) or not tax:
+        return {}
+    from radar_engine import taxonomy as _tx
+    try:
+        summary = _tx.resummarize_for_records(records, tax)
+    except Exception:
+        summary = dict(tax)
+    return {
+        "taxonomy_schema": summary.get("schema"),
+        "taxonomy_version": summary.get("version"),
+        "system_type_counts": dict(summary.get("system_type_counts") or {}),
+        "taxonomy_structures_total": int(summary.get("structures_total") or 0),
+        "taxonomy_unknown_rate_echo_regime": summary.get(
+            "unknown_rate_echo_regime"),
+    }
+
+
+def _advanced_summary(bundle, records=None):
     """FASE 7: conteggi verificabili per latest.json (nessun dato raw).
 
     I payload COMPLETI dei 5 campi vivono nei record di
     convective_structures.json; qui vanno SOLO i conteggi per categoria e i
     motivi di null. Nessuna chiave se il layer non e' girato (bundle pristino).
+    Con `records` (record pubblicati) i conteggi vengono ricalcolati sui soli
+    record che entrano effettivamente nel file pubblicato (1.3.1.12).
     """
     adv = getattr(bundle, "advanced_summary", None) or {}
     if not isinstance(adv, dict) or not adv:
         return {}
+    if records is not None:
+        try:
+            from radar_engine import advanced as _adv_mod
+            adv = _adv_mod.resummarize_for_records(records, adv)
+        except Exception:
+            adv = dict(adv)
     return {
         "advanced_morphology_class_counts": dict(
             adv.get("morphology_class_counts") or {}),
@@ -937,8 +975,12 @@ def _advanced_summary(bundle):
             adv.get("morphology_class_transitions") or 0),
         "advanced_morphology_hysteresis_frames": int(
             adv.get("morphology_hysteresis_frames") or 0),
+        "advanced_morphology_mcs_hysteresis_frames": int(
+            adv.get("mcs_hysteresis_frames") or 0),
         "advanced_morphology_class_reachable": list(
             adv.get("morphology_class_reachable") or []),
+        "advanced_morphology_class_conditional": dict(
+            adv.get("morphology_class_conditional") or {}),
         "advanced_morphology_class_unreachable": dict(
             adv.get("morphology_class_unreachable") or {}),
         "advanced_lifecycle_stage_counts": dict(
@@ -1498,7 +1540,9 @@ def build_convective_structures(bundle, engine_meta=None):
             == "organized_vertical"),
         "morphology_null_reasons": _morphology_null_reason_counts(cells),
         # FASE 7: conteggi verificabili (payload completo nei record).
-        **_advanced_summary(bundle),
+        **_advanced_summary(bundle, cells),
+        # 1.3.1.12 — conteggi taxonomy/system_type sui SOLI record pubblicati.
+        **_taxonomy_summary(bundle, cells),
     }
     payload = {
         "generated_at": bundle.generated_at_iso,
@@ -1527,7 +1571,11 @@ def build_convective_structures(bundle, engine_meta=None):
     # qui va solo il conteggio verificabile, senza dati grezzi.
     tax = getattr(bundle, "taxonomy_summary", None)
     if isinstance(tax, dict) and tax:
-        payload["taxonomy"] = tax
+        try:
+            from radar_engine import taxonomy as _tx
+            payload["taxonomy"] = _tx.resummarize_for_records(cells, tax)
+        except Exception:
+            payload["taxonomy"] = tax
     # 1.3.0.93 — riepilogo V_cold (additivo). Il valore per struttura e' in
     # `structures[*].v_cold_40_km3` / `v_cold_45_km3` / `vil_cold_kg_m2`.
     payload["v_cold"] = _v_cold_summary(bundle)
@@ -1737,4 +1785,29 @@ def validate_outputs(out_dir):
                         errors.append("taxonomy field missing support/confidence")
                     if f.get("status") == "confirmed":
                         errors.append("taxonomy field status confirmed")
+        # 1.3.1.12 — system_type sintetico: se presente deve rispettare il
+        # contratto (lessico chiuso, nessun confirmed, NWP fuori, motivo se null).
+        for rec in sp.get("structures") or []:
+            st = rec.get("system_type") if isinstance(rec, dict) else None
+            if st is None:
+                continue
+            if not isinstance(st, dict):
+                errors.append("convective_structures.json system_type not object")
+                continue
+            val = st.get("value")
+            if val not in ("isolated_cell", "multicell_cluster",
+                           "linear_system_candidate", "mcs_candidate",
+                           "areal_nonlinear_system", "embedded_convection",
+                           "stratiform_shield", "unknown"):
+                errors.append("convective_structures.json system_type value out of lexicon")
+            if val in (None, "unknown") and not st.get("null_reason"):
+                errors.append("convective_structures.json system_type null without reason")
+            if st.get("confirmed") is not False:
+                errors.append("convective_structures.json system_type confirmed != False")
+            if st.get("nwp_influence") != "none":
+                errors.append("convective_structures.json system_type nwp_influence != none")
+            if "basis" not in st or "rule_support" not in st or "confidence" not in st:
+                errors.append("convective_structures.json system_type missing basis/support/confidence")
+            if st.get("confidence") not in ("low", "medium"):
+                errors.append("convective_structures.json system_type confidence out of range")
     return errors
