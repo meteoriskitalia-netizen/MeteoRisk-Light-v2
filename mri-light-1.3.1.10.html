@@ -4399,9 +4399,13 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.9';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
-    const APP_RELEASE_DATE = '2026-12-12';
+    const APP_VERSION = '1.3.1.10';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_RELEASE_DATE = '2026-12-17';
     const APP_CHANGELOG = [
+{ version: '1.3.1.10', date: '2026-12-17', changes: [
+  "VERIFICA NOWCAST IN UN WORKFLOW SEPARATO: lo step «Verifica nowcast contro radar osservato» esce dal job radar-engine (dove il 17/12 andava in timeout a 6 minuti in 8 run su 8, 373 s = 54% del job mediano di 690,5 s, senza salvare nulla) e diventa il workflow dedicato «Nowcast Verification» con concorrenza propria (nowcast-verify, non radar-history). Il job radar non aspetta piu' la verifica: commit, push, radar-3d e deploy Pages procedono come prima; anche il push del ledger nowcast-ledger esce dal job radar.",
+  "BUDGET, SALVATAGGIO PARZIALE E RECUPERO BACKLOG: la verifica scrive nowcast_verification.json dopo ogni slot valutato (se il processo si ferma, il parziale viene comunque committato), elabora in lotti con tetto di 480 s su 600 s di step, valuta ogni slot una sola volta quando tutti i lead ufficiali 15/30/60 sono risolti (niente ricalcoli ripetuti), spegne le nuvole IR nel solo ricalcolo (contesto non pluvio) e recupera gli slot mancanti dal 07:35Z con finestra di catch-up a 7 giorni. Commit autonomo su main con reset a origin/main, rifusione delle righe e 6 tentativi di push."
+] },
 { version: '1.3.1.9', date: '2026-12-12', changes: [
   "PANNELLO CRITICITA' DPC COMPATTO: da sempre aperto (302x463,9 px, 48,8% dell'altezza del viewport) a UNA riga chiusa di default «Criticita DPC · 12/12 · 0 gialle» (302x34,2 px, 3,6%). Un click apre il dettaglio con i 3 rischi separati (idrogeologico, idraulico, temporali) e un click lo richiude.",
   "NIENTE «0 0 0 0»: nel dettaglio la tabella mostra solo i livelli presenti (es. «2 gialle», «1 arancione») e «nessuna» quando il rischio e' zero. Se il giorno non e' coperto dal bollettino la riga dice «non disponibile», non uno zero falso. Non toccati zone, badge, tooltip e switch «Criticita DPC»."

@@ -58,9 +58,40 @@ run successivo. Dopo la grazia, l'assenza produce una riga `not_verifiable`
 con motivo `observed_missing` (o `observed_slot_mismatch`).
 
 Il modulo NON solleva nel percorso operativo: un guasto di rete o un record
-corrotto produce `[WARN]` e il run radar prosegue (il workflow chiama questo
-script con `continue-on-error`). Nessun file di `data/radar/` diverso da
-`nowcast_verification.json` viene toccato.
+corrotto produce `[WARN]` e il run prosegue. Nessun file di `data/radar/`
+diverso da `nowcast_verification.json` viene toccato.
+
+Ripresa, budget e catch-up (1.3.1.10, BUILD=248)
+------------------------------------------------
+Dal BUILD=248 la verifica gira in un workflow SEPARATO dal radar
+(`nowcast-verify.yml`, concurrency group proprio `nowcast-verify`) e deve
+restare dentro un budget senza perdere il lavoro fatto:
+
+- **scrittura incrementale per slot**: dopo ogni slot finalizzato il file
+  `nowcast_verification.json` viene riscritto in modo atomico (`merge_series`
+  + `_atomic_write`); se il processo viene fermato (timeout o errore) gli
+  slot gia' valutati restano sul disco e il run successivo riparte da li';
+- **finalizza-una-volta**: uno slot viene valutato solo quando TUTTI i lead
+  ufficiali presenti nell'archivio (15/30/60) sono risolti: osservato
+  disponibile oppure grazia (`--grace-min`) scaduta. Un lead futuro o un
+  osservato ancora mancante dentro la grazia lascia l'intero slot `pending`
+  (nessun ricalcolo) e si ritenta al run dopo. Cosi' ogni slot si ricalcola
+  UNA volta invece di 2-3 volte (lead 15, poi 30, poi 60);
+- **riduzione del lavoro**: nella copia di configurazione del verifier sono
+  spenti l'ensemble (gia' spento prima) e le nuvole IR (`nowcast_clouds`,
+  contesto non pluvio: non entrano in nessuna metrica). I campi nativi
+  pluvio restano identici: nessuna modifica al motore;
+- **budget**: `--time-budget-s` controlla il tempo prima di ogni slot; a
+  budget esaurito il ciclo si ferma in modo pulito con lo stato parziale
+  gia' salvato (`stopped_by: time_budget`). Il tetto esterno resta lo
+  `timeout-minutes` dello step;
+- **catch-up**: `--catchup-hours N` estende la finestra degli slot mancanti
+  oltre `--max-lookback-hours` (es. 168 = retention 7 giorni). L'ordine e'
+  prima la coda dal ultimo slot della serie in avanti (recupero del buco
+  recente), poi i buchi piu' vecchi in ordine cronologico;
+- **nessuna riga persa sul push**: `--rows-out` salva le righe nuove in JSONL
+  e `--merge-rows` le rifonde nel file appena riallineato a `main` prima del
+  push (rebase + retry del workflow).
 """
 
 import argparse
@@ -71,6 +102,8 @@ import os
 import sys
 import tempfile
 import time
+import warnings as _pywarnings
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -93,6 +126,11 @@ GRACE_MIN = 90
 MAX_LOOKBACK_HOURS = 4
 MAX_SLOTS_PER_RUN = 12
 MIN_OBS_RAIN_PIXELS = 100          # come il default di nowcast_replay.py
+# 1.3.1.10 (BUILD=248): budget, ripresa e catch-up del backlog.
+CATCHUP_HOURS = 0                  # 0 = solo finestra --max-lookback-hours
+TIME_BUDGET_S = 0.0                # 0 = nessun tetto interno (solo timeout step)
+PREFETCH_WORKERS = 4               # download SRI paralleli dentro un run
+SRI_CACHE_CAP = 256                # frame SRI tenuti in cache nel run
 
 _ISO = "%Y-%m-%dT%H:%M:%SZ"
 _UTC = _dt.timezone.utc
@@ -183,13 +221,22 @@ def existing_keys(doc):
 # accesso agli SRI (finestra 6 frame + singolo osservato)
 # ---------------------------------------------------------------------------
 class SriFetcher(object):
-    """Cache per-run degli SRI. Conta i download (misura nei report)."""
+    """Cache per-run degli SRI. Conta i download (misura nei report).
 
-    def __init__(self, config, fetch_fn=None, cap=80):
+    1.3.1.10: distingue i timestamp gia' in cache da quelli mancanti
+    (`missing`, nessun nuovo tentativo nello stesso run) e puo' scaricare in
+    parallelo i singoli osservati (`prefetch`, `workers`). La cache e'
+    condivisa fra slot consecutivi: le finestre di 6 frame di slot a 10
+    minuti di distanza si sovrappongono per 4 frame e non vengono
+    riscaricate.
+    """
+
+    def __init__(self, config, fetch_fn=None, cap=SRI_CACHE_CAP):
         self.config = config
         self.fetch_fn = fetch_fn or fetch_mod.fetch_frames
         self.cap = int(cap)
         self.cache = {}
+        self.missing = set()
         self.downloads = 0
         self.failures = 0
 
@@ -202,27 +249,63 @@ class SriFetcher(object):
             for key in sorted(self.cache)[:len(self.cache) - self.cap]:
                 self.cache.pop(key, None)
 
+    def _fetch_one(self, ts):
+        """Un solo frame SRI ancorato a `ts` (thread-safe: nessuno stato)."""
+        try:
+            frames, _warn, _latest = self.fetch_fn(
+                self.config, product="SRI", max_frames=1, anchor_ms=int(ts))
+            return frames, None
+        except Exception as exc:
+            return None, exc
+
+    def prefetch(self, timestamps, workers=PREFETCH_WORKERS):
+        """Scarica in parallelo i timestamp mancanti (uno per thread)."""
+        todo = []
+        for ts in timestamps or []:
+            ts = int(ts)
+            if ts in self.cache or ts in self.missing or ts in todo:
+                continue
+            todo.append(ts)
+        if not todo:
+            return
+        n = max(1, min(int(workers or 1), len(todo)))
+        if n == 1:
+            results = [(ts,) + self._fetch_one(ts) for ts in todo]
+        else:
+            with ThreadPoolExecutor(max_workers=n) as pool:
+                maybe = list(pool.map(self._fetch_one, todo))
+            results = [(ts, maybe[i][0], maybe[i][1])
+                       for i, ts in enumerate(todo)]
+        for ts, frames, exc in results:
+            if exc is not None:
+                self.failures += 1
+                self.missing.add(ts)
+                continue
+            self.downloads += len(frames or [])
+            self._store(frames)
+            if ts not in self.cache:
+                self.missing.add(ts)
+
     def get(self, ts):
         ts = int(ts)
         if ts in self.cache:
             return self.cache[ts]
-        try:
-            frames, _warn, _latest = self.fetch_fn(
-                self.config, product="SRI", max_frames=1, anchor_ms=ts)
-        except Exception:
-            self.failures += 1
+        if ts in self.missing:
             return None
-        self.downloads += len(frames or [])
-        self._store(frames)
-        rd = self.cache.get(ts)
-        # uno slot diverso da quello richiesto NON e' l'osservato
-        return rd if (rd is not None and int(rd.time_ms) == ts) else None
+        self.prefetch([ts], workers=1)
+        return self.cache.get(ts)
 
     def window(self, end_ms, n=6):
         end_ms = int(end_ms)
         expected = [end_ms - k * _STEP_MS for k in range(n - 1, -1, -1)]
         if all(ts in self.cache for ts in expected):
             return [self.cache[ts] for ts in expected]
+        cached = [ts for ts in expected if ts in self.cache]
+        if cached:
+            # riuso parziale (slot consecutivi): scarica solo i frame mancanti
+            missing = [ts for ts in expected if ts not in self.cache]
+            self.prefetch(missing, workers=min(4, len(missing)))
+            return [self.cache[ts] for ts in expected if ts in self.cache]
         try:
             frames, _warn, _latest = self.fetch_fn(
                 self.config, product="SRI", max_frames=n, anchor_ms=end_ms)
@@ -231,6 +314,9 @@ class SriFetcher(object):
             return []
         self.downloads += len(frames or [])
         self._store(frames)
+        for ts in expected:
+            if ts not in self.cache:
+                self.missing.add(ts)
         return [self.cache[ts] for ts in expected if ts in self.cache]
 
 
@@ -247,6 +333,32 @@ class _Bundle(object):
 def _default_compute(bundle, config, clk, orographic=None):
     return nf.compute(bundle, config, clk, list(bundle.warnings), out_dir=None,
                       orographic=orographic)
+
+
+def _compute_config(config):
+    """Copia di configurazione per il ricalcolo della verifica (1.3.1.10).
+
+    - solo i lead ufficiali 15/30/60;
+    - ensemble spento (la verifica misura il deterministico: 1.3.0.93);
+    - nuvole IR spente: sono CONTESTO (non pioggia), non entrano in nessuna
+      metrica e il loro build costa ~40% del compute + download rete. I campi
+      pluvio nativi restano identici (nessuna dipendenza da nowcast_clouds).
+    """
+    compute_config = dict(config or {})
+    compute_config["nowcast_leads_min"] = tuple(nf.OFFICIAL_LEADS)
+    compute_config["ensemble"] = dict(
+        (config or {}).get("ensemble") or {}, enabled=False)
+    compute_config["nowcast_clouds"] = dict(
+        (config or {}).get("nowcast_clouds") or {}, enabled=False)
+    return compute_config
+
+
+def _run_compute(compute_fn, bundle, compute_config, clk, orographic=None):
+    """Chiama il compute sopprimendo i warning numerici (non i valori)."""
+    with np.errstate(all="ignore"), _pywarnings.catch_warnings():
+        _pywarnings.simplefilter("ignore")
+        return compute_fn(bundle, compute_config, clk,
+                          orographic=orographic)
 
 
 # ---------------------------------------------------------------------------
@@ -583,6 +695,46 @@ def merge_series(doc, new_rows, now_ms, retention_days=SERIES_RETENTION_DAYS,
     return out
 
 
+def merge_rows_file(verification_path, rows_path, now_ms,
+                    retention_days=SERIES_RETENTION_DAYS,
+                    min_rain_pixels=MIN_OBS_RAIN_PIXELS):
+    """Rifonde le righe JSONL di `--rows-out` nel file di verifica (1.3.1.10).
+
+    Usata dal workflow dopo `git pull --rebase` prima del push su main: se il
+    file remoto e' cambiato durante il run (o arriva un'altra serie), le
+    righe nuove di questo run vengono rifuse con `merge_series` invece di
+    sovrascrivere il file. Idempotente: stesse righe -> stesso contenuto.
+    """
+    doc = load_document(verification_path)
+    rows = []
+    corrupt = 0
+    try:
+        with open(rows_path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    corrupt += 1
+                    continue
+                if isinstance(row, dict):
+                    rows.append(row)
+                else:
+                    corrupt += 1
+    except OSError:
+        return {"rows": 0, "corrupt": 0, "written": False}
+    if not rows:
+        return {"rows": 0, "corrupt": corrupt, "written": False}
+    out = merge_series(doc, rows, now_ms, retention_days=retention_days,
+                       min_rain_pixels=min_rain_pixels)
+    _atomic_write(verification_path,
+                  json.dumps(out, ensure_ascii=False, allow_nan=False,
+                             indent=1))
+    return {"rows": len(rows), "corrupt": corrupt, "written": True}
+
+
 # ---------------------------------------------------------------------------
 # verifica
 # ---------------------------------------------------------------------------
@@ -594,11 +746,18 @@ def verify_pending(archive_root, verification_path, config, now=None,
                    min_rain_pixels=MIN_OBS_RAIN_PIXELS,
                    retention_days=SERIES_RETENTION_DAYS,
                    from_iso=None, to_iso=None, force=False,
-                   ledger_dir=None):
+                   ledger_dir=None,
+                   catchup_hours=CATCHUP_HOURS,
+                   time_budget_s=TIME_BUDGET_S,
+                   rows_out=None,
+                   prefetch_workers=PREFETCH_WORKERS):
     """Verifica le coppie (slot, lead) dovute e non ancora nella serie.
 
-    Ritorna un dizionario di misure. Non solleva per dati mancanti; un record
-    corrotto viene contato e saltato.
+    1.3.1.10 (BUILD=248): scrittura incrementale dopo ogni slot, budget di
+    tempo (`time_budget_s`), finalizza-una-volta (uno slot si valuta solo
+    quando tutti i lead ufficiali sono risolti), catch-up del backlog
+    (`catchup_hours`). Ritorna un dizionario di misure. Non solleva per dati
+    mancanti; un record corrotto viene contato e saltato.
     """
     t0 = time.time()
     now_ms = _now_ms(now)
@@ -607,8 +766,12 @@ def verify_pending(archive_root, verification_path, config, now=None,
     done_pairs = {(key[0], key[1]) for key in done}
     fetcher = SriFetcher(config, fetch_fn=fetch_fn)
     compute_fn = compute_fn or _default_compute
+    grace_ms = int(grace_min) * 60000
+    cutoff_ms = now_ms - int(retention_days) * 86400000
 
     start_ms = now_ms - int(max_lookback_hours) * 3600000
+    if catchup_hours and int(catchup_hours) > 0:
+        start_ms = min(start_ms, now_ms - int(catchup_hours) * 3600000)
     end_ms = now_ms
     if from_iso:
         start_ms = na.parse_iso_ms(from_iso)
@@ -618,10 +781,15 @@ def verify_pending(archive_root, verification_path, config, now=None,
     stats = {
         "now": _iso(now_ms),
         "window": {"from": _iso(start_ms), "to": _iso(end_ms)},
+        "catchup_hours": int(catchup_hours or 0),
+        "time_budget_s": float(time_budget_s or 0.0),
         "grace_min": int(grace_min),
         "records_seen": 0,
         "slots_due": 0,
         "slots_capped": 0,
+        "slots_deferred_cap": 0,
+        "slots_deferred_budget": 0,
+        "slots_pending": 0,
         "slots_evaluated": 0,
         "pairs_pending": 0,
         "rows_added": 0,
@@ -632,6 +800,8 @@ def verify_pending(archive_root, verification_path, config, now=None,
         "records_corrupt": 0,
         "sri_downloads": 0,
         "sri_failures": 0,
+        "incremental_writes": 0,
+        "stopped_by": None,
         "ledger_dir": os.path.abspath(ledger_dir) if ledger_dir else None,
         "ledger_records": 0,
         "ledger_records_merged": 0,
@@ -639,10 +809,44 @@ def verify_pending(archive_root, verification_path, config, now=None,
         "ledger_seconds": 0.0,
         "warnings": [],
     }
-    new_rows = []
+    written_any = False
+    rows_fh = None
+    if rows_out:
+        try:
+            os.makedirs(os.path.dirname(os.path.abspath(rows_out)) or ".",
+                        exist_ok=True)
+            rows_fh = open(rows_out, "w", encoding="utf-8", newline="\n")
+        except OSError as exc:
+            stats["warnings"].append("rows_out_failed:%s:%s" % (
+                exc.__class__.__name__, exc))
+            rows_fh = None
+
+    def _flush_rows_out(rows):
+        if rows_fh is None:
+            return
+        try:
+            for row in rows:
+                rows_fh.write(json.dumps(
+                    row, ensure_ascii=False, allow_nan=False) + "\n")
+            rows_fh.flush()
+        except (OSError, ValueError, TypeError) as exc:
+            stats["warnings"].append("rows_out_write_failed:%s:%s" % (
+                exc.__class__.__name__, exc))
+
+    def _persist(slot_rows):
+        nonlocal doc, written_any
+        doc = merge_series(doc, slot_rows, now_ms,
+                           retention_days=retention_days,
+                           min_rain_pixels=min_rain_pixels)
+        _atomic_write(verification_path,
+                      json.dumps(doc, ensure_ascii=False, allow_nan=False,
+                                 indent=1))
+        written_any = True
+        stats["incremental_writes"] += 1
+        _flush_rows_out(slot_rows)
 
     # raggruppa le coppie dovute per slot sorgente (un solo ricalcolo)
-    groups = {}
+    slots_map = {}
     for rec in na.iter_records(archive_root):
         stats["records_seen"] += 1
         if not rec.get("available"):
@@ -668,187 +872,243 @@ def verify_pending(archive_root, verification_path, config, now=None,
                 # frame del player: registrati nell'archivio, NON verificati
                 stats["player_leads_skipped"] += 1
                 continue
-            if valid_ms is None or valid_ms > now_ms:
+            if valid_ms is None:
+                continue
+            if valid_ms < cutoff_ms:
+                # riga che la retention cancellerebbe subito: non si ricalcola
                 continue
             # una coppia e' chiusa se esiste gia' una qualunque delle sue 3
             # righe di soglia (le righe si scrivono sempre tutte e 3 insieme)
             if (str(slot_iso), lead_min) in done_pairs:
                 continue
-            groups.setdefault((str(slot_iso), slot_ms), []).append(
+            slots_map.setdefault((str(slot_iso), slot_ms), []).append(
                 (lead_min, valid_ms, lead.get("valid_time")))
 
-    for (slot_iso, slot_ms), due in sorted(groups.items(),
-                                           key=lambda kv: kv[0][1]):
-        if stats["slots_due"] >= int(max_slots):
-            stats["slots_capped"] = len(groups) - stats["slots_due"]
+    # PRIORITA': prima la coda dall'ultimo slot della serie in avanti (buco
+    # recente, es. dal 07:35Z), in ordine cronologico; poi i buchi piu'
+    # vecchi, sempre in ordine cronologico.
+    existing_slots = sorted({key[0] for key in done})
+    last_slot_ms = None
+    if existing_slots:
+        try:
+            last_slot_ms = na.parse_iso_ms(existing_slots[-1])
+        except (TypeError, ValueError):
+            last_slot_ms = None
+    groups = sorted(slots_map.items(), key=lambda kv: kv[0][1])
+    if last_slot_ms is None:
+        frontier, older = groups, []
+    else:
+        frontier = [g for g in groups if g[0][1] >= last_slot_ms]
+        older = [g for g in groups if g[0][1] < last_slot_ms]
+    ordered = frontier + older
+    stats["slots_due"] = len(ordered)
+
+    for idx, ((slot_iso, slot_ms), due_all) in enumerate(ordered):
+        if stats["slots_evaluated"] >= int(max_slots):
+            remaining = len(ordered) - idx
+            stats["stopped_by"] = "max_slots"
+            stats["slots_deferred_cap"] += remaining
+            stats["slots_capped"] += remaining
             break
-        stats["slots_due"] += 1
-        # 1) scarica l'osservato PRIMA di ricalcolare: se manca non serve
+        if float(time_budget_s or 0.0) > 0.0 and \
+                (time.time() - t0) >= float(time_budget_s):
+            remaining = len(ordered) - idx
+            stats["stopped_by"] = "time_budget"
+            stats["slots_deferred_budget"] += remaining
+            stats["slots_capped"] += remaining
+            break
+
+        due_sorted = sorted(due_all, key=lambda x: (x[0], x[1]))
+        # 1) se un lead ufficiale non e' ancora dovuto, l'intero slot resta
+        #    pending: nessun fetch e nessun ricalcolo finche' non sono dovuti
+        #    tutti (finalizza-una-volta).
+        future = [d for d in due_sorted if d[1] > now_ms]
+        if future:
+            stats["slots_pending"] += 1
+            stats["pairs_pending"] += len(due_sorted)
+            continue
+
+        # 2) scarica gli osservati (in parallelo) e classifica i lead
+        fetcher.prefetch([d[1] for d in due_sorted],
+                         workers=prefetch_workers)
         observed = {}
-        for lead_min, valid_ms, valid_iso in due:
+        for lead_min, valid_ms, _valid_iso in due_sorted:
             observed[(lead_min, valid_ms)] = fetcher.get(valid_ms)
-        to_score = [(l, v, i) for (l, v, i) in due
-                    if observed.get((l, v)) is not None]
-        missing = [(l, v, i) for (l, v, i) in due
-                   if observed.get((l, v)) is None]
-        for lead_min, valid_ms, valid_iso in missing:
-            if now_ms >= valid_ms + int(grace_min) * 60000:
-                new_rows.extend(not_verifiable_rows(
-                    slot_iso, lead_min, valid_iso, "observed_missing"))
-                stats["rows_not_verifiable"] += len(nf.VERIFY_THRESHOLDS_MMH)
-            else:
-                stats["pairs_pending"] += 1
-
-        if not to_score:
+        to_score = [d for d in due_sorted
+                    if observed[(d[0], d[1])] is not None]
+        missing = [d for d in due_sorted
+                   if observed[(d[0], d[1])] is None]
+        expired_missing = [d for d in missing
+                           if now_ms >= d[1] + grace_ms]
+        pending_missing = [d for d in missing
+                           if now_ms < d[1] + grace_ms]
+        if pending_missing:
+            # osservato non ancora pubblicato dentro la grazia: si ritenta al
+            # run successivo senza ricalcolare lo slot (e senza scrivere righe
+            # parziali che andrebbero poi completate con un altro compute).
+            stats["slots_pending"] += 1
+            stats["pairs_pending"] += len(pending_missing)
             continue
 
-        # 2) ricalcola il nowcast dallo stesso slot
-        frames = fetcher.window(slot_ms, n=nf.FRAMES_WANTED)
-        if len(frames) < 3:
-            reason = "sri_frames_lt_3"
-            for lead_min, _valid_ms, valid_iso in to_score:
-                if now_ms >= _valid_ms + int(grace_min) * 60000:
-                    new_rows.extend(not_verifiable_rows(
-                        slot_iso, lead_min, valid_iso, reason))
-                    stats["rows_not_verifiable"] += len(
-                        nf.VERIFY_THRESHOLDS_MMH)
-                else:
-                    stats["pairs_pending"] += 1
-            continue
-        clk = clock_mod.Clock.at_ms(int(frames[-1].time_ms))
-        bundle = _Bundle(frames)
-        # La verifica ufficiale confronta SOLO i lead 15/30/60: chiedere al
-        # motore l'intero contratto (15 frame fino a +180) sarebbe tempo
-        # sprecato e potrebbe sforare il budget dello step. `nowcast_leads_min`
-        # e' l'override previsto per i backtest; i campi calcolati sono gli
-        # stessi (il trasporto a +60 resta 12 passi cumulativi).
-        compute_config = dict(config or {})
-        compute_config["nowcast_leads_min"] = tuple(nf.OFFICIAL_LEADS)
-        # 1.3.0.93 - La verifica misura il DETERMINISTICO (CSI/POD/FAR contro
-        # l'osservato): l'ensemble probabilistico non entra nella metrica.
-        # Con l'ensemble a 18 lead ogni coppia costerebbe minuti e la verifica
-        # (2 calcoli A/B per slot) sfonderebbe il timeout. Spento SOLO nella
-        # copia di configurazione del verifier, non in produzione.
-        compute_config["ensemble"] = dict(
-            (config or {}).get("ensemble") or {}, enabled=False)
-        try:
-            payload, native = compute_fn(bundle, compute_config, clk)
-        except Exception as exc:
-            stats["warnings"].append("compute_failed:%s:%s" % (
-                exc.__class__.__name__, exc))
-            payload, native = {"available": False,
-                               "null_reason": "compute_error:%s" % (
-                                   exc.__class__.__name__)}, None
-        # A/B OROGRAFIA: secondo calcolo dallo STESSO slot e dalle STESSE
-        # frames, con il flag forzato all'OPPOSTO di quello della config. Il
-        # confronto e' quindi a parita' di trasporto: cambia solo la
-        # correzione, non il flusso ottico.
-        cfg_orog = bool(((config or {}).get("orographic_enhancement") or {})
-                        .get("enabled", True))
-        primary_variant = "orog" if cfg_orog else "no_orog"
-        ab_variant = "no_orog" if cfg_orog else "orog"
-        try:
-            payload_ab, native_ab = compute_fn(bundle, compute_config, clk,
-                                               orographic=(not cfg_orog))
-        except Exception as exc:
-            stats["warnings"].append("compute_ab_failed:%s:%s" % (
-                exc.__class__.__name__, exc))
-            payload_ab, native_ab = None, None
-        if not payload.get("available") or native is None:
-            reason = payload.get("null_reason") or "nowcast_unavailable"
-            for lead_min, _valid_ms, valid_iso in to_score:
-                if now_ms >= _valid_ms + int(grace_min) * 60000:
-                    new_rows.extend(not_verifiable_rows(
-                        slot_iso, lead_min, valid_iso, reason))
-                    stats["rows_not_verifiable"] += len(
-                        nf.VERIFY_THRESHOLDS_MMH)
-                else:
-                    stats["pairs_pending"] += 1
-            continue
-        if payload.get("source_slot") != slot_iso:
-            reason = "recomputed_source_slot_mismatch"
-            stats["warnings"].append(
-                "%s: %s (archiviato %s)" % (reason, payload.get(
-                    "source_slot"), slot_iso))
-            for lead_min, _valid_ms, valid_iso in to_score:
-                new_rows.extend(not_verifiable_rows(
-                    slot_iso, lead_min, valid_iso, reason))
-                stats["rows_not_verifiable"] += len(
-                    nf.VERIFY_THRESHOLDS_MMH)
-            continue
+        slot_rows = []
+        for lead_min, _valid_ms, valid_iso in expired_missing:
+            slot_rows.extend(not_verifiable_rows(
+                slot_iso, lead_min, valid_iso, "observed_missing"))
+        # se non c'e' nessun osservato da confrontare, le righe not_verifiable
+        # dei lead oltre la grazia sono gia' definitive (nessun ricalcolo).
+        slot_finalized = bool(not to_score and slot_rows)
 
-        # 3) punteggi per lead/soglia, UNA riga per variante (A/B orografia)
-        stats["slots_evaluated"] += 1
-        domain = native["_domain"]
-        pers, pvalid = nf._rain_array(frames[-1])
-        variants = [(primary_variant, native)]
-        if native_ab is not None:
-            variants.append((ab_variant, native_ab))
-        # Ledger compatto: SOLO la variante primaria, stessi array gia' in
-        # memoria (zero rete aggiuntiva). Gli array sono referenze, non copie.
-        ledger_preds, ledger_obss, ledger_doms, ledger_valid = {}, {}, {}, {}
-        for lead_min, _valid_ms, valid_iso in to_score:
-            obs_rd = observed[(lead_min, _valid_ms)]
-            obs, ovalid = nf._rain_array(obs_rd)
-            dom = domain & ovalid & pvalid
-            for variant, nat in variants:
-                pred = nat.get(lead_min)
-                if pred is None:
-                    new_rows.extend(not_verifiable_rows(
-                        slot_iso, lead_min, valid_iso, "lead_not_computed"))
-                    stats["rows_not_verifiable"] += len(
-                        nf.VERIFY_THRESHOLDS_MMH)
+        if to_score:
+            frames = fetcher.window(slot_ms, n=nf.FRAMES_WANTED)
+            if len(frames) < 3:
+                reason = "sri_frames_lt_3"
+                if any(now_ms < v + grace_ms for _l, v, _i in to_score):
+                    stats["slots_pending"] += 1
+                    stats["pairs_pending"] += len(to_score)
                     continue
-                if variant == primary_variant:
-                    ledger_preds[lead_min] = pred
-                    ledger_obss[lead_min] = obs
-                    ledger_doms[lead_min] = dom
-                    ledger_valid[lead_min] = _valid_ms
-                for thr in nf.VERIFY_THRESHOLDS_MMH:
-                    row = scores_row(slot_iso, lead_min, valid_iso, thr,
-                                     pred, pers, obs, dom, obs_rd,
-                                     min_rain_pixels=min_rain_pixels,
-                                     variant=variant)
-                    new_rows.append(row)
-                    if row["status"] == "verified":
-                        stats["rows_verified"] += 1
-                    else:
-                        stats["rows_not_informative"] += 1
-        if ledger_dir and ledger_preds:
-            try:
-                t_ledger = time.time()
-                grid = np.asarray(ledger_preds[
-                    next(iter(ledger_preds))]).shape
-                res = nledger.append_slot(
-                    ledger_dir, slot_ms, ledger_preds, ledger_obss,
-                    ledger_doms, ledger_valid, generated_ms=now_ms,
-                    grid=(int(grid[1]), int(grid[0])))
-                stats["ledger_records"] += 1
-                if res.get("merged"):
-                    stats["ledger_records_merged"] += 1
-                stats["ledger_day_bytes"] = int(res["compressed_bytes"])
-                stats["ledger_seconds"] += round(time.time() - t_ledger, 3)
-            except Exception as exc:      # il ledger non blocca la verifica
-                stats["warnings"].append("ledger_failed:%s:%s" % (
-                    exc.__class__.__name__, exc))
+                for lead_min, _valid_ms, valid_iso in to_score:
+                    slot_rows.extend(not_verifiable_rows(
+                        slot_iso, lead_min, valid_iso, reason))
+                slot_finalized = True
+            else:
+                clk = clock_mod.Clock.at_ms(int(frames[-1].time_ms))
+                bundle = _Bundle(frames)
+                compute_config = _compute_config(config)
+                try:
+                    payload, native = _run_compute(
+                        compute_fn, bundle, compute_config, clk, None)
+                except Exception as exc:
+                    stats["warnings"].append("compute_failed:%s:%s" % (
+                        exc.__class__.__name__, exc))
+                    payload, native = {
+                        "available": False,
+                        "null_reason": "compute_error:%s" % (
+                            exc.__class__.__name__)}, None
+                cfg_orog = bool(((config or {}).get(
+                    "orographic_enhancement") or {}).get("enabled", True))
+                primary_variant = "orog" if cfg_orog else "no_orog"
+                ab_variant = "no_orog" if cfg_orog else "orog"
+                try:
+                    payload_ab, native_ab = _run_compute(
+                        compute_fn, bundle, compute_config, clk,
+                        (not cfg_orog))
+                except Exception as exc:
+                    stats["warnings"].append("compute_ab_failed:%s:%s" % (
+                        exc.__class__.__name__, exc))
+                    payload_ab, native_ab = None, None
+                if not payload.get("available") or native is None:
+                    reason = payload.get("null_reason") or "nowcast_unavailable"
+                    if any(now_ms < v + grace_ms for _l, v, _i in to_score):
+                        stats["slots_pending"] += 1
+                        stats["pairs_pending"] += len(to_score)
+                        continue
+                    for lead_min, _valid_ms, valid_iso in to_score:
+                        slot_rows.extend(not_verifiable_rows(
+                            slot_iso, lead_min, valid_iso, reason))
+                    slot_finalized = True
+                elif payload.get("source_slot") != slot_iso:
+                    reason = "recomputed_source_slot_mismatch"
+                    stats["warnings"].append(
+                        "%s: %s (archiviato %s)" % (
+                            reason, payload.get("source_slot"), slot_iso))
+                    for lead_min, _valid_ms, valid_iso in to_score:
+                        slot_rows.extend(not_verifiable_rows(
+                            slot_iso, lead_min, valid_iso, reason))
+                    slot_finalized = True
+                else:
+                    domain = native["_domain"]
+                    pers, pvalid = nf._rain_array(frames[-1])
+                    variants = [(primary_variant, native)]
+                    if native_ab is not None:
+                        variants.append((ab_variant, native_ab))
+                    # Ledger compatto: SOLO la variante primaria, stessi array
+                    # gia' in memoria (zero rete aggiuntiva).
+                    ledger_preds, ledger_obss, ledger_doms, ledger_valid = (
+                        {}, {}, {}, {})
+                    for lead_min, _valid_ms, valid_iso in to_score:
+                        obs_rd = observed[(lead_min, _valid_ms)]
+                        obs, ovalid = nf._rain_array(obs_rd)
+                        dom = domain & ovalid & pvalid
+                        for variant, nat in variants:
+                            pred = nat.get(lead_min)
+                            if pred is None:
+                                slot_rows.extend(not_verifiable_rows(
+                                    slot_iso, lead_min, valid_iso,
+                                    "lead_not_computed"))
+                                continue
+                            if variant == primary_variant:
+                                ledger_preds[lead_min] = pred
+                                ledger_obss[lead_min] = obs
+                                ledger_doms[lead_min] = dom
+                                ledger_valid[lead_min] = _valid_ms
+                            for thr in nf.VERIFY_THRESHOLDS_MMH:
+                                row = scores_row(
+                                    slot_iso, lead_min, valid_iso, thr,
+                                    pred, pers, obs, dom, obs_rd,
+                                    min_rain_pixels=min_rain_pixels,
+                                    variant=variant)
+                                slot_rows.append(row)
+                    if ledger_dir and ledger_preds:
+                        try:
+                            t_ledger = time.time()
+                            grid = np.asarray(ledger_preds[
+                                next(iter(ledger_preds))]).shape
+                            res = nledger.append_slot(
+                                ledger_dir, slot_ms, ledger_preds,
+                                ledger_obss, ledger_doms, ledger_valid,
+                                generated_ms=now_ms,
+                                grid=(int(grid[1]), int(grid[0])))
+                            stats["ledger_records"] += 1
+                            if res.get("merged"):
+                                stats["ledger_records_merged"] += 1
+                            stats["ledger_day_bytes"] = int(
+                                res["compressed_bytes"])
+                            stats["ledger_seconds"] += round(
+                                time.time() - t_ledger, 3)
+                        except Exception as exc:  # il ledger non blocca
+                            stats["warnings"].append("ledger_failed:%s:%s" % (
+                                exc.__class__.__name__, exc))
+                    slot_finalized = True
 
-    out = merge_series(doc, new_rows, now_ms,
-                       retention_days=retention_days,
-                       min_rain_pixels=min_rain_pixels)
+        if slot_finalized and slot_rows:
+            try:
+                _persist(slot_rows)
+            except Exception as exc:
+                stats["warnings"].append("persist_failed:%s:%s" % (
+                    exc.__class__.__name__, exc))
+                continue
+            for lead_min, _valid_ms, _valid_iso in due_sorted:
+                done_pairs.add((slot_iso, lead_min))
+            for row in slot_rows:
+                status = row.get("status")
+                if status == "verified":
+                    stats["rows_verified"] += 1
+                elif status == "not_informative":
+                    stats["rows_not_informative"] += 1
+                elif status == "not_verifiable":
+                    stats["rows_not_verifiable"] += 1
+            stats["rows_added"] += len(slot_rows)
+            stats["slots_evaluated"] += 1
+
+    if rows_fh is not None:
+        try:
+            rows_fh.close()
+        except OSError:
+            pass
     # NIENTE RISCRITTURE INUTILI: se non ci sono righe nuove e il file e' gia'
-    # schema 2, riscriverlo cambierebbe solo `generated_at` e produrrebbe un
-    # commit ogni 10 minuti anche senza dati nuovi. ECCEZIONE: se manca la
-    # chiave `orography_ab` (file scritto prima dell'A/B) si riscrive UNA volta
-    # per aggiungerla, altrimenti il client non la vedrebbe mai finche' non
-    # arriva una riga nuova.
-    written = (bool(new_rows) or doc.get("schema") != SCHEMA
-               or "orography_ab" not in doc)
-    if written:
+    # schema 2 con `orography_ab`, non si riscrive. ECCEZIONE: se manca la
+    # chiave `orography_ab` (file scritto prima dell'A/B) si riscrive UNA
+    # volta per aggiungerla.
+    written = written_any
+    if not written_any and (doc.get("schema") != SCHEMA
+                            or "orography_ab" not in doc):
+        out = merge_series(doc, [], now_ms, retention_days=retention_days,
+                           min_rain_pixels=min_rain_pixels)
         _atomic_write(verification_path,
                       json.dumps(out, ensure_ascii=False, allow_nan=False,
                                  indent=1))
+        written = True
     stats["verification_written"] = written
-    stats["rows_added"] = len(new_rows)
     stats["sri_downloads"] = fetcher.downloads
     stats["sri_failures"] = fetcher.failures
     stats["seconds"] = round(time.time() - t0, 2)
@@ -862,7 +1122,7 @@ def verify_pending(archive_root, verification_path, config, now=None,
 def main(argv=None):
     ap = argparse.ArgumentParser(
         description="Verifica a posteriori del nowcast SRI vs persistenza")
-    ap.add_argument("--archive-dir", required=True)
+    ap.add_argument("--archive-dir", default=None)
     ap.add_argument("--verification",
                     default="data/radar/nowcast_verification.json")
     ap.add_argument("--now", default=None,
@@ -882,6 +1142,19 @@ def main(argv=None):
     ap.add_argument("--ledger-dir", default=None,
                     help="directory del ledger compatto (schema "
                          "meteorisk.nowcast_ledger/1); assente = non scritto")
+    ap.add_argument("--catchup-hours", type=int, default=CATCHUP_HOURS,
+                    help="finestra di catch-up per gli slot mancanti "
+                         "(0 = solo --max-lookback-hours; 168 = 7 giorni)")
+    ap.add_argument("--time-budget-s", type=float, default=TIME_BUDGET_S,
+                    help="tetto di tempo interno al ciclo (0 = nessun tetto)")
+    ap.add_argument("--rows-out", default=None,
+                    help="scrive le righe nuove in JSONL (per il re-merge "
+                         "prima del push)")
+    ap.add_argument("--merge-rows", default=None,
+                    help="modalita' solo fusione: fonde il JSONL indicato in "
+                         "--verification e termina")
+    ap.add_argument("--workers", type=int, default=PREFETCH_WORKERS,
+                    help="download SRI paralleli nel run")
     ap.add_argument("--report", default=None,
                     help="scrive il riepilogo delle misure in JSON")
     args = ap.parse_args(argv)
@@ -890,6 +1163,22 @@ def main(argv=None):
     config = load_config()
     config.setdefault("source", {})
     config["source"].setdefault("fetch_workers", 4)
+    if args.merge_rows:
+        try:
+            res = merge_rows_file(
+                args.verification, args.merge_rows, _now_ms(args.now),
+                retention_days=args.retention_days,
+                min_rain_pixels=args.min_rain_pixels)
+        except Exception as exc:
+            print("[ERRORE] merge righe verifica fallito (%s:%s)" % (
+                exc.__class__.__name__, exc))
+            return 1
+        print("[INFO] merge righe verifica: %d righe (%d corrotte), %s" % (
+            res["rows"], res["corrupt"],
+            "file aggiornato" if res["written"] else "nessuna riga"))
+        return 0
+    if not args.archive_dir:
+        ap.error("--archive-dir e' obbligatorio (salvo con --merge-rows)")
     try:
         stats = verify_pending(
             args.archive_dir, args.verification, config, now=args.now,
@@ -899,7 +1188,11 @@ def main(argv=None):
             min_rain_pixels=args.min_rain_pixels,
             retention_days=args.retention_days,
             from_iso=args.from_iso, to_iso=args.to_iso, force=args.force,
-            ledger_dir=args.ledger_dir)
+            ledger_dir=args.ledger_dir,
+            catchup_hours=args.catchup_hours,
+            time_budget_s=args.time_budget_s,
+            rows_out=args.rows_out,
+            prefetch_workers=args.workers)
     except Exception as exc:              # il run radar non deve fallire
         print("[WARN] verifica nowcast non eseguita (%s:%s)" % (
             exc.__class__.__name__, exc))
@@ -913,6 +1206,12 @@ def main(argv=None):
               stats["player_leads_skipped"], stats["sri_downloads"],
               stats["seconds"],
               "aggiornato" if stats["verification_written"] else "invariato"))
+    print("[INFO] verifica nowcast: %d in attesa, %d rinviati (cap %d / "
+          "budget %d), %d scritture incrementali, stop=%s, budget=%.0f s" % (
+              stats["slots_pending"], stats["slots_capped"],
+              stats["slots_deferred_cap"], stats["slots_deferred_budget"],
+              stats["incremental_writes"], str(stats["stopped_by"]),
+              stats["time_budget_s"]))
     if stats.get("ledger_dir"):
         print("[INFO] ledger: %d record (+%d fusi), %d B il giorno, %.2f s"
               % (stats["ledger_records"], stats["ledger_records_merged"],

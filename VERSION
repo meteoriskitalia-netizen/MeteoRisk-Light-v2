@@ -1,7 +1,17 @@
-VERSION=1.3.1.9
-BUILD=247
-DATE=2026-12-12
-APP_FILE=mri-light-1.3.1.9.html
+VERSION=1.3.1.10
+BUILD=248
+DATE=2026-12-17
+APP_FILE=mri-light-1.3.1.10.html
+MeteoRisk Light - 1.3.1.10 - RADAR PERF: VERIFICA NOWCAST SPOSTATA NEL WORKFLOW SEPARATO nowcast-verify.yml (CONCURRENCY PROPRIA nowcast-verify, NON radar-history), SCRITTURA INCREMENTALE DOPO OGNI SLOT, BUDGET 480 s SU STEP DA 10 MIN, FINALIZZA-UNA-VOLTA DEI LEAD UFFICIALI 15/30/60, CATCH-UP BACKLOG 7 GIORNI DAL 07:35Z, NIENTE TIMEOUT DA 6 MIN NEL JOB RADAR (BUILD=248, release)
+VERSION=1.3.1.10
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=248
+RELEASE_TYPE=release
+DATE=2026-12-17
+NOTE=Release 1.3.1.10 BUILD=248 (bump dalla 1.3.1.9 BUILD=247). 1) DIFETTO MISURATO il 2026-12-17 (report work_radarperf/REPORT_RADAR_ENGINE_PERF_2026-12-17.md): lo step «Verifica nowcast contro radar osservato» dentro il job radar-engine andava in timeout a 6 minuti in 8 run su 8 della finestra 14:15-15:59Z (372-373 s, 54% del job mediano di 690,5 s) e non scriveva nulla: nowcast_verification.json fermo al commit delle 08:01:53Z e ultima riga della serie slot 07:35Z. 2) FIX: la verifica esce dal job radar e diventa il workflow dedicato nowcast-verify.yml con concurrency group proprio (nowcast-verify, NON radar-history ne' pages-deploy-2), trigger schedule ogni 10 minuti (sfasato dai dispatch radar) + workflow_dispatch, senza dipendenze da radar-engine/radar-3d/deploy-pages. Nel job radar restano motore, commit, archivi, build e deploy; rimossi lo step di verifica e il push del ledger nowcast-ledger (ora nel workflow di verifica). 3) BUDGET E RIPRESA: nowcast_verify.py scrive nowcast_verification.json in modo atomico DOPO OGNI SLOT (scrittura incrementale, ripresa dal punto raggiunto), elabora in lotti con tetto interno --time-budget-s 480 dentro timeout-minutes 10 e ferma il ciclo in modo pulito (stopped_by=time_budget) lasciando il parziale sul disco; gli step di pubblicazione sono if: always(), quindi anche un timeout pubblica gli slot gia' valutati. 4) LAVORO RIDOTTO: finalizza-una-volta (uno slot si valuta solo quando tutti i lead ufficiali 15/30/60 sono risolti: osservato disponibile oppure grazia di 90 min scaduta), niente ricalcoli ripetuti per lead; nella copia di configurazione del verifier sono spente le nuvole IR (contesto non pluvio: ~40% del compute in meno e zero download IR nella verifica) e l'ensemble (gia' spento); download SRI in parallelo e cache condivisa fra slot consecutivi. 5) CATCH-UP: --catchup-hours 168 (retention 7 giorni) recupera gli slot mancanti, con priorita' al buco dall'ultimo slot della serie (dal 07:35Z) e poi ai buchi piu' vecchi in ordine cronologico. 6) COMMIT AUTONOMO: nowcast-verify.yml committa data/radar/nowcast_verification.json su main con fetch e reset a origin/main, rifusione delle righe nuove via --merge-rows (merge_series) e push HEAD:main con 6 tentativi (nessuna riga persa se main cambia durante il run); il ledger va sul branch orphan nowcast-ledger con --force-with-lease. 7) TEST: nuovi test in test_nowcast_archive_verify.py (ripresa incrementale, budget, finalizza-una-volta, priorita' frontiera/buchi, merge righe) e test_nowcast_verify_workflow.py (wiring statico dei due workflow); suite e misure live in docs/evidence/nowcast_verify_separata_20261217/. Nuovo html mri-light-1.3.1.10.html; rimosso mri-light-1.3.1.9.html; CACHE_NAME=mri-1.3.1.10.
+APP_FILE=mri-light-1.3.1.10.html
 MeteoRisk Light - 1.3.1.9 - PANNELLO CRITICITA DPC COMPATTO: UNA RIGA CHIUSA DI DEFAULT («Criticita DPC · 14/12 · 0 gialle»), DETTAGLIO DEI 3 RISCHI AL CLICK, NIENTE «0 0 0 0», SWITCH E ZONE INVARIATI (BUILD=247, release)
 VERSION=1.3.1.9
 MAJOR=1

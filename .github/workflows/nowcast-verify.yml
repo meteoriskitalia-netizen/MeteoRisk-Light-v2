@@ -1,0 +1,286 @@
+name: Nowcast Verification (a posteriori)
+
+# 1.3.1.10 (BUILD=248) — VERIFICA NOWCAST SEPARATA DAL MOTORE RADAR.
+# PERCHE' ESISTE: fino alla 1.3.1.9 lo step "Verifica nowcast contro radar
+# osservato" stava dentro il job `radar-engine` e il 2026-12-17 andava in
+# timeout a 6 minuti in 8 run su 8 (373 s = 54% del job mediano di 690,5 s),
+# senza salvare nulla: `nowcast_verification.json` fermo alle 07:35Z.
+# Ora la verifica e' un WORKFLOW DEDICATO:
+#   - concurrency group PROPRIO `nowcast-verify` (non `radar-history`, non
+#     `pages-deploy-2`): non tocca ne' blocca commit, push, radar-3d e deploy
+#     Pages del workflow radar-engine;
+#   - scrive `data/radar/nowcast_verification.json` con un commit AUTONOMO su
+#     main (fetch + reset su origin/main + rifusione delle righe nuove con
+#     `--merge-rows`, push HEAD:main con 6 tentativi: nessuna riga persa se
+#     main cambia durante il run);
+#   - pubblica anche il ledger lungo (branch orphan `nowcast-ledger`);
+#   - budget: step `timeout-minutes: 10`, tetto interno `--time-budget-s 480`
+#     e scrittura incrementale del file DOPO OGNI SLOT (se il processo viene
+#     fermato, gli slot gia' valutati sono sul disco e questo stesso job li
+#     committa perche' gli step di pubblicazione sono `if: always()`);
+#   - recupero backlog: `--catchup-hours 168` (retention 7 giorni) con
+#     priorita' al buco dall'ultimo slot della serie in avanti.
+# Trigger: schedule nativo ogni 10 minuti (sfasato di 2' dai dispatch del
+# radar, che stanno a :05/:15/...) + workflow_dispatch manuale.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "2,12,22,32,42,52 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nowcast-verify
+  cancel-in-progress: false
+
+jobs:
+  nowcast-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "scripts/radar_engine/requirements*.txt"
+
+      - name: Install dependencies
+        timeout-minutes: 5
+        run: |
+          uv pip install --system -r scripts/radar_engine/requirements.txt
+
+      # SOLA LETTURA archive; ledger in lettura+scrittura (append per giorno).
+      - name: Ripristina archivi nowcast (branch nowcast-archive) e ledger (branch nowcast-ledger)
+        timeout-minutes: 3
+        run: |
+          set -uo pipefail
+          WORK="$RUNNER_TEMP/nowcast_archive_work"
+          rm -rf "$WORK"; mkdir -p "$WORK"
+          if git fetch --depth 1 origin "+nowcast-archive:refs/heads/nowcast-archive-base" 2>/dev/null; then
+            if git archive nowcast-archive-base | tar -x -C "$WORK"; then
+              echo "[INFO] Archivio nowcast ripristinato da nowcast-archive ($(find "$WORK" -type f -name '*.json' | wc -l) record)."
+            else
+              echo "[WARN] nowcast-archive esistente ma non estraibile: archivio vuoto per questo run."
+            fi
+          else
+            echo "[INFO] Branch nowcast-archive assente: archivio vuoto."
+          fi
+          LWORK="$RUNNER_TEMP/nowcast_ledger_work"
+          rm -rf "$LWORK"; mkdir -p "$LWORK"
+          if git fetch --depth 1 origin "+nowcast-ledger:refs/heads/nowcast-ledger-base" 2>/dev/null; then
+            if git archive nowcast-ledger-base | tar -x -C "$LWORK"; then
+              echo "[INFO] Ledger nowcast ripristinato da nowcast-ledger ($(find "$LWORK" -type f -name '*.bin.*' | wc -l) file giornalieri)."
+            else
+              echo "[WARN] nowcast-ledger esistente ma non estraibile: ledger vuoto per questo run."
+            fi
+          else
+            echo "[INFO] Branch nowcast-ledger assente: ledger vuoto."
+          fi
+
+      - name: Verifica nowcast contro radar osservato (budget 480 s, scrittura incrementale)
+        id: verify
+        timeout-minutes: 10
+        run: |
+          NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          printf '%s\n' "$NOW" > "$RUNNER_TEMP/nowcast_verify_now.txt"
+          python scripts/radar_engine/nowcast_verify.py \
+            --archive-dir "$RUNNER_TEMP/nowcast_archive_work/nowcast_archive" \
+            --verification data/radar/nowcast_verification.json \
+            --now "$NOW" \
+            --max-slots 12 --catchup-hours 168 \
+            --time-budget-s 480 \
+            --grace-min 90 --retention-days 7 \
+            --rows-out "$RUNNER_TEMP/nowcast_verify_rows.jsonl" \
+            --ledger-dir "$RUNNER_TEMP/nowcast_ledger_work/nowcast_ledger" \
+            --report "$RUNNER_TEMP/nowcast_verify_report.json"
+
+      # Ledger compatto (branch ORPHAN nowcast-ledger): commit senza parent +
+      # --force-with-lease (mai --force nudo), 3 tentativi. Gira anche se lo
+      # step di verifica e' stato fermato dal timeout: i record gia' scritti
+      # per slot vengono pubblicati.
+      - name: Pubblica ledger verifica (branch nowcast-ledger)
+        if: always()
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/nowcast_ledger_work"
+          mkdir -p "$WORK/nowcast_ledger"
+          if [ -z "$(find "$WORK/nowcast_ledger" -type f -name '*.bin.*' -print -quit 2>/dev/null)" ]; then
+            echo "[INFO] Nessun record ledger prodotto: archivio non aggiornato."
+            exit 0
+          fi
+          python - "$WORK" <<'PY'
+          import sys
+          sys.path.insert(0, "scripts")
+          from radar_engine import nowcast_ledger as nl
+          root = sys.argv[1]
+          nl.ensure_docs(root)
+          print("[INFO] ledger nowcast: %d B compressi, record da %d B"
+                % (nl.archive_bytes(root + "/nowcast_ledger"),
+                   nl.RECORD_BYTES))
+          PY
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/nowcast-ledger.index"
+          export GIT_WORK_TREE="$WORK"
+          cd "$WORK"
+          git read-tree --empty
+          git add -f -A .
+          NEW_TREE=$(git write-tree)
+          cd "$GITHUB_WORKSPACE"
+          unset GIT_INDEX_FILE GIT_WORK_TREE GIT_DIR
+          OLD_TREE=""
+          if git rev-parse -q --verify nowcast-ledger-base >/dev/null; then
+            OLD_TREE=$(git rev-parse nowcast-ledger-base^{tree})
+          fi
+          if [ "$OLD_TREE" = "$NEW_TREE" ]; then
+            echo "[INFO] Ledger invariato: push saltato."
+            exit 0
+          fi
+          COMMIT=$(git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit-tree "$NEW_TREE" -m "[skip ci] radar: ledger verifica nowcast (binario, branch orphan)")
+          read_remote_sha() {
+            git ls-remote origin refs/heads/nowcast-ledger 2>/dev/null | awk 'NR==1 {print $1}'
+          }
+          for attempt in 1 2 3; do
+            PARENT="$(read_remote_sha || true)"
+            if [ -z "$PARENT" ]; then
+              LEASE="--force-with-lease=refs/heads/nowcast-ledger:"
+              EXPECT="<ref assente>"
+            else
+              LEASE="--force-with-lease=refs/heads/nowcast-ledger:$PARENT"
+              EXPECT="$PARENT"
+            fi
+            echo "[INFO] push nowcast-ledger tentativo $attempt/3 (lease su $EXPECT)"
+            if git push "$LEASE" origin "$COMMIT:refs/heads/nowcast-ledger"; then
+              echo "[INFO] nowcast-ledger aggiornata (commit ${COMMIT:0:7})."
+              exit 0
+            fi
+            echo "[WARN] push rifiutato (tentativo $attempt/3): rileggo lo SHA e riprovo."
+            sleep $((attempt * 5))
+          done
+          echo "[ERRORE] push nowcast-ledger fallito dopo 3 tentativi (nessuna sovrascrittura)."
+          exit 1
+
+      # Commit AUTONOMO di data/radar/nowcast_verification.json su main.
+      # Il file sul runner contiene gia' gli slot valutati (scrittura
+      # incrementale); le righe nuove sono anche in `--rows-out` JSONL.
+      # Per ogni tentativo: fetch di origin/main, reset a origin/main (cosi'
+      # non si perde nulla scritto da altri job su main), rifusione delle
+      # righe del run con `--merge-rows` (merge_series), commit del solo file
+      # e push HEAD:main. Push rifiutato (non-fast-forward) -> si riparte da
+      # origin/main e si rifonde: nessuna riga persa, nessun conflitto.
+      - name: Commit nowcast_verification.json su main (autonomo, 6 tentativi)
+        if: always()
+        timeout-minutes: 8
+        run: |
+          set -uo pipefail
+          TARGET="data/radar/nowcast_verification.json"
+          ROWS="$RUNNER_TEMP/nowcast_verify_rows.jsonl"
+          NOW_ISO="$(cat "$RUNNER_TEMP/nowcast_verify_now.txt" 2>/dev/null || true)"
+          if [ -z "$NOW_ISO" ]; then NOW_ISO="$(date -u +%Y-%m-%dT%H:%M:%SZ)"; fi
+          if [ ! -d .git ] || [ ! -f "$TARGET" ]; then
+            echo "[WARN] checkout o $TARGET assente: nessun commit."
+            exit 0
+          fi
+          if [ ! -s "$ROWS" ] && [ -z "$(git status --porcelain -- "$TARGET" 2>/dev/null)" ]; then
+            echo "[INFO] Nessuna riga nuova di verifica: nessun commit."
+            exit 0
+          fi
+          git config user.name "meteorisk-bot"
+          git config user.email "actions@users.noreply.github.com"
+          ok=0
+          if [ -s "$ROWS" ]; then
+            for i in 1 2 3 4 5 6; do
+              if ! git fetch origin "+refs/heads/main:refs/remotes/origin/main"; then
+                echo "[retry] fetch origin/main fallito ($i/6)"
+                sleep $((i * 3)); continue
+              fi
+              git reset --hard refs/remotes/origin/main >/dev/null 2>&1 || true
+              if ! python scripts/radar_engine/nowcast_verify.py \
+                  --merge-rows "$ROWS" --verification "$TARGET" \
+                  --now "$NOW_ISO" --retention-days 7 --min-rain-pixels 100; then
+                echo "[retry] merge righe verifica fallito ($i/6)"
+                sleep $((i * 3)); continue
+              fi
+              if git diff --quiet -- "$TARGET"; then
+                echo "[INFO] $TARGET gia' aggiornato su main: nessun commit da fare."
+                ok=1; break
+              fi
+              git add "$TARGET"
+              git commit -q -m "chore(radar): verifica nowcast contro radar osservato (serie, budget)"
+              if git push origin HEAD:main; then
+                echo "[INFO] $TARGET pubblicato su main: $(git rev-parse --short HEAD)"
+                ok=1; break
+              fi
+              echo "[retry] push main rifiutato ($i/6): riparto da origin/main e rifondo le righe"
+              sleep $((i * 3))
+            done
+          else
+            # modifica senza righe nuove (es. upgrade schema del file): commit
+            # diretto con pull --rebase + retry come il workflow radar.
+            git add "$TARGET"
+            git commit -q -m "chore(radar): verifica nowcast contro radar osservato (serie)"
+            for i in 1 2 3 4 5 6; do
+              if git pull --rebase --autostash -X theirs origin main && git push origin main; then
+                ok=1; break
+              fi
+              echo "[retry] pull/push main fallito ($i/6)"
+              git rebase --abort 2>/dev/null || true
+              sleep $((i * 3))
+            done
+          fi
+          if [ "$ok" != "1" ]; then
+            echo "::error::push $TARGET fallito dopo 6 tentativi"
+            exit 1
+          fi
+
+      - name: Summary verifica nowcast
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os
+          tmp = os.environ.get("RUNNER_TEMP") or "/tmp"
+          path = os.path.join(tmp, "nowcast_verify_report.json")
+          lines = ["## Verifica nowcast vs radar osservato (workflow separato)", ""]
+          try:
+              with open(path, encoding="utf-8") as fh:
+                  s = json.load(fh)
+              lines += [
+                  "| voce | valore |",
+                  "| :--- | ---: |",
+                  "| slot dovuti | %s |" % s.get("slots_due"),
+                  "| slot valutati | %s |" % s.get("slots_evaluated"),
+                  "| slot in attesa (pending) | %s |" % s.get("slots_pending"),
+                  "| rinviati (cap / budget) | %s / %s |" % (
+                      s.get("slots_deferred_cap"), s.get("slots_deferred_budget")),
+                  "| righe aggiunte | %s |" % s.get("rows_added"),
+                  "| verificate / non informative / non verificabili | %s / %s / %s |" % (
+                      s.get("rows_verified"), s.get("rows_not_informative"),
+                      s.get("rows_not_verifiable")),
+                  "| scritture incrementali | %s |" % s.get("incremental_writes"),
+                  "| stop | %s |" % s.get("stopped_by"),
+                  "| durata | %s s |" % s.get("seconds"),
+                  "| download SRI | %s |" % s.get("sri_downloads"),
+              ]
+              for w in (s.get("warnings") or [])[:10]:
+                  lines.append("- WARN: %s" % w)
+          except (OSError, ValueError) as exc:
+              lines.append("report non disponibile (%s)" % exc)
+          text = "\n".join(lines) + "\n"
+          print(text)
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as fh:
+                  fh.write(text)
+          PY

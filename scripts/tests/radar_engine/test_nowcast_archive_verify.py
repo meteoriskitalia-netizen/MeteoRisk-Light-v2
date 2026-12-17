@@ -398,3 +398,318 @@ def test_report_filters_window_and_ranks_cases():
     assert summary["best"][0]["peak_observed_lat"] == 45.0
     assert summary["persistence"]["beats_persistence"] is True
     assert "Nowcast del campo di pioggia" in report.render(summary)
+
+
+# ---------------------------------------------------------------------------
+# 5. 1.3.1.10 (BUILD=248): ripresa incrementale, budget, finalizza-una-volta,
+#    catch-up e merge delle righe (la verifica gira in un workflow separato)
+# ---------------------------------------------------------------------------
+import time  # noqa: E402
+
+
+def _scenario(tmp_path, slot_steps, missing_observed=(),
+              prefix="sc", rows=200, cols=200):
+    """Archivio + fetch fake per piu' slot a 10 minuti (2 passi da 5 min).
+
+    `slot_steps`: indici k (frame a T0 + k*STEP_MS) degli slot sorgente.
+    Ogni slot ha i 6 frame della finestra (k-5..k) e gli osservati ufficiali
+    a +3/+6/+12 passi (lead 15/30/60); `missing_observed` e' un insieme di
+    (k, lead) senza osservato.
+    """
+    max_k = max(slot_steps) + 12
+    domain = _disk_domain(rows, cols, 100, 100, 95)
+    frames = {}
+    for k in range(0, max_k + 1):
+        field = _blob(rows, cols, 100, 60 + (k % 30), amp=20.0)
+        frames[k] = _write_frame(
+            tmp_path, "%s_f%02d.tif" % (prefix, k), field, domain,
+            T0 + k * STEP_MS)
+    windows = {}
+    for s in slot_steps:
+        windows[T0 + s * STEP_MS] = [frames[k] for k in range(s - 5, s + 1)]
+    observed = {}
+    for s in slot_steps:
+        for lead in nf.OFFICIAL_LEADS:
+            if (s, lead) in set(missing_observed):
+                continue
+            ok = s + lead // 5
+            observed[T0 + ok * STEP_MS] = frames[ok]
+    fetch_calls = []
+
+    def fetch_fn(config, product=None, max_frames=None, anchor_ms=None):
+        anchor_ms = int(anchor_ms)
+        fetch_calls.append((int(max_frames or 0), anchor_ms))
+        if int(max_frames or 0) >= 6:
+            return list(windows.get(anchor_ms, [])), [], anchor_ms
+        rd = observed.get(anchor_ms)
+        return ([rd], [], anchor_ms) if rd is not None else ([], [], None)
+
+    root = str(tmp_path / ("archive_" + prefix))
+    for s in slot_steps:
+        payload = _payload(available=True, source_ms=T0 + s * STEP_MS)
+        for lead in payload["leads"]:
+            lead["valid_time"] = na.iso_from_ms(
+                T0 + s * STEP_MS + int(lead["lead_min"]) * 60000)
+        na.write_record(root, na.compact(payload))
+    return {"root": root, "fetch_fn": fetch_fn, "fetch_calls": fetch_calls,
+            "slot_ms": {s: T0 + s * STEP_MS for s in slot_steps},
+            "frames": frames}
+
+
+def _fake_compute(calls, sleep_s=0.0):
+    def fn(bundle, config, clk, orographic=None):
+        calls.append({
+            "orographic": orographic,
+            "ensemble": (config.get("ensemble") or {}).get("enabled"),
+            "clouds": (config.get("nowcast_clouds") or {}).get("enabled"),
+            "leads": tuple(config.get("nowcast_leads_min") or ()),
+            "now_ms": int(clk.now_ms()),
+        })
+        if sleep_s:
+            time.sleep(sleep_s)
+        entries = bundle.dpc_bundle["entries"]
+        ts = max(entries)
+        rd = entries[ts]["sri"]["raster"]
+        field, valid = nf._rain_array(rd)
+        # campo piatto identico per tutti i lead: basta per verificare i
+        # conteggi di righe/ripresa (non e' una misura di accuratezza).
+        return ({"available": True, "source_slot": na.iso_from_ms(ts),
+                 "null_reason": None},
+                {"_domain": valid,
+                 15: field.copy(), 30: field.copy(), 60: field.copy()})
+    return fn
+
+
+def _rows_of(path):
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)["series"]["rows"]
+
+
+def test_incremental_write_resume_and_no_recompute(tmp_path):
+    sc = _scenario(tmp_path, [5, 7])
+    out = str(tmp_path / "verification.json")
+    rows_out = str(tmp_path / "rows.jsonl")
+    calls = []
+    cfg = _config(tmp_path)
+    now = T0 + 20 * STEP_MS   # tutti i lead 15/30/60 di entrambi gli slot sono passati
+
+    # 1) max_slots=1 + catchup: valuta SOLO il primo slot e lo salva subito
+    stats = nv.verify_pending(
+        sc["root"], out, cfg, now=now, fetch_fn=sc["fetch_fn"],
+        compute_fn=_fake_compute(calls), grace_min=90,
+        max_lookback_hours=1, catchup_hours=48, max_slots=1,
+        rows_out=rows_out)
+    assert stats["slots_due"] == 2
+    assert stats["slots_evaluated"] == 1
+    assert stats["incremental_writes"] == 1
+    assert stats["stopped_by"] == "max_slots"
+    assert stats["slots_deferred_cap"] == 1
+    assert stats["rows_added"] == 18      # 3 lead x 3 soglie x 2 varianti
+    assert stats["verification_written"] is True
+    rows = _rows_of(out)
+    assert len(rows) == 18
+    assert {r["source_slot"] for r in rows} == {na.iso_from_ms(sc["slot_ms"][5])}
+    # il compute e' stato chiamato 2 volte (primaria + A/B) con ensemble e
+    # nuvole spenti nella copia di configurazione
+    assert len(calls) == 2
+    assert all(c["ensemble"] is False and c["clouds"] is False for c in calls)
+    assert all(c["leads"] == (15, 30, 60) for c in calls)
+    assert sorted(str(c["orographic"]) for c in calls) == ["None", "True"]
+    with open(rows_out, encoding="utf-8") as fh:
+        assert sum(1 for ln in fh if ln.strip()) == 18
+
+    # 2) secondo run: riprende dal secondo slot, NON ricalcola il primo
+    stats2 = nv.verify_pending(
+        sc["root"], out, cfg, now=now, fetch_fn=sc["fetch_fn"],
+        compute_fn=_fake_compute(calls), grace_min=90,
+        max_lookback_hours=1, catchup_hours=48, max_slots=1,
+        rows_out=rows_out)
+    assert stats2["slots_evaluated"] == 1
+    assert stats2["rows_added"] == 18
+    assert stats2["stopped_by"] is None
+    assert len(calls) == 4                # +2: solo il secondo slot
+    assert len(_rows_of(out)) == 36
+    # nessun ricalcolo dei lead gia' fatti
+    assert not any((c["now_ms"] == sc["slot_ms"][5]) for c in calls[2:])
+
+    # 3) terzo run: nulla da fare, file NON riscritto (byte identici)
+    before = open(out, "rb").read()
+    stats3 = nv.verify_pending(
+        sc["root"], out, cfg, now=now, fetch_fn=sc["fetch_fn"],
+        compute_fn=_fake_compute(calls), grace_min=90,
+        max_lookback_hours=1, catchup_hours=48, max_slots=1)
+    assert stats3["slots_due"] == 0
+    assert stats3["rows_added"] == 0
+    assert stats3["verification_written"] is False
+    assert len(calls) == 4
+    assert open(out, "rb").read() == before
+
+
+def test_catchup_only_when_enabled_and_time_budget_partial(tmp_path):
+    sc = _scenario(tmp_path, [5, 7])
+    out = str(tmp_path / "verification.json")
+    calls = []
+    cfg = _config(tmp_path)
+    now = T0 + 20 * STEP_MS
+
+    # senza catch-up e con lookback 1h gli slot (75 min fa) sono fuori finestra
+    stats0 = nv.verify_pending(
+        sc["root"], out, cfg, now=now, fetch_fn=sc["fetch_fn"],
+        compute_fn=_fake_compute(calls), grace_min=90,
+        max_lookback_hours=1, catchup_hours=0, max_slots=10)
+    assert stats0["slots_due"] == 0
+    assert stats0["slots_evaluated"] == 0
+
+    # con budget di tempo: il primo slot parte, il secondo viene rinviato dal
+    # budget e il parziale del primo e' gia' sul disco
+    out2 = str(tmp_path / "verification_budget.json")
+    calls2 = []
+    stats = nv.verify_pending(
+        sc["root"], out2, cfg, now=now, fetch_fn=sc["fetch_fn"],
+        compute_fn=_fake_compute(calls2, sleep_s=0.2), grace_min=90,
+        max_lookback_hours=1, catchup_hours=48, max_slots=10,
+        time_budget_s=0.3)
+    assert stats["slots_evaluated"] == 1
+    assert stats["stopped_by"] == "time_budget"
+    assert stats["slots_deferred_budget"] == 1
+    assert stats["verification_written"] is True
+    rows = _rows_of(out2)
+    assert len(rows) == 18
+    assert {r["source_slot"] for r in rows} == {na.iso_from_ms(sc["slot_ms"][5])}
+
+
+def test_finalize_once_waits_all_official_leads(tmp_path):
+    sc = _scenario(tmp_path, [5], missing_observed={(5, 30)})
+    out = str(tmp_path / "verification.json")
+    cfg = _config(tmp_path)
+    calls = []
+
+    # a slot+20 min: lead 30 e 60 non sono ancora dovuti -> nessun fetch/compute
+    now1 = sc["slot_ms"][5] + 20 * 60000
+    s1 = nv.verify_pending(
+        sc["root"], out, cfg, now=now1, fetch_fn=sc["fetch_fn"],
+        compute_fn=_fake_compute(calls), grace_min=90,
+        max_lookback_hours=4, max_slots=10)
+    assert s1["slots_pending"] == 1
+    assert s1["slots_evaluated"] == 0
+    assert calls == []
+    assert sc["fetch_calls"] == []
+
+    # a slot+65 min: tutti i lead sono dovuti, ma l'osservato del lead 30
+    # manca ancora dentro la grazia (90 min) -> l'intero slot resta pending
+    now2 = sc["slot_ms"][5] + 65 * 60000
+    s2 = nv.verify_pending(
+        sc["root"], out, cfg, now=now2, fetch_fn=sc["fetch_fn"],
+        compute_fn=_fake_compute(calls), grace_min=90,
+        max_lookback_hours=4, max_slots=10)
+    assert s2["slots_pending"] == 1
+    assert s2["slots_evaluated"] == 0
+    assert calls == []
+    assert _rows_of(out) == []
+
+    # a slot+125 min: la grazia del lead 30 e' scaduta -> UN solo ricalcolo
+    # (2 compute: primaria + A/B) produce lead 15/60 verificati e lead 30
+    # not_verifiable per observed_missing
+    now3 = sc["slot_ms"][5] + 125 * 60000
+    s3 = nv.verify_pending(
+        sc["root"], out, cfg, now=now3, fetch_fn=sc["fetch_fn"],
+        compute_fn=_fake_compute(calls), grace_min=90,
+        max_lookback_hours=4, max_slots=10)
+    assert s3["slots_pending"] == 0
+    assert s3["slots_evaluated"] == 1
+    assert s3["rows_verified"] == 12      # lead 15 e 60 x 3 soglie x 2 varianti
+    assert s3["rows_not_verifiable"] == 3  # lead 30 x 3 soglie
+    assert len(calls) == 2                 # un solo slot = 1 coppia di compute
+    rows = _rows_of(out)
+    assert len(rows) == 15
+    assert {r["lead_min"] for r in rows if r["status"] == "not_verifiable"} == {30}
+    assert {r["null_reason"] for r in rows if r["status"] == "not_verifiable"} == {
+        "observed_missing"}
+
+    # run successivo con lo stesso now: niente ricalcolo, niente riscrittura
+    before = open(out, "rb").read()
+    s4 = nv.verify_pending(
+        sc["root"], out, cfg, now=now3, fetch_fn=sc["fetch_fn"],
+        compute_fn=_fake_compute(calls), grace_min=90,
+        max_lookback_hours=4, max_slots=10)
+    assert s4["slots_due"] == 0
+    assert s4["verification_written"] is False
+    assert len(calls) == 2
+    assert open(out, "rb").read() == before
+
+
+def test_priority_frontier_then_older_holes(tmp_path):
+    sc = _scenario(tmp_path, [5, 7, 9])
+    out = str(tmp_path / "verification.json")
+    cfg = _config(tmp_path)
+    calls = []
+    now = T0 + 22 * STEP_MS
+
+    # serie esistente con il solo slot centrale (step 7)
+    doc = {"schema": nv.SCHEMA, "cases_total": 1}
+    mid_row = _row(valid=na.iso_from_ms(sc["slot_ms"][7] + 15 * 60000))
+    mid_row["source_slot"] = na.iso_from_ms(sc["slot_ms"][7])
+    mid_row["variant"] = "no_orog"
+    mid_row["threshold_mmh"] = 0.5
+    doc = nv.merge_series(doc, [mid_row], now)
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh)
+    # lo slot centrale non ha tutti i lead: viene considerato "coda" anche lui
+    # (>= ultimo slot della serie) e valutato prima dei buchi piu' vecchi.
+    st = nv.verify_pending(
+        sc["root"], out, cfg, now=now, fetch_fn=sc["fetch_fn"],
+        compute_fn=_fake_compute(calls), grace_min=90,
+        max_lookback_hours=4, catchup_hours=168, max_slots=1)
+    assert st["slots_evaluated"] == 1
+    rows = _rows_of(out)
+    new_slots = {r["source_slot"] for r in rows if r["lead_min"] == 60}
+    # primo valutato: lo slot centrale (frontiera) o quello nuovo >= ultimo
+    # slot della serie, NON il buco piu' vecchio (step 5)
+    assert na.iso_from_ms(sc["slot_ms"][7]) in new_slots
+    assert na.iso_from_ms(sc["slot_ms"][5]) not in new_slots
+
+    st2 = nv.verify_pending(
+        sc["root"], out, cfg, now=now, fetch_fn=sc["fetch_fn"],
+        compute_fn=_fake_compute(calls), grace_min=90,
+        max_lookback_hours=4, catchup_hours=168, max_slots=1)
+    assert st2["slots_evaluated"] == 1
+    rows2 = _rows_of(out)
+    new_slots2 = {r["source_slot"] for r in rows2 if r["lead_min"] == 60}
+    assert na.iso_from_ms(sc["slot_ms"][9]) in new_slots2  # frontiera (step 9)
+    assert na.iso_from_ms(sc["slot_ms"][5]) not in new_slots2
+
+    st3 = nv.verify_pending(
+        sc["root"], out, cfg, now=now, fetch_fn=sc["fetch_fn"],
+        compute_fn=_fake_compute(calls), grace_min=90,
+        max_lookback_hours=4, catchup_hours=168, max_slots=1)
+    assert st3["slots_evaluated"] == 1
+    rows3 = _rows_of(out)
+    new_slots3 = {r["source_slot"] for r in rows3 if r["lead_min"] == 60}
+    assert na.iso_from_ms(sc["slot_ms"][5]) in new_slots3  # poi il buco vecchio
+    assert len(calls) == 6                 # 3 slot x 2 compute, una volta ciascuno
+
+
+def test_merge_rows_file_union_and_idempotent(tmp_path):
+    now = T0 + 40 * STEP_MS
+    out = str(tmp_path / "verification.json")
+    rows_path = str(tmp_path / "rows.jsonl")
+    r1 = _row(valid=na.iso_from_ms(T0 + 20 * STEP_MS))
+    r1["source_slot"] = na.iso_from_ms(T0 + 5 * STEP_MS)
+    r1["variant"] = "no_orog"
+    r1["threshold_mmh"] = 0.5
+    r2 = dict(r1, source_slot=na.iso_from_ms(T0 + 7 * STEP_MS))
+    remote = nv.merge_series({"schema": nv.SCHEMA}, [r1], now)
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump(remote, fh)
+    with open(rows_path, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(r2) + "\n")
+        fh.write("{corrotta\n")
+    res = nv.merge_rows_file(out, rows_path, now)
+    assert res == {"rows": 1, "corrupt": 1, "written": True}
+    rows = _rows_of(out)
+    assert {r["source_slot"] for r in rows} == {
+        r1["source_slot"], r2["source_slot"]}
+    before = open(out, "rb").read()
+    res2 = nv.merge_rows_file(out, rows_path, now)
+    assert res2["written"] is True
+    assert open(out, "rb").read() == before   # idempotente
