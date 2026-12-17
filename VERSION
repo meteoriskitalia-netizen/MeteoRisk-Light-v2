@@ -1,7 +1,17 @@
-VERSION=1.3.1.13
-BUILD=251
+VERSION=1.3.1.14
+BUILD=252
 DATE=2026-12-17
-APP_FILE=mri-light-1.3.1.13.html
+APP_FILE=mri-light-1.3.1.14.html
+MeteoRisk Light - 1.3.1.14 - ENSEMBLE: RINORMALIZZAZIONE DEL SUPPORTO DEL RUMORE DI BANDA (spread-skill reale@+60 dev 2,99->1,91, confirm 2,65->1,83; BSS5@+60 +0,0312 confirm; CRPS -0,00178 confirm) + tail_dispersion SPENTO a 0.0 con getter corretto (bug or 0.15: 0 non diventa piu' 0,15). Payload noise.noise_renorm=true, noise_support, tail_dispersion. (BUILD=252, release)
+VERSION=1.3.1.14
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=252
+RELEASE_TYPE=release
+DATE=2026-12-17
+NOTE=Release 1.3.1.14 BUILD=252 (bump dalla 1.3.1.13 BUILD=251). PEZZO ENSEMBLE da work_enscal (60 ancore 40 dev / 20 confirm, 2026-12-17). A) RINORMALIZZAZIONE DEL SUPPORTO DEL RUMORE (nowcast_ensemble.py: cascade_noise + run_leads/run): la maschera echo applicata dopo irfft2 riduceva la varianza totale del rumore (spread 1,35->0,98); ora il rumore mascherato e' moltiplicato per 1/sqrt(f), f = pixel supporto / pixel dominio (sup_mask = support * dom), conservando la varianza per banda; guardia f > 1e-6 (supporto vuoto -> zero, nessuna divisione per zero), support=None (rumore su tutto il dominio) e noise_scale zero NON toccati. Flag config noise_support_renorm=True (False = storico/A-B); payload noise.noise_support, noise.noise_renorm=true, noise.support_renorm, noise.tail_dispersion, blocco tail. Misure 60 ancore (replay con codice 1.3.1.14, cache work_enscal): spread-skill reale@+60 dev 2,99->1,91 (delta -1,075 IC90 [-1,755; -0,784]), confirm 2,65->1,83 (delta -0,819 [-1,665; -0,492]); confirm CRPS@+60 delta -0,00178 [-0,00333; -0,00050]; confirm BSS5@+60 delta +0,0312 [+0,0103; +0,0560]; reliability confirm 0,113/0,129/0,145 (G1 <=0,10 non ancora raggiunto in conferma, direzione confermata; 2 e 5 mm/h migliorano). B) tail_dispersion: default 0.0 (da 0.05) e BUG del getter corretto: `float(cfg.get("tail_dispersion") or 0.15)` trasformava 0 in 0,15; ora None/assente -> 0.0, valore esplicito rispettato (max(0, float(x))). Curva piatta 0/0,05/0,15 su 40 dev (delta reliability <= 0,001, CRPS <= 2,2e-5, BSS <= 4e-4). C) INVARIATI: tail_factor 1,8, intensity_sigma 0,3, occurrence_scale 2,0, motion_inflation 1,5, members 20, deformation_fraction 0, noise_support echo. Nuovo html mri-light-1.3.1.14.html; rimosso mri-light-1.3.1.13.html; CACHE_NAME=mri-1.3.1.14. Test dedicati in scripts/tests/radar_engine/test_nowcast_ensemble.py + suite radar_engine + test_html_js_syntax; evidenze in docs/evidence/ensemble_renorm_20261217/.
+APP_FILE=mri-light-1.3.1.14.html
 MeteoRisk Light - 1.3.1.13 - NEVE: DUE BUG DI VISUALIZZAZIONE CORRETTI + LAYER «NEVE PREVISTA (PUNTI 306)» NEL PANNELLO LIVE (toggle con punti SWE>0 e snow_fraction=SWE/precip>=0,5, intensita' SWE mm/h e cm/h 10:1 dichiarato, quota neve stimata FL-500 m +/-300 con n/d se FL manca, legenda e colori dichiarati; segue l'ora selezionata e Tutto il giorno max orario). FIX index.json centraline: snow_depth_m e fresh_snow_depth_m a 2 decimali (prima 1 decimale: 46 stazioni 1-4 cm diventavano 0, neve fresca da 9 a 1). FIX parser METAR: tokenizzazione WMO del tempo presente (RESN non e' SN, RASN non e' pioggia, -SN/SN/+SN/SHSN/TS/TSRA). (BUILD=251, release)
 VERSION=1.3.1.13
 MAJOR=1

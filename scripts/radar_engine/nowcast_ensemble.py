@@ -40,7 +40,11 @@ Come e' fatto (due sorgenti di incertezza, nessuna fisica nuova)
    parte impredicibile diventa rumore con lo spettro della banda. Metodo non
    parametrico come `noise_method='nonparametric'` di STEPS. Il rumore e'
    limitato al supporto dell'eco: senza, la fase casuale distribuirebbe
-   pioggia debole su tutto il dominio (misurato). I guadagni arrivano dalla
+   pioggia debole su tutto il dominio (misurato). La maschera echo applicata
+   dopo `irfft2` riduce la varianza totale del rumore; dalla 1.3.1.14 il
+   rumore mascherato viene RINORMALIZZATO di `1/sqrt(f)` (f = frazione di
+   dominio del supporto), ripristinando l'energia della banda rimossa dalla
+   maschera (spread atteso sui pixel bagnati). I guadagni arrivano dalla
    tabella rho_b(n) MISURATA (6 ancore) tramite `band_state_from_gains`:
    la cascata dyadica non serve piu' (1.3.0.91). Se i guadagni mancano, il
    campo lo dichiara e il metodo resta `motion_perturbation`.
@@ -361,7 +365,7 @@ def band_state_from_gains(gains_by_lead, domain):
 
 
 def cascade_noise(field, gain_arr, noise_scale, domain, rng, support=None,
-                  workers=1):
+                  workers=1, support_renorm=True):
     """Trasporto -> parte predicibile (g) + rumore a fase casuale.
 
     Spettro REALE (`rfft2`): `Y_out = g*Y + sqrt(1-g^2)*|Y|*exp(i*theta)`.
@@ -372,6 +376,13 @@ def cascade_noise(field, gain_arr, noise_scale, domain, rng, support=None,
     distribuisce l'energia di una banda su TUTTO il dominio e senza supporto
     comparirebbe pioggia debole dove il trasporto deterministico e' asciutto
     (misurato: probabilita' media 0,45 su un dominio con il 15% di pioggia).
+    Con `support_renorm=True` (default 1.3.1.14) il rumore dentro il supporto
+    viene moltiplicato per `1/sqrt(f)`, con `f = pixel supporto / pixel
+    dominio`: conserva la varianza per banda che la maschera echo riduceva
+    (spread-skill reale@+60 2,99 -> 1,91 su 60 ancore, dev 2026-12-17).
+    `support=None` (rumore su tutto il dominio) e rumore nullo (`noise_scale`
+    tutto zero) NON sono toccati; un supporto vuoto (f <= 1e-6) lascia il
+    rumore a zero senza dividere per zero.
     """
     from scipy import fft as sfft
     src = np.asarray(field, dtype=np.float32)
@@ -389,8 +400,17 @@ def cascade_noise(field, gain_arr, noise_scale, domain, rng, support=None,
     noise = sfft.irfft2(phase * (amp * noise_scale), s=src.shape,
                         workers=int(workers)).astype(np.float32)
     if support is not None:
-        noise *= np.asarray(support, dtype=np.float32)
-        noise *= dom
+        sup_mask = np.asarray(support, dtype=np.float32) * dom
+        noise *= sup_mask
+        if support_renorm:
+            # 1.3.1.14 - RENORMALIZZAZIONE DEL SUPPORTO: ripristina l'energia
+            # del rumore rimossa dalla maschera echo, 1/sqrt(frazione di
+            # dominio del supporto). Guardia f > 1e-6: supporto vuoto ->
+            # rumore zero, nessuna divisione per zero.
+            f = float(sup_mask.sum(dtype=np.float64)
+                      / max(float(dom.sum(dtype=np.float64)), 1.0))
+            if f > 1e-6:
+                noise *= np.float32(1.0 / math.sqrt(f))
     out = det + noise
     out *= dom
     np.maximum(out, 0.0, out=out)
@@ -750,9 +770,21 @@ def run_leads(transports, u, v, domain, leads, cascade_state, cfg, pixel_km,
     noise_leads = [l for l in leads_sorted
                    if gains[l][1] is not None
                    and float(np.max(gains[l][1])) > 0.0]
+    noise_support = str(cfg.get("noise_support") or "echo")
+    # 1.3.1.14 - la rinormalizzazione del supporto e' il default di produzione
+    # (misurata su 60 ancore, work_enscal 2026-12-17). Un `False` esplicito
+    # riproduce il comportamento storico (A/B); chiave assente -> True.
+    _renorm_raw = cfg.get("noise_support_renorm")
+    noise_renorm = (True if _renorm_raw is None else bool(_renorm_raw))
+    noise_renorm = bool(noise_renorm and noise_support == "echo")
     intensity_sigma = float(cfg.get("intensity_sigma") or 0.0)
     tail_factor = float(cfg.get("tail_factor") or 1.0)
-    tail_disp = float(cfg.get("tail_dispersion") or 0.15)
+    # 1.3.1.14 - BUG CORRETTO: il fallback `or` a 0.15 del getter
+    # trasformava 0.0 in 0.15. Default esplicito 0.0 (curva piatta 0/0.05/0.15
+    # su 40 dev, work_enscal): un valore assente o None -> 0.0, 0 resta 0.
+    _tail_disp_raw = cfg.get("tail_dispersion")
+    tail_disp = (0.0 if _tail_disp_raw is None
+                 else max(0.0, float(_tail_disp_raw)))
     tail_pct = float(cfg.get("tail_percentile") or 90.0)
     occ_scale = float(cfg.get("occurrence_scale") or 0.0)
     occ_i, occ_p = occurrence_arrays(cfg.get("occurrence_curve"))
@@ -849,10 +881,11 @@ def run_leads(transports, u, v, domain, leads, cascade_state, cfg, pixel_km,
                     float(nscale.max()) > 0.0:
                 tn = time.time()
                 support = None
-                if str(cfg.get("noise_support") or "echo") == "echo":
+                if noise_support == "echo":
                     support = (field >= RAIN_MIN_MMH)
                 field = cascade_noise(field, gain, nscale, dom, rng,
-                                      support=support, workers=workers)
+                                      support=support, workers=workers,
+                                      support_renorm=noise_renorm)
                 t_noise += time.time() - tn
             else:
                 field = np.where(dom, field, 0.0).astype(np.float32)
@@ -944,8 +977,17 @@ def run_leads(transports, u, v, domain, leads, cascade_state, cfg, pixel_km,
                     "gains_by_lead") or {}).get(lead, []))),
                 "variance_conservation":
                     "band_power_expected_equal_to_transport_(g^2 + 1-g^2)",
-                "support": str(cfg.get("noise_support") or "echo"),
+                "support": noise_support,
+                "noise_support": noise_support,
+                "support_renorm": bool(noise_renorm),
+                "noise_renorm": bool(noise_renorm),
+                "tail_dispersion": tail_disp,
                 "post_transform_applied": bool(post is not None),
+            },
+            "tail": {
+                "factor": tail_factor,
+                "dispersion": tail_disp,
+                "percentile": tail_pct,
             },
             "stats": st,
             "cost_seconds": {"total": round(time.time() - t0, 3)},
@@ -988,6 +1030,10 @@ def run(transport_field, u, v, domain, leads, cascade_state, cfg, pixel_km,
     gain, nscale = band_gain_arrays(cascade_state, leads)
     motion_inflation = float(cfg.get("motion_inflation") or 1.0)
     noise_inflation = float(cfg.get("noise_inflation") or 1.0)
+    noise_support = str(cfg.get("noise_support") or "echo")
+    _renorm_raw = cfg.get("noise_support_renorm")
+    noise_renorm = (True if _renorm_raw is None else bool(_renorm_raw))
+    noise_renorm = bool(noise_renorm and noise_support == "echo")
     if nscale is not None and noise_inflation != 1.0:
         nscale = (nscale * np.float32(noise_inflation)).astype(np.float32)
 
@@ -1025,10 +1071,11 @@ def run(transport_field, u, v, domain, leads, cascade_state, cfg, pixel_km,
                 (int(seed_slot) // 60000) * 1000003
                 + i * 7919 + int(leads) * 40503)
             support = None
-            if str(cfg.get("noise_support") or "echo") == "echo":
+            if noise_support == "echo":
                 support = (field >= RAIN_MIN_MMH)
             field = cascade_noise(field, gain, nscale, dom, rng,
-                                  support=support, workers=workers)
+                                  support=support, workers=workers,
+                                  support_renorm=noise_renorm)
             t_noise += time.time() - tn
         else:
             field = np.where(dom, field, 0.0).astype(np.float32)
@@ -1085,7 +1132,10 @@ def run(transport_field, u, v, domain, leads, cascade_state, cfg, pixel_km,
             "bands": (int(len(gain)) if gain is not None else 0),
             "variance_conservation": ("band_power_expected_equal_to_transport_"
                                        "(g^2 + 1-g^2)"),
-            "support": str(cfg.get("noise_support") or "echo"),
+            "support": noise_support,
+            "noise_support": noise_support,
+            "support_renorm": bool(noise_renorm),
+            "noise_renorm": bool(noise_renorm),
             "post_transform_applied": bool(post is not None),
         },
         "stats": {

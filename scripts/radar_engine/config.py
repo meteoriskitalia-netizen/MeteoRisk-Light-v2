@@ -962,7 +962,11 @@ CONFIG = {
             [1e9, 0.982343],
         ],
         "tail_factor": 1.8,                 # CALIBRATO: bias 5 da 0,44 a 0,85
-        "tail_dispersion": 0.05,            # CALIBRATO: reliability 2/5 a 20 km
+        # SPENTO dalla 1.3.1.14 (2026-12-17, 60 ancore work_enscal): la
+        # dispersione fra membri del fattore di coda e' piatta (0 / 0,05 /
+        # 0,15: delta reliability <= 0,001, CRPS <= 2,2e-5, BSS <= 4e-4).
+        # Valore 0.0 AMMESSO: il getter non usa piu' il fallback a 0.15 (bug corretto).
+        "tail_dispersion": 0.0,
         "tail_percentile": 90.0,
         "noise_method": "nonparametric",
         "thresholds_mmh": [0.5, 2.0, 5.0, 10.0, 20.0],
@@ -984,6 +988,13 @@ CONFIG = {
         "leads_min": [5, 10, 15, 20, 25, 30, 35, 40, 45,
                       50, 55, 60, 65, 70, 75, 80, 85, 90],
         "noise_support": "echo",           # "echo" | "domain" (A/B)
+        # 1.3.1.14 - RINORMALIZZAZIONE DEL SUPPORTO del rumore di banda:
+        # dopo la maschera echo il rumore e' riscalato 1/sqrt(f) (f = pixel
+        # supporto / pixel dominio) per conservare la varianza per banda
+        # (misurata su 60 ancore, work_enscal 2026-12-17: spread-skill reale
+        # @+60 dev 2,99 -> 1,91, confirm 2,65 -> 1,83; BSS5@+60 +0,0312 in
+        # conferma). False = comportamento storico senza rinormalizzazione.
+        "noise_support_renorm": True,
         # 1.3.0.91 — rumore di banda (non parametrico, varianza per banda
         # conservata) con guadagni g_b(n)=rho_b(n) dalla tabella MISURATA:
         # non richiede la cascata dyadica. False = ensemble di solo moto.

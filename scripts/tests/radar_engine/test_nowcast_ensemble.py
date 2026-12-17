@@ -166,6 +166,160 @@ def test_band_noise_stays_inside_support():
 
 
 # ---------------------------------------------------------------------------
+# 1.3.1.14 - rinormalizzazione del supporto + tail_dispersion 0 (bug or 0.15)
+# ---------------------------------------------------------------------------
+def test_noise_support_renorm_restores_masked_band_energy():
+    shape = (128, 128)
+    # +50: il determinismo (gain=1) resta positivo e il clip a 0 non taglia il
+    # rumore, cosi' il rapporto di scala si misura esatto
+    src = _field(shape) + np.float32(50.0)
+    dom = np.ones(shape, dtype=bool)
+    support = np.zeros(shape, dtype=bool)
+    support[30:94, 34:90] = True          # ~23% del dominio
+    f = float(support.sum()) / float(dom.sum())
+    state = _state(shape, (0.9, 0.8, 0.65, 0.5, 0.35, 0.2))
+    _gain, scale = ne.band_gain_arrays(state, 15)
+    ones = np.ones_like(scale)            # det = src (nessun filtro spettrale)
+    det = ne.cascade_noise(src, ones, np.zeros_like(scale), dom,
+                           np.random.default_rng(0), support=support)
+    out_old = ne.cascade_noise(src, ones, scale, dom,
+                               np.random.default_rng(1), support=support,
+                               support_renorm=False)
+    out_new = ne.cascade_noise(src, ones, scale, dom,
+                               np.random.default_rng(1), support=support,
+                               support_renorm=True)
+    old_noise = out_old - det
+    new_noise = out_new - det
+    # fuori dal supporto il rumore resta zero in entrambi i casi
+    assert np.allclose(old_noise[~support], 0.0, atol=1e-5)
+    assert np.allclose(new_noise[~support], 0.0, atol=1e-5)
+    # dentro il supporto: 1/sqrt(f) volte il rumore mascherato
+    exp = 1.0 / np.sqrt(f)
+    assert np.allclose(new_noise[support], old_noise[support] * exp,
+                       rtol=1e-4, atol=1e-3)
+    # l'energia (varianza) media sul dominio torna quella del rumore NON
+    # mascherato (stessa fase casuale), entro la variabilita' del campione
+    out_full = ne.cascade_noise(src, ones, scale, dom,
+                                np.random.default_rng(1), support=None)
+    full_noise = out_full - det
+    energy_full = float(np.mean(full_noise ** 2))
+    energy_renorm = float(np.mean(new_noise ** 2))
+    energy_masked = float(np.mean(old_noise ** 2))
+    # la maschera riduce l'energia di ~f; la renorm la riporta al livello pieno
+    assert energy_masked < 0.5 * energy_full
+    assert abs(energy_renorm - energy_full) / max(energy_full, 1e-12) < 0.35
+
+
+def test_noise_support_renorm_guards_without_noise_or_support():
+    shape = (64, 64)
+    src = _field(shape)
+    dom = np.ones(shape, dtype=bool)
+    support = np.zeros(shape, dtype=bool)
+    support[10:30, 10:30] = True
+    state = _state(shape, (0.9, 0.7, 0.5, 0.4, 0.3, 0.2))
+    gain, scale = ne.band_gain_arrays(state, 15)
+    zero = np.zeros_like(scale)
+    # senza rumore (noise_scale tutto zero): identico con/senza supporto/renorm
+    a = ne.cascade_noise(src, gain, zero, dom, np.random.default_rng(0),
+                         support=support, support_renorm=True)
+    b = ne.cascade_noise(src, gain, zero, dom, np.random.default_rng(0),
+                         support=support, support_renorm=False)
+    c = ne.cascade_noise(src, gain, zero, dom, np.random.default_rng(0),
+                         support=None, support_renorm=True)
+    assert np.array_equal(a, b) and np.array_equal(a, c)
+    # senza supporto (rumore su tutto il dominio): la renorm non cambia nulla
+    d = ne.cascade_noise(src, gain, scale, dom, np.random.default_rng(0),
+                         support=None, support_renorm=False)
+    e = ne.cascade_noise(src, gain, scale, dom, np.random.default_rng(0),
+                         support=None, support_renorm=True)
+    assert np.array_equal(d, e)
+    # supporto vuoto: nessuna divisione per zero, nessun NaN/inf, rumore zero
+    empty = np.zeros(shape, dtype=bool)
+    f1 = ne.cascade_noise(src, gain, scale, dom, np.random.default_rng(0),
+                          support=empty, support_renorm=True)
+    f0 = ne.cascade_noise(src, gain, scale, dom, np.random.default_rng(0),
+                          support=empty, support_renorm=False)
+    assert np.isfinite(f1).all() and np.array_equal(f1, f0)
+
+
+def test_tail_dispersion_zero_is_honored_not_replaced_by_015():
+    shape = (64, 64)
+    latest = _field(shape)
+    dom = np.ones(shape, dtype=bool)
+    u = np.zeros(shape, dtype=np.float32)
+    v = np.zeros(shape, dtype=np.float32)
+    # senza rumore (cascade_state=None) e senza moto i membri sono identici
+    # prima della coda: con tail_dispersion 0 il moltiplicatore e' 1,8 per
+    # tutti -> spread 0; con 0,15 varia fra membri -> spread > 0.
+    base = {"members": 4, "thresholds_mmh": (0.5, 2.0, 5.0),
+            "motion_mode": "rigid", "motion_inflation": 0.0,
+            "intensity_sigma": 0.0, "occurrence_scale": 0.0,
+            "tail_factor": 1.8, "tail_percentile": 90.0}
+    b0, f0 = ne.run_leads({15: latest}, u, v, dom, (15,), None,
+                          dict(base, tail_dispersion=0.0),
+                          1.0, 300.0, T0, latest=latest)
+    bmiss, fmiss = ne.run_leads({15: latest}, u, v, dom, (15,), None,
+                                dict(base), 1.0, 300.0, T0, latest=latest)
+    b15, f15 = ne.run_leads({15: latest}, u, v, dom, (15,), None,
+                            dict(base, tail_dispersion=0.15),
+                            1.0, 300.0, T0, latest=latest)
+    assert float(np.max(f0[15]["spread"])) == 0.0
+    assert float(np.max(fmiss[15]["spread"])) == 0.0
+    assert float(np.max(f15[15]["spread"])) > 0.0
+    assert b0[15]["noise"]["tail_dispersion"] == 0.0
+    assert bmiss[15]["noise"]["tail_dispersion"] == 0.0
+    assert b0[15]["tail"]["dispersion"] == 0.0
+    assert b15[15]["noise"]["tail_dispersion"] == pytest.approx(0.15)
+
+
+def test_payload_declares_noise_renorm_and_tail_dispersion():
+    shape = (96, 96)
+    latest = _field(shape)
+    dom = np.ones(shape, dtype=bool)
+    state = _state(shape, (0.95, 0.85, 0.7, 0.5, 0.35, 0.2))
+    u = np.full(shape, 0.5, dtype=np.float32)
+    v = np.zeros(shape, dtype=np.float32)
+    cfg = {"members": 8, "thresholds_mmh": (0.5, 2.0, 5.0),
+           "motion_mode": "field", "motion_inflation": 1.0,
+           "noise_inflation": 1.0, "intensity_sigma": 0.0,
+           "occurrence_scale": 0.0}
+    blocks, _fields = ne.run_leads({15: latest}, u, v, dom, (15,), state, cfg,
+                                   1.0, 300.0, T0, latest=latest)
+    noise = blocks[15]["noise"]
+    assert noise["applied"] is True
+    assert noise["noise_support"] == "echo"
+    assert noise["support"] == "echo"
+    assert noise["noise_renorm"] is True
+    assert noise["support_renorm"] is True
+    assert noise["tail_dispersion"] == 0.0
+    assert blocks[15]["tail"]["dispersion"] == 0.0
+    # override espliciti dichiarati nel payload
+    b_off, _ = ne.run_leads({15: latest}, u, v, dom, (15,), state,
+                            dict(cfg, noise_support_renorm=False),
+                            1.0, 300.0, T0, latest=latest)
+    assert b_off[15]["noise"]["noise_renorm"] is False
+    assert b_off[15]["noise"]["support_renorm"] is False
+    b_dom, _ = ne.run_leads({15: latest}, u, v, dom, (15,), state,
+                            dict(cfg, noise_support="domain"),
+                            1.0, 300.0, T0, latest=latest)
+    assert b_dom[15]["noise"]["noise_support"] == "domain"
+    assert b_dom[15]["noise"]["noise_renorm"] is False
+
+
+def test_default_config_ensemble_13114():
+    ens = CONFIG["ensemble"]
+    assert float(ens["tail_dispersion"]) == 0.0
+    assert ens["noise_support_renorm"] is True
+    assert ens["noise_support"] == "echo"
+    # gli altri parametri NON toccati restano quelli calibrati
+    assert ens["tail_factor"] == 1.8
+    assert ens["intensity_sigma"] == 0.3
+    assert ens["occurrence_scale"] == 2.0
+    assert ens["motion_inflation"] == 1.5
+    assert ens["members"] == 20
+
+
+# ---------------------------------------------------------------------------
 # determinismo e statistiche
 # ---------------------------------------------------------------------------
 def test_ensemble_deterministic_and_quantized():
@@ -471,6 +625,12 @@ def test_compute_ensemble_on_produces_probabilities(tmp_path):
     print("WARN", warn)
     assert blk["applied"] is True, warn
     assert blk["members"] == 20
+    # 1.3.1.14: payload ensemble dichiara supporto, renorm e tail_dispersion
+    assert blk["noise"]["applied"] is True
+    assert blk["noise"]["noise_support"] == "echo"
+    assert blk["noise"]["noise_renorm"] is True
+    assert blk["noise"]["support_renorm"] is True
+    assert blk["noise"]["tail_dispersion"] == 0.0
     for lead in nf.OFFICIAL_LEADS:
         fields = native["_ensemble"][lead]
         assert "prob_0p5" in fields["probabilities"]
