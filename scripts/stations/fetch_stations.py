@@ -365,6 +365,12 @@ INDEX_EXTRA_FIELDS = (
 INDEX_STRING_FIELDS = frozenset(
     field for field in INDEX_EXTRA_FIELDS if field.endswith("_null_reason")
 )
+# 1.3.1.13 - Campi con 2 decimali nell'indice: snow_depth_m e
+# fresh_snow_depth_m in latest.json hanno 2 decimali (0,01 m = 1 cm). Con
+# `_round1` le stazioni con 1-4 cm diventavano 0 (46/165 misurate sul
+# 2026-12-17T18:10:25Z) e la neve fresca passava da 9 stazioni >0 a 1 sola.
+# Gli altri campi valore restano a 1 decimale (storico e budget invariati).
+INDEX_TWO_DECIMAL_FIELDS = frozenset(("snow_depth_m", "fresh_snow_depth_m"))
 # Budget dell'indice compattato in byte GZIP. NON e' un limite della piattaforma:
 # e' un tetto scelto per tenere il payload leggero. Storico: 120 KiB (122.880 B)
 # con 4.137 stazioni, misurato 101.258 B (margine 17%). MISURATO il 2026-11-23 su
@@ -2986,6 +2992,21 @@ def _round1(value: float):
     return int(out) if out == int(out) else out
 
 
+def _round2(value: float):
+    """2 decimali; gli interi restano interi (e niente -0.0 nei diff)."""
+    out = round(float(value), 2)
+    if out == 0:
+        out = 0.0
+    return int(out) if out == int(out) else out
+
+
+def _round_index_value(field: str, value: float):
+    """Arrotondamento dell'indice per campo: 2 decimali per la neve."""
+    if field in INDEX_TWO_DECIMAL_FIELDS:
+        return _round2(value)
+    return _round1(value)
+
+
 def build_index(
     latest: dict,
     networks: dict | None = None,
@@ -2997,7 +3018,8 @@ def build_index(
     Perche' non e' una copia: `latest.json` pesa 1.045.677 B (132.209 gzip) e un
     client mobile non deve scaricarlo a ogni apertura. L'indice tiene le stesse
     `count` stazioni, con `id`/`lat`/`lon`/`name`/`network`/`obs_time` e i soli
-    valori correnti arrotondati a 1 decimale; le serie orarie restano in
+    valori correnti arrotondati a 1 decimale (2 decimali per snow_depth_m e
+    fresh_snow_depth_m); le serie orarie restano in
     `latest.json`. Le stazioni sono ARRAY nell'ordine dichiarato da
     `station_fields`: la forma a oggetti costa ~230 B/stazione di chiavi
     ripetute e sfora il budget (misurato: 123.671 B gzip contro 101.258 B).
@@ -3036,7 +3058,7 @@ def build_index(
                 row.append(None if value is None else str(value))
             else:
                 value = st.get(field)
-                row.append(None if value is None else _round1(value))
+                row.append(None if value is None else _round_index_value(field, value))
         rows.append(row)
 
     lats = [st["lat"] for st in stations if st.get("lat") is not None]
@@ -3068,8 +3090,8 @@ def build_index(
         "station_fields": fields,
         "note": (
             "Stesse stazioni di latest.json, SENZA le serie orarie. Valori "
-            "correnti dell'indice arrotondati a 1 decimale per TUTTI i campi "
-            "(in latest.json neve e livello idro hanno 2 decimali); "
+            "correnti dell'indice arrotondati a 1 decimale (2 decimali per "
+            "snow_depth_m e fresh_snow_depth_m, come in latest.json); "
             "null = grandezza non disponibile. `precipitation` va letta con "
             "`precipitation_period_s` (il periodo di accumulo cambia per rete). "
             "`station_pressure_hPa` e' pressione di STAZIONE (B10004, livello "
@@ -3121,9 +3143,9 @@ def validate_index(
 
     Non e' un confronto di facciata: ogni riga viene ricomposta con
     `station_fields` e confrontata con la stazione corrispondente di
-    `latest.json`. I campi valore vengono confrontati DOPO arrotondamento a 1
-    decimale con `_round1`, la STESSA funzione usata da `build_index`: in
-    `latest.json` neve e livello idro hanno 2 decimali, nell'indice 1.
+    `latest.json`. I campi valore vengono confrontati DOPO arrotondamento con
+    `_round_index_value`, la STESSA funzione usata da `build_index`: 2
+    decimali per snow_depth_m/fresh_snow_depth_m, 1 per gli altri campi.
 
     Perche' non una tolleranza assoluta 0,05: in virgola mobile
     `1,25 - 1,2 = 0,050000000000000044 > 0,05`, e il run del 17/11/2026 e'
@@ -3180,7 +3202,7 @@ def validate_index(
             if expected is None:
                 if got is not None:
                     add(f"riga {position} ({st.get('id')}): {key} dovrebbe essere null")
-            elif got is None or _round1(expected) != _round1(got):
+            elif got is None or _round_index_value(key, expected) != _round_index_value(key, got):
                 add(
                     f"riga {position} ({st.get('id')}): {key} {got!r} != {expected!r}"
                 )

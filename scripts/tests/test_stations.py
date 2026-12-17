@@ -505,13 +505,10 @@ def test_index_budget_on_real_data_and_ten_station_spot_check():
         assert record["id"] == st["id"]
         for key in INDEX_VALUE_FIELDS:
             if key in st and st[key] is not None:
-                # L'indice pubblica UN decimale (`_round1`), quindi il confronto
-                # e' sul valore arrotondato: con la tolleranza assoluta 0,05 il
-                # bordo reale river_level_m 1,55 -> 1,6 da' |1,6-1,55| =
-                # 0,05000000000000004 e fallisce pur essendo corretto (stessa
-                # classe della REGRESSIONE 1.3.0.6 testata qui sotto). Non e'
-                # un allentamento: si confronta con la funzione che scrive.
-                assert record[key] == fs._round1(float(st[key])), (
+                # L'indice pubblica 1 decimale (`_round1`), 2 per i campi neve
+                # (`_round2`, 1.3.1.13): si confronta con la funzione che scrive
+                # (`_round_index_value`), senza allentare la verifica.
+                assert record[key] == fs._round_index_value(key, float(st[key])), (
                     st["id"],
                     key,
                     record[key],
@@ -587,17 +584,15 @@ def test_validate_index_still_rejects_wrong_rounding():
 
 @pytest.mark.parametrize("field", ("snow_depth_m", "fresh_snow_depth_m"))
 def test_validate_index_covers_two_decimal_snow_fields(field):
-    """Stesso difetto LATENTE della neve: build_index arrotonda a 1 decimale
-    anche questi due campi, che in latest.json hanno 2 decimali.
+    """1.3.1.13 - i campi neve restano a 2 decimali nell'indice.
 
-    Il commento dell'indice diceva "(2 per neve e livello idro)" ma il codice
-    usa `_round1` per TUTTI i campi valore: e' stato corretto il COMMENTO
-    (non il codice), perche' portare l'indice a 2 decimali cambierebbe
-    l'invariante e il budget gzip. Il confronto DOPO arrotondamento copre
-    anche questi due campi, senza allentare la verifica.
+    Prima `build_index` usava `_round1` per TUTTI i campi valore: 0,01-0,04 m
+    (1-4 cm) diventavano 0, cosi' 46 stazioni su 165 perdevano la neve al
+    suolo e la neve fresca passava da 9 stazioni >0 a 1. Ora snow_depth_m e
+    fresh_snow_depth_m usano `_round2` in build_index e in validate_index.
     """
     latest = _latest_with_field(field, 1.25)
     index = fs.build_index(latest)
     position = fs.INDEX_STATION_FIELDS.index(field)
-    assert index["stations"][0][position] == 1.2
+    assert index["stations"][0][position] == 1.25
     assert fs.validate_index(index, latest) == []

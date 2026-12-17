@@ -1,7 +1,17 @@
-VERSION=1.3.1.12
-BUILD=250
+VERSION=1.3.1.13
+BUILD=251
 DATE=2026-12-17
-APP_FILE=mri-light-1.3.1.12.html
+APP_FILE=mri-light-1.3.1.13.html
+MeteoRisk Light - 1.3.1.13 - NEVE: DUE BUG DI VISUALIZZAZIONE CORRETTI + LAYER «NEVE PREVISTA (PUNTI 306)» NEL PANNELLO LIVE (toggle con punti SWE>0 e snow_fraction=SWE/precip>=0,5, intensita' SWE mm/h e cm/h 10:1 dichiarato, quota neve stimata FL-500 m +/-300 con n/d se FL manca, legenda e colori dichiarati; segue l'ora selezionata e Tutto il giorno max orario). FIX index.json centraline: snow_depth_m e fresh_snow_depth_m a 2 decimali (prima 1 decimale: 46 stazioni 1-4 cm diventavano 0, neve fresca da 9 a 1). FIX parser METAR: tokenizzazione WMO del tempo presente (RESN non e' SN, RASN non e' pioggia, -SN/SN/+SN/SHSN/TS/TSRA). (BUILD=251, release)
+VERSION=1.3.1.13
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=251
+RELEASE_TYPE=release
+DATE=2026-12-17
+NOTE=Release 1.3.1.13 BUILD=251 (bump dalla 1.3.1.12 BUILD=250). PEZZO 5 NEVE (work_live_snow/REPORT.md, work_snowlevel/REPORT.md). A) DUE BUG MISURATI: (1) data/stations/index.json arrotondava a 1 decimale TUTTI i campi (fetch_stations.build_index/_round1): sul campione 2026-12-17T18:10:25Z snow_depth_m 136/165 valori cambiati e 46 stazioni con 1-4 cm diventate 0 (148 >0 in latest -> 102 >0 in index), fresh_snow_depth_m da 9 >0 a 1; fix: INDEX_TWO_DECIMAL_FIELDS={snow_depth_m,fresh_snow_depth_m} con _round2 in build_index e validate_index (nota/docstring aggiornate), 148 >0 e 9 fresche conservate, UI Neve al suolo (m)/(cm) mostra i valori; gli altri campi restano a 1 decimale. (2) Parser client METAR usava raw.indexOf('SN')/('RA'): matchava RESN (neve recente mostrata come Neve in atto) e classificava RASN come Pioggia; fix: tokenizzazione WMO del corpo prima di RMK (intensita' -/+/VC + descrittore MI PR BC DR BL SH TS FZ + fenomeni DZ RA SN SG IC PL GR GS UP BR FG FU VA DU SA HZ PY PO SQ FC SS DS; TS/SH soli), gruppi recenti RE* esclusi dal tempo presente, etichette per -SN/SN/+SN/SHSN/SG/RASN/TS/TSRA/FZFG ecc.; nessun QC fisico (LIRQ -SN a 10-12 C resta pezzo 6). B) LAYER «NEVE PREVISTA (PUNTI 306)» NEL PANNELLO LIVE: toggle + box legenda; dati dai 306 punti reali gia' caricati (data/latest/meteorisk-points.json, leg best_match, 72 h, nessun nuovo payload); filtro SWE>0 e snow_fraction=SWE/precip>=0,5 (precip>0); intensita' snowfall_water_equivalent mm/h acqua eq. e nel popup cm/h con 1 mm ~ 1 cm (10:1 indicativo); quota neve stimata FL-500 m +/-300 (stima, non misura; n/d con freezing_level_height_missing se FL manca, mai usata come filtro unico); 4 classi colore SWE mm/h (debole <0,5 #7dd3fc, moderata 0,5-2 #3b82f6, forte 2-4 #6366f1, molto forte >=4 #a855f7: SCELTA INGEGNERISTICA dichiarata in legenda); ora selezionata con slider giorno/ora, in Tutto il giorno (Max) massimo orario per punto con ora del picco nel popup; marker Leaflet con popup (punto, quota, SWE mm/h e cm/h, frazione, quota neve o n/d, FL); si spegne alla chiusura del pannello; nota produzione: nessun dominio forecast v2 fresco ha neve+FL insieme (DWD fermo 30/11; ECMWF/GFS013/ARPEGE neve senza FL; GFS025 FL senza neve) -> si usano i punti 306. C) NON in questo pezzo: layer METAR osservato (pezzo 6), tracking fix, quota neve come campo renderer; nota piccola in legenda nowcast (colore = fase, non intensita'). Nuovo html mri-light-1.3.1.13.html; rimosso mri-light-1.3.1.12.html; CACHE_NAME=mri-1.3.1.13. Test dedicati + suite radar_engine + test_html_js_syntax + node --check; evidenze in docs/evidence/neve_prevista_20261217/.
+APP_FILE=mri-light-1.3.1.13.html
 MeteoRisk Light - 1.3.1.12 - TASSONOMIA ATTIVA: TIPO DI SISTEMA (system_type: CELLA ISOLATA / MULTICELLA / LINEA CONVETTIVA / MCS / AREALE NON LINEARE / CONVEZIONE INCORPORATA / SCUDO STRATIFORME; basis+evidenza+confidenza max medium; assi taxonomy multi-frame) NEL PAYLOAD E NEL PANNELLO (Tipo: ... · fase: ...); ETICHETTE CORRETTE (ISTERESI AZZERA SU RAW None; MCS NON SOPPRESSO; NIENTE active/on_latest PER TRACK MORTO O COASTED; OUTLINE/ELONGATION PER TUTTE LE 7 STRUTTURE) (BUILD=250, release)
 VERSION=1.3.1.12
 MAJOR=1

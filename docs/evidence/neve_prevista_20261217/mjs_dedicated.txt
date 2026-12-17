@@ -1,0 +1,72 @@
+=== test_metar_wx_13113.mjs (exit=0) ===
+  [PASS] RESN in recent, nessun SN nel tempo presente
+  [PASS] RESN+FZFG -> Nebbia gelata, non Neve
+  [PASS] solo RESN -> nessuna etichetta di tempo presente
+  [PASS] RASN ha fenomeni RA+SN
+  [PASS] RASN -> Pioggia e neve
+  [PASS] RASN non e Pioggia
+  [PASS] -SN -> Neve debole
+  [PASS] SN -> Neve
+  [PASS] +SN -> Neve forte
+  [PASS] SHSN -> Rovescio di neve
+  [PASS] SG -> Neve tonda
+  [PASS] BLSN -> Neve sollevata dal vento
+  [PASS] TS -> Temporale
+  [PASS] TSRA -> Temporale con pioggia
+  [PASS] TSGR -> Temporale con grandine
+  [PASS] VCTS -> Temporale in vicinanza
+  [PASS] SHRASN -> Pioggia e neve
+  [PASS] -RA -> Pioggia debole
+  [PASS] +RA -> Pioggia forte
+  [PASS] DZ -> Pioviggine
+  [PASS] FG -> Nebbia
+  [PASS] FZFG -> Nebbia gelata
+  [PASS] BR -> Foschia
+  [PASS] HZ -> Caligine
+  [PASS] CAVOK
+  [PASS] NSC
+  [PASS] token non meteo e RMK ignorati
+  [PASS] solo token non meteo -> label vuota
+  [PASS] CAVOK con RMK RESN resta CAVOK
+  [PASS] LIRQ -SN: il parser tokenizza Neve debole (QC fisico resta pezzo 6)
+  [PASS] call site 1 usa metarPresentWxLabel
+  [PASS] niente raw.indexOf sui fenomeni
+  [PASS] due chiamate a metarPresentWxLabel(rawMetar)
+RESULT: PASS
+
+=== test_snow_points_13113.mjs (exit=0) ===
+  [PASS] classe debole <0.5
+  [PASS] classe moderata 0.5-2
+  [PASS] classe forte 2-4
+  [PASS] classe molto forte >=4
+  [PASS] SWE <= 0 -> nessuna classe
+  [PASS] quota = FL - 500 (2040 -> 1540)
+  [PASS] FL null -> quota null con motivo
+  [PASS] FL undefined -> quota null con motivo
+  [PASS] ora 19: 3 punti passano su 5 reali
+  [PASS] stats swePositive=5, excludedFraction=1, excludedPrecipMissing=1, flMissing=1
+  [PASS] punto 1: SWE 0.8 mm/h, frazione 1, quota 1540, classe moderata
+  [PASS] punto 3 (FL mancante): incluso, quota null con motivo
+  [PASS] punto 2 (frazione <0,5) escluso, punto 4 (SWE 0) escluso, virtuale escluso
+  [PASS] punto 6 (SWE 6) molto forte
+  [PASS] soglia frazione: 0,5 passa; 0,49 no; SWE>precip passa
+  [PASS] Tutto il giorno: massimo orario day 0 = ora 6 SWE 1.2, quota 1100
+  [PASS] stats mode day_max
+  [PASS] data label
+  [PASS] data label giorno 1
+  [PASS] popup: punto, unita mm/h e cm/h 10:1, quota 1540 +/-300, FL 2040
+  [PASS] popup FL null: quota n/d con motivo, nessun numero inventato
+  [PASS] toggle visibile nel pannello LIVE
+  [PASS] etichetta toggle Neve prevista (punti 306)
+  [PASS] box legenda live-snowpoints-box
+  [PASS] legenda: unita mm/h e quota FL - 500 +/-300
+  [PASS] legenda: n/d se FL manca e nota filtro
+  [PASS] legenda: nota produzione punti 306
+  [PASS] legenda: 10:1 dichiarato e classi colore
+  [PASS] attribuzione Open-Meteo CC BY 4.0
+  [PASS] funzioni layer presenti
+  [PASS] hook updateUI aggiorna il layer a cambio ora/giorno
+  [PASS] chiusura pannello LIVE spegne il layer
+  [PASS] layer distinto da «Neve al suolo» centraline (box e toggle separati)
+RESULT: PASS
+
