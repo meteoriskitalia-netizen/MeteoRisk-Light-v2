@@ -4399,9 +4399,15 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.10';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.1.11';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-17';
     const APP_CHANGELOG = [
+{ version: '1.3.1.11', date: '2026-12-17', changes: [
+  "NEBBIA DA VISIBILITÀ (WMO) VISIBILE DI DEFAULT: non è più spenta dietro Sviluppo e non dipende più dal solo codice WMO 45/48. Livello dal campo visibility (m) previsto alla stessa ora: L1 < 1000 m (definizione WMO di nebbia), L2 < 500 m (fitta), L3 < 200 m (densa), L4 < 50 m (molto densa). Il codice WMO 45/48 resta come fallback (L1) dove visibility non è disponibile. Badge Nebbia con gradazione di densità e titolo con la visibilità prevista.",
+  "SCALA UNICA BADGE-FILL: R2 e badge usano le stesse soglie (pioggia >1/15/45/90 mm, raffiche >25/40/60/80 km/h, probabilità >60% = pioggia L1, rovescio convettivo = pioggia L1). Il temporale esce da R2_COVERED_RISK_IDS (componente autonomo del fill) e la vista giornaliera usa le soglie giornaliere sulle cumulate 24 h, non più le soglie orarie. Misura: incoerenze badge-fill da 217/561 a 0 sul campione (audit rifatto).",
+  "FALLBACK LIVE ALLINEATO: visibility, cloud_cover e snowfall_water_equivalent aggiunti a HOURLY_PARAMS del client (come il dataset e il fetch server).",
+  "PANNELLO DPC: il refresh del giorno è collegato anche dentro selectDay(), non solo al click sulla .day-selector."
+] },
 { version: '1.3.1.10', date: '2026-12-17', changes: [
   "VERIFICA NOWCAST IN UN WORKFLOW SEPARATO: lo step «Verifica nowcast contro radar osservato» esce dal job radar-engine (dove il 17/12 andava in timeout a 6 minuti in 8 run su 8, 373 s = 54% del job mediano di 690,5 s, senza salvare nulla) e diventa il workflow dedicato «Nowcast Verification» con concorrenza propria (nowcast-verify, non radar-history). Il job radar non aspetta piu' la verifica: commit, push, radar-3d e deploy Pages procedono come prima; anche il push del ledger nowcast-ledger esce dal job radar.",
   "BUDGET, SALVATAGGIO PARZIALE E RECUPERO BACKLOG: la verifica scrive nowcast_verification.json dopo ogni slot valutato (se il processo si ferma, il parziale viene comunque committato), elabora in lotti con tetto di 480 s su 600 s di step, valuta ogni slot una sola volta quando tutti i lead ufficiali 15/30/60 sono risolti (niente ricalcoli ripetuti), spegne le nuvole IR nel solo ricalcolo (contesto non pluvio) e recupera gli slot mancanti dal 07:35Z con finestra di catch-up a 7 giorni. Commit autonomo su main con reset a origin/main, rifusione delle righe e 6 tentativi di push."
@@ -7482,7 +7488,7 @@ function enabledLightningSourceIds() {
                         potentialTitle: 'Ambiente favorevole a convezione organizzata SENZA alcun innesco previsto nella stessa ora' },
         vorticosi:    { label: 'Ambiente favorevole a vortici (NWP)', color: '#7d93a8', title: 'Condizioni del modello NWP favorevoli a fenomeni vorticosi: informazione ambientale, non un vortice previsto come evento' },
         downburst:    { label: 'Downburst / raffiche (potenziale NWP)', color: '#f43f5e', title: 'Possibile downburst con raffiche convettive intense secondo il modello' },
-        fog:          { label: 'Nebbia prevista (codice NWP)', color: '#94a3b8', title: 'Il codice WMO del modello indica nebbia. Non è una misura di visibilità né un dato radar.' },
+        fog:          { label: 'Nebbia', color: '#94a3b8', title: 'Nebbia prevista dal modello: visibilità < 1000 m (definizione WMO), con densità da visibilità (<500 m fitta, <200 m densa, <50 m molto densa). Fallback codice WMO 45/48 dove la visibilità non è disponibile. Previsione del modello, non misura osservata.' },
     };
 
     function riskIconSvg(id) {
@@ -7650,7 +7656,23 @@ function enabledLightningSourceIds() {
             var fogMerged = mergedRisks.find(function (r) { return r.id === 'fog'; });
             if (fogMerged) {
                 fogMerged.modelAgreement = !!(fogA && fogB);
-                if (fogA && fogB) fogMerged.code = (fogA.code === 48 && fogB.code === 48) ? 48 : 45;
+                if (fogA && fogB) {
+                    // 1.3.1.11 - a pari livello si mostra la visibilita' piu' bassa (piu'
+                    // severa) fra i due modelli; il codice 45/48 resta solo se ENTRAMBI
+                    // sono nel ramo di fallback (visibility non disponibile).
+                    if (fogA.source === 'visibility' || fogB.source === 'visibility') {
+                        var pickVis = (fogA.source === 'visibility' && (fogB.source !== 'visibility' ||
+                            (fogA.visibility != null && (fogB.visibility == null || fogA.visibility <= fogB.visibility)))) ? fogA : fogB;
+                        fogMerged.source = 'visibility';
+                        fogMerged.visibility = pickVis.visibility;
+                        fogMerged.visibilityHour = pickVis.visibilityHour;
+                        fogMerged.hour = pickVis.hour;
+                        fogMerged.code = null;
+                    } else {
+                        fogMerged.source = 'wmo_code';
+                        fogMerged.code = (fogA.code === 48 && fogB.code === 48) ? 48 : 45;
+                    }
+                }
             }
             return mergeOrgClass(mergedRisks, agg._modelAggA, agg._modelAggB);
         }
@@ -7690,6 +7712,11 @@ function enabledLightningSourceIds() {
                 if (!cur) { byId[r.id] = r; order.push(r.id); continue; }
                 if ((r.level || 0) > (cur.level || 0)) { byId[r.id] = r; }
                 else if ((r.level || 0) === (cur.level || 0)) {
+                    // 1.3.1.11 - a pari livello una voce ATTIVA (non info) vince sulla
+                    // pioggia informativa grigia dell'altro modello: il badge e il fill
+                    // devono leggere lo stesso stato (altrimenti fill 1 con top badge 0).
+                    if (cur.info && !r.info) { byId[r.id] = r; continue; }
+                    if (r.info) continue;
                     // 1.2.4.92 - stesso livello: per caldo/gelo si tiene il valore piu'
                     // estremo dei due modelli (minimo per il gelo, massimo per il caldo).
                     if (r.id === 'cold' && r.temp != null && (cur.temp == null || r.temp < cur.temp)) {
@@ -7909,9 +7936,9 @@ function enabledLightningSourceIds() {
         // 46-90mm, Molto Forti >90mm. Nota: con cumulata sotto 1mm e probabilità alta la
         // pioggia resta un rischio LIEVE (icona colorata), coerente con l'indice che da
         // sola probabilità non sale oltre il livello 2.
-        var rainLevel = 0;
-        if (agg.rain > 1) rainLevel = agg.rain > 90 ? 4 : agg.rain > 45 ? 3 : agg.rain > 15 ? 2 : 1;
-        else if (agg.prob > 60) rainLevel = 1;  // pioggia probabile ma cumulata debole
+        // 1.3.1.11 - stessa funzione di soglie usata dal fill (R2): >1/15/45/90.
+        var rainLevel = riskLevelRainValue(agg.rain);
+        if (rainLevel <= 0 && agg.prob > 60) rainLevel = 1;  // pioggia probabile ma cumulata debole
         // Coerenza pioggia/temporale: con un temporale ATTIVO (isThunder) la pioggia è già
         // implicita nel rischio convettivo. Una voce di pioggia DEBOLE o INFORMATIVA (lvl<=1)
         // accanto a "Temporali forti" sarebbe contraddittoria: una cumulata scarsa NON esclude
@@ -7942,12 +7969,21 @@ function enabledLightningSourceIds() {
         // l'indice del toggle "rischio" usa invece la MEDIA (agg.wind, vedi
         // getAggregateForZone) — la raffica come rischio specifico vive solo nel badge.
         var windGustActive = (agg.gusts != null ? agg.gusts : agg.wind) || 0;
-        if (windGustActive > 25) risks.push({ id: 'wind', level: windGustActive > 80 ? 4 : windGustActive > 60 ? 3 : windGustActive > 40 ? 2 : 1 });
-        // La metrica ambientale non attiva un'allerta. Il badge compare solo se
-        // il modello emette un codice WMO esplicito di nebbia (45/48).
-        if (isSviluppoActive && agg.fog && (agg.fog.signalCode === 45 || agg.fog.signalCode === 48)) {
-            risks.push({ id: 'fog', level: 1, code: agg.fog.signalCode,
-                         hour: agg.fog.signalHour, score: agg.fog.score, modelAgreement: null });
+        // 1.3.1.11 - stessa funzione di soglie usata dal fill (R2): >25/40/60/80 km/h.
+        var windLevel = riskLevelWindValue(windGustActive);
+        if (windLevel > 0) risks.push({ id: 'wind', level: windLevel });
+        // 1.3.1.11 - NEBBIA DA VISIBILITA' (WMO), visibile di default (non piu'
+        // dietro Sviluppo). Livello dal campo visibility previsto ALLA STESSA ORA:
+        // L1 <1000 m (nebbia, WMO), L2 <500 m, L3 <200 m, L4 <50 m. Fallback:
+        // codice WMO 45/48 (L1) SOLO dove visibility non e' disponibile.
+        if (agg.fog && agg.fog.level >= 1) {
+            risks.push({ id: 'fog', level: agg.fog.level,
+                         visibility: (agg.fog.source === 'visibility') ? agg.fog.visibility : null,
+                         visibilityHour: (agg.fog.source === 'visibility') ? agg.fog.levelHour : -1,
+                         hour: agg.fog.levelHour,
+                         code: (agg.fog.source === 'wmo_code') ? agg.fog.code : null,
+                         source: agg.fog.source || null,
+                         score: agg.fog.score, modelAgreement: null });
         }
         // Temporale: in sviluppo gli indici severi possono alzare il livello
         if (isThunder) {
@@ -8189,7 +8225,21 @@ function enabledLightningSourceIds() {
             // 1.2.4.46: la nebbia non aveva il caso e cadeva nel default vuoto, quindi il
             // riepilogo provinciale stampava "Nebbia - ." senza alcuna descrizione.
             case 'fog': {
-                var fogText = r.code === 48 ? 'Il modello prevede nebbia con deposito di brina (codice WMO 48)' : 'Il modello prevede nebbia (codice WMO 45)';
+                // 1.3.1.11 - nebbia da visibilita' (WMO) con gradazione di densita';
+                // il codice 45/48 resta solo come fallback dove visibility manca.
+                var fogByLvl = [
+                    'Nebbia prevista: visibilit\u00e0 < 1000 m',
+                    'Nebbia fitta prevista: visibilit\u00e0 < 500 m',
+                    'Nebbia densa prevista: visibilit\u00e0 < 200 m',
+                    'Nebbia molto densa prevista: visibilit\u00e0 < 50 m'
+                ];
+                var fogText;
+                if (r.source === 'wmo_code' || (r.visibility == null && (r.code === 45 || r.code === 48))) {
+                    fogText = r.code === 48 ? 'Nebbia con deposito di brina prevista (codice WMO 48; visibilit\u00e0 non disponibile)' : 'Nebbia prevista (codice WMO 45; visibilit\u00e0 non disponibile)';
+                } else {
+                    fogText = fogByLvl[Math.max(1, Math.min(4, r.level || 1)) - 1] || 'Nebbia prevista';
+                    if (r.visibility != null && isFinite(r.visibility)) fogText += ' (visibilit\u00e0 ' + Math.round(r.visibility) + ' m)';
+                }
                 return r.modelAgreement === false ? fogText + ' (segnale presente in un solo modello)' : fogText;
             }
             case 'generic':      return ['Avviso di condizioni meteo localmente avverse'][0];
@@ -8321,8 +8371,19 @@ function enabledLightningSourceIds() {
                 ][r.level - 1];
             case 'extreme_cold':
                 return 'Minime <= -15 C: rischio per persone esposte, animali e tubature; limitare le uscite e proteggere gli impianti.';
-            case 'fog':
-                return 'È un segnale di previsione del modello, non una misura locale della visibilità. Verifica osservazioni e bollettini ufficiali prima di decidere spostamenti o attività.';
+            case 'fog': {
+                // 1.3.1.11 - impatto per densita' da visibilita' prevista (WMO).
+                if (r.source === 'wmo_code' || (r.visibility == null && (r.code === 45 || r.code === 48))) {
+                    return 'Nebbia prevista dal codice WMO del modello (visibilit\u00e0 non disponibile in questo dataset). \u00c8 un segnale di previsione, non una misura locale. Verifica osservazioni e bollettini ufficiali prima di decidere spostamenti o attivit\u00e0.';
+                }
+                var fogImp = [
+                    'Nebbia prevista (visibilit\u00e0 < 1000 m): possibile riduzione della visibilit\u00e0, prestare attenzione alla viabilit\u00e0.',
+                    'Nebbia fitta prevista (visibilit\u00e0 < 500 m): visibilit\u00e0 ridotta, possibili disagi a circolazione e trasporti.',
+                    'Nebbia densa prevista (visibilit\u00e0 < 200 m): visibilit\u00e0 molto ridotta, possibili rallentamenti e chiusure.',
+                    'Nebbia molto densa prevista (visibilit\u00e0 < 50 m): visibilit\u00e0 quasi nulla, prestare massima cautela negli spostamenti.'
+                ];
+                return fogImp[Math.max(1, Math.min(4, r.level || 1)) - 1] + ' \u00c8 una previsione del modello, non una misura locale della visibilit\u00e0. Verifica osservazioni e bollettini ufficiali.';
+            }
             case 'generic':
                 return 'Condizioni meteo potenzialmente avverse nella zona: seguire gli aggiornamenti e prestare attenzione.';
             case 'supercell': {
@@ -9405,7 +9466,7 @@ satLoadedFrames.clear();
         return '&forecast_days=3';
     }
 
-        const HOURLY_PARAMS = "temperature_2m,relativehumidity_2m,dew_point_2m,pressure_msl,cape,precipitation_probability,windspeed_10m,winddirection_10m,windspeed_100m,winddirection_100m,windgusts_10m,weathercode,precipitation,showers,freezing_level_height,wind_speed_1000hPa,wind_direction_1000hPa,wind_speed_975hPa,wind_direction_975hPa,wind_speed_950hPa,wind_direction_950hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_900hPa,wind_direction_900hPa,wind_speed_850hPa,wind_direction_850hPa,wind_speed_800hPa,wind_direction_800hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_600hPa,wind_direction_600hPa,wind_speed_500hPa,wind_direction_500hPa,temperature_850hPa,temperature_700hPa,temperature_500hPa,relative_humidity_850hPa,relative_humidity_700hPa,dew_point_850hPa,dew_point_700hPa,geopotential_height_850hPa,geopotential_height_700hPa,geopotential_height_500hPa,convective_inhibition,lifted_index,k_index";
+        const HOURLY_PARAMS = "temperature_2m,relativehumidity_2m,dew_point_2m,pressure_msl,cape,precipitation_probability,windspeed_10m,winddirection_10m,windspeed_100m,winddirection_100m,windgusts_10m,weathercode,precipitation,showers,freezing_level_height,wind_speed_1000hPa,wind_direction_1000hPa,wind_speed_975hPa,wind_direction_975hPa,wind_speed_950hPa,wind_direction_950hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_900hPa,wind_direction_900hPa,wind_speed_850hPa,wind_direction_850hPa,wind_speed_800hPa,wind_direction_800hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_600hPa,wind_direction_600hPa,wind_speed_500hPa,wind_direction_500hPa,temperature_850hPa,temperature_700hPa,temperature_500hPa,relative_humidity_850hPa,relative_humidity_700hPa,dew_point_850hPa,dew_point_700hPa,geopotential_height_850hPa,geopotential_height_700hPa,geopotential_height_500hPa,convective_inhibition,lifted_index,k_index,visibility,cloud_cover,snowfall_water_equivalent";
 const DAILY_PARAMS = "weathercode,temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max,precipitation_probability_max";
 
     // Fonti tile: in questa edizione attiva SOLO OSM (ESRI Dark/Satellite rimosso da 1.2.4.1)
@@ -31594,7 +31655,7 @@ function toggleForecastMaps() {
             var color = r.info ? '#94a3b8' : (levelColor || def.color);
             var badgeTitle = (RISK_DEFS[r.id] ? RISK_DEFS[r.id].label : r.id);
             if (r.id === 'generic' && r.driverLabel) badgeTitle += ': ' + r.driverLabel;
-            if (r.id === 'fog') badgeTitle = fogWindowLabelC(r);
+            if (r.id === 'fog') badgeTitle = 'Nebbia \u2014 ' + fogWindowLabelC(r);
             // 1.2.4.64 - livello e significato in parole, non solo il nome del badge
             if (r.level >= 1 && r.level <= 4 && typeof BADGE_LEVEL_NAME !== 'undefined') {
                 badgeTitle += ' — ' + BADGE_LEVEL_NAME[r.level] + ': ' + (BADGE_LEVEL_DESC[r.level] || '');
@@ -33407,9 +33468,12 @@ function toggleForecastMaps() {
                 var fa = aggA.fog, fb = aggB.fog;
                 if (!fa) return fb || null;
                 if (!fb) return fa;
-                // L'indice grafico segue il valore disponibile piu' alto; il segnale WMO
-                // resta separato e conserva la sua ora, senza alterare lo score ambientale.
-                var out = Object.assign({}, ((fb.score != null && (fa.score == null || fb.score > fa.score)) ? fb : fa));
+                // 1.3.1.11 - si sceglie l'oggetto con il LIVELLO nebbia piu' alto (poi lo
+                // score ambientale), senza mescolare visibility di un modello col livello
+                // dell'altro; il segnale WMO resta separato e conserva la sua ora.
+                var la = (fa.level || 0), lb = (fb.level || 0);
+                var pickB = (lb > la) || (lb === la && fb.score != null && (fa.score == null || fb.score > fa.score));
+                var out = Object.assign({}, (pickB ? fb : fa));
                 var signals = [fa, fb].filter(function (f) { return f.signalCode === 45 || f.signalCode === 48; });
                 var preferred = signals.find(function (f) { return f.signalCode === 48; }) || signals[0] || null;
                 out.signalCode = preferred ? preferred.signalCode : null;
@@ -35054,97 +35118,89 @@ function toggleForecastMaps() {
     }
 
     // ========================================================================
-    // 1.2.4.69 - SCALA R2 DEI LIVELLI DELLA PROVINCIA (validata su 1.926
-    // province-giorno: 18 giorni, 44 snapshot, 4.481 strutture radar, 23.271 METAR).
-    // Sostituisce la scala precedente: il livello NON viene piu' promosso dal solo
-    // codice meteo. Misurato sulla scala vecchia: l'89% delle province "Alto" (rosso)
-    // era promosso SOLO dal codice WMO (pioggia mediana 13,2 mm) e l'88% delle
-    // "Moderato-Alto" idem (pioggia mediana 3,9 mm).
-    //   5 = meso (detectMesocyclone, invariato, con coerenza oraria)
-    //   4 = rain>45 or gusts>100 or (code>=95 and rain>=10 and cape>=300)
-    //   3 = rain>15 or gusts>75 or (code>=95 and rain>=3 and cape>=150)
-    //                       or (80<=code<=90 and rain>=8)
-    //   2 = prob>60 or rain>1 or gusts>50
-    //   1 = prob>20 or rain>0.2
-    //   0 = resto
-    // REF_TECHNICAL_CHOICE (scelta ingegneristica): 0,2/1/15/45 mm (pioggia oraria) e
-    // 20/60% (probabilita') sono SCELTA INGEGNERISTICA su scala R2 oraria/istantanea;
-    // NON sono la cumulata 24h 1/15/45/90 mm (Arpa Piemonte/regioni). Nessuna soglia universale.
-    // COERENZA: rain, cape, code di una condizione congiunta sono della STESSA ora
-    // e dello STESSO modello (vedi computeR2ForStore). Se non c'e' coerenza la
-    // condizione NON si applica.
-    // 1.2.4.69 - GAMBA VENTO: RAFRICHE (windgusts_10m), non il vento medio.
-    // Misurato il 2026-11-10: il vento medio massimo giornaliero e' 24,6 km/h, quindi
-    // `wind>60` non scattava MAI e `wind>40` quasi mai (la gamba era morta); le raffiche
-    // arrivavano a 89,3 km/h e un evento da 90 km/h dava rischio vento ZERO. Le soglie
-    // 100/75/50 sono tarate sulle raffiche (danno e prassi Meteoalarm/Protezione Civile).
-    // `gusts` = massimo giornaliero (o valore dell'ora in vista oraria), stessa ora e
-    // stesso modello degli altri ingredienti della stessa condizione.
-    function riskLevelR2(o) {
+    // 1.3.1.11 - SCALA UNICA BADGE <-> FILL (nessuna soglia nuova: sono le
+    // soglie dei badge). R2 usa le STESSE funzioni di livello del badge
+    // (computeRisksForAgg):
+    //   pioggia: >1 / >15 / >45 / >90  (mm/24h nella vista giornaliera, mm/h in oraria)
+    //   raffiche: >25 / >40 / >60 / >80 km/h (windgusts_10m)
+    //   probabilita' >60% -> pioggia L1 (come il badge)
+    //   rovescio convettivo (showers>0.1 con prob>=10 o rain>0.1) -> pioggia L1
+    //   temporale attivo (codice WMO 95-99): sopprime solo la pioggia L1, che il
+    //   badge temporale (componente autonomo, non piu' in R2_COVERED) gia' copre.
+    // Il temporale NON e' piu' dentro R2: il suo badge colora la zona da solo.
+    // La vista giornaliera usa le cumulate 24 h con le soglie giornaliere
+    // 1/15/45/90 (non piu' le soglie orarie 0.2/1/15/45 applicate per errore
+    // alle cumulate 24 h).
+    // ========================================================================
+    var RAIN_LEVEL_THRESHOLDS = [1, 15, 45, 90];
+    var WIND_GUST_LEVEL_THRESHOLDS = [25, 40, 60, 80];
+    function riskLevelRainValue(rain) {
+        var r = (rain == null || !isFinite(rain)) ? 0 : rain;
+        if (r > RAIN_LEVEL_THRESHOLDS[3]) return 4;
+        if (r > RAIN_LEVEL_THRESHOLDS[2]) return 3;
+        if (r > RAIN_LEVEL_THRESHOLDS[1]) return 2;
+        if (r > RAIN_LEVEL_THRESHOLDS[0]) return 1;
+        return 0;
+    }
+    function riskLevelWindValue(gusts) {
+        var g = (gusts == null || !isFinite(gusts)) ? 0 : gusts;
+        if (g > WIND_GUST_LEVEL_THRESHOLDS[3]) return 4;
+        if (g > WIND_GUST_LEVEL_THRESHOLDS[2]) return 3;
+        if (g > WIND_GUST_LEVEL_THRESHOLDS[1]) return 2;
+        if (g > WIND_GUST_LEVEL_THRESHOLDS[0]) return 1;
+        return 0;
+    }
+    // Livello del badge pioggia per gli stessi campi (vista giornaliera o oraria).
+    function riskLevelRainBadge(o) {
         o = o || {};
         var rain = (o.rain == null || !isFinite(o.rain)) ? 0 : o.rain;
-        var gusts = (o.gusts == null || !isFinite(o.gusts)) ? 0 : o.gusts;
         var prob = (o.prob == null || !isFinite(o.prob)) ? 0 : o.prob;
-        var code = (o.code == null || !isFinite(o.code)) ? 0 : o.code;
-        var cape = (o.cape == null || !isFinite(o.cape)) ? 0 : o.cape;
-        if (o.meso) return 5;
-        if (rain > 45 || gusts > 100 || (code >= 95 && rain >= 10 && cape >= 300)) return 4;
-        if (rain > 15 || gusts > 75 || (code >= 95 && rain >= 3 && cape >= 150) ||
-            (code >= 80 && code <= 90 && rain >= 8)) return 3;
-        if (prob > 60 || rain > 1 || gusts > 50) return 2;
-        if (prob > 20 || rain > 0.2) return 1;
-        return 0;
+        var showers = (o.showers == null || !isFinite(o.showers)) ? 0 : o.showers;
+        var isThunder = isThunderstormCode(o.code);
+        var lvl = riskLevelRainValue(rain);
+        if (lvl <= 0 && prob > 60) lvl = 1;
+        if (isThunder && lvl <= 1) lvl = 0;
+        if (lvl <= 0 && !isThunder && showers > 0.1 && (prob >= 10 || rain > 0.1)) lvl = 1;
+        return lvl;
+    }
+    function riskLevelWindBadge(o) {
+        o = o || {};
+        var g = (o.gusts != null && isFinite(o.gusts)) ? o.gusts : ((o.wind != null && isFinite(o.wind)) ? o.wind : 0);
+        return riskLevelWindValue(g);
+    }
+    function riskLevelR2(o) {
+        o = o || {};
+        return Math.max(riskLevelRainBadge(o), riskLevelWindBadge(o));
+    }
+    function riskRainReason(o, lvl) {
+        o = o || {};
+        var rain = (o.rain == null || !isFinite(o.rain)) ? 0 : o.rain;
+        var prob = (o.prob == null || !isFinite(o.prob)) ? 0 : o.prob;
+        if (lvl >= 4) return 'pioggia oltre 90 mm';
+        if (lvl === 3) return 'pioggia oltre 45 mm';
+        if (lvl === 2) return 'pioggia oltre 15 mm';
+        if (lvl === 1) {
+            if (rain > 1) return 'pioggia oltre 1 mm';
+            if (prob > 60) return 'probabilit\u00e0 di pioggia oltre 60%';
+            return 'rovescio convettivo previsto (showers > 0,1 mm)';
+        }
+        return 'nessun rischio rilevante';
+    }
+    function riskWindReason(lvl) {
+        if (lvl >= 4) return 'raffiche oltre 80 km/h';
+        if (lvl === 3) return 'raffiche oltre 60 km/h';
+        if (lvl === 2) return 'raffiche oltre 40 km/h';
+        if (lvl === 1) return 'raffiche oltre 25 km/h';
+        return 'nessun rischio rilevante';
     }
     function riskR2Reason(o) {
         o = o || {};
-        var rain = (o.rain == null || !isFinite(o.rain)) ? 0 : o.rain;
-        var gusts = (o.gusts == null || !isFinite(o.gusts)) ? 0 : o.gusts;
-        var prob = (o.prob == null || !isFinite(o.prob)) ? 0 : o.prob;
-        var code = (o.code == null || !isFinite(o.code)) ? 0 : o.code;
-        var cape = (o.cape == null || !isFinite(o.cape)) ? 0 : o.cape;
-        if (o.meso) return isSviluppoActive
-            ? 'mesociclone (SCP >= 1, shear >= 20 m/s, SRH >= 100 m2/s2) - ambiente favorevole NWP'
-            : 'temporale con innesco previsto (ambiente favorevole NWP)';
-        if (rain > 45) return 'pioggia oltre 45 mm';
-        if (gusts > 100) return 'raffiche oltre 100 km/h';
-        if (code >= 95 && rain >= 10 && cape >= 300) return 'temporale con pioggia >= 10 mm/h e CAPE >= 300 J/kg nella stessa ora';
-        if (rain > 15) return 'pioggia oltre 15 mm';
-        if (gusts > 75) return 'raffiche oltre 75 km/h';
-        if (code >= 95 && rain >= 3 && cape >= 150) return 'temporale con pioggia >= 3 mm/h e CAPE >= 150 J/kg nella stessa ora';
-        if (code >= 80 && code <= 90 && rain >= 8) return 'rovescio 80-90 con pioggia >= 8 mm/h nella stessa ora';
-        if (prob > 60) return 'probabilit\u00e0 di pioggia oltre 60%';
-        if (rain > 1) return 'pioggia oltre 1 mm';
-        if (gusts > 50) return 'raffiche oltre 50 km/h';
-        if (prob > 20) return 'probabilit\u00e0 di pioggia oltre 20%';
-        if (rain > 0.2) return 'pioggia oltre 0,2 mm';
+        var rl = riskLevelRainBadge(o);
+        var wl = riskLevelWindBadge(o);
+        if (rl >= wl && rl > 0) return riskRainReason(o, rl);
+        if (wl > 0) return riskWindReason(wl);
         return 'nessun rischio rilevante';
     }
-    // R2 del GIORNO: termini aggregati (pioggia cumulata, raffica massima,
-    // probabilita massima) per la vista giornaliera + termini congiunti valutati
-    // ORA PER ORA con code/rain/cape/gusts/prob della STESSA ora.
-    //
-    // 1.2.4.79 - COERENZA TEMPORALE (difetto riparato). Il loop orario passava a
-    // OGNI ora la raffica massima e la probabilita massima del GIORNO: un'ora
-    // calma con una raffica forte nel pomeriggio veniva classificata come se la
-    // raffica fosse in quell'ora. Misurato da un backtest indipendente su 3.360
-    // celle-giorno: accensioni di R2 >= 3 da 75 a 173 (2,3x) e FAR da 0,787 a
-    // 0,896. Ora ogni ora usa SOLO i suoi valori; se un campo orario manca resta
-    // null (mai il massimo del giorno: sarebbe lo stesso errore) e la condizione
-    // che lo usa non scatta. I termini aggregati del giorno (rain/gustMax/probMax)
-    // restano i massimi giornalieri: sono corretti per la vista giornaliera.
-    // ========================================================================
-    // NUOVA RICHIESTA — MAPPA RISCHI, GIORNO 0: SOLO DALL'ORA CORRENTE IN POI.
-    // Il livello del giorno 0 si decide nei loop 0..23 di computeR2ForStore e
-    // computeDayMaxForStore: prima prendevano il massimo su TUTTE le 24 ore, quindi
-    // a sera la mappa mostrava ancora le criticita' della mattina. I giorni 1 e 2
-    // (currentDay !== 0) e la vista oraria restano INTEGRALI: nessun taglio.
-    // L'ora e' quella LOCALE del browser (Date); l'indice di partenza si ricava dai
-    // valid_time del dataset (store.hourly.time, orario locale Europe/Rome secondo
-    // metadata.timezone): prima ora con valid_time >= ora corrente.
-    // Se l'ora corrente supera l'ULTIMO valid_time del giorno 0 si mostra comunque
-    // l'ultima ora disponibile con etichetta "fine previsione": mai un colore vuoto
-    // silenzioso, e mai un indice fuori dagli array.
-    // ========================================================================
     function riskValidTimeParts(iso) {
         if (typeof iso !== 'string') return null;
         var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{1,2}):(\d{2})/.exec(iso);
@@ -35207,17 +35263,18 @@ function toggleForecastMaps() {
             rain: h.precipitation ? (h.precipitation[ix] ?? null) : null,
             cape: h.cape ? (h.cape[ix] ?? null) : null,
             gusts: h.windgusts_10m ? (h.windgusts_10m[ix] ?? null) : null,
-            prob: h.precipitation_probability ? (h.precipitation_probability[ix] ?? null) : null
+            prob: h.precipitation_probability ? (h.precipitation_probability[ix] ?? null) : null,
+            showers: h.showers ? (h.showers[ix] ?? null) : null
         };
     }
     function computeR2ForStore(store) {
         var d = currentDay, h = store.hourly, daily = store.daily || {};
-        // NUOVA RICHIESTA — giorno 0: si tagliano BOTH i loop qui sotto, non solo il
-        // riepilogo. E' QUI che si decide il livello della provincia (bestLevel),
-        // quindi e' qui che va applicata la finestra "dall'ora corrente in poi".
+        // NUOVA RICHIESTA — giorno 0: si tagliano i loop qui sotto. E' QUI che si decide
+        // il livello della provincia, quindi e' qui che va applicata la finestra
+        // "dall'ora corrente in poi".
         var win = riskDayWindow(store);
         var hStart = win.active ? win.fromHour : 0;
-        var rainSum = 0, gustMax = 0, probMax = 0;
+        var rainSum = 0, gustMax = 0, probMax = 0, showersSum = 0;
         var k, ix;
         for (k = hStart; k < 24; k++) {
             ix = d * 24 + k;
@@ -35228,25 +35285,32 @@ function toggleForecastMaps() {
             if (gv != null && gv > gustMax) gustMax = gv;
             var pv = h.precipitation_probability ? h.precipitation_probability[ix] : null;
             if (pv != null && pv > probMax) probMax = pv;
+            var sv = h.showers ? h.showers[ix] : null;
+            if (sv != null) showersSum += sv;
+        }
+        // Temporale del giorno: stesso criterio del badge (daily + scansione ore 95-99).
+        var thunderDay = false;
+        var dwc = (daily.weathercode && daily.weathercode[d] != null) ? daily.weathercode[d] : 0;
+        if (dwc >= 95 && dwc <= 99) thunderDay = true;
+        if (!thunderDay) {
+            for (k = 0; k < 24; k++) {
+                ix = d * 24 + k;
+                var wc = h.weathercode ? h.weathercode[ix] : null;
+                if (wc != null && wc >= 95 && wc <= 99) { thunderDay = true; break; }
+            }
         }
         var rain = (daily.precipitation_sum && daily.precipitation_sum[d] != null) ? daily.precipitation_sum[d] : rainSum;
-        var prob = (daily.precipitation_probability_max && daily.precipitation_probability_max[d] != null) ? daily.precipitation_probability_max[d] : probMax;
+        // Probabilita': stesso valore del badge (massimo delle ore della finestra).
+        var prob = probMax;
         if (win.active) {
             // I totali del dataset coprono l'intera giornata: con il taglio si usano
             // le somme delle SOLE ore residue, altrimenti la minima del mattino
             // resterebbe dentro il livello anche a sera.
-            rain = rainSum; prob = probMax;
+            rain = rainSum;
         }
-        var aggLevel = riskLevelR2({ rain: rain, gusts: gustMax, prob: prob });
-        var aggReason = riskR2Reason({ rain: rain, gusts: gustMax, prob: prob });
-        var bestLevel = aggLevel, bestReason = aggReason, bestHour = -1;
-        for (k = hStart; k < 24; k++) {
-            ix = d * 24 + k;
-            var o = r2HourlyInput(store, ix);
-            var lv = riskLevelR2(o);
-            if (lv > bestLevel) { bestLevel = lv; bestReason = riskR2Reason(o); bestHour = ix; }
-        }
-        return { level: bestLevel, reason: bestReason, hour: bestHour,
+        var r2in = { rain: rain, gusts: gustMax, prob: prob,
+                     code: thunderDay ? 95 : 0, showers: showersSum };
+        return { level: riskLevelR2(r2in), reason: riskR2Reason(r2in), hour: -1,
                  cutFromHour: win.active ? win.fromHour : -1,
                  cutText: riskWindowText(win), cutPastEnd: win.active ? win.pastEnd : false };
     }
@@ -35381,16 +35445,17 @@ function toggleForecastMaps() {
         return zoneRiskImportance(a.id) - zoneRiskImportance(b.id);
     }
     // Componenti di un SINGOLO modello (nessun campo mescolato).
-    // Il livello base e' R2; pioggia/vento/temporale NON sono componenti separati perche'
-    // sono gia' dentro R2 (aggiungerli riaprirebbe la promozione dal solo codice meteo).
-    // Restano componenti autonomi grandine, caldo, gelo, neve, nebbia, vortici, downburst:
-    // possono alzare il livello se piu' alti di R2 (es. caldo estremo senza pioggia).
-    var R2_COVERED_RISK_IDS = { rain: 1, wind: 1, thunderstorm: 1 };
+    // 1.3.1.11 - SCALA UNICA BADGE <-> FILL: R2 copre SOLO pioggia e raffiche, con le
+    // STESSE soglie del badge (riskLevelRainBadge / riskLevelWindBadge). Il temporale
+    // (thunderstorm) NON e' piu' in R2_COVERED_RISK_IDS: il suo badge e' un componente
+    // autonomo e colora la zona col proprio livello. Tutti gli altri badge (grandine,
+    // caldo, gelo, neve, nebbia, convezione organizzata, ecc.) restano componenti autonomi.
+    var R2_COVERED_RISK_IDS = { rain: 1, wind: 1 };
     function zoneRiskComponents(agg) {
         var out = [];
         var r2 = (agg && agg.r2Level != null) ? agg.r2Level : riskLevelR2({
-            rain: agg && agg.rain, wind: agg && agg.wind, prob: agg && agg.prob,
-            code: agg && agg.code, cape: agg && agg.cape
+            rain: agg && agg.rain, gusts: (agg && agg.gusts != null ? agg.gusts : (agg && agg.wind)),
+            prob: agg && agg.prob, code: agg && agg.code, showers: agg && agg.showers
         });
         // 1.2.4.89 - fuori da Sviluppo il livello 5 non esiste (cap a 4).
         var r2Shown = (!isSviluppoActive && r2 > 4) ? 4 : r2;
@@ -35409,9 +35474,9 @@ function toggleForecastMaps() {
             // 1.2.4.88 - 'ambiente favorevole a vortici (NWP)' e' informazione: non alza
             // il livello della provincia, che resta quello di pioggia/vento/temporale.
             if (r.id === 'vorticosi') continue;
-            // La convezione EVENTO e' gia' dentro R2 (livello 5 = meso): si tiene solo la
-            // classe POTENZIALE, che R2 non rappresenta.
-            if (r.id === 'supercell' && !r.potential) continue;
+            // 1.3.1.11 - la convezione EVENTO non e' piu' dentro R2 (che non modella il
+            // temporale): entra come componente con il livello del suo badge, cosi' il
+            // fill non resta sotto il badge.
             out.push({ id: r.id, level: r.level, potential: !!r.potential,
                        mesoPotential: !!r.mesoPotential,
                        convEvent: !!r.convEvent, radar: !!r.radar, info: !!r.info,
@@ -36907,12 +36972,39 @@ function toggleForecastMaps() {
         var hum = Math.max(0, Math.min(1, (rh - FOG_RH_LOW) / (FOG_RH_HIGH - FOG_RH_LOW)));
         return Math.round(100 * (0.55 * sat + 0.25 * calm + 0.20 * hum));
     }
+    // 1.3.1.11 - NEBBIA DA VISIBILITA' (WMO). Definizione WMO: nebbia = visibilita'
+    // < 1000 m. Gradazione di densita' (soglie da prassi di allerta pubblica,
+    // Met Office/KNMI; SCELTA INGEGNERISTICA da validare su METAR):
+    //   L1 < 1000 m (nebbia), L2 < 500 m (fitta), L3 < 200 m (densa), L4 < 50 m (molto densa).
+    // Fonte primaria = visibility (m) prevista ALLA STESSA ORA; il codice WMO 45/48
+    // e' SOLO il fallback (L1) dove visibility non e' disponibile.
+    var FOG_VIS_L1 = 1000, FOG_VIS_L2 = 500, FOG_VIS_L3 = 200, FOG_VIS_L4 = 50;
+    function fogLevelFromVisibility(vis) {
+        if (vis === null || vis === undefined || !isFinite(vis)) return 0;
+        if (vis < FOG_VIS_L4) return 4;
+        if (vis < FOG_VIS_L3) return 3;
+        if (vis < FOG_VIS_L2) return 2;
+        if (vis < FOG_VIS_L1) return 1;
+        return 0;
+    }
+    function fogScoreC(dpd, windKmh, rh) {
+        if (![dpd, windKmh, rh].every(function (v) { return v != null && isFinite(v); })) return null;
+        var sat = Math.max(0, Math.min(1, (FOG_DPD_DRY - dpd) / (FOG_DPD_DRY - FOG_DPD_SAT)));
+        var calm = Math.max(0, Math.min(1, (FOG_WIND_MIXED - windKmh) / (FOG_WIND_MIXED - FOG_WIND_CALM)));
+        var hum = Math.max(0, Math.min(1, (rh - FOG_RH_LOW) / (FOG_RH_HIGH - FOG_RH_LOW)));
+        return Math.round(100 * (0.55 * sat + 0.25 * calm + 0.20 * hum));
+    }
     // Il codice WMO e l'indice ambientale sono mantenuti separati per ogni ora.
+    // 1.3.1.11: per ogni ora si calcola ANCHE il livello nebbia da VISIBILITA'
+    // (stessa ora) con fallback sul codice WMO 45/48 (L1) solo se visibility manca.
     function fogViewForStore(store) {
         var day = currentDay;
         if (store.__fogCache && store.__fogCache.day === day) return store.__fogCache.v;
         var scores = new Array(24), codes = new Array(24), qualifies = new Array(24);
+        var visArr = new Array(24), fogLevels = new Array(24), fogSources = new Array(24);
         var best = null, bestHour = -1, signalCode = 0, signalHour = -1;
+        var fogLevel = 0, fogLevelHour = -1, fogLevelVis = null, fogLevelSource = null, fogLevelCode = null;
+        var visSrc = store.hourly.visibility;
         for (var fh = 0; fh < 24; fh++) {
             var fi = day * 24 + fh;
             var fT = store.hourly.temperature_2m ? store.hourly.temperature_2m[fi] : null;
@@ -36933,20 +37025,59 @@ function toggleForecastMaps() {
             if ((fC === 45 || fC === 48) && (signalCode === 0 || fC > signalCode)) {
                 signalCode = fC; signalHour = fh;
             }
+            // Nebbia: visibility (m) della STESSA ora; se manca, codice WMO 45/48 -> L1.
+            var fV = (visSrc && visSrc.length) ? visSrc[fi] : null;
+            if (fV === undefined) fV = null;
+            var hasVis = (fV != null && isFinite(fV));
+            var isFogCode = (fC === 45 || fC === 48);
+            var hLv = hasVis ? fogLevelFromVisibility(fV) : (isFogCode ? 1 : 0);
+            var hSrc = hasVis ? 'visibility' : (isFogCode ? 'wmo_code' : null);
+            visArr[fh] = hasVis ? fV : null;
+            fogLevels[fh] = hLv;
+            fogSources[fh] = hLv >= 1 ? hSrc : null;
+            // Livello del giorno = ora piu' severa; a pari livello si preferisce la
+            // visibility (valore del modello) e, fra due visibility, la minore.
+            var better = false;
+            if (hLv > fogLevel) better = true;
+            else if (hLv === fogLevel && hLv >= 1) {
+                if (hSrc === 'visibility' && fogLevelSource !== 'visibility') better = true;
+                else if (hSrc === 'visibility' && fogLevelSource === 'visibility' &&
+                         hasVis && fogLevelVis != null && fV < fogLevelVis) better = true;
+            }
+            if (better) {
+                fogLevel = hLv; fogLevelHour = fh;
+                fogLevelVis = hasVis ? fV : null;
+                fogLevelSource = hSrc;
+                fogLevelCode = isFogCode ? fC : null;
+            }
         }
         var v = { scores: scores, codes: codes, qualifies: qualifies,
+                  visibility: visArr, fogLevels: fogLevels, fogSources: fogSources,
                   score: best, hour: bestHour,
                   signalCode: signalCode || null, signalHour: signalHour,
-                  dayScore: best, dayHour: bestHour };
+                  dayScore: best, dayHour: bestHour,
+                  fogLevel: fogLevel, fogLevelHour: fogLevelHour,
+                  fogLevelVisibility: fogLevelVis, fogLevelSource: fogLevelSource,
+                  fogLevelCode: fogLevelCode };
         store.__fogCache = { day: day, v: v };
         return v;
     }
     function fogHourLabelC(h) { return (h < 10 ? '0' : '') + h + ':00'; }
-    // Etichetta del badge: il codice e' un output di previsione, non osservazione.
+    // Etichetta del badge: visibilita'/codice sono output di previsione, non osservazione.
     function fogWindowLabelC(r) {
-        if (!r || (r.code !== 45 && r.code !== 48)) return 'Nessun codice WMO di nebbia previsto per questo intervallo.';
+        if (!r) return 'Nessun segnale di nebbia previsto per questo intervallo.';
         var when = (r.hour != null && r.hour >= 0) ? ' alle ' + fogHourLabelC(r.hour) : '';
-        return (r.code === 48 ? 'Codice WMO 48: nebbia con deposito di brina prevista dal modello' : 'Codice WMO 45: nebbia prevista dal modello') + when + '. Visibilita non misurata da questo pannello.';
+        if (r.source === 'visibility' || (r.visibility != null && isFinite(r.visibility))) {
+            var lvlTxt = ['', 'nebbia (visibilit\u00e0 < 1000 m)', 'nebbia fitta (visibilit\u00e0 < 500 m)',
+                          'nebbia densa (visibilit\u00e0 < 200 m)', 'nebbia molto densa (visibilit\u00e0 < 50 m)'][Math.max(1, Math.min(4, r.level || 1))];
+            return 'Visibilit\u00e0 prevista ' + Math.round(r.visibility) + ' m' + when + ': ' + lvlTxt +
+                   ' (definizione WMO: nebbia < 1000 m). Previsione del modello, non misura.';
+        }
+        if (r.code === 45 || r.code === 48) {
+            return (r.code === 48 ? 'Codice WMO 48: nebbia con deposito di brina prevista dal modello' : 'Codice WMO 45: nebbia prevista dal modello') +
+                   when + '; visibilit\u00e0 non disponibile in questo dataset (fallback codice WMO, livello 1).';
+        }
+        return 'Nessun codice WMO di nebbia previsto per questo intervallo.';
     }
 
     function r2o_cape(store, ix) {
@@ -36994,10 +37125,7 @@ function toggleForecastMaps() {
                 rain: store.hourly.precipitation ? (store.hourly.precipitation[r2ix] ?? 0) : 0,
                 cape: store.hourly.cape ? (store.hourly.cape[r2ix] ?? 0) : 0,
                 gusts: hourData.gusts, prob: hourData.prob,
-                meso: severeIndices ? detectMesocyclone(r2o_cape(store, r2ix), severeIndices.shear06 || 0,
-                         severeIndices.srh3 || 0, severeIndices.scp || 0,
-                         (store.hourly.weathercode ? (store.hourly.weathercode[r2ix] ?? 0) : 0),
-                         (store.hourly.precipitation ? (store.hourly.precipitation[r2ix] ?? 0) : 0)) : false
+                showers: hourData.showers
             };
             r2 = { level: riskLevelR2(r2o), reason: riskR2Reason(r2o), hour: r2ix };
         } else {
@@ -37196,7 +37324,9 @@ function toggleForecastMaps() {
             // visive (tooltip hover e nota del riepilogo). null quando non e' attiva.
             riskWindow: (function () { var w = riskDayWindow(store); return w.active ? w : null; })(),
             fog: (function () {
-                // Separare il segnale WMO del modello dall'indice ambientale euristico.
+                // 1.3.1.11 - livello nebbia da VISIBILITA' (stessa ora) con fallback
+                // codice WMO 45/48 (L1) dove visibility manca; l'indice ambientale
+                // score resta separato (metrica colore 'fog').
                 var fv = fogViewForStore(store);
                 if (currentHour === 'all' || currentHour == null || currentHour === '') {
                     // 1.3.0.3: fv.score e' il massimo fra le ore QUALIFICATE
@@ -37204,7 +37334,11 @@ function toggleForecastMaps() {
                     // di 24 ore qualunque.
                     return { view: 'day', score: fv.score, hour: fv.hour,
                              dayScore: fv.dayScore, dayHour: fv.dayHour,
-                             signalCode: fv.signalCode, signalHour: fv.signalHour };
+                             signalCode: fv.signalCode, signalHour: fv.signalHour,
+                             level: fv.fogLevel || 0, levelHour: fv.fogLevelHour,
+                             visibility: fv.fogLevelVisibility,
+                             visibilityHour: (fv.fogLevelSource === 'visibility') ? fv.fogLevelHour : -1,
+                             source: fv.fogLevelSource, code: fv.fogLevelCode };
                 }
                 var hs = parseInt(currentHour, 10);
                 if (isNaN(hs) || hs < 0 || hs > 23) hs = 0;
@@ -37212,10 +37346,17 @@ function toggleForecastMaps() {
                 // Vista oraria: colore dell'ORA SELEZIONATA, ma solo se quell'ora
                 // passa il gate; altrimenti null -> grigio.
                 var hourOk = fv.qualifies ? fv.qualifies[hs] : true;
+                var hourSrc = fv.fogSources ? fv.fogSources[hs] : null;
+                var hourVis = (fv.visibility && fv.visibility[hs] != null) ? fv.visibility[hs] : null;
                 return { view: 'hour', score: hourOk ? fv.scores[hs] : null, hour: hs,
                          dayScore: fv.dayScore, dayHour: fv.dayHour,
                          signalCode: (hourCode === 45 || hourCode === 48) ? hourCode : null,
-                         signalHour: (hourCode === 45 || hourCode === 48) ? hs : -1 };
+                         signalHour: (hourCode === 45 || hourCode === 48) ? hs : -1,
+                         level: fv.fogLevels ? (fv.fogLevels[hs] || 0) : 0, levelHour: hs,
+                         visibility: (hourSrc === 'visibility') ? hourVis : null,
+                         visibilityHour: (hourSrc === 'visibility') ? hs : -1,
+                         source: hourSrc,
+                         code: (hourSrc === 'wmo_code' && (hourCode === 45 || hourCode === 48)) ? hourCode : null };
             })()
         };
     }
@@ -37960,7 +38101,7 @@ function renderContinuousOverlay() {
         // legenda che c'e' gia': nessun pannello nuovo.
         if (currentMetric === 'fog') {
             document.getElementById('legend-container').insertAdjacentHTML('beforeend',
-                '<div class="legend-item" style="font-style:italic;">Indice ambientale euristico basato su T−Td, vento e umidità: <b>non</b> è una probabilità, non conferma nebbia e non misura la visibilità. Badge separato solo con codice WMO 45/48.</div>');
+                '<div class="legend-item" style="font-style:italic;">Indice ambientale euristico basato su T−Td, vento e umidità: <b>non</b> è una probabilità e non misura la visibilità. Il badge Nebbia usa la visibilità prevista alla stessa ora (WMO: <1000 m nebbia; densità <500/<200/<50 m); fallback codice WMO 45/48 dove la visibilità non è disponibile.</div>');
         }
     }
 
@@ -38038,10 +38179,9 @@ function renderContinuousOverlay() {
         heat: [1,2,3,4], cold: [1,2,3], snow: [1,2,3,4],
         freezing_rain: [1,2,3,4], ice: [1,2,3,4], freeze_thaw: [1,2,3,4], extreme_cold: [4],
         generic: [2,3],
-        // 1.2.4.42: la nebbia arriva al massimo al livello 3 (potenziale >= 70/100);
-        // il livello 4 (Estremo) non e' raggiungibile dalla formula, quindi non va
-        // mostrato in legenda: una riga che promette un livello impossibile e' un falso.
-        fog: [1,2,3],
+        // 1.3.1.11 - nebbia da visibilita' (WMO): 4 livelli di densita'
+        // (<1000 m L1, <500 m L2, <200 m L3, <50 m L4). Tutti raggiungibili.
+        fog: [1,2,3,4],
         supercell: [3,4], vorticosi: [], downburst: [1,2,3,4]
     };
     function toggleBadgeLegend() {
@@ -42297,6 +42437,9 @@ function renderContinuousOverlay() {
         // 1.2.4.67 — la sintesi nazionale e' gia' calcolata: si aggiorna solo la frase
         // del giorno selezionato (nessun ricalcolo dei 107 punti).
         if (typeof renderItaliaSentence === 'function') renderItaliaSentence();
+        // 1.3.1.11 - il layer/pannello Criticita' DPC segue il giorno anche quando
+        // selectDay() viene chiamata senza un click sul .day-selector.
+        if (typeof window.hydroRefreshForDay === 'function') window.hydroRefreshForDay();
     }
 
     //#pure# BEGIN dayMapping
@@ -46964,18 +47107,13 @@ window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: 
         if (st.on) load(function () { renderPanel(); draw(); });
     };
     /* Il giorno e' comandato SOLO dalla .day-selector globale: nessun selettore
-       giorno interno al pannello. Il listener scatta dopo il click (setTimeout 0
-       per lasciare a selectDay il tempo di aggiornare currentDay). */
+       giorno interno al pannello. 1.3.1.11 - il refresh e' collegato dentro
+       selectDay(): vale sia per il click sulla .day-selector sia per ogni
+       chiamata programmatica di selectDay(). */
     window.hydroRefreshForDay = function () {
         if (!st.on) return;
         renderPanel(); draw();
     };
-    var daySel = document.querySelector('.day-selector');
-    if (daySel) {
-        daySel.addEventListener('click', function () {
-            window.setTimeout(function () { window.hydroRefreshForDay(); }, 0);
-        });
-    }
 })();
 
 </script>

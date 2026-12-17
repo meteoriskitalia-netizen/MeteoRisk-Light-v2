@@ -1,7 +1,17 @@
-VERSION=1.3.1.10
-BUILD=248
+VERSION=1.3.1.11
+BUILD=249
 DATE=2026-12-17
-APP_FILE=mri-light-1.3.1.10.html
+APP_FILE=mri-light-1.3.1.11.html
+MeteoRisk Light - 1.3.1.11 - MAPPA RISCHI P0: NEBBIA DA VISIBILITA' (WMO: <1000 m L1, <500 L2, <200 L3, <50 L4; VISIBILE DI DEFAULT; FALLBACK CODICE WMO 45/48 DOVE VISIBILITA' MANCA; VISIBILITY/CLOUD_COVER/SWE IN HOURLY_PARAMS), SCALA UNICA BADGE-FILL (STESSE SOGLIE PER R2 E BADGE; THUNDERSTORM FUORI DA R2_COVERED; GIORNALIERA SU CUMULATE 24 H), selectDay() AGGIORNA IL PANNELLO DPC (BUILD=249, release)
+VERSION=1.3.1.11
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=249
+RELEASE_TYPE=release
+DATE=2026-12-17
+NOTE=Release 1.3.1.11 BUILD=249 (bump dalla 1.3.1.10 BUILD=248). P0 MAPPA RISCHI (audit work_risklogic/REPORT.md sulla 1.3.1.9, base riletta da main 1.3.1.10). A) NEBBIA DA VISIBILITA': visibility (m) era nel dataset 306/306 e mai letta (perse 2.345 ore solo-visibilita' best_match, 251 point-day); ora il livello nebbia si calcola dalla visibility prevista ALLA STESSA ORA con soglie WMO/prassi: <1000 m L1 (nebbia WMO), <500 m L2, <200 m L3, <50 m L4. Badge Nebbia visibile di default (non piu' dietro Sviluppo); fallback codice WMO 45/48 (L1) SOLO dove visibility non e' disponibile. visibility, cloud_cover, snowfall_water_equivalent aggiunti a HOURLY_PARAMS del fallback live del client (come common.py del server). B) SCALA UNICA BADGE-FILL: R2 e badge usano le STESSE soglie (pioggia >1/15/45/90 mm, raffiche >25/40/60/80 km/h, probabilita' >60% -> pioggia L1, rovescio convettivo -> pioggia L1; temporale attivo sopprime solo la pioggia L1); thunderstorm tolto da R2_COVERED_RISK_IDS (componente autonomo del fill); la vista giornaliera usa le soglie giornaliere sulle cumulate 24 h e non piu' le soglie orarie 0.2/1/15/45 applicate per errore alle cumulate 24 h. Audit rifatto sullo stesso campione: incoerenze badge<->fill da 217/561 a 0 (dettaglio docs/evidence). C) selectDay() richiama window.hydroRefreshForDay(): il pannello/layer Criticita' DPC segue il giorno anche senza click sulla .day-selector. Nuovo html mri-light-1.3.1.11.html; rimosso mri-light-1.3.1.10.html; CACHE_NAME=mri-1.3.1.11.
+APP_FILE=mri-light-1.3.1.11.html
 MeteoRisk Light - 1.3.1.10 - RADAR PERF: VERIFICA NOWCAST SPOSTATA NEL WORKFLOW SEPARATO nowcast-verify.yml (CONCURRENCY PROPRIA nowcast-verify, NON radar-history), SCRITTURA INCREMENTALE DOPO OGNI SLOT, BUDGET 480 s SU STEP DA 10 MIN, FINALIZZA-UNA-VOLTA DEI LEAD UFFICIALI 15/30/60, CATCH-UP BACKLOG 7 GIORNI DAL 07:35Z, NIENTE TIMEOUT DA 6 MIN NEL JOB RADAR (BUILD=248, release)
 VERSION=1.3.1.10
 MAJOR=1
