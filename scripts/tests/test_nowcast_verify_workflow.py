@@ -89,6 +89,13 @@ def test_nowcast_verify_workflow_is_separate_with_own_concurrency():
     trig = doc.get("on", doc.get(True))
     assert isinstance(trig, dict)
     assert "workflow_dispatch" in trig
+    # trigger primario: al completamento del workflow radar (stesso nome
+    # esatto della prima riga di radar-engine.yml), ogni ~10 minuti
+    radar_name = _text(RADAR).splitlines()[0].split("name:", 1)[1].strip()
+    wrun = trig.get("workflow_run")
+    assert isinstance(wrun, dict)
+    assert wrun.get("workflows") == [radar_name]
+    assert wrun.get("types") == ["completed"]
     sched = trig.get("schedule")
     assert isinstance(sched, list) and sched and "cron" in sched[0]
     conc = doc.get("concurrency") or {}

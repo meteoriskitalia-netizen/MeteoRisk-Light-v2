@@ -20,10 +20,16 @@ name: Nowcast Verification (a posteriori)
 #     committa perche' gli step di pubblicazione sono `if: always()`);
 #   - recupero backlog: `--catchup-hours 168` (retention 7 giorni) con
 #     priorita' al buco dall'ultimo slot della serie in avanti.
-# Trigger: schedule nativo ogni 10 minuti (sfasato di 2' dai dispatch del
-# radar, che stanno a :05/:15/...) + workflow_dispatch manuale.
+# Trigger: `workflow_run` sul completamento di radar-engine (ogni 10 minuti
+# in produzione, quando cron-job.org lancia il radar) + schedule nativo di
+# riserva ogni 10 minuti (sfasato di 2' dai dispatch radar) + workflow_dispatch
+# manuale. Il workflow di verifica resta separato da quello radar: non ne
+# eredita job, concurrency ne' dipendenze.
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Radar Engine (Fase 1 — Storm Detection & Tracking)"]
+    types: [completed]
   schedule:
     - cron: "2,12,22,32,42,52 * * * *"
 
