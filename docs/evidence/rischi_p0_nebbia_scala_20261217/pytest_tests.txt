@@ -1,0 +1,558 @@
+...............FFFFFFFFFFFF............................................. [  6%]
+............FFF......................................................... [ 12%]
+......................F................................ssssssss......... [ 18%]
+...........................................................ss........... [ 24%]
+........................................................................ [ 31%]
+........................................................................ [ 37%]
+...............F........s............................................... [ 43%]
+........................................................................ [ 49%]
+........................................................................ [ 55%]
+........................................................................ [ 62%]
+.....................F.................................................. [ 68%]
+........................................................................ [ 74%]
+........................................................................ [ 80%]
+.............................................................F.......... [ 86%]
+........................................................................ [ 93%]
+........................................................................ [ 99%]
+.......                                                                  [100%]
+================================== FAILURES ===================================
+____________________ test_real_reduced_frames_are_readable ____________________
+
+    def test_real_reduced_frames_are_readable():
+        for p in (BLOCK_OM, NOBLOCK_OM):
+>           r = OmFileReader.from_path(str(p))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           OSError: Impossibile trovare il percorso specificato. (os error 3)
+
+scripts\tests\synoptic\test_build_synoptic.py:50: OSError
+_____________________ test_no_synthetic_values_in_example _____________________
+
+    def test_no_synthetic_values_in_example():
+        """L'esempio e' stato generato dalla fixture reale: Z500 coincide col frame."""
+>       ex = json.loads((ROOT / "example_synoptic.json").read_text(encoding="utf-8"))
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+scripts\tests\synoptic\test_build_synoptic.py:62: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:787: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/example_synoptic.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\aless\\Desktop\\meteorisk\\work_13111\\build\\example_synoptic.json'
+
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:771: FileNotFoundError
+____________________________ test_schema_is_exact _____________________________
+
+    def test_schema_is_exact():
+>       obj = _run(BLOCK_OM, BLOCK_MAN, "2026-11-17T12:00:00Z")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+scripts\tests\synoptic\test_build_synoptic.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\tests\synoptic\test_build_synoptic.py:43: in _run
+    m = _load_manifest(man)
+        ^^^^^^^^^^^^^^^^^^^
+scripts\tests\synoptic\test_build_synoptic.py:39: in _load_manifest
+    return json.loads(p.read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:787: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/fixtures/latest_block_reduced.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\aless\\Desktop\\meteorisk\\work_13111\\build\\fixtures\\latest_block_reduced.json'
+
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:771: FileNotFoundError
+__________________________ test_only_validated_kinds __________________________
+
+    def test_only_validated_kinds():
+        for om, man, when in ((BLOCK_OM, BLOCK_MAN, "2026-11-17T12:00:00Z"),
+                              (NOBLOCK_OM, NOBLOCK_MAN, "2026-11-17T18:00:00Z")):
+>           kinds = {f["kind"] for f in _run(om, man, when)["features"]}
+                                        ^^^^^^^^^^^^^^^^^^^
+
+scripts\tests\synoptic\test_build_synoptic.py:102: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\tests\synoptic\test_build_synoptic.py:43: in _run
+    m = _load_manifest(man)
+        ^^^^^^^^^^^^^^^^^^^
+scripts\tests\synoptic\test_build_synoptic.py:39: in _load_manifest
+    return json.loads(p.read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:787: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/fixtures/latest_block_reduced.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\aless\\Desktop\\meteorisk\\work_13111\\build\\fixtures\\latest_block_reduced.json'
+
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:771: FileNotFoundError
+__________________________ test_block_citation_only ___________________________
+
+    def test_block_citation_only():
+>       obj = _run(BLOCK_OM, BLOCK_MAN, "2026-11-17T12:00:00Z")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+scripts\tests\synoptic\test_build_synoptic.py:109: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\tests\synoptic\test_build_synoptic.py:43: in _run
+    m = _load_manifest(man)
+        ^^^^^^^^^^^^^^^^^^^
+scripts\tests\synoptic\test_build_synoptic.py:39: in _load_manifest
+    return json.loads(p.read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:787: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/fixtures/latest_block_reduced.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\aless\\Desktop\\meteorisk\\work_13111\\build\\fixtures\\latest_block_reduced.json'
+
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:771: FileNotFoundError
+________________ test_raw_fields_have_no_calibrated_threshold _________________
+
+    def test_raw_fields_have_no_calibrated_threshold():
+        for om, man, when in ((BLOCK_OM, BLOCK_MAN, "2026-11-17T12:00:00Z"),
+                              (NOBLOCK_OM, NOBLOCK_MAN, "2026-11-17T18:00:00Z")):
+>           raw = [f for f in _run(om, man, when)["features"] if f["kind"] == "raw_field"]
+                              ^^^^^^^^^^^^^^^^^^^
+
+scripts\tests\synoptic\test_build_synoptic.py:124: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\tests\synoptic\test_build_synoptic.py:43: in _run
+    m = _load_manifest(man)
+        ^^^^^^^^^^^^^^^^^^^
+scripts\tests\synoptic\test_build_synoptic.py:39: in _load_manifest
+    return json.loads(p.read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:787: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/fixtures/latest_block_reduced.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\aless\\Desktop\\meteorisk\\work_13111\\build\\fixtures\\latest_block_reduced.json'
+
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:771: FileNotFoundError
+_______________ test_raw_field_geometry_comes_from_real_extrema _______________
+
+    def test_raw_field_geometry_comes_from_real_extrema():
+        """Un punto della polilinea rh850 e' esattamente l'argmax del campo reale."""
+>       obj = _run(BLOCK_OM, BLOCK_MAN, "2026-11-17T12:00:00Z")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+scripts\tests\synoptic\test_build_synoptic.py:135: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\tests\synoptic\test_build_synoptic.py:43: in _run
+    m = _load_manifest(man)
+        ^^^^^^^^^^^^^^^^^^^
+scripts\tests\synoptic\test_build_synoptic.py:39: in _load_manifest
+    return json.loads(p.read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:787: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/fixtures/latest_block_reduced.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\aless\\Desktop\\meteorisk\\work_13111\\build\\fixtures\\latest_block_reduced.json'
+
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:771: FileNotFoundError
+__________________ test_horizon_exhausted_on_gapped_domains ___________________
+
+    def test_horizon_exhausted_on_gapped_domains():
+>       obj = _run(NOBLOCK_OM, NOBLOCK_MAN, "2026-11-17T18:00:00Z")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+scripts\tests\synoptic\test_build_synoptic.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\tests\synoptic\test_build_synoptic.py:43: in _run
+    m = _load_manifest(man)
+        ^^^^^^^^^^^^^^^^^^^
+scripts\tests\synoptic\test_build_synoptic.py:39: in _load_manifest
+    return json.loads(p.read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:787: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/fixtures/latest_reduced.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\aless\\Desktop\\meteorisk\\work_13111\\build\\fixtures\\latest_reduced.json'
+
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:771: FileNotFoundError
+______________________ test_full_window_is_not_exhausted ______________________
+
+    def test_full_window_is_not_exhausted():
+        """Manifest con frame reali fino a ref+168h: nessun buco dichiarato."""
+>       man = _load_manifest(BLOCK_MAN)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+scripts\tests\synoptic\test_build_synoptic.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\tests\synoptic\test_build_synoptic.py:39: in _load_manifest
+    return json.loads(p.read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:787: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/fixtures/latest_block_reduced.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\aless\\Desktop\\meteorisk\\work_13111\\build\\fixtures\\latest_block_reduced.json'
+
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:771: FileNotFoundError
+_________________ test_no_frame_in_window_is_null_with_reason _________________
+
+    def test_no_frame_in_window_is_null_with_reason():
+>       man = _load_manifest(BLOCK_MAN)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+scripts\tests\synoptic\test_build_synoptic.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\tests\synoptic\test_build_synoptic.py:39: in _load_manifest
+    return json.loads(p.read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:787: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/fixtures/latest_block_reduced.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\aless\\Desktop\\meteorisk\\work_13111\\build\\fixtures\\latest_block_reduced.json'
+
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:771: FileNotFoundError
+_________________ test_missing_z500_gives_raw_field_not_block _________________
+
+tmp_path = WindowsPath('C:/Users/aless/AppData/Local/Temp/pytest-of-aless/pytest-2327/test_missing_z500_gives_raw_fi0')
+
+    def test_missing_z500_gives_raw_field_not_block(tmp_path):
+        """Riscrive la fixture reale SENZA Z500: il blocco non puo' essere emesso."""
+>       src = OmFileReader.from_path(str(BLOCK_OM))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       OSError: Impossibile trovare il percorso specificato. (os error 3)
+
+scripts\tests\synoptic\test_build_synoptic.py:184: OSError
+________________________ test_tm90_out_of_grid_reason _________________________
+
+    def test_tm90_out_of_grid_reason():
+        """Un dominio che non raggiunge 80N NON puo' emettere block."""
+>       r = OmFileReader.from_path(str(BLOCK_OM))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       OSError: Impossibile trovare il percorso specificato. (os error 3)
+
+scripts\tests\synoptic\test_build_synoptic.py:213: OSError
+_____________________ test_g1_release_has_no_live_dataset _____________________
+
+    def test_g1_release_has_no_live_dataset():
+        latest = common.REPO_ROOT / "data" / "latest"
+        json_files = list(latest.glob("*.json"))
+>       assert json_files == [], "G1: data/latest non deve contenere dataset locale: %s" % json_files
+E       AssertionError: G1: data/latest non deve contenere dataset locale: [WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/data/latest/hourly_extended.json'), WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/data/latest/metadata.json'), WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/data/latest/meteorisk-points.json'), WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/data/latest/meteorisk-provinces.json'), WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/data/latest/simple_hourly.json'), WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/data/latest/validation.json'), WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/data/latest/weekly.json')]
+E       assert [WindowsPath(...n.json'), ...] == []
+E         
+E         Left contains 7 more items, first extra item: WindowsPath('C:/Users/aless/Desktop/meteorisk/work_13111/build/data/latest/hourly_extended.json')
+E         Use -v to get more diff
+
+scripts\tests\test_bootstrap.py:82: AssertionError
+_____________________ test_g1_state_is_bootstrap_pending ______________________
+
+    def test_g1_state_is_bootstrap_pending():
+        state = common.load_run_state()
+>       assert state.get("status") == "bootstrap_pending"
+E       AssertionError: assert 'live' == 'bootstrap_pending'
+E         
+E         - bootstrap_pending
+E         + live
+
+scripts\tests\test_bootstrap.py:88: AssertionError
+________________________ test_g1_api_usage_config_only ________________________
+
+    def test_g1_api_usage_config_only():
+        # configurazione guardrails pristine su file temporaneo: non dipende dallo
+        # stato di esecuzioni precedenti e non tocca il file di release.
+        real = common.API_USAGE_JSON
+        try:
+            common.API_USAGE_JSON = Path(__file__).resolve().parent / "_tmp_g1_api_usage.json"
+            common.API_USAGE_JSON.write_text(
+                (common.REPO_ROOT / "data" / "state" / "api_usage.json").read_text(encoding="utf-8"),
+                encoding="utf-8")
+            usage = common.load_usage_state()
+>           assert usage.get("days") == {}
+E           AssertionError: assert {'2026-10-06'...50, ...}, ...} == {}
+E             
+E             Left contains 73 more items:
+E             {'2026-10-06': {'batches': 15,
+E                             'bytes': 44637780,
+E                             'canary_requests': 0,
+E                             'checks': 5,
+E                             'failed': 0,...
+E             
+E             ...Full output truncated (726 lines hidden), use '-vv' to show
+
+scripts\tests\test_bootstrap.py:104: AssertionError
+_______________________ test_view_is_mutually_exclusive _______________________
+
+    def test_view_is_mutually_exclusive():
+        html = io.open(_html_path(), encoding="utf-8", newline="").read()
+>       start = html.index("function nowcastSetView(view)")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: substring not found
+
+scripts\tests\test_cloud_toggle_is_separate.py:44: ValueError
+____ test_timeline_step_invokes_the_generator_with_the_expected_arguments _____
+
+    def test_timeline_step_invokes_the_generator_with_the_expected_arguments():
+        _pos, step = _step("timeline")
+        run = step["run"]
+    
+        assert GENERATOR_REL.replace("/", "/") in run, \
+            "il comando non invoca %s" % GENERATOR_REL
+        # Il file citato dal workflow deve esistere davvero nel repo.
+        cited = re.search(r"scripts/forecast_v2/[A-Za-z0-9_]+\.py", run)
+        assert cited is not None
+        assert os.path.isfile(os.path.join(REPO_ROOT, cited.group(0))), \
+            "lo script citato dal workflow non esiste: %s" % cited.group(0)
+    
+        assert "--root data/fm2-rendered" in run, "manca --root (checkout fm2-rendered)"
+        assert "--regions" in run, "manca --regions (regioni presenti)"
+        assert "--path-list" in run, \
+            "manca --path-list: i frame citati non sarebbero verificati"
+        assert '--out-root "$TMP_OUT"' in run, \
+            "la timeline deve essere costruita in una directory temporanea"
+>       assert "git ls-tree -r --name-only FETCH_HEAD" in run, \
+            "l'inventario deve venire dall'albero del branch (nessun blob scaricato)"
+E       AssertionError: l'inventario deve venire dall'albero del branch (nessun blob scaricato)
+E       assert 'git ls-tree -r --name-only FETCH_HEAD' in 'set -u\nTMP_OUT="$(mktemp -d)"\nFOUND=""\n# Una regione entra solo se ha almeno un `<dominio>/runs/`: passare a\n# `-...file gia\' sul branch resta invariato)."\n  fi\ndone\necho "timeline_ok=true" >> "$GITHUB_OUTPUT"\nrm -rf "$TMP_OUT"\n'
+
+scripts\tests\test_index_workflow_timeline_wiring.py:188: AssertionError
+___________ test_incrementale_da_meta_e_identico_al_render_completo ___________
+
+domain_tree = {'in_root': 'C:\\Users\\aless\\AppData\\Local\\Temp\\pytest-of-aless\\pytest-2327\\test_incrementale_da_meta_e_id0\\in...: 'C:\\Users\\aless\\AppData\\Local\\Temp\\pytest-of-aless\\pytest-2327\\test_incrementale_da_meta_e_id0\\in\\testdom'}
+tmp_path = WindowsPath('C:/Users/aless/AppData/Local/Temp/pytest-of-aless/pytest-2327/test_incrementale_da_meta_e_id0')
+
+    def test_incrementale_da_meta_e_identico_al_render_completo(domain_tree, tmp_path):
+        out_a = tmp_path / "a"
+        _require(domain_tree["in_root"], out_a)
+    
+        out_b = tmp_path / "b"
+        _require(domain_tree["in_root"], out_b, extra=["--limit-frames", "2"])
+        half = _webps(out_b)
+        assert len(half) == 2 * len(VARS)
+        lst = _write_list(tmp_path / "half.txt", half)
+    
+        rc = _run(domain_tree["in_root"], out_b, ["--existing-list", lst])
+        assert rc == 0
+    
+        assert _webps(out_b) == _webps(out_a), "stessi file, stessi byte"
+        assert _manifests_no_ts(out_b) == _manifests_no_ts(out_a), \
+            "manifest in unione identico al completo (a meno di generated_at)"
+        for name in ("index.json",):
+            for region in (REGION, "europa", "north", "domain"):
+                pa = os.path.join(str(out_a), region, name)
+                pb = os.path.join(str(out_b), region, name)
+                assert os.path.isfile(pa) == os.path.isfile(pb)
+                if os.path.isfile(pa):
+                    with open(pa, "r", encoding="utf-8") as fh:
+                        ja = json.load(fh)
+                    with open(pb, "r", encoding="utf-8") as fh:
+                        jb = json.load(fh)
+                    ja.pop("generated_at", None)
+                    jb.pop("generated_at", None)
+>                   assert ja == jb, "index.json %s diverso" % region
+E                   AssertionError: index.json italia diverso
+E                   assert {'version': '...'light'], ...} == {'version': '...'light'], ...}
+E                     
+E                     Omitting 5 identical items, use -vv to show
+E                     Differing items:
+E                     {'domains': {'testdom': {'bbox': {'lat_min': 36.5, 'lon_min': 6.5, 'lat_max': 47.2, 'lon_max': 17.2}, 'bounds': [[36.5, 6.5], [47.2, 17.2]], 'grid': {'nx': 9, 'ny': 9}, 'reference_time': '2026-01-01T00:00:00Z', ...}}} != {'domains': {'testdom': {'bbox': {'lat_min': 36.5, 'lon_min': 6.5, 'lat_max': 47.2, 'lon_max': 17.2}, 'bounds': [[36.5, 6.5], [47.2, 17.2]], 'grid': {'nx': 9, 'ny': 9}, 'reference_time': '2026-01-01T00:00:00Z', ...}}}
+E                     Use -v to get more diff
+
+scripts\tests\test_render_fm_webp_incremental.py:429: AssertionError
+---------------------------- Captured stdout call -----------------------------
+[domain] testdom
+  [upsample] italia x1 9x12 (Mercatore, pixel quadrato 0.7500)
+  [workers] 1 (seriale)
+[render] testdom: 4 frame, 8 webp, 528 bytes, 0.2s
+  ok=8 skipped=0
+[done] frames written: 8 -> C:\Users\aless\AppData\Local\Temp\pytest-of-aless\pytest-2327\test_incrementale_da_meta_e_id0\a
+[domain] testdom
+  [upsample] italia x1 9x12 (Mercatore, pixel quadrato 0.7500)
+  [workers] 1 (seriale)
+[render] testdom: 2 frame, 4 webp, 278 bytes, 0.1s
+  ok=4 skipped=0
+[done] frames written: 4 -> C:\Users\aless\AppData\Local\Temp\pytest-of-aless\pytest-2327\test_incrementale_da_meta_e_id0\b
+[incremental] elenco esistente: 4 path in 2 directory letti in 0.001 s
+[domain] testdom
+  [upsample] italia x1 9x12 (Mercatore, pixel quadrato 0.7500)
+  [workers] 1 (seriale)
+  [incremental] 2/2 directory (regione,var) riusabili, 4 file elencati
+  [incremental] testdom: 2 frame gia' pubblicati (saltati), 2 frame resi, 4 WebP scritti
+  [incremental] testdom: celle (regione,variabile,frame) gia' pubblicate 4 su 8, 4 variabili x frame da rendere
+[render] testdom: 2 frame, 4 webp, 250 bytes, 0.1s
+  ok=4 skipped=0
+[done] frames written: 4 -> C:\Users\aless\AppData\Local\Temp\pytest-of-aless\pytest-2327\test_incrementale_da_meta_e_id0\b
+___________ test_prev_buckets_are_pruned_to_the_hours_still_needed ____________
+
+    def test_prev_buckets_are_pruned_to_the_hours_still_needed():
+        """A 14:30 le ore di ieri <= 14 non entrano piu' in nessuna finestra."""
+        previous = {
+            "schema": bds.SCHEMA,
+            "day": "2026-11-24",
+            "prev_day": "2026-11-23",
+            "stations": {"IT001": {
+                "name": "Roma Test",
+                "pts": [],
+                "rh": {str(h): 1.0 for h in range(15)},      # oggi 00..14
+                "rh_prev": {str(h): 1.0 for h in range(24)},  # ieri 00..23
+            }},
+        }
+        doc = bds.build(
+            latest(station("2026-11-24T13:35:00Z")),
+            previous,
+            local_ms("2026-11-24", 14, 30),
+        )
+        rec = doc["stations"]["IT001"]
+>       assert sorted(int(k) for k in rec["rh_prev"]) == list(range(14, 24))
+E       assert [13, 14, 15, 16, 17, 18, ...] == [14, 15, 16, 17, 18, 19, ...]
+E         
+E         At index 0 diff: 13 != 14
+E         Left contains one more item: 23
+E         Use -v to get more diff
+
+scripts\tests\test_station_rolling_windows.py:202: AssertionError
+=========================== short test summary info ===========================
+FAILED scripts/tests/synoptic/test_build_synoptic.py::test_real_reduced_frames_are_readable
+FAILED scripts/tests/synoptic/test_build_synoptic.py::test_no_synthetic_values_in_example
+FAILED scripts/tests/synoptic/test_build_synoptic.py::test_schema_is_exact - ...
+FAILED scripts/tests/synoptic/test_build_synoptic.py::test_only_validated_kinds
+FAILED scripts/tests/synoptic/test_build_synoptic.py::test_block_citation_only
+FAILED scripts/tests/synoptic/test_build_synoptic.py::test_raw_fields_have_no_calibrated_threshold
+FAILED scripts/tests/synoptic/test_build_synoptic.py::test_raw_field_geometry_comes_from_real_extrema
+FAILED scripts/tests/synoptic/test_build_synoptic.py::test_horizon_exhausted_on_gapped_domains
+FAILED scripts/tests/synoptic/test_build_synoptic.py::test_full_window_is_not_exhausted
+FAILED scripts/tests/synoptic/test_build_synoptic.py::test_no_frame_in_window_is_null_with_reason
+FAILED scripts/tests/synoptic/test_build_synoptic.py::test_missing_z500_gives_raw_field_not_block
+FAILED scripts/tests/synoptic/test_build_synoptic.py::test_tm90_out_of_grid_reason
+FAILED scripts/tests/test_bootstrap.py::test_g1_release_has_no_live_dataset
+FAILED scripts/tests/test_bootstrap.py::test_g1_state_is_bootstrap_pending - ...
+FAILED scripts/tests/test_bootstrap.py::test_g1_api_usage_config_only - Asser...
+FAILED scripts/tests/test_cloud_toggle_is_separate.py::test_view_is_mutually_exclusive
+FAILED scripts/tests/test_index_workflow_timeline_wiring.py::test_timeline_step_invokes_the_generator_with_the_expected_arguments
+FAILED scripts/tests/test_render_fm_webp_incremental.py::test_incrementale_da_meta_e_identico_al_render_completo
+FAILED scripts/tests/test_station_rolling_windows.py::test_prev_buckets_are_pruned_to_the_hours_still_needed
+19 failed, 1129 passed, 11 skipped in 244.90s (0:04:04)
+EXIT_MAIN 1

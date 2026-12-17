@@ -1,0 +1,49 @@
+  [PASS] fogLevelFromVisibility(1200) = 0 ┬À got 0
+  [PASS] fogLevelFromVisibility(1000) = 0 ┬À got 0
+  [PASS] fogLevelFromVisibility(999.9) = 1 ┬À got 1
+  [PASS] fogLevelFromVisibility(500) = 1 ┬À got 1
+  [PASS] fogLevelFromVisibility(499) = 2 ┬À got 2
+  [PASS] fogLevelFromVisibility(200) = 2 ┬À got 2
+  [PASS] fogLevelFromVisibility(199) = 3 ┬À got 3
+  [PASS] fogLevelFromVisibility(50) = 3 ┬À got 3
+  [PASS] fogLevelFromVisibility(49) = 4 ┬À got 4
+  [PASS] fogLevelFromVisibility(0) = 4 ┬À got 4
+  [PASS] fogLevelFromVisibility(null) = 0 ┬À got 0
+  [PASS] fogLevelFromVisibility(undefined) = 0 ┬À got 0
+  [PASS] day: ora piu' severa = vis 40 m -> L4, source visibility
+  [PASS] oraria: livelli per ora [3]=2 [6]=3 [9]=4 [12]=1 (700 m <1000) [0]=0
+  [PASS] oraria: source visibility solo dove c'e' nebbia
+  [PASS] pari livello L2: vince la visibility minore (300 m, ora 8)
+  [PASS] fallback WMO 45 con visibility tutta null -> L1 ora 5 (wmo_code)
+  [PASS] fallback WMO 48 senza campo visibility -> L1 ora 7 code 48
+  [PASS] visibility presente >=1000 m: il codice 45 non e' piu' unico trigger (L0)
+  [PASS] ora con visibility null + codice 48 -> fallback L1 ora 4
+  [PASS] etichetta badge: mostra la visibilita' prevista (400 m) e la densita'
+  [PASS] etichetta badge: fallback dice codice WMO 45 e visibilita' non disponibile
+  [PASS] computeRisksForAgg: badge fog da agg.fog.level (nessun gate isSviluppoActive)
+  [PASS] computeRisksForAgg: fog porta level/visibility/source nel rischio
+  [PASS] RISK_DEFS.fog: etichetta ┬½Nebbia┬╗
+  [PASS] BADGE_LEVEL_RANGE.fog = [1,2,3,4]
+  [PASS] riskLevelLine/Impact gestiscono la densita' da visibilita'
+  [PASS] HOURLY_PARAMS include visibility
+  [PASS] HOURLY_PARAMS include cloud_cover
+  [PASS] HOURLY_PARAMS include snowfall_water_equivalent
+  [PASS] HOURLY_PARAMS: ordine storico preservato (primo campo temperature_2m, k_index prima degli opzionali)
+  [PASS] soglie pioggia badge/fill = >1/15/45/90
+  [PASS] soglie raffiche badge/fill = >25/40/60/80
+  [PASS] riskLevelR2 allineato al badge (pioggia/raffiche/prob/conv/temporale) ┬À []
+  [PASS] reason pioggia usa le stesse soglie (>90/>45/>15/>1)
+  [PASS] reason raffiche usa le stesse soglie (>80/>60/>40/>25)
+  [PASS] reason probabilita' >60% -> pioggia L1
+  [PASS] R2_COVERED_RISK_IDS = { rain: 1, wind: 1 } (thunderstorm tolto)
+  [PASS] computeRisksForAgg usa le stesse funzioni di soglia del fill
+  [PASS] computeR2ForStore: giornaliera su cumulata 24 h con riskLevelR2 (niente piu' soglie orarie su cumulate)
+  [PASS] nessuna vecchia soglia oraria 0.2/1/15/45 in riskLevelR2
+  [PASS] zoneRiskComponents non salta piu' supercell evento
+  [PASS] componenti: risk(R2), thunderstorm, fog, supercell evento; niente rain/wind/info ┬À ["fog:2","risk:3","supercell:3","thunderstorm:2"]
+  [PASS] mergeRiskLists: info (A) + attiva (B) a pari livello -> vince la voce attiva
+  [PASS] selectDay richiama window.hydroRefreshForDay()
+  [PASS] il refresh DPC non e' piu' affidato al solo listener click
+
+RESULT: PASS (0 errori)
+EXIT 0
