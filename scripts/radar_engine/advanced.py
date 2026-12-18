@@ -119,7 +119,11 @@ REFERENCE = {
         "SCELTA INGEGNERISTICA: 7 classi nel lessico; con la VMI 2D e i "
         "CAPPI sono producibili SINGLE_CELL, MULTICELL, SQUALL_LINE e MCS. "
         "L'elongazione e' PCA del poligono pubblicato (non il bbox) e "
-        "SQUALL_LINE richiede >=3 celle. MCS richiede area >=5000 km2, "
+        "SQUALL_LINE richiede >=3 celle. 1.3.1.17 — per track_type='cell' "
+        "il conteggio celle usato e' cell_count_effective = "
+        "max(cell_count, outline_core_count) (nuclei >=35 dBZ dell'outline), "
+        "lo stesso di system_type; per gli storm object resta cell_count. "
+        "MCS richiede area >=5000 km2, "
         "durata >=60 min, >=4 celle ed echo top >=6000 m (CAPPI): con il "
         "profilo CAPPI completo e' raggiungibile (misurato sul run "
         "2026-12-17T17:55Z, track 28: area 7272 km2, 8 celle, 65 min, echo "
@@ -273,7 +277,19 @@ def classify_morphology(candidate, *, shape_2d=None, rotation_evidence=None,
     echo_top = _echo_top_m(cand)
     vil = _vil_density(cand)
     strong_over = _strong_overhang(cand)
-    n_cells = _finite(_get(cand, "cell_count"))
+    n_cells_recorded = _finite(_get(cand, "cell_count_recorded"))
+    if n_cells_recorded is None:
+        n_cells_recorded = _finite(_get(cand, "cell_count"))
+    n_cells = n_cells_recorded
+    core_count = _finite(_get(cand, "outline_core_count"))
+    # 1.3.1.17 — coerenza con system_type/derive_system_type: per il layer
+    # cella il conteggio celle usato dalle regole e' cell_count_effective =
+    # max(cell_count, outline_core_count) (nuclei >=35 dBZ dell'outline).
+    # Prima usava solo cell_count=1 per costruzione -> SINGLE_CELL anche con
+    # 2+ nuclei e system_type multicell_cluster (cel138).
+    if (cand.get("track_type") or "cell") == "cell":
+        if core_count is not None and (n_cells is None or core_count > n_cells):
+            n_cells = core_count
     area = _finite(_get(cand, "area_km2"))
     duration = _finite(_get(cand, "motion", "duration_min"))
     n_points = _finite(_get(cand, "n_points"))
@@ -382,7 +398,9 @@ def classify_morphology(candidate, *, shape_2d=None, rotation_evidence=None,
         supercell_shape_without_doppler=shape_supercell,
         rule=rule, gates=gates,
         values={"echo_top_m": echo_top, "vil_density_g_m3": vil,
-                "cell_count": n_cells, "area_km2": area,
+                "cell_count": n_cells, "cell_count_recorded": n_cells_recorded,
+                "cell_count_effective": n_cells,
+                "outline_core_count": core_count, "area_km2": area,
                 "duration_min": duration, "n_points": n_points},
         shape_2d={"elongation": elong, "bow_score": bow})
 

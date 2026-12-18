@@ -119,8 +119,8 @@ def test_temporary_non_observation_from_coasted_point():
 
 
 def test_published_tracks_json_contains_block_without_touching_existing_fields():
-    # Confronto con il record pristino: solo la chiave `tracking_events` e'
-    # aggiunta, tutti gli altri valori restano identici.
+    # Confronto con il record pristino: le chiavi aggiunte sono `tracking_events`
+    # e (dalla 1.3.1.17) `system_type`; tutti gli altri valori restano identici.
     b = models.EngineBundle("ok", RADAR_TS, output.SOURCE_LABEL)
     b.radar_timestamp_iso = RADAR_TS
     b.radar_timestamp_ms = T0
@@ -131,10 +131,12 @@ def test_published_tracks_json_contains_block_without_touching_existing_fields()
     payload = output.build_tracks(b)
     rec = payload["tracks"][0]
     assert rec["tracking_events"]["schema"] == "meteorisk.tracking_events/1"
+    assert rec["system_type"]["schema"] == "meteorisk.system_type/1"
     pristine = t.to_dict()
     for key, value in pristine.items():
         assert rec[key] == value, key
-    assert set(rec.keys()) - set(pristine.keys()) == {"tracking_events"}
+    assert set(rec.keys()) - set(pristine.keys()) == {"tracking_events",
+                                                      "system_type"}
 
 
 def test_published_storm_tracks_json_contains_block():

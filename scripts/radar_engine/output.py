@@ -27,6 +27,7 @@ import numpy as np
 from . import models
 from . import convective_structure as cs_mod
 from . import tracking as _tracking
+from . import taxonomy as _taxonomy
 
 SOURCE_LABEL = "Radar-DPC VMI (GeoTIFF quantitativo)"
 # Descrittori di forma/scala pubblicabili (senza watershed, senza classi).
@@ -462,6 +463,11 @@ def build_latest(bundle, engine_meta=None, previous=None):
         "births_latest_frame": _births_latest_frame(bundle),
         "warnings": bundle.warnings[-50:],
     }
+    # 1.3.1.17 — ADDITIVO: riepilogo del system_type per TRACK (stessi
+    # conteggi che tracks.json / storm_tracks.json portano per record).
+    tst = _track_system_type_summary(bundle)
+    if tst:
+        payload["track_system_type"] = tst
     # 1.2.4.26 — blocco ADDITIVO `cappi_fetch` (verdetto del gate grandine +
     # livelli CAPPI effettivi). Presente solo quando c'e' un riepilogo da
     # pubblicare: nessuna chiave esistente cambia forma o valore.
@@ -941,6 +947,45 @@ def _taxonomy_summary(bundle, records):
     }
 
 
+def _track_system_type_summary(bundle):
+    """Riepilogo ADDITIVO del system_type per track (1.3.1.17, latest.json).
+
+    Stessi conteggi dei file tracks.json / storm_tracks.json: totali, conteggi
+    per valore del lessico chiuso e motivi di null. Se il bundle non ha ne'
+    tracks ne' storm_tracks (chiamanti storici) ritorna {} -> nessuna chiave.
+    """
+    if not hasattr(bundle, "tracks") and not hasattr(bundle, "storm_tracks"):
+        return {}
+    idx = _track_structure_index(bundle)
+    out = {
+        "schema": "meteorisk.system_type/1",
+        "source": "radar_engine.taxonomy.derive_track_system_type (track-level)",
+        "limits": _taxonomy.TRACK_SYSTEM_TYPE_LIMITS,
+        "thresholds": ("radar_engine.taxonomy.DEFAULT_THRESHOLDS (stesse di "
+                       "derive_system_type; SCELTA INGEGNERISTICA non validata)"),
+        "confidence_max": "low",
+    }
+    for kind in ("cell", "storm_object"):
+        pool = (getattr(bundle, "storm_tracks", None)
+                if kind == "storm_object" else getattr(bundle, "tracks", None))
+        pool = list(pool or [])
+        tracks = [t for t in pool if len(t.points) >= 2]
+        counts = {k: 0 for k in _taxonomy.SYSTEM_TYPES}
+        null_reasons = {}
+        for t in tracks:
+            st = _taxonomy.derive_track_system_type(
+                t.to_dict(), kind, structure=idx.get((kind, t.track_id)))
+            v = st.get("value")
+            counts[v if v in counts else "unknown"] += 1
+            r = st.get("null_reason")
+            if r:
+                null_reasons[r] = null_reasons.get(r, 0) + 1
+        out[kind + "_tracks_total"] = len(tracks)
+        out[kind + "_system_type_counts"] = counts
+        out[kind + "_null_reason_counts"] = null_reasons
+    return out
+
+
 def _advanced_summary(bundle, records=None):
     """FASE 7: conteggi verificabili per latest.json (nessun dato raw).
 
@@ -1281,14 +1326,49 @@ def build_hrd_geojson(bundle):
     }
 
 
+def _track_structure_index(bundle):
+    """Indice (track_type, track_id) -> record di struttura (1.3.1.17).
+
+    Serve a ``taxonomy.derive_track_system_type`` per leggere
+    ``outline_core_count`` (nuclei >=35 dBZ dell'outline) dei track cella.
+    Join stretto per track_id + track_type: nessun match fuzzy e nessuna
+    corrispondenza inventata."""
+    idx = {}
+    for rec in getattr(bundle, "convective_structures", None) or []:
+        if not isinstance(rec, dict):
+            continue
+        tt = rec.get("track_type") or "cell"
+        tid = rec.get("track_id")
+        if tid is None:
+            continue
+        idx.setdefault((tt, tid), rec)
+    return idx
+
+
+def _track_payloads(bundle, kind):
+    """Track dict + blocco compatto `system_type` (tracks/storm_tracks)."""
+    if kind == "storm_object":
+        tracks = [t for t in (getattr(bundle, "storm_tracks", None) or [])
+                  if len(t.points) >= 2]
+    else:
+        tracks = [t for t in (getattr(bundle, "tracks", None) or [])
+                  if len(t.points) >= 2]
+    idx = _track_structure_index(bundle)
+    out = []
+    for t in tracks:
+        d = _with_tracking_events(t.to_dict(), t, bundle.radar_timestamp_iso)
+        d["system_type"] = _taxonomy.derive_track_system_type(
+            d, kind, structure=idx.get((kind, t.track_id)))
+        out.append(d)
+    return out
+
+
 def build_tracks(bundle):
-    tracks = [t for t in bundle.tracks if len(t.points) >= 2]
     return {
         "generated_at": bundle.generated_at_iso,
         "radar_timestamp": bundle.radar_timestamp_iso,
         "status": bundle.status,
-        "tracks": [_with_tracking_events(t.to_dict(), t, bundle.radar_timestamp_iso)
-                   for t in tracks],
+        "tracks": _track_payloads(bundle, "cell"),
     }
 
 
@@ -1347,14 +1427,11 @@ def build_storm_objects_geojson(bundle):
 
 
 def build_storm_tracks(bundle):
-    tracks = [t for t in getattr(bundle, "storm_tracks", [])
-              if len(t.points) >= 2]
     return {
         "generated_at": bundle.generated_at_iso,
         "radar_timestamp": bundle.radar_timestamp_iso,
         "status": bundle.status,
-        "tracks": [_with_tracking_events(t.to_dict(), t, bundle.radar_timestamp_iso)
-                   for t in tracks],
+        "tracks": _track_payloads(bundle, "storm_object"),
     }
 
 
@@ -1716,6 +1793,17 @@ def validate_outputs(out_dir):
         return errors
     if not isinstance(tracks.get("tracks"), list):
         errors.append("tracks.json missing 'tracks' list")
+    # 1.3.1.17 — system_type per track (blocco compatto): stesso contratto
+    # delle strutture (lessico chiuso, null_reason se unknown, niente
+    # confirmed/NWP, basis/support/confidence). Richiesto su ogni track.
+    for tr in tracks.get("tracks") or []:
+        if not isinstance(tr, dict):
+            continue
+        st = tr.get("system_type")
+        if st is None:
+            errors.append("tracks.json system_type missing")
+            continue
+        _validate_system_type_block(st, "tracks.json", errors)
     # Fase 1.7 storm layer (additivo; richiesto se presenti i file)
     for name in ("storm_objects.geojson", "storm_tracks.json"):
         path = os.path.join(out_dir, name)
@@ -1729,8 +1817,19 @@ def validate_outputs(out_dir):
             continue
         if name.endswith(".geojson") and payload.get("type") != "FeatureCollection":
             errors.append(f"{name} not FeatureCollection")
-        if name == "storm_tracks.json" and not isinstance(payload.get("tracks"), list):
-            errors.append("storm_tracks.json missing 'tracks' list")
+        if name == "storm_tracks.json":
+            if not isinstance(payload.get("tracks"), list):
+                errors.append("storm_tracks.json missing 'tracks' list")
+            else:
+                for tr in payload.get("tracks") or []:
+                    if not isinstance(tr, dict):
+                        continue
+                    st = tr.get("system_type")
+                    if st is None:
+                        errors.append("storm_tracks.json system_type missing")
+                        continue
+                    _validate_system_type_block(
+                        st, "storm_tracks.json", errors)
     # HRD DPC (additivo; richiesto solo se il file e' stato scritto).
     hpath = os.path.join(out_dir, "hrd.geojson")
     if os.path.exists(hpath):
@@ -1791,23 +1890,32 @@ def validate_outputs(out_dir):
             st = rec.get("system_type") if isinstance(rec, dict) else None
             if st is None:
                 continue
-            if not isinstance(st, dict):
-                errors.append("convective_structures.json system_type not object")
-                continue
-            val = st.get("value")
-            if val not in ("isolated_cell", "multicell_cluster",
-                           "linear_system_candidate", "mcs_candidate",
-                           "areal_nonlinear_system", "embedded_convection",
-                           "stratiform_shield", "unknown"):
-                errors.append("convective_structures.json system_type value out of lexicon")
-            if val in (None, "unknown") and not st.get("null_reason"):
-                errors.append("convective_structures.json system_type null without reason")
-            if st.get("confirmed") is not False:
-                errors.append("convective_structures.json system_type confirmed != False")
-            if st.get("nwp_influence") != "none":
-                errors.append("convective_structures.json system_type nwp_influence != none")
-            if "basis" not in st or "rule_support" not in st or "confidence" not in st:
-                errors.append("convective_structures.json system_type missing basis/support/confidence")
-            if st.get("confidence") not in ("low", "medium"):
-                errors.append("convective_structures.json system_type confidence out of range")
+            _validate_system_type_block(st, "convective_structures.json", errors)
     return errors
+
+
+_SYSTEM_TYPE_LEXICON = (
+    "isolated_cell", "multicell_cluster", "linear_system_candidate",
+    "mcs_candidate", "areal_nonlinear_system", "embedded_convection",
+    "stratiform_shield", "unknown",
+)
+
+
+def _validate_system_type_block(st, where, errors):
+    """Contratto di un blocco system_type (struttura o track) -> errors."""
+    if not isinstance(st, dict):
+        errors.append(f"{where} system_type not object")
+        return
+    val = st.get("value")
+    if val not in _SYSTEM_TYPE_LEXICON:
+        errors.append(f"{where} system_type value out of lexicon")
+    if val in (None, "unknown") and not st.get("null_reason"):
+        errors.append(f"{where} system_type null without reason")
+    if st.get("confirmed") is not False:
+        errors.append(f"{where} system_type confirmed != False")
+    if st.get("nwp_influence") != "none":
+        errors.append(f"{where} system_type nwp_influence != none")
+    if "basis" not in st or "rule_support" not in st or "confidence" not in st:
+        errors.append(f"{where} system_type missing basis/support/confidence")
+    if st.get("confidence") not in ("low", "medium"):
+        errors.append(f"{where} system_type confidence out of range")

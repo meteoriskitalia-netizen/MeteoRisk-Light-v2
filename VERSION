@@ -1,7 +1,17 @@
-VERSION=1.3.1.16
-BUILD=254
+VERSION=1.3.1.17
+BUILD=255
 DATE=2026-12-18
-APP_FILE=mri-light-1.3.1.16.html
+APP_FILE=mri-light-1.3.1.17.html
+MeteoRisk Light - 1.3.1.17 - TIPO DI CELLA: fallback UI sempre con prefisso «Tipo:», coerenza cell_count/cell_count_effective e morphology_class allineata a system_type (nuclei >=35 dBZ; es. cel138 2 celle / Sistema multicella / Multicella), «Morfologia: …» nel dettaglio e dicitura squall line per linear_system_candidate, system_type compatto per ogni track in tracks.json e storm_tracks.json (derive_track_system_type, validazione output.py, summary in latest.json). (BUILD=255, release)
+VERSION=1.3.1.17
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=255
+RELEASE_TYPE=release
+DATE=2026-12-18
+NOTE=Release 1.3.1.17 BUILD=255 (bump dalla 1.3.1.16 BUILD=254). PEZZO TIPO DI CELLA (work_celltype). F1) scSystemType: se system_type manca nel payload il fallback restituisce sempre il prefisso «Tipo:» ('Tipo: <morfologia> (fallback: system_type assente nel payload)' oppure 'Tipo: non determinato (payload privo di system_type)'); test aggiornato. F2) Coerenza cella/nuclei: convective_structure._align_cell_count per track_type=cell pubblica cell_count = max(cell_count, outline_core_count) (nuclei >=35 dBZ dell'outline) e conserva l'originale in cell_count_recorded; advanced.classify_morphology usa lo stesso cell_count_effective (prima usava cell_count=1 per costruzione -> SINGLE_CELL mentre system_type diceva multicell_cluster); taxonomy.derive_system_type legge cell_count_recorded come conteggio registrato. UI: dettaglio riga «Morfologia: …» (+ «nuclei ≥35 dBZ: N (celle registrate: M)» se differiscono), etichetta «Linea convettiva (candidato) — squall line» con nota che squall line non e' un valore a se' di system_type e la morfologia 2D SQUALL_LINE e' «Linea di groppo», legenda aggiornata. F3) taxonomy.derive_track_system_type: blocco compatto system_type (meteorisk.system_type/1: value, label, basis, confidence, null_reason, status, nwp_influence, confirmed, rule_support, source, evidence ridotta) per ogni track di tracks.json e storm_tracks.json; stesse regole/soglie di derive_system_type (DEFAULT_THRESHOLDS, nessuna soglia nuova); limiti dichiarati in basis ed evidence: elongazione proxy da eccentricita' (non PCA outline) per i track cella, echo_top assente (mcs/linea non inventati), celle da join stretto per (track_type, track_id) alle strutture per i track cella (cell_count=1 per costruzione), max_cell_count per gli storm track, confidenza limitata a low e soglie SCELTA INGEGNERISTICA non validate; output.build_tracks/build_storm_tracks agganciano il blocco, output.validate_outputs valida tracks.json e storm_tracks.json con lo stesso contratto (lessico chiuso, null_reason, confirmed false, NWP none, basis/rule_support/confidence), build_latest aggiunge track_system_type (conteggi cell/storm, motivi null, limiti). UI: la lista «Celle tracciate» mostra Tipo:. Test: test_taxonomy_etichette_13112 esteso (cel138, _align_cell_count, derive_track_system_type, pubblicazione, validazione, summary), test_taxonomy_ui_13112 aggiornato (fallback con Tipo:, squall line, Morfologia); html syntax, node --check, suite radar_engine. Nuovo html mri-light-1.3.1.17.html; rimosso mri-light-1.3.1.16.html; CACHE_NAME=mri-1.3.1.17.
+APP_FILE=mri-light-1.3.1.17.html
 MeteoRisk Light - 1.3.1.16 - NEVE ATTUALE NEL PANNELLO LIVE: rimosso il layer «Neve prevista (punti 306)»; nuovi layer «Neve stimata radar+T» (STIMA, non osservazione: overlay raster da SRI DPC > 0,1 mm/h + Tw Stull 2011 da TEMP DPC e RH Open-Meteo, neve Tw <= 0,5 C tratteggio ciano, mista 0,5-1,5 C tratteggio ambra, data/radar/snow_est.json + snow_est.webp) e «Neve in atto (METAR)» (OSSERVATO diretto: marker da data/latest/snow_metar.json, snapshot server-side IEM IT__ASOS con QC wet-bulb <= 2,5 C). (BUILD=254, release)
 VERSION=1.3.1.16
 MAJOR=1

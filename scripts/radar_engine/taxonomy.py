@@ -219,8 +219,21 @@ REFERENCE = {
         "& Johnson 2000 MWR 128:3413-3436; Ashley et al. 2019 WAF "
         "34:1605-1631; BAMS 105(8) E1619-E1643; Witt et al. 1998 WAF "
         "13:286-303. Il contesto NWP resta fuori (nwp_influence=none); "
-        "nessuna probabilita' calibrata; status sempre candidate."),
+        "nessuna probabilita' calibrata; status sempre candidate. Per "
+        "track_type='cell' le celle usate dalle regole sono "
+        "cell_count_effective=max(cell_count, outline_core_count) (nuclei "
+        ">=35 dBZ dell'outline)."),
 }
+
+# 1.3.1.17 — `system_type` a livello di TRACK (tracks.json / storm_tracks.json).
+# Stesso ordine e stesse soglie di REFERENCE["system_type"], applicati ai
+# descrittori del track. Limiti dichiarati nel basis e nell'evidence.
+TRACK_SYSTEM_TYPE_LIMITS = (
+    "track-level: elongazione proxy da eccentricita' (non PCA outline), "
+    "echo_top assente, celle da join strutture per i track cella (0 se "
+    "nessuna struttura) o max_cell_count per gli storm track; soglie SCELTA "
+    "INGEGNERISTICA non validate su casi italiani"
+)
 
 LOGICAL_VARIABLES = (
     "echo_regime", "organization_mode", "system_scale", "morphology_tags",
@@ -1004,25 +1017,36 @@ def _system_type_field(value, *, basis, evidence, passed, total,
     return f
 
 
-def derive_system_type(record, taxonomy=None, observations=None, th=None):
+def derive_system_type(record, taxonomy=None, observations=None, th=None, *,
+                       geom_override=None, basis_note=None,
+                       confidence_cap=None, evidence_extra=None):
     """Tipo di sistema sintetico a una etichetta per il pannello.
 
     Solo descrittori radar osservati; nessun NWP. Ogni ritorno e' un campo
     con value/basis/evidence/rule_support/confidence/null_reason/source/
     reference/nwp_influence. Ordine delle regole in REFERENCE["system_type"].
+
+    1.3.1.17 — parametri opzionali per il livello TRACK (derive_track_system_type):
+    ``geom_override`` sostituisce la geometria PCA dell'outline, ``basis_note``
+    viene accodato al basis (limiti dichiarati), ``confidence_cap='low'``
+    limita la confidenza e ``evidence_extra`` aggiunge chiavi all'evidence.
+    Con i parametri assenti il comportamento e' identico a prima.
     """
     t = th or DEFAULT_THRESHOLDS
     rec = record if isinstance(record, dict) else {}
     obs_list = [o for o in (observations or []) if isinstance(o, dict)]
     base_obs = observation_from_record(rec)
-    geom = _geometry(rec)
-    if not geom and obs_list:
-        last = obs_list[-1]
-        if last.get("length_km") is not None and last.get("aspect_ratio") is not None:
-            geom = {"length_km": _finite(last.get("length_km")),
-                    "width_km": _finite(last.get("width_km")),
-                    "aspect_ratio": _finite(last.get("aspect_ratio")),
-                    "source": "frame_evidence"}
+    if geom_override is not None:
+        geom = dict(geom_override) if isinstance(geom_override, dict) else {}
+    else:
+        geom = _geometry(rec)
+        if not geom and obs_list:
+            last = obs_list[-1]
+            if last.get("length_km") is not None and last.get("aspect_ratio") is not None:
+                geom = {"length_km": _finite(last.get("length_km")),
+                        "width_km": _finite(last.get("width_km")),
+                        "aspect_ratio": _finite(last.get("aspect_ratio")),
+                        "source": "frame_evidence"}
     length = _finite(geom.get("length_km"))
     width = _finite(geom.get("width_km"))
     aspect = _finite(geom.get("aspect_ratio"))
@@ -1035,7 +1059,9 @@ def derive_system_type(record, taxonomy=None, observations=None, th=None):
         max_dbz = _dbz(base_obs.get("max_dbz"))
     if mean_dbz is None:
         mean_dbz = _dbz(base_obs.get("mean_dbz"))
-    tcells = _finite(rec.get("cell_count"))
+    tcells = _finite(rec.get("cell_count_recorded"))
+    if tcells is None:
+        tcells = _finite(rec.get("cell_count"))
     if tcells is None:
         tcells = _finite(base_obs.get("cell_count"))
     core_count = _finite(rec.get("outline_core_count"))
@@ -1078,8 +1104,15 @@ def derive_system_type(record, taxonomy=None, observations=None, th=None):
         "echo_regime_raw": base_obs.get("max_dbz") is not None and (
             raw_echo_regime(base_obs, t)[0]),
     }
+    if isinstance(evidence_extra, dict):
+        evidence.update(evidence_extra)
     conf = "medium" if (frames >= 2 and max_dbz is not None
                         and area is not None and geom) else "low"
+    if confidence_cap == "low":
+        conf = "low"
+
+    def _basis(text):
+        return (text + " \u00b7 " + basis_note) if basis_note else text
     gates = {
         "valid": valid,
         "mcs_full": bool(track_type == "storm_object"
@@ -1148,75 +1181,75 @@ def derive_system_type(record, taxonomy=None, observations=None, th=None):
                      rule_support=0.0, confidence="low",
                      reference=REFERENCE["system_type"],
                      schema="meteorisk.system_type/1",
-                     basis="nessun dato radar valido (max_dbz e area assenti)",
+                     basis=_basis("nessun dato radar valido (max_dbz e area assenti)"),
                      evidence=evidence, label=SYSTEM_TYPE_LABELS["unknown"],
                      confirmed=False)
     if gates["mcs_full"]:
         return _system_type_field(
             "mcs_candidate",
-            basis=("storm_object & area>=%.0f km2 & celle>=%d & "
-                   "durata>=%.0f min & echo_top>=%.0f m")
-            % (t["mcs_full_min_area_km2"], t["mcs_min_cell_count"],
-               t["mcs_min_duration_min"], t["mcs_min_echo_top_m"]),
+            basis=_basis(("storm_object & area>=%.0f km2 & celle>=%d & "
+                          "durata>=%.0f min & echo_top>=%.0f m")
+                         % (t["mcs_full_min_area_km2"], t["mcs_min_cell_count"],
+                            t["mcs_min_duration_min"], t["mcs_min_echo_top_m"])),
             evidence=evidence, passed=4, total=4, confidence=conf)
     if gates["mcs_linear"]:
         return _system_type_field(
             "mcs_candidate",
-            basis=("storm_object & lunghezza>=%.0f km & ratio>=%.1f & "
-                   "area>=%.0f km2 & celle>=%d & durata>=%.0f min & "
-                   "echo_top>=%.0f m")
-            % (t["mcs_min_length_km"], t["min_aspect_ratio"],
-               t["mcs_min_area_km2"], t["mcs_min_cell_count"],
-               t["mcs_min_duration_min"], t["mcs_min_echo_top_m"]),
+            basis=_basis(("storm_object & lunghezza>=%.0f km & ratio>=%.1f & "
+                          "area>=%.0f km2 & celle>=%d & durata>=%.0f min & "
+                          "echo_top>=%.0f m")
+                         % (t["mcs_min_length_km"], t["min_aspect_ratio"],
+                            t["mcs_min_area_km2"], t["mcs_min_cell_count"],
+                            t["mcs_min_duration_min"], t["mcs_min_echo_top_m"])),
             evidence=evidence, passed=5, total=5, confidence=conf)
     if gates["linear"]:
         return _system_type_field(
             "linear_system_candidate",
-            basis=("lunghezza>=%.0f km & ratio>=%.1f & celle>=%d & "
-                   "frame>=%d") % (
-                       t["linear_min_length_km"], t["min_aspect_ratio"],
-                       t["linear_min_cell_count"], t["min_persistence_frames"]),
+            basis=_basis(("lunghezza>=%.0f km & ratio>=%.1f & celle>=%d & "
+                          "frame>=%d") % (
+                             t["linear_min_length_km"], t["min_aspect_ratio"],
+                             t["linear_min_cell_count"], t["min_persistence_frames"])),
             evidence=evidence, passed=4, total=4, confidence=conf)
     if gates["areal"]:
         return _system_type_field(
             "areal_nonlinear_system",
-            basis=("area>=%.0f km2 & ratio<%.1f (o geometria assente) & "
-                   "frame>=%d") % (
-                       t["areal_min_area_km2"], t["min_aspect_ratio"],
-                       t["min_persistence_frames"]),
+            basis=_basis(("area>=%.0f km2 & ratio<%.1f (o geometria assente) & "
+                          "frame>=%d") % (
+                             t["areal_min_area_km2"], t["min_aspect_ratio"],
+                             t["min_persistence_frames"])),
             evidence=evidence, passed=3, total=3, confidence=conf)
     if gates["isolated"]:
         return _system_type_field(
             "isolated_cell",
-            basis=("celle<=1 & area<=%.0f km2 & ratio<%.1f") % (
-                t["cell_max_area_km2"], t["isolated_aspect_ceiling"]),
+            basis=_basis(("celle<=1 & area<=%.0f km2 & ratio<%.1f") % (
+                t["cell_max_area_km2"], t["isolated_aspect_ceiling"])),
             evidence=evidence, passed=3, total=3, confidence=conf)
     if gates["cluster"]:
         return _system_type_field(
             "multicell_cluster",
-            basis=("celle>=%d & area>=%.0f km2") % (
-                t["cluster_min_cell_count"], t["cluster_min_area_km2"]),
+            basis=_basis(("celle>=%d & area>=%.0f km2") % (
+                t["cluster_min_cell_count"], t["cluster_min_area_km2"])),
             evidence=evidence, passed=2, total=2, confidence=conf)
     if gates["embedded"]:
         return _system_type_field(
             "embedded_convection",
-            basis=("max_dbz>=%.0f & %.0f<=mean<%.0f dBZ & area>=%.0f km2")
-            % (t["convective_max_dbz"], t["stratiform_min_dbz"],
-               t["mixed_mean_ceiling_dbz"], t["embedded_min_area_km2"]),
+            basis=_basis(("max_dbz>=%.0f & %.0f<=mean<%.0f dBZ & area>=%.0f km2")
+                         % (t["convective_max_dbz"], t["stratiform_min_dbz"],
+                            t["mixed_mean_ceiling_dbz"], t["embedded_min_area_km2"])),
             evidence=evidence, passed=3, total=3, confidence=conf)
     if gates["stratiform"]:
         return _system_type_field(
             "stratiform_shield",
-            basis=("%.0f<=max_dbz<%.0f & area>=%.0f km2")
-            % (t["stratiform_min_dbz"], t["stratiform_max_dbz"],
-               t["convective_min_area_km2"]),
+            basis=_basis(("%.0f<=max_dbz<%.0f & area>=%.0f km2")
+                         % (t["stratiform_min_dbz"], t["stratiform_max_dbz"],
+                            t["convective_min_area_km2"])),
             evidence=evidence, passed=2, total=2, confidence=conf)
     if max_dbz is not None and max_dbz < t["stratiform_min_dbz"]:
         return field("unknown", null_reason="no_echo_below_20dbz",
                      rule_support=0.0, confidence="low",
                      reference=REFERENCE["system_type"],
                      schema="meteorisk.system_type/1",
-                     basis="max_dbz < 20 dBZ (nessun eco convettivo/stratiforme)",
+                     basis=_basis("max_dbz < 20 dBZ (nessun eco convettivo/stratiforme)"),
                      evidence=evidence, label=SYSTEM_TYPE_LABELS["unknown"],
                      confirmed=False)
     # Fallback dichiarato: dato valido ma fuori dai gate specifici.
@@ -1228,8 +1261,123 @@ def derive_system_type(record, taxonomy=None, observations=None, th=None):
         value, basis = "stratiform_shield", "fallback: max_dbz<35"
     else:
         value, basis = "isolated_cell", "fallback: nessun gate superiore"
-    return _system_type_field(value, basis=basis, evidence=evidence,
+    return _system_type_field(value, basis=_basis(basis), evidence=evidence,
                               passed=0, total=1, confidence="low")
+
+
+_TRACK_EVIDENCE_KEYS = (
+    "track_type", "area_km2", "max_dbz", "mean_dbz", "aspect_ratio",
+    "length_km", "geometry_source", "cell_count_recorded",
+    "outline_core_count", "cell_count_effective", "duration_min",
+    "persistence_frames", "echo_top_m", "observed_points",
+    "joined_structure", "limits",
+)
+
+
+def derive_track_system_type(track, track_type=None, *, structure=None, th=None):
+    """Tipo di sistema sintetico per UN TRACK (tracks.json / storm_tracks.json).
+
+    Stesse regole, stesso ordine e stesse soglie di ``derive_system_type``
+    (``DEFAULT_THRESHOLDS``, nessuna soglia nuova), applicate ai descrittori
+    del track. Ritorna un blocco COMPATTO (``meteorisk.system_type/1``):
+    value, label, basis, confidence, null_reason, status, nwp_influence,
+    confirmed, rule_support, schema, source, evidence ridotta.
+
+    Limiti dichiarati in ``evidence.limits`` e nel ``basis``:
+      * elongazione: proxy da ``eccentricity`` dell'ultimo punto osservato
+        (non PCA outline); manca la lunghezza -> il gate lineare non scatta;
+      * echo_top assente -> mcs_candidate non viene assegnato;
+      * layer cella: cell_count=1 per costruzione; i nuclei >=35 dBZ vengono
+        da ``structure`` (join per track_id) se presente;
+      * storm track: celle = max_cell_count, nessuna eccentricita'.
+    ``confidence`` e' limitata a ``low``: i descrittori del track sono
+    incompleti (niente PCA outline/echo_top) e le soglie non sono validate.
+    """
+    t = th or DEFAULT_THRESHOLDS
+    trk = track if isinstance(track, dict) else {}
+    kind = track_type or (
+        "storm_object" if trk.get("type") == "storm_object" else "cell")
+    pts = [p for p in (trk.get("points") or []) if isinstance(p, dict)]
+
+    def _is_observed(p):
+        if p.get("observed") is False or p.get("position_source") == "coasted":
+            return False
+        fi = p.get("frame_index")
+        try:
+            return fi is None or int(fi) >= 0
+        except (TypeError, ValueError):
+            return True
+
+    observed = [p for p in pts if _is_observed(p)]
+    last = observed[-1] if observed else (pts[-1] if pts else {})
+    area = _finite(last.get("area_km2"))
+    max_dbz = _dbz(last.get("max_dbz"))
+    mean_dbz = _dbz(last.get("mean_dbz"))
+    duration = _finite(trk.get("duration_min"))
+    if duration is None:
+        duration = _finite(trk.get("duration_observed_min"))
+    obs_count = len(observed) if observed else _finite(trk.get("n_frames"))
+    frames = int(obs_count) if obs_count is not None else 0
+    geom = {}
+    if kind == "cell":
+        ecc = _finite(last.get("eccentricity"))
+        if ecc is not None and 0.0 <= ecc < 1.0:
+            aspect = 1.0 / math.sqrt(max(1.0 - ecc * ecc, 1e-9))
+            geom = {"length_km": None, "width_km": None,
+                    "aspect_ratio": round(aspect, 3),
+                    "source": "track_eccentricity_proxy (non PCA outline)"}
+    rec_cells = None
+    core_count = None
+    extra = {"limits": TRACK_SYSTEM_TYPE_LIMITS}
+    if kind == "cell":
+        rec_cells = 1.0
+        if isinstance(structure, dict):
+            core_count = _finite(structure.get("outline_core_count"))
+            extra["joined_structure"] = structure.get("structure_id")
+        else:
+            extra["joined_structure"] = None
+    else:
+        rec_cells = _finite(trk.get("max_cell_count"))
+        if rec_cells is None:
+            rec_cells = _finite(last.get("cell_count"))
+        extra["cell_count_recorded"] = _finite(last.get("cell_count"))
+        extra["cell_count_effective"] = rec_cells
+        extra["max_cell_count"] = _finite(trk.get("max_cell_count"))
+        extra["mean_cell_count"] = _finite(trk.get("mean_cell_count"))
+        extra["joined_structure"] = None
+    pseudo = {
+        "track_type": kind,
+        "area_km2": area,
+        "intensity": {"max_dbz": max_dbz, "mean_dbz": mean_dbz},
+        "motion": {"duration_min": duration},
+        "cell_count": rec_cells,
+        "outline_core_count": core_count,
+        "observed_points": frames,
+        "morphology_organization": {"values": {"echo_top_m": None}},
+    }
+    full = derive_system_type(
+        pseudo, th=t, geom_override=geom,
+        basis_note=TRACK_SYSTEM_TYPE_LIMITS, confidence_cap="low",
+        evidence_extra=extra)
+    ev = full.get("evidence") if isinstance(full.get("evidence"), dict) else {}
+    compact_ev = {k: ev.get(k) for k in _TRACK_EVIDENCE_KEYS if k in ev}
+    for k in ("max_cell_count", "mean_cell_count"):
+        if k in ev:
+            compact_ev[k] = ev[k]
+    return {
+        "schema": "meteorisk.system_type/1",
+        "value": full.get("value"),
+        "label": full.get("label"),
+        "basis": full.get("basis"),
+        "confidence": "low",
+        "null_reason": full.get("null_reason"),
+        "status": full.get("status"),
+        "nwp_influence": "none",
+        "confirmed": False,
+        "rule_support": full.get("rule_support"),
+        "source": "radar_engine.taxonomy (track-level)",
+        "evidence": compact_ev,
+    }
 
 
 def annotate_records(records, *, frame_observations=None, config=None):

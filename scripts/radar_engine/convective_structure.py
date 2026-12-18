@@ -357,6 +357,36 @@ def _track_coherence(points):
     return True, worst
 
 
+def _align_cell_count(rec):
+    """1.3.1.17 — allinea `cell_count` ai nuclei >=35 dBZ per il layer cella.
+
+    Il layer cella ha `cell_count`=1 per costruzione (un blob 20 dBZ), mentre
+    `system_type` e `morphology_class` usano i nuclei >=35 dBZ dell'outline
+    (`outline_core_count`). Per togliere la contraddizione «1 cella» vs
+    «Sistema multicella» (es. cel138: 1 cella registrata, 2 nuclei), per
+    `track_type='cell'` il `cell_count` pubblicato diventa
+    `max(cell_count, outline_core_count)` e l'originale resta in
+    `cell_count_recorded` (audit). `storm_object` non viene toccato
+    (cell_count e' il numero di celle dello storm object)."""
+    if not isinstance(rec, dict) or rec.get("track_type") != "cell":
+        return rec
+    recorded = rec.get("cell_count")
+    if recorded is not None and "cell_count_recorded" not in rec:
+        rec["cell_count_recorded"] = recorded
+    cores = rec.get("outline_core_count")
+    try:
+        cores_n = int(cores) if cores is not None and float(cores) > 0 else 0
+    except (TypeError, ValueError):
+        cores_n = 0
+    try:
+        cur_n = int(recorded) if recorded is not None else 1
+    except (TypeError, ValueError):
+        cur_n = 1
+    if cores_n > cur_n:
+        rec["cell_count"] = cores_n
+    return rec
+
+
 def _candidate_dict(bundle, track, track_type, cfg, soi,
                     level, candidate, gates, components):
     """Rappresentazione JSON (solo track candidate)."""
@@ -822,6 +852,8 @@ def evaluate(bundle, cfg=None):
                        else forecast_mod.build_motion({**rec, "track": track},
                                                       bundle))
         _copy_motion(rec, block, motion_meta)
+    for rec in records:
+        _align_cell_count(rec)
     bundle.convective_structures = records
     bundle.structure_tracks_evaluated = len(_evaluated_tracks(bundle))
     return records

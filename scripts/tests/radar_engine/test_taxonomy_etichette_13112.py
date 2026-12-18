@@ -461,3 +461,196 @@ def test_mosaic_apply_historical_enables_opera_without_freshness_gate(
     # senza historical il gate di freschezza assoluta blocca OPERA
     assert live.frames[0].stats["pixels_opera"] == 0
     assert live.frames[0].stats["substitute_reason"] == "opera_stale"
+
+
+# ---------------------------------------------------------------------------
+# I. 1.3.1.17 — F2 coerenza cel138 e F3 system_type per track
+# ---------------------------------------------------------------------------
+def test_cel138_cell_count_effective_and_morphology_aligned():
+    # Stessa forma del record cel138: cell_count registrato 1 (blob 20 dBZ),
+    # outline_core_count 2 (nuclei >=35 dBZ), area 244 km2 -> system_type
+    # multicell_cluster (celle>=2 & area>=150). Prima morphology_class usava
+    # cell_count=1 -> SINGLE_CELL (contraddizione).
+    rec = _rec(structure_id="CS-2026-12-17T21-cel138", track_type="cell",
+               cell_count=1, outline_core_count=2, area_km2=244.0,
+               outline=_ring(6.35, 6.65, 42.2, 42.42),
+               motion={"duration_min": 60.0, "area_growth_pct": 5.0,
+                       "direction_toward_deg": 20.0})
+    st = tax.derive_system_type(rec)
+    assert st["value"] == "multicell_cluster"
+    assert st["evidence"]["cell_count_recorded"] == 1.0
+    assert st["evidence"]["outline_core_count"] == 2.0
+    assert st["evidence"]["cell_count_effective"] == 2.0
+    mf = adv.classify_morphology(rec)
+    assert mf["value"] == "MULTICELL", mf
+    assert mf["values"]["cell_count_effective"] == 2.0
+    assert mf["values"]["cell_count_recorded"] == 1.0
+    # _align_cell_count: cell_count pubblicato = cell_count_effective
+    rec2 = copy.deepcopy(rec)
+    cs._align_cell_count(rec2)
+    assert rec2["cell_count"] == 2
+    assert rec2["cell_count_recorded"] == 1
+    st2 = tax.derive_system_type(rec2)
+    assert rec2["cell_count"] == st2["evidence"]["cell_count_effective"]
+    assert st2["evidence"]["cell_count_recorded"] == 1.0
+    assert st2["value"] == "multicell_cluster"
+    assert adv.classify_morphology(rec2)["value"] == "MULTICELL"
+    # storm_object: cell_count NON viene toccato dall'allineamento
+    so = _rec(track_type="storm_object", cell_count=1, outline_core_count=3)
+    cs._align_cell_count(so)
+    assert so["cell_count"] == 1 and "cell_count_recorded" not in so
+
+
+def _cell_track(track_id=1, n=4, area=300.0, dbz=48.0, mean=36.0,
+                ecc=0.5, duration=25.0, observed=4):
+    pts = []
+    for i in range(n):
+        p = {"track_id": track_id, "frame_index": i,
+             "timestamp": "2026-12-18T00:%02d:00Z" % (5 * i),
+             "timestamp_ms": 1000 + i, "cell_id": "c%d" % i,
+             "lonlat": [12.0, 42.0], "area_km2": area,
+             "max_dbz": dbz, "mean_dbz": mean, "eccentricity": ecc,
+             "solidity": 0.9, "compactness": 1.2}
+        if i >= observed:
+            p["observed"] = False
+            p["position_source"] = "coasted"
+        pts.append(p)
+    return {"track_id": track_id, "n_frames": n, "duration_min": duration,
+            "points": pts, "status": "active"}
+
+
+def _storm_track(track_id=1, n=4, area=2000.0, dbz=48.0, mean=36.0,
+                 max_cc=4, mean_cc=2.0, duration=25.0):
+    pts = [{"track_id": track_id, "frame_index": i, "cell_count": max_cc,
+            "area_km2": area, "max_dbz": dbz, "mean_dbz": mean}
+           for i in range(n)]
+    return {"track_id": track_id, "type": "storm_object", "n_frames": n,
+            "duration_min": duration, "max_cell_count": max_cc,
+            "mean_cell_count": mean_cc, "points": pts, "status": "active"}
+
+
+def test_track_system_type_cell_limits_and_join():
+    st = tax.derive_track_system_type(_cell_track(), "cell")
+    assert st["schema"] == "meteorisk.system_type/1"
+    assert st["value"] in tax.SYSTEM_TYPES
+    assert st["basis"] and st["confidence"] == "low"
+    assert "SCELTA INGEGNERISTICA" in st["basis"]
+    assert st["confirmed"] is False and st["nwp_influence"] == "none"
+    ev = st["evidence"]
+    assert ev["geometry_source"].startswith("track_eccentricity_proxy")
+    assert ev["echo_top_m"] is None and ev["length_km"] is None
+    assert ev["cell_count_recorded"] == 1.0
+    assert ev["cell_count_effective"] == 1.0
+    assert "echo_top assente" in st["basis"]
+    assert ev["limits"] == tax.TRACK_SYSTEM_TYPE_LIMITS
+    # 1 cella, area 300 <= 500, ratio (ecc 0.5 -> 1.15) < 2 -> cella isolata
+    assert st["value"] == "isolated_cell"
+    # join con la struttura (2 nuclei >=35 dBZ) -> cell_count_effective 2
+    struct = {"structure_id": "CS-X", "track_id": 1, "track_type": "cell",
+              "outline_core_count": 2}
+    st2 = tax.derive_track_system_type(_cell_track(), "cell", structure=struct)
+    assert st2["evidence"]["outline_core_count"] == 2.0
+    assert st2["evidence"]["cell_count_effective"] == 2.0
+    assert st2["evidence"]["joined_structure"] == "CS-X"
+    assert st2["value"] == "multicell_cluster"
+    # eccentricita' 0.95 -> aspect ~3.2 ma senza lunghezza/echo top:
+    # linear_system_candidate NON viene inventata
+    st3 = tax.derive_track_system_type(_cell_track(ecc=0.95), "cell")
+    assert st3["evidence"]["aspect_ratio"] >= 3.0
+    assert st3["value"] != "linear_system_candidate"
+    # ultimo punto coasted ignorato: si usa l'ultimo observed
+    st4 = tax.derive_track_system_type(
+        _cell_track(n=5, observed=3, area=120.0, dbz=30.0, mean=28.0), "cell")
+    assert st4["evidence"]["persistence_frames"] == 3
+    assert st4["evidence"]["max_dbz"] == 30.0
+
+
+def test_track_system_type_storm_and_unknown():
+    st = tax.derive_track_system_type(_storm_track(), "storm_object")
+    assert st["value"] == "areal_nonlinear_system"
+    assert st["evidence"]["cell_count_effective"] == 4.0
+    assert st["evidence"]["max_cell_count"] == 4.0
+    assert st["evidence"]["echo_top_m"] is None
+    assert st["confidence"] == "low"
+    assert "storm track" in st["basis"] or "track-level" in st["basis"]
+    st2 = tax.derive_track_system_type(_storm_track(area=300.0), "storm_object")
+    assert st2["value"] == "multicell_cluster"
+    st3 = tax.derive_track_system_type({"track_id": 9, "points": []}, "cell")
+    assert st3["value"] == "unknown"
+    assert st3["null_reason"] == "no_valid_radar_datum"
+    assert st3["basis"]
+
+
+def test_tracks_and_storm_tracks_publish_system_type_and_summary(tmp_path):
+    trk, _ = _track_from_cells(1, 3, obs=3, dbz=50.0, mean=30.0,
+                               area=300.0, cells=1, typ="cell")
+    strk_c, _ = _track_from_cells(2, 3, obs=3, dbz=50.0, mean=30.0,
+                                  area=2000.0, cells=4, typ="storm_object")
+    strk = models.StormTrack(2, T0)
+    strk.points = strk_c.points
+    strk.motion = dict(strk_c.motion)
+    strk.motion["max_cell_count"] = 4
+    strk.motion["mean_cell_count"] = 4.0
+    strk.status = strk_c.status
+    strk.motion_confidence = "medium"
+    strk.tracking_ambiguity = "low"
+    rec = _rec(structure_id="CS-cel-test", track_id=1, track_type="cell",
+               cell_count=1, outline_core_count=2, area_km2=300.0,
+               outline=_ring(12.0, 12.1, 41.0, 41.1))
+    b = _bundle_with_tracks([rec], tracks=[trk], storm_tracks=[strk])
+    b.radar_timestamp_iso = "2026-12-17T18:00:00Z"
+    b.radar_timestamp_ms = T0
+    b.data_latency_minutes = 0.0
+    b.warnings = []
+    b.engine = {}
+    b.source = "test"
+    b.frames = []
+    b.cells_by_frame = []
+    p = output.build_tracks(b)
+    assert len(p["tracks"]) == 1
+    st = p["tracks"][0]["system_type"]
+    assert st["schema"] == "meteorisk.system_type/1"
+    assert st["value"] in tax.SYSTEM_TYPES
+    assert st["basis"] and st["confidence"] == "low"
+    assert st["evidence"]["outline_core_count"] == 2.0
+    assert st["evidence"]["cell_count_effective"] == 2.0
+    assert st["value"] == "multicell_cluster"
+    ps = output.build_storm_tracks(b)
+    assert len(ps["tracks"]) == 1
+    sts = ps["tracks"][0]["system_type"]
+    assert sts["value"] in tax.SYSTEM_TYPES
+    assert sts["basis"]
+    assert sts["evidence"]["cell_count_effective"] == 4.0
+    latest = output.build_latest(b, None, previous=None)
+    tst = latest["track_system_type"]
+    assert tst["cell_tracks_total"] == 1
+    assert tst["storm_object_tracks_total"] == 1
+    assert sum(tst["cell_system_type_counts"].values()) == 1
+    assert sum(tst["storm_object_system_type_counts"].values()) == 1
+    assert tst["cell_system_type_counts"]["multicell_cluster"] == 1
+    # validazione: contratto system_type su tracks.json / storm_tracks.json
+    texts = {
+        "latest.json": latest,
+        "storms.geojson": output.build_storms_geojson(b),
+        "tracks.json": p,
+        "storm_objects.geojson": output.build_storm_objects_geojson(b),
+        "storm_tracks.json": ps,
+        "convective_structures.json": output.build_convective_structures(b, None),
+    }
+    import json as _json
+    for name, payload in texts.items():
+        (tmp_path / name).write_text(_json.dumps(payload), encoding="utf-8")
+    assert output.validate_outputs(str(tmp_path)) == []
+    # corruzione deliberata: valore fuori lessico in tracks.json
+    bad = _json.loads(_json.dumps(p))
+    bad["tracks"][0]["system_type"]["value"] = "bogus_type"
+    (tmp_path / "tracks.json").write_text(_json.dumps(bad), encoding="utf-8")
+    errs = output.validate_outputs(str(tmp_path))
+    assert any("tracks.json system_type value out of lexicon" in e for e in errs), errs
+    # ripristino e corruzione storm_tracks.json (confirmed true)
+    (tmp_path / "tracks.json").write_text(_json.dumps(p), encoding="utf-8")
+    bad2 = _json.loads(_json.dumps(ps))
+    bad2["tracks"][0]["system_type"]["confirmed"] = True
+    (tmp_path / "storm_tracks.json").write_text(_json.dumps(bad2), encoding="utf-8")
+    errs2 = output.validate_outputs(str(tmp_path))
+    assert any("storm_tracks.json system_type confirmed != False" in e for e in errs2), errs2
