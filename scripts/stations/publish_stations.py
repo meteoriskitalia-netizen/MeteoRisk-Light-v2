@@ -55,6 +55,13 @@ STATION_FILES: tuple[str, ...] = (
     "data/stations/index.json",
 )
 
+#: Snapshot METAR neve (1.3.1.16): file OPZIONALE pubblicato nello stesso
+#: commit delle centraline quando esiste ed e' valido. Se manca o non e'
+#: valido (fetch IEM fallito: il file precedente resta intatto) viene
+#: semplicemente saltato, senza far fallire la pubblicazione delle centraline.
+SNOW_METAR_FILE = "data/latest/snow_metar.json"
+SNOW_METAR_SCHEMA = "meteorisk.snow_metar/1"
+
 
 def _run_git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     """Esegue git con cwd=root, senza shell, restituendo stdout/stderr testuali."""
@@ -148,6 +155,38 @@ def verify_outputs(
     return problems
 
 
+def verify_snow_metar(root: Path, rel: str = SNOW_METAR_FILE) -> list[str]:
+    """Verifica lo snapshot METAR neve: [] = valido/pubblicabile.
+
+    `stations` puo' essere VUOTA (0 stazioni con neve e' uno stato valido e
+    deve essere pubblicato: il client scrive "0 stazioni in questo momento").
+    """
+    p = root / rel
+    if not p.exists():
+        return [f"{rel}: file assente"]
+    if not p.is_file():
+        return [f"{rel}: non e' un file regolare"]
+    if p.stat().st_size == 0:
+        return [f"{rel}: file vuoto (0 byte)"]
+    doc = _read_json(p)
+    if doc is None:
+        return [f"{rel}: JSON non valido o non oggetto"]
+    problems: list[str] = []
+    if doc.get("schema") != SNOW_METAR_SCHEMA:
+        problems.append(f"{rel}: schema inatteso {doc.get('schema')!r}")
+    if not doc.get("generated_at"):
+        problems.append(f"{rel}: 'generated_at' assente")
+    stations = doc.get("stations")
+    if not isinstance(stations, list):
+        problems.append(f"{rel}: 'stations' assente o non lista")
+    total = doc.get("stations_total")
+    if not isinstance(total, int) or total < 0:
+        problems.append(f"{rel}: 'stations_total' assente o non intero")
+    elif isinstance(stations, list) and len(stations) > total:
+        problems.append(f"{rel}: stations ({len(stations)}) > stations_total ({total})")
+    return problems
+
+
 def restore_last_valid(
     root: Path, paths: Iterable[str] = STATION_FILES
 ) -> tuple[bool, str]:
@@ -185,6 +224,7 @@ def publish(
     remote: str = "origin",
     branch: str = "main",
     max_attempts: int = 5,
+    snow_metar: str | None = None,
 ) -> dict:
     """Verifica, ripristina se serve, poi commotta SOLO i due file noti.
 
@@ -221,8 +261,28 @@ def publish(
         return result
 
     # 2) ADD esplicito dei due file (MAI `git add data/stations`).
+    # 1.3.1.16: allo stesso commit si aggiunge, SOLO se esiste e supera la
+    # verifica, lo snapshot METAR neve (`--snow-metar`).
+    add_paths = list(paths)
+    if snow_metar:
+        sp = root / snow_metar
+        if sp.exists():
+            s_problems = verify_snow_metar(root, snow_metar)
+            if s_problems:
+                print(
+                    "[WARN] snow_metar non pubblicato (resta l'ultimo valido su main): "
+                    + "; ".join(s_problems),
+                    file=sys.stderr,
+                )
+            else:
+                add_paths.append(snow_metar)
+        else:
+            print(
+                f"[INFO] {snow_metar} assente: snapshot METAR neve non pubblicato in questo giro.",
+                file=sys.stderr,
+            )
     _git_identity(root)
-    add = _run_git(root, "add", "--", *paths)
+    add = _run_git(root, "add", "--", *add_paths)
     if add.returncode != 0:
         result["reasons"] = ["git add fallito: " + (add.stderr.strip() or add.stdout.strip())]
         print(f"[FATAL] {result['reasons'][0]}", file=sys.stderr)
@@ -298,6 +358,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--remote", default="origin")
     ap.add_argument("--branch", default="main")
     ap.add_argument("--max-attempts", type=int, default=5)
+    ap.add_argument(
+        "--snow-metar",
+        default=None,
+        help="snapshot METAR neve opzionale da pubblicare nello stesso commit "
+             "(default: nessuno; il workflow passa " + SNOW_METAR_FILE + ")",
+    )
     args = ap.parse_args(argv)
 
     paths = tuple(args.paths) if args.paths else STATION_FILES
@@ -308,6 +374,7 @@ def main(argv: list[str] | None = None) -> int:
         remote=args.remote,
         branch=args.branch,
         max_attempts=args.max_attempts,
+        snow_metar=args.snow_metar,
     )
     print(f"[RESULT] status={res['status']} reasons={res['reasons']}")
     return 0 if res["status"] != "error" else 1

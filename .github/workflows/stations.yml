@@ -94,6 +94,17 @@ jobs:
         if: steps.fetch.outcome == 'success'
         run: python -u scripts/stations/build_daily_series.py --latest data/stations/latest.json --out data/stations/daily_series.json
 
+      # 1.3.1.16 — NEVE IN ATTO (METAR/SPECI): snapshot batch server-side della
+      # rete IEM IT__ASOS (UNA richiesta HTTP currents). Scrive
+      # data/latest/snow_metar.json con parsing WMO del tempo presente e QC
+      # wet-bulb (Tw <= 2,5 C: scarta i falsi positivi di pianura tipo LIRQ
+      # -SN a 10-12 C). continue-on-error: un rate-limit IEM non deve far
+      # fallire il job delle centraline; lo script esce 2 senza toccare
+      # l'ultimo snapshot valido e il publish salta il file se manca/invalido.
+      - name: Snapshot neve in atto METAR/SPECI (IEM, 1 richiesta)
+        continue-on-error: true
+        run: python -u scripts/stations/fetch_snow_metar.py --out data/latest/snow_metar.json
+
       # `if: always()`: gira anche se il fetch e' fallito. In quel caso i file
       # sono invariati (o ripristinati da HEAD) e il publish fa "no_change" /
       # "restored": nessun commit, nessuna cancellazione, ultimo valido intatto.
@@ -103,6 +114,7 @@ jobs:
         if: always()
         run: |
           python -u scripts/stations/publish_stations.py \
+            --snow-metar data/latest/snow_metar.json \
             --message "chore(stations): osservazioni MeteoHub (CC BY 4.0, attribuzione per rete)"
 
       # PUBBLICAZIONE su branch ORPHAN stations-daily (clone di radar-history in

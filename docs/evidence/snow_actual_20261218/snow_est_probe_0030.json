@@ -1,0 +1,177 @@
+{
+ "schema": "meteorisk.snow_estimate/1",
+ "available": true,
+ "null_reason": null,
+ "generated_at": "2026-12-18T00:50:00Z",
+ "label": "STIMA — non osservazione",
+ "disclaimer": "STIMA radar + temperatura: non e' un'osservazione diretta.",
+ "formula": "Tw = Stull 2011 da T (TEMP DPC ~2 km) e RH (Open-Meteo best_match); SRI DPC > 0,1 mm/h; neve Tw <= 0,5 C, mista 0,5 < Tw <= 1,5 C",
+ "thresholds": {
+  "sri_min_mmh": 0.1,
+  "snow_tw_max_c": 0.5,
+  "mixed_tw_max_c": 1.5,
+  "sri_unit": "mm/h",
+  "tw_formula": "Stull 2011"
+ },
+ "reference_time": "2026-12-18T00:30:00Z",
+ "radar_slot_iso": "2026-12-18T00:30:00Z",
+ "radar_slot_ms": 1797553800000,
+ "temp_slot_iso": "2026-12-18T00:00:00Z",
+ "temp_slot_ms": 1797552000000,
+ "sources": {
+  "precipitation": {
+   "product": "SRI",
+   "source": "Radar-DPC SRI (mm/h, Z-R di pioggia)",
+   "slot_iso": "2026-12-18T00:30:00Z",
+   "slot_ms": 1797553800000,
+   "key": null,
+   "bytes": 835442,
+   "note": "SRI e' mm/h di pioggia, non intensita' di neve."
+  },
+  "temperature": {
+   "product": "TEMP",
+   "source": "Radar-DPC TEMP (~2 km, orario, EPSG:4326)",
+   "slot_iso": "2026-12-18T00:00:00Z",
+   "slot_ms": 1797552000000,
+   "key": "202612180000_1h_Temp.tif",
+   "bytes": 310198,
+   "meta": {
+    "source_kind": "dpc_temp",
+    "raster": {
+     "rows": 576,
+     "cols": 631,
+     "crs": "EPSG:4326",
+     "bounds": [
+      6.0,
+      35.990049599775915,
+      18.60927915042647,
+      47.50026321411133
+     ]
+    },
+    "valid_semantics": "0 = riempimento/mare, -99999 = nodata -> mancanti",
+    "semantics_confirmed": false
+   },
+   "semantics_note": "TEMP DPC: campo temperatura ~2 m inferito (documentazione API assente); 0 = riempimento/mare, -99999 = nodata.",
+   "semantics_confirmed": false,
+   "raster": {
+    "rows": 576,
+    "cols": 631,
+    "crs": "EPSG:4326",
+    "bounds": [
+     6.0,
+     35.990049599775915,
+     18.60927915042647,
+     47.50026321411133
+    ]
+   }
+  },
+  "humidity": {
+   "source": "data/latest/meteorisk-points.json (best_match hourly)",
+   "variable": "relativehumidity_2m",
+   "points": 306,
+   "approx_resolution_km": 30,
+   "hour_index": 24,
+   "day0": "2026-12-17",
+   "interpolation": "IDW k=4, cutoff 100 km"
+  }
+ },
+ "grid": {
+  "crs": "EPSG:3857",
+  "bounds": [
+   504349.918,
+   4173378.794,
+   2278637.352,
+   6081022.777
+  ],
+  "width": 1183,
+  "height": 1272,
+  "resolution_m": 1500.0,
+  "bbox_lonlat": [
+   4.53065,
+   35.06986,
+   20.46935,
+   47.84449
+  ]
+ },
+ "style": {
+  "snow": {
+   "hatch": "/",
+   "base_rgba": [
+    56,
+    189,
+    248,
+    115
+   ],
+   "line_rgba": [
+    240,
+    249,
+    255,
+    240
+   ],
+   "label": "neve stimata (Tw <= 0,5 C)"
+  },
+  "mixed": {
+   "hatch": "\\",
+   "base_rgba": [
+    251,
+    146,
+    60,
+    115
+   ],
+   "line_rgba": [
+    255,
+    247,
+    237,
+    240
+   ],
+   "label": "mista stimata (0,5 < Tw <= 1,5 C)"
+  }
+ },
+ "image": {
+  "file": "snow_est.webp",
+  "available": true,
+  "width": 1183,
+  "height": 1272,
+  "bytes": 5544,
+  "encoding": "webp_lossless_rgba",
+  "pixel_area_km2": 2.25
+ },
+ "counts": {
+  "total_pixels": 1504776,
+  "precip_pixels": 151763,
+  "snow_pixels": 10777,
+  "mixed_pixels": 3667,
+  "precip_missing_aux_pixels": 41126,
+  "precip_with_tw_pixels": 110637,
+  "snow_pct_of_precip": 7.101,
+  "mixed_pct_of_precip": 2.416,
+  "snow_pct_of_total": 0.7162,
+  "mixed_pct_of_total": 0.2437,
+  "tw_min_c_among_precip": -15.21,
+  "tw_max_c_among_precip": 12.82,
+  "pixel_area_km2": 2.25,
+  "snow_area_km2": 24248.25,
+  "mixed_area_km2": 8250.75
+ },
+ "snow_bbox_lonlat": [
+  6.8416,
+  42.8243,
+  13.4442,
+  46.8816
+ ],
+ "mixed_bbox_lonlat": [
+  7.0033,
+  42.7947,
+  13.4307,
+  46.8263
+ ],
+ "limits": [
+  "STIMA radar + temperatura, NON osservazione diretta (i fiocchi non si osservano).",
+  "TEMP DPC: semantica del prodotto non documentata; 'temperatura ~2 m' e' inferita dalla coerenza numerica con Open-Meteo (audit 17/12/2026); 0 = riempimento/mare e -99999 = nodata trattati come mancanti.",
+  "RH da Open-Meteo best_match (306 punti, IDW k=4 cutoff 100 km, ~30 km): risoluzione grossolana, in montagna l'umidita' reale puo' differire.",
+  "SRI e' mm/h di pioggia (Z-R Marshall-Palmer): non e' intensita' di neve.",
+  "Nebbia/cuscinetti freddi e inversioni in pianura: Tw bassa in valle/pianura puo' non corrispondere a neve al suolo; in quota la T di griglia puo' sbagliare di qualche grado.",
+  "Soglie Tw 0,5/1,5 C da letteratura (NWS WR TA1901, Casellas et al. 2021, You et al. 2021): NON calibrate sull'Italia.",
+  "Nessuna validazione statistica POD/FAR: il layer e' una stima sperimentale."
+ ]
+}

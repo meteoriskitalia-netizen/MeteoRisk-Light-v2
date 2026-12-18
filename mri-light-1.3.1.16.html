@@ -2287,16 +2287,19 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
     <div class="sc-toggles">
         <button type="button" id="live-toggle-supercells" class="sc-toggle" onclick="toggleLiveSupercells()" title="Record di struttura convettiva (data/radar/convective_structures.json) e fenomeni osservati, riusati dal pannello Struttura convettiva e mostrati qui nel pannello LIVE">Struttura convettiva</button>
         <button type="button" id="live-toggle-stations" class="sc-toggle" onclick="toggleLiveStations()" title="Strato delle centraline osservate (data/stations/, MeteoHub/ItaliaMeteo, CC BY 4.0): etichette con la temperatura a 2 m. Indipendente dalla sorgente METAR/Modelli/Centraline del pannello.">Centraline</button>
-        <!-- 1.3.1.13 - NEVE PREVISTA (punti 306): layer puntuale di PREVISIONE
-             nel pannello LIVE. Dati dal dataset gia' caricato
-             data/latest/meteorisk-points.json (306 punti reali, leg best_match,
-             72 h): punti con snowfall_water_equivalent > 0 e
-             snow_fraction = SWE/precipitazione >= 0,5 all'ora selezionata;
-             colore = intensita' SWE (mm/h); quota neve stimata = FL - 500 m
-             (+/- 300 m) con n/d se FL manca. Non e' «Neve al suolo» delle
-             centraline e non e' un'osservazione (quella e' il pezzo 6, METAR).
-             Indipendente dalla sorgente del pannello. Default OFF. -->
-        <button type="button" id="live-toggle-snowpoints" class="sc-toggle" onclick="toggleLiveSnowPoints()" title="Neve prevista dai 306 punti reali del dataset (best_match Open-Meteo, 72 h): punti con snowfall_water_equivalent > 0 e snow_fraction = SWE/precipitazione >= 0,5 all'ora selezionata. Colore = intensita' SWE (mm/h: debole <0,5, moderata 0,5-2, forte 2-4, molto forte >=4); quota neve stimata = freezing_level_height - 500 m (+/- 300 m), n/d se FL manca. PREVISIONE, non osservazione; punti, non mappa continua. Indipendente da Centraline e da «Neve al suolo&#187;.">Neve prevista (punti 306)</button>
+        <!-- 1.3.1.16 - NEVE ATTUALE nel pannello LIVE, due layer DISTINTI e dichiarati
+             (sostituiscono il vecchio layer «Neve prevista (punti 306)», rimosso:
+             la neve prevista e' la mappa «Piogge previste» ECMWF della 1.3.1.15).
+             A) «Neve stimata radar+T»: STIMA, non osservazione. Overlay raster
+                data/radar/snow_est.webp + snow_est.json (griglia EPSG:3857 1500 m):
+                SRI DPC > 0,1 mm/h + Tw (Stull 2011) da TEMP DPC (~2 km) + RH
+                Open-Meteo best_match; neve Tw <= 0,5 C, mista 0,5-1,5 C.
+             B) «Neve in atto (METAR)»: OSSERVATO diretto. Marker da
+                data/latest/snow_metar.json (snapshot server-side IEM IT__ASOS,
+                parsing WMO, QC wet-bulb <= 2,5 C); se 0 stazioni lo dichiara.
+             Entrambi indipendenti dalla sorgente del pannello; default OFF. -->
+        <button type="button" id="live-toggle-snowest" class="sc-toggle" onclick="toggleLiveSnowEst()" title="STIMA, non osservazione: overlay raster da SRI DPC (> 0,1 mm/h) e Tw = Stull 2011 da TEMP DPC (~2 km) + umidita' Open-Meteo; neve Tw <= 0,5 C (tratteggio ciano), mista 0,5 < Tw <= 1,5 C (tratteggio ambra). Dati data/radar/snow_est.json + snow_est.webp. Spento di default.">Neve stimata radar+T</button>
+        <button type="button" id="live-toggle-snowmetar" class="sc-toggle" onclick="toggleLiveSnowMetar()" title="OSSERVATO diretto (METAR/SPECI): stazioni che riportano neve in atto, con quota, Tw, visibilita' ed eta'. Snapshot server-side IEM IT__ASOS con QC wet-bulb <= 2,5 C. Se 0 stazioni lo dichiara. Spento di default.">Neve in atto (METAR)</button>
         <!-- 1.3.0.58 - QUINTO toggle del pannello LIVE: CAMPO OSSERVATO DALLE CENTRALINE.
              Superficie IDW (k=8, raggio 25 km) della variabile e della finestra scelte
              nella sua legenda: temperatura, pioggia cumulata, vento medio o raffica.
@@ -2368,19 +2371,29 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
         <div class="legend-row" id="live-stations-decimation" style="font-size:9px;color:#64748b;"></div>
         <div class="legend-row" id="live-stations-credit" style="font-size:10px;color:#94a3b8;">Dati centraline: reti regionali e MeteoNetwork via MeteoHub/ItaliaMeteo — CC BY 4.0</div>
     </div>
-    <!-- 1.3.1.13 - NEVE PREVISTA (punti 306): legenda del layer puntuale di previsione.
-         Unita' e scala dichiarate: SWE mm/h di acqua equivalente (1 mm ~ 1 cm neve
-         fresca, 10:1 indicativo); quota neve stimata = freezing_level_height - 500 m
-         (+/- 300 m), stima non misura, n/d se FL manca. Distinto da «Neve al suolo»
-         delle centraline (osservato) e dal layer METAR (osservato, pezzo 6). -->
-    <div class="live-legend" id="live-snowpoints-box" style="display:none;">
-        <div class="legend-title" id="live-snowpoints-title">Neve prevista (punti 306) — previsione, non osservazione</div>
-        <div class="legend-row" id="live-snowpoints-hour" style="font-size:10px;color:#94a3b8;"></div>
-        <div class="legend-row" id="live-snowpoints-status" style="font-size:11px;">Layer spento.</div>
-        <div class="legend-row" id="live-snowpoints-scale" style="font-size:10px;flex-wrap:wrap;gap:6px;margin-top:4px;"></div>
-        <div class="legend-row" id="live-snowpoints-note" style="font-size:10px;color:#94a3b8;">Intensità = snowfall_water_equivalent in <b>mm/h di acqua equivalente</b>, colore per classe (scelta ingegneristica): debole &lt;0,5 · moderata 0,5–2 · forte 2–4 · molto forte ≥4 mm/h; 1 mm SWE ≈ 1 cm di neve fresca (10:1, indicativo). Quota neve stimata = <b>freezing_level_height − 500 m (±300 m)</b>: stima, non misura; <b>n/d</b> se FL manca (mai inventata, mai usata come filtro unico). Filtro punti: SWE &gt; 0 e snow_fraction = SWE/precipitazione ≥ 0,5 (precipitazione &gt; 0). Ora selezionata con lo slider giorni/ore; in «Tutto il giorno (Max)» si mostra il massimo orario della giornata per punto (ora del picco nel popup). Punti del dataset 306 (leg best_match), non mappa continua.</div>
-        <div class="legend-row" id="live-snowpoints-production-note" style="font-size:10px;color:#94a3b8;">Nota produzione: nessun dominio forecast v2 fresco ha oggi neve+FL insieme (DWD fermo al 30/11; ECMWF/GFS013/ARPEGE neve senza FL; GFS025 FL senza neve) → il layer usa i punti 306 best_match.</div>
-        <div class="legend-row" id="live-snowpoints-credit" style="font-size:10px;color:#94a3b8;">Dati: Open-Meteo best_match (CC BY 4.0) tramite data/latest/meteorisk-points.json — previsione, non osservazione.</div>
+    <!-- 1.3.1.16 - NEVE STIMATA RADAR + TEMPERATURA: overlay raster (STIMA, non
+         osservazione). Stile tratteggiato distinto dal radar: neve = tratteggio /
+         ciano/ghiaccio, mista = tratteggio \ ambra. Legenda con formula e limiti. -->
+    <div class="live-legend" id="live-snowest-box" style="display:none;">
+        <div class="legend-title" id="live-snowest-title">Neve stimata radar + temperatura — STIMA, non osservazione</div>
+        <div class="legend-row" id="live-snowest-status" style="font-size:11px;">Layer spento.</div>
+        <div class="legend-row" style="font-size:10px;color:#94a3b8;flex-wrap:wrap;gap:8px;margin-top:4px;">
+            <span style="display:inline-flex;align-items:center;gap:4px;"><span style="display:inline-block;width:14px;height:14px;background:repeating-linear-gradient(45deg,#f0f9ff 0 2px,#38bdf8 2px 4px);border:1px solid #0f172a;"></span><span>neve stimata (Tw ≤ 0,5 °C) · tratteggio /</span></span>
+            <span style="display:inline-flex;align-items:center;gap:4px;"><span style="display:inline-block;width:14px;height:14px;background:repeating-linear-gradient(-45deg,#fff7ed 0 2px,#fb923c 2px 4px);border:1px solid #0f172a;"></span><span>mista stimata (0,5 &lt; Tw ≤ 1,5 °C) · tratteggio \</span></span>
+        </div>
+        <div class="legend-row" id="live-snowest-meta" style="font-size:10px;color:#94a3b8;"></div>
+        <div class="legend-row" id="live-snowest-note" style="font-size:10px;color:#94a3b8;"><b>STIMA — non osservazione</b>: Tw = <b>Stull 2011</b> da T (TEMP DPC ~2 km) + RH (Open-Meteo best_match, 306 punti IDW); SRI DPC &gt; 0,1 mm/h; neve Tw ≤ 0,5 °C, mista 0,5 &lt; Tw ≤ 1,5 °C. Limiti: nebbia/cuscinetti e inversioni in pianura, T in quota, SRI è mm/h di pioggia (non intensità di neve); soglie Tw da letteratura, non calibrate sull'Italia.</div>
+        <div class="legend-row" id="live-snowest-credit" style="font-size:10px;color:#94a3b8;">Dati: Radar-DPC SRI + TEMP (Dipartimento della Protezione Civile) · umidità Open-Meteo best_match (CC BY 4.0) · data/radar/snow_est.json + snow_est.webp.</div>
+    </div>
+    <!-- 1.3.1.16 - NEVE IN ATTO (METAR/SPECI): osservazione diretta. Marker puntuali
+         con quota, Tw, visibilità, età; se 0 stazioni lo scrive (non nasconde). -->
+    <div class="live-legend" id="live-snowmetar-box" style="display:none;">
+        <div class="legend-title" id="live-snowmetar-title">Neve in atto (METAR/SPECI) — OSSERVATO</div>
+        <div class="legend-row" id="live-snowmetar-status" style="font-size:11px;">Layer spento.</div>
+        <div class="legend-row" id="live-snowmetar-scale" style="font-size:10px;flex-wrap:wrap;gap:6px;margin-top:4px;"></div>
+        <div class="legend-row" id="live-snowmetar-meta" style="font-size:10px;color:#94a3b8;"></div>
+        <div class="legend-row" id="live-snowmetar-note" style="font-size:10px;color:#94a3b8;"><b>OSSERVATO diretto</b> (bollettini METAR/SPECI, tempo presente WMO). «0 stazioni» significa che nessuna stazione della rete segnala neve in questo momento, <b>non</b> che non nevica: rete rada (~70 stazioni, poche in quota) e bollettini routine 30–60 min. QC wet-bulb (Stull 2011) ≤ 2,5 °C: scarta i falsi positivi in pianura (es. LIRQ −SN a 10–12 °C).</div>
+        <div class="legend-row" id="live-snowmetar-credit" style="font-size:10px;color:#94a3b8;">Dati: Iowa Environmental Mesonet / NOAA (METAR/SPECI, rete IT__ASOS) — snapshot server-side data/latest/snow_metar.json.</div>
     </div>
     <!-- 1.3.0.58 - CAMPO OSSERVATO DALLE CENTRALINE: comandi e legenda del nuovo layer.
          Compare SOLO col toggle #live-toggle-stationfield (stessa logica di
@@ -4433,9 +4446,15 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.15';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.1.16';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-18';
     const APP_CHANGELOG = [
+{ version: '1.3.1.16', date: '2026-12-18', changes: [
+  "NEVE ATTUALE NEL PANNELLO LIVE: rimossi toggle, box legenda e codice del layer «Neve prevista (punti 306)» della 1.3.1.13 (la neve prevista e' la mappa «Piogge previste» ECMWF della 1.3.1.15; nessun doppione). Al loro posto due layer distinti e dichiarati, spenti di default: «Neve stimata radar+T» e «Neve in atto (METAR)».",
+  "NEVE STIMATA RADAR + TEMPERATURA — STIMA, NON OSSERVAZIONE: overlay raster data/radar/snow_est.webp + snow_est.json (griglia EPSG:3857 1500 m, stessa del nowcast) pubblicato dal radar-engine. SRI DPC > 0,1 mm/h + Tw = Stull 2011 da T (TEMP DPC ~2 km) e RH (Open-Meteo best_match, 306 punti IDW): neve Tw <= 0,5 C (tratteggio / ciano/ghiaccio), mista 0,5 < Tw <= 1,5 C (tratteggio \\ ambra), trasparente altrove. Legenda con formula, soglie, limiti dichiarati (nebbia/cuscinetti in pianura, T in quota, SRI = mm/h di pioggia, soglie da letteratura non calibrate sull'Italia), timestamp radar/TEMP e conteggi pixel/area; se 0 pixel lo dice.",
+  "NEVE IN ATTO (METAR/SPECI) — OSSERVATO DIRETTO: marker puntuali da data/latest/snow_metar.json (snapshot batch server-side nel workflow stations ogni 10 min, UNA richiesta IEM currents rete IT__ASOS; 108 quote da scripts/stations/iem_it_asos_stations.json). Parsing WMO per token del corpo METAR prima di RMK (RESN/RERA esclusi, RASN = mista, BLSN escluso), QC wet-bulb (Stull 2011) <= 2,5 C che scarta i falsi positivi di pianura (LIRQ -SN a 10-12 C, LIPE, LIMZ) ed eta' <= 90 min; i report scartati restano in qc_rejected con motivo. Colore per intensita' (debole/moderata/forte, mista ambra); popup con fenomeno, intensita', quota, Tw, T/Td, visibilita', eta', QC e raw. Se nessuna stazione riporta neve il box scrive «0 stazioni in questo momento» (rete rada: non significa che non nevica).",
+  "LEGENDA RADAR: per LibreWXR (player) la tinta neve delle tile (parametro snow=1) e' dichiarata come STIMA del modello ECMWF IFS 0,1 gradi calcolata da LibreWXR, non OPERA e non osservazione; la stima italiana radar+temperatura e' il layer DPC SRI+TEMP del LIVE. «Neve al suolo» delle centraline resta separato (accumulo, non sta nevicando)."
+] },
 { version: '1.3.1.15', date: '2026-12-18', changes: [
   "PIOGGE PREVISTE (ECMWF IFS 0.025, ITALIA): nuova voce 'Piogge previste' in #metric-select (dopo Rischio complessivo). Attivandola la mappa dei rischi lascia il posto a un raster composito pubblicato dal renderer (variabile __precip_snowlevel, solo dominio ecmwf_ifs025 e regione italia, 385x453), con il player, lo slider e il selettore run gia' esistenti del pannello mappe previsionali in modalita' preset (dominio/variabile/area nascosti, titolo 'Piogge previste · ECMWF IFS 0.025').",
   "COMPOSITO: pioggia liquida con la palette precipitation (max(precipitation - SWE, 0)); neve solida in viola/lavanda con la nuova scala snow_solid (16 bande 0..30 mm, prima banda trasparente) dove snow_fraction >= 0,5 e SWE > 0; isolinee bianche ogni 500 m di quota neve = zero termico FL meno 500 m, con etichette numeriche tipo '1500 m'. FL dallo stesso frame ECMWF: T1000* = T850 + 6,5*(Z850-Z1000)/1000 solo nel ramo freddo T850<=0, poi primo passaggio >0 -> <=0 tra (Z1000,T1000*), (Z850,T850), (Z500,T500). Il T+0 (senza precipitation/SWE/snow_fraction) resta escluso: 84 frame compositabili su 85. Legenda dedicata: barra pioggia (mm, passo del modello 3 h/6 h), barra neve viola (mm acqua equivalente), soglia snow_fraction >= 0,5, isolinee quota neve 500 m, nota 'quota neve stimata da ECMWF FL-500 (±300 m)', fonte ECMWF via Open-Meteo.",
@@ -12782,7 +12801,10 @@ satSource = enabledSatSourceIds()[0] || 'eumetsat';
             '<div class="radar-dbz-ramp">' + ramp + '</div>' +
             '<div class="radar-dbz-ticks">' + ticks + '</div>' +
             '<div style="' + noteStyle + '">mm/h equivalenti (stima Z=200·R<sup>1,6</sup>): ' + eq.join(' · ') + '</div>' +
-            '<div style="' + noteStyle + '">DPC: tile lossy (±1-2 dBZ); il prodotto VMI è il massimo sulla verticale.</div>';
+            '<div style="' + noteStyle + '">DPC: tile lossy (±1-2 dBZ); il prodotto VMI è il massimo sulla verticale.</div>' +
+            ((typeof radarProvider !== 'undefined' && radarProvider === 'librewxr')
+                ? '<div style="' + noteStyle + '"><b>LibreWXR</b>: la tinta neve delle tile (parametro snow=1) è una <b>STIMA del modello ECMWF IFS 0,1°</b> calcolata da LibreWXR — non è OPERA, non è un\'osservazione. Per la stima italiana radar+temperatura usare «Neve stimata radar+T» nel pannello LIVE.</div>'
+                : '');
     }
 
     function renderRadarLegend() {
@@ -14223,363 +14245,318 @@ removeLightningTile();
         return Object.keys(LIVE_SOURCES).filter(function(k) { return LIVE_SOURCES[k].enabled(); });
     }
 
-    // ================= NEVE PREVISTA (PUNTI 306) — 1.3.1.13 =================
-    // Layer PUNTUALE di PREVISIONE nel pannello LIVE: dati dal dataset gia'
-    // scaricato data/latest/meteorisk-points.json (306 punti reali, leg
-    // best_match, 72 h). Non e' un'osservazione (quella e' il pezzo 6, METAR)
-    // e non e' una mappa continua: sono i punti del dataset.
-    // Filtro: snowfall_water_equivalent > 0 e snow_fraction = SWE/precipitazione
-    // >= 0,5 (con precipitazione > 0; se precipitazione manca o e' <= 0 il
-    // punto non passa: frazione non calcolabile, nessun valore inventato).
-    // Intensita': SWE in mm/h di acqua equivalente; in popup anche cm/h con la
-    // convenzione dichiarata 1 mm SWE ~ 1 cm neve fresca (10:1, indicativa).
-    // Colore: 4 classi SWE mm/h (SCELTA INGEGNERISTICA, allineata alle classi
-    // di intensita' della neve in cm/h con la convenzione 10:1):
-    //   < 0,5 debole; 0,5-2 moderata; 2-4 forte; >= 4 molto forte.
-    // Quota neve stimata: freezing_level_height - 500 m (+/- 300 m), stima e
-    // non misura; se FL manca => null / "n/d" con null_reason, MAI un valore
-    // inventato e MAI usato come filtro unico (il punto resta se passa SWE e
-    // frazione). "Tutto il giorno" (currentHour === 'all'): per ogni punto si
-    // mostra l'ora del massimo SWE della giornata che supera il filtro (stessa
-    // semantica "Max" dello slider ore); l'ora del picco e' nel popup.
-    //#snow13113# BEGIN
-    var SNOW_POINTS_STEP = 'best_match';
-    var SNOW_POINTS_MIN_FRACTION = 0.5;
-    var SNOW_POINTS_FL_OFFSET_M = 500;
-    var SNOW_POINTS_FL_RANGE_M = 300;
-    var SNOW_POINTS_SCALE = [
-        { key: 'debole',      label: 'debole',      max: 0.5, color: '#7dd3fc', text: '#0f172a' },
-        { key: 'moderata',    label: 'moderata',    max: 2.0, color: '#3b82f6', text: '#ffffff' },
-        { key: 'forte',       label: 'forte',       max: 4.0, color: '#6366f1', text: '#ffffff' },
-        { key: 'molto_forte', label: 'molto forte', max: Infinity, color: '#a855f7', text: '#ffffff' }
-    ];
-    function snowPointsClassify(swe) {
-        var v = Number(swe);
-        if (!isFinite(v) || v <= 0) return null;
-        for (var i = 0; i < SNOW_POINTS_SCALE.length; i++) {
-            if (v < SNOW_POINTS_SCALE[i].max) {
-                return { key: SNOW_POINTS_SCALE[i].key,
-                         label: SNOW_POINTS_SCALE[i].label,
-                         color: SNOW_POINTS_SCALE[i].color,
-                         textColor: SNOW_POINTS_SCALE[i].text,
-                         index: i };
-            }
-        }
-        return null;
-    }
-    function snowPointsSnowLevel(fl) {
-        var v = (fl === null || fl === undefined || fl === '') ? NaN : Number(fl);
-        if (!isFinite(v)) {
-            return { value: null, range_m: SNOW_POINTS_FL_RANGE_M,
-                     offset_m: SNOW_POINTS_FL_OFFSET_M,
-                     null_reason: 'freezing_level_height_missing' };
-        }
-        return { value: Math.round(v - SNOW_POINTS_FL_OFFSET_M),
-                 range_m: SNOW_POINTS_FL_RANGE_M,
-                 offset_m: SNOW_POINTS_FL_OFFSET_M, null_reason: null };
-    }
-    function snowPointsDateLabel(day, hour, day0Iso) {
-        var base = (day0Iso && /^\d{4}-\d{2}-\d{2}$/.test(String(day0Iso)))
-            ? Date.parse(String(day0Iso) + 'T00:00:00Z') : null;
-        var dateStr = '';
-        var dd = Number(day);
-        if (base !== null && isFinite(base) && isFinite(dd)) {
-            var d = new Date(base + Math.round(dd) * 86400000);
-            dateStr = d.getUTCFullYear() + '-' +
-                String(d.getUTCMonth() + 1).padStart(2, '0') + '-' +
-                String(d.getUTCDate()).padStart(2, '0');
-        }
-        var hh = String(Math.max(0, Math.min(23, parseInt(hour, 10) || 0))).padStart(2, '0') + ':00';
-        return (dateStr ? dateStr + ' ' : '') + hh + ' (Europe/Rome)';
-    }
-    function snowPointsEscapeHtml(s) {
+    // ================= NEVE ATTUALE nel pannello LIVE — 1.3.1.16 =================
+    // Due layer DISTINTI e dichiarati (sostituiscono «Neve prevista (punti 306)»,
+    // rimosso: la neve prevista e' la mappa «Piogge previste» ECMWF della 1.3.1.15):
+    //  A) «Neve stimata radar+T» — STIMA, NON osservazione: overlay raster
+    //     data/radar/snow_est.webp + snow_est.json (griglia EPSG:3857 1500 m,
+    //     stessa del nowcast). SRI DPC > 0,1 mm/h + Tw (Stull 2011) da T
+    //     (TEMP DPC ~2 km) e RH (Open-Meteo best_match): neve Tw <= 0,5 C
+    //     (tratteggio / ciano), mista 0,5 < Tw <= 1,5 C (tratteggio \ ambra).
+    //  B) «Neve in atto (METAR)» — OSSERVATO diretto: marker delle stazioni
+    //     METAR/SPECI che riportano neve (data/latest/snow_metar.json, snapshot
+    //     server-side IEM IT__ASOS, QC wet-bulb <= 2,5 C). Se 0 stazioni lo
+    //     dichiara; il layer non nasconde il box.
+    //#snowactual13116# BEGIN
+    var SNOWEST_JSON_URL = 'data/radar/snow_est.json';
+    var SNOWEST_COLORS = { snow: '#38bdf8', mixed: '#fb923c' };
+    var SNOWMETAR_JSON_URL = 'data/latest/snow_metar.json';
+    var SNOWMETAR_COLORS = {
+        light: '#7dd3fc', moderate: '#3b82f6', heavy: '#1e3a8a', mixed: '#f59e0b'
+    };
+    function snowActualEscapeHtml(s) {
         return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(ch) {
             return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
         });
     }
-    function snowPointsEvaluate(store, pointsMeta, day, hour) {
-        var daily = (hour === 'all' || hour === null || hour === undefined);
-        var out = { features: [], stats: {
-            mode: daily ? 'day_max' : 'hour',
-            day: day, hour: hour,
-            totalPoints: 0, selected: 0,
-            swePositive: 0, excludedFraction: 0, excludedPrecipMissing: 0,
-            flMissing: 0
-        } };
-        if (!store || !pointsMeta) return out;
-        var metaById = {};
-        for (var i = 0; i < pointsMeta.length; i++) {
-            var pm = pointsMeta[i];
-            if (!pm || pm.is_virtual) continue;
-            var pid = (pm.index !== undefined && pm.index !== null) ? pm.index : pm.id;
-            if (pid === undefined || pid === null) continue;
-            metaById[String(pid)] = pm;
-        }
-        var dayIdx = (day === null || day === undefined || !isFinite(Number(day)))
-            ? 0 : Math.max(0, Math.round(Number(day)));
-        var hourNum = daily ? 0 : parseInt(hour, 10);
-        out.stats.totalPoints = Object.keys(metaById).length;
-        for (var key in store) {
-            if (!Object.prototype.hasOwnProperty.call(store, key)) continue;
-            var pm = metaById[String(key)];
-            if (!pm) continue;
-            var rec = store[key];
-            var h = (rec && rec.hourly) ? rec.hourly : null;
-            if (!h) continue;
-            var sweArr = h.snowfall_water_equivalent || [];
-            var prArr = h.precipitation || [];
-            var flArr = h.freezing_level_height || [];
-            var cand = null;
-            if (!daily) {
-                var idx0 = dayIdx * 24 + hourNum;
-                if (!isFinite(hourNum) || idx0 < 0 || idx0 >= sweArr.length) continue;
-                var swe0 = sweArr[idx0];
-                if (swe0 === null || swe0 === undefined) continue;
-                var v0 = Number(swe0);
-                if (!isFinite(v0) || v0 <= 0) continue;
-                out.stats.swePositive += 1;
-                var pr0raw = prArr[idx0];
-                var pr0 = (pr0raw === null || pr0raw === undefined || pr0raw === '') ? NaN : Number(pr0raw);
-                if (!isFinite(pr0) || pr0 <= 0) { out.stats.excludedPrecipMissing += 1; continue; }
-                var frac0 = v0 / pr0;
-                if (!(frac0 >= SNOW_POINTS_MIN_FRACTION)) { out.stats.excludedFraction += 1; continue; }
-                var fl0raw = flArr[idx0];
-                var fl0 = (fl0raw === null || fl0raw === undefined || fl0raw === '') ? null : Number(fl0raw);
-                if (fl0 !== null && !isFinite(fl0)) fl0 = null;
-                cand = { idx: idx0, swe: v0, precip: pr0, frac: frac0, fl: fl0, isDailyMax: false };
-            } else {
-                for (var hh = 0; hh < 24; hh++) {
-                    var idx = dayIdx * 24 + hh;
-                    if (idx >= sweArr.length) break;
-                    var sw = sweArr[idx];
-                    if (sw === null || sw === undefined) continue;
-                    var vv = Number(sw);
-                    if (!isFinite(vv) || vv <= 0) continue;
-                    out.stats.swePositive += 1;
-                    var pRaw = prArr[idx];
-                    var pp = (pRaw === null || pRaw === undefined || pRaw === '') ? NaN : Number(pRaw);
-                    if (!isFinite(pp) || pp <= 0) { out.stats.excludedPrecipMissing += 1; continue; }
-                    var ff = vv / pp;
-                    if (!(ff >= SNOW_POINTS_MIN_FRACTION)) { out.stats.excludedFraction += 1; continue; }
-                    if (cand === null || vv > cand.swe) {
-                        var flR = flArr[idx];
-                        var flv = (flR === null || flR === undefined || flR === '') ? null : Number(flR);
-                        if (flv !== null && !isFinite(flv)) flv = null;
-                        cand = { idx: idx, swe: vv, precip: pp, frac: ff, fl: flv, isDailyMax: true };
-                    }
-                }
-            }
-            if (!cand) continue;
-            var band = snowPointsClassify(cand.swe);
-            if (!band) continue;
-            var sl = snowPointsSnowLevel(cand.fl);
-            if (sl.value === null) out.stats.flMissing += 1;
-            out.features.push({
-                id: (pm.index !== undefined && pm.index !== null) ? pm.index : pm.id,
-                sigla: pm.sigla || pm.name || '',
-                lat: Number(pm.lat), lon: Number(pm.lon),
-                elevation_m: (pm.elevation !== undefined && pm.elevation !== null) ? Number(pm.elevation) : null,
-                day: dayIdx, hourIndex: cand.idx,
-                hour: cand.idx - dayIdx * 24,
-                isDailyMax: cand.isDailyMax,
-                swe_mm_h: cand.swe,
-                cm_h_10to1: cand.swe,
-                precip_mm_h: cand.precip,
-                snow_fraction: cand.frac,
-                fl_m: cand.fl,
-                snow_level_m: sl.value,
-                snow_level_range_m: sl.range_m,
-                snow_level_null_reason: sl.null_reason,
-                band: band
-            });
-        }
-        out.stats.selected = out.features.length;
-        return out;
+    function snowEstFmtTime(iso) {
+        if (!iso) return 'n/d';
+        var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(iso));
+        if (!m) return String(iso);
+        var now = new Date();
+        var today = now.getUTCFullYear() + '-' + String(now.getUTCMonth() + 1).padStart(2, '0') + '-' + String(now.getUTCDate()).padStart(2, '0');
+        var d = m[1] + '-' + m[2] + '-' + m[3];
+        return (d === today ? '' : d + ' ') + m[4] + ':' + m[5] + 'Z';
     }
-    function snowPointsFeaturePopup(f) {
-        if (!f) return '';
-        var elevTxt = (f.elevation_m !== null && isFinite(f.elevation_m))
-            ? Math.round(f.elevation_m) + ' m' : 'n/d';
-        var fracPct = Math.round(Math.min(1, Math.max(0, Number(f.snow_fraction))) * 100);
-        var flTxt = (f.fl_m !== null && isFinite(f.fl_m)) ? Math.round(f.fl_m) + ' m' : 'n/d';
-        var quota;
-        if (f.snow_level_m === null || f.snow_level_m === undefined) {
-            quota = 'n/d (freezing_level_height assente: ' +
-                snowPointsEscapeHtml(f.snow_level_null_reason || 'null') +
-                ' — nessuna stima inventata)';
-        } else {
-            quota = Math.round(f.snow_level_m) + ' m ± ' +
-                Math.round(f.snow_level_range_m || SNOW_POINTS_FL_RANGE_M) +
-                ' m (stima: freezing_level_height − 500 m; FL ' + flTxt + ')';
+    function snowEstBounds(b) {
+        var crs = map.options.crs;
+        return L.latLngBounds(crs.unproject(L.point(b[0], b[1])),
+                              crs.unproject(L.point(b[2], b[3])));
+    }
+    function snowEstPane() {
+        if (!map) return 'overlayPane';
+        if (!map.getPane('snowEstPane')) {
+            map.createPane('snowEstPane');
+            map.getPane('snowEstPane').style.zIndex = 408;
+            map.getPane('snowEstPane').style.pointerEvents = 'none';
         }
-        var hourTxt = 'Giorno ' + (Number(f.day) + 1) + ', ore ' +
-            String(f.hour).padStart(2, '0') + ':00 Europe/Rome' +
-            (f.isDailyMax ? ' (ora del massimo giornaliero)' : '');
-        return '<div style="font-size:11px;line-height:1.45;">' +
-            '<div style="font-weight:bold;color:#e2e8f0;">Neve prevista — punto #' + snowPointsEscapeHtml(f.id) +
-            (f.sigla ? ' (' + snowPointsEscapeHtml(f.sigla) + ')' : '') + '</div>' +
-            '<div style="color:#94a3b8;font-size:10px;">Previsione (Open-Meteo best_match, CC BY 4.0) — NON osservazione. Punti 306, non mappa continua.</div>' +
-            '<div>Ora: ' + hourTxt + '</div>' +
-            '<div>Quota del punto: ' + elevTxt + '</div>' +
-            '<div>Intensità: <b>' + Number(f.swe_mm_h).toFixed(1) + ' mm/h</b> acqua equivalente (~' +
-            Number(f.cm_h_10to1).toFixed(1) + ' cm/h neve fresca, 10:1 indicativo)</div>' +
-            '<div>Frazione neve: ' + fracPct + '% (SWE/precipitazione; precipitazione ' +
-            Number(f.precip_mm_h).toFixed(1) + ' mm/h)</div>' +
-            '<div>Quota neve stimata: <b>' + quota + '</b></div>' +
-            '<div style="color:#94a3b8;font-size:10px;">Classe colore: ' + snowPointsEscapeHtml(f.band && f.band.label) +
-            ' (scala SWE mm/h: &lt;0,5 / 0,5–2 / 2–4 / ≥4)</div>' +
-            '</div>';
+        return 'snowEstPane';
     }
-    //#snow13113# END
-
-    var liveShowSnowPoints = false;   // toggle "Neve prevista (punti 306)" (default OFF, sessione)
-    var snowPointsActive = false;
-    var snowPointsLayer = null;
-    var snowPointsLastRender = null;
-
-    function snowPointsPrimaryStore() {
-        if (typeof rawPointStores === 'undefined' || !rawPointStores) return null;
-        var primary = (typeof DATASET_PRIMARY_MODEL === 'string' && DATASET_PRIMARY_MODEL)
-            ? DATASET_PRIMARY_MODEL : SNOW_POINTS_STEP;
-        var store = rawPointStores[primary];
-        if ((!store || !Object.keys(store).length) && rawPointStores[SNOW_POINTS_STEP]) {
-            store = rawPointStores[SNOW_POINTS_STEP];
-        }
-        return (store && Object.keys(store).length) ? store : null;
-    }
-    function snowPointsMetaList() {
-        if (typeof provinceSamplePoints === 'undefined' || !provinceSamplePoints) return null;
-        return provinceSamplePoints.filter(function(p) { return p && !p.is_virtual; });
-    }
-    function snowPointsBuildLegend() {
-        var scale = document.getElementById('live-snowpoints-scale');
-        if (!scale) return;
-        var prev = 0;
-        var parts = [];
-        for (var i = 0; i < SNOW_POINTS_SCALE.length; i++) {
-            var b = SNOW_POINTS_SCALE[i];
-            var rangeTxt = (b.max === Infinity)
-                ? ('≥ ' + String(prev).replace('.', ',') + ' mm/h')
-                : ((prev === 0 ? '0–' : String(prev).replace('.', ',') + '–') +
-                   String(b.max).replace('.', ',') + ' mm/h');
-            parts.push('<span style="display:inline-flex;align-items:center;gap:4px;margin-right:8px;">' +
-                '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + b.color +
-                ';border:1px solid #0f172a;"></span><span>' + b.label + ' ' + rangeTxt + '</span></span>');
-            prev = (b.max === Infinity) ? prev : b.max;
-        }
-        scale.innerHTML = parts.join('');
-    }
-    function snowPointsRemoveLayer() {
-        if (snowPointsLayer) {
-            try { if (map && map.hasLayer(snowPointsLayer)) map.removeLayer(snowPointsLayer); } catch (e) {}
-            snowPointsLayer = null;
+    function snowEstRemoveLayer() {
+        if (snowEstLayer) {
+            try { if (map && map.hasLayer(snowEstLayer)) map.removeLayer(snowEstLayer); } catch (e) {}
+            snowEstLayer = null;
         }
     }
-    function snowPointsRender() {
-        if (!snowPointsActive) return;
-        var box = document.getElementById('live-snowpoints-box');
+    function snowEstStatusText(d) {
+        if (!d) return 'Dati neve stimata non disponibili.';
+        if (d.available !== true) {
+            return 'Neve stimata non disponibile (' + (d.null_reason || 'motivo non dichiarato') + ').';
+        }
+        var c = d.counts || {};
+        var nSnow = Number(c.snow_pixels) || 0;
+        var nMixed = Number(c.mixed_pixels) || 0;
+        var nPrecip = Number(c.precip_pixels) || 0;
+        var slotR = snowEstFmtTime(d.radar_slot_iso);
+        var slotT = snowEstFmtTime(d.temp_slot_iso);
+        var head = 'Slot radar ' + slotR + ' · TEMP ' + slotT;
+        if (!nSnow && !nMixed) {
+            return 'STIMA — non osservazione · nessuna neve stimata in questo momento (0 pixel neve, 0 mista su ' +
+                nPrecip + ' con precipitazione) · ' + head + '.';
+        }
+        var snowArea = (c.snow_area_km2 != null) ? String(c.snow_area_km2).replace('.', ',') + ' km²' : 'n/d';
+        var mixArea = (c.mixed_area_km2 != null) ? String(c.mixed_area_km2).replace('.', ',') + ' km²' : 'n/d';
+        return 'STIMA — non osservazione · ' + nSnow + ' pixel neve (' + snowArea + ') + ' +
+            nMixed + ' pixel mista (' + mixArea + ') su ' + nPrecip + ' con precipitazione (' +
+            Number(c.snow_pct_of_precip || 0).toFixed(1).replace('.', ',') + '% neve) · ' + head +
+            ' · griglia EPSG:3857 1,5 km.';
+    }
+    async function snowEstRefresh() {
+        if (!snowEstActive) return;
+        var statusEl = document.getElementById('live-snowest-status');
+        var metaEl = document.getElementById('live-snowest-meta');
+        var box = document.getElementById('live-snowest-box');
         if (box) box.style.display = '';
-        snowPointsRemoveLayer();
-        var statusEl = document.getElementById('live-snowpoints-status');
-        var hourEl = document.getElementById('live-snowpoints-hour');
-        var store = snowPointsPrimaryStore();
-        var meta = snowPointsMetaList();
-        if (!store || !meta || !meta.length) {
-            snowPointsLastRender = { ok: false, reason: 'dataset_punti_non_disponibile', features: [], featureCount: 0, layerCount: 0 };
-            if (statusEl) statusEl.innerText = 'Dataset punti (meteorisk-points.json) non disponibile o non ancora caricato: nessun punto mostrato, nessun valore inventato.';
-            if (hourEl) hourEl.innerText = '';
+        var d = null;
+        var err = null;
+        try {
+            var r = await fetch(SNOWEST_JSON_URL, { cache: 'no-store' });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            d = await r.json();
+        } catch (e) {
+            err = e && e.message ? e.message : String(e);
+        }
+        if (!snowEstActive) return;
+        snowEstRemoveLayer();
+        if (!d) {
+            snowEstLastRender = { ok: false, reason: 'fetch_failed', error: err, available: false };
+            if (statusEl) statusEl.innerText = 'Neve stimata non disponibile: ' + (err || 'errore di rete') + '.';
+            if (metaEl) metaEl.innerText = '';
             return;
         }
-        var day = (typeof currentDay === 'number' && isFinite(currentDay)) ? currentDay : 0;
-        var hour = (typeof currentHour !== 'undefined' && currentHour !== null) ? currentHour : 'all';
-        var res = snowPointsEvaluate(store, meta, day, hour);
-        var day0 = (typeof datasetState !== 'undefined' && datasetState && datasetState.day0) ? datasetState.day0 : '';
-        var daily = res.stats.mode === 'day_max';
-        var markers = [];
-        if (typeof L !== 'undefined' && typeof map !== 'undefined' && map) {
-            for (var i = 0; i < res.features.length; i++) {
-                var f = res.features[i];
-                if (!isFinite(f.lat) || !isFinite(f.lon)) continue;
-                var mk = L.circleMarker([f.lat, f.lon], {
-                    radius: 7, weight: 2, color: '#0f172a', opacity: 0.9,
-                    fillColor: f.band.color, fillOpacity: 0.95
-                });
-                mk.bindPopup(snowPointsFeaturePopup(f));
-                mk.bindTooltip(f.sigla + ' · ' + f.swe_mm_h.toFixed(1).replace('.', ',') + ' mm/h', { sticky: true });
-                markers.push(mk);
-            }
-            if (markers.length) {
-                snowPointsLayer = L.layerGroup(markers).addTo(map);
-            }
+        if (statusEl) statusEl.innerText = snowEstStatusText(d);
+        if (metaEl) {
+            metaEl.innerText = 'Formula: ' + (d.formula || 'Tw = Stull 2011') + '. Griglia ' +
+                ((d.grid && d.grid.width) || '?') + '×' + ((d.grid && d.grid.height) || '?') +
+                ' · ' + ((d.grid && d.grid.resolution_m) || '?') + ' m · stile: tratteggio / ciano = neve, \\ ambra = mista. ' +
+                'Dati: Radar-DPC SRI + TEMP (Dipartimento della Protezione Civile) · RH Open-Meteo best_match (CC BY 4.0). Generato ' +
+                snowEstFmtTime(d.generated_at) + '.';
         }
-        var hourLabel;
-        if (daily) {
-            var dateOnly = snowPointsDateLabel(day, 0, day0).replace(' 00:00 (Europe/Rome)', '');
-            hourLabel = 'Tutto il giorno (max orario) — ' + dateOnly + ' (Europe/Rome)';
-            if (statusEl) {
-                statusEl.innerText = 'Previsione ' + hourLabel + ': ' + res.features.length +
-                    ' punti con neve prevista su ' + res.stats.totalPoints +
-                    ' (SWE>0 e snow_fraction≥0,5; massimo orario della giornata, ora del picco nel popup).' +
-                    (res.stats.flMissing ? ' Quota neve n/d su ' + res.stats.flMissing + ' punti (FL assente).' : '');
-            }
-        } else {
-            hourLabel = snowPointsDateLabel(day, parseInt(hour, 10), day0);
-            var excluded = res.stats.excludedFraction + res.stats.excludedPrecipMissing;
-            if (statusEl) {
-                statusEl.innerText = 'Previsione per ' + hourLabel + ': ' + res.features.length +
-                    ' punti con neve prevista su ' + res.stats.totalPoints + ' (SWE>0 e snow_fraction≥0,5; ' +
-                    res.stats.swePositive + ' con SWE>0, esclusi ' + excluded +
-                    ' per frazione <0,5 o precipitazione mancante).' +
-                    (res.stats.flMissing ? ' Quota neve n/d su ' + res.stats.flMissing + ' punti (FL assente).' : '');
-            }
+        var layerCount = 0;
+        if (d.available === true && d.image && d.image.available !== false && d.grid && d.grid.bounds && typeof L !== 'undefined' && map) {
+            var url = 'data/radar/' + d.image.file;
+            snowEstLayer = L.imageOverlay(url, snowEstBounds(d.grid.bounds), {
+                pane: snowEstPane(), opacity: 1, interactive: false, className: 'mri-snow-est-overlay'
+            }).addTo(map);
+            layerCount = 1;
         }
-        if (hourEl) {
-            hourEl.innerText = 'Ora: ' + hourLabel + ' · dataset: ' +
-                ((typeof datasetState !== 'undefined' && datasetState && datasetState.generatedAt) ? datasetState.generatedAt : 'n/d') +
-                ' · previsione, non osservazione';
-        }
-        snowPointsLastRender = {
-            ok: true, mode: res.stats.mode, day: day, hour: hour, hourLabel: hourLabel,
-            stats: res.stats, featureCount: res.features.length,
-            features: res.features.map(function(f) {
-                return { id: f.id, sigla: f.sigla, lat: f.lat, lon: f.lon,
-                         elevation_m: f.elevation_m, hour: f.hour, isDailyMax: f.isDailyMax,
-                         swe_mm_h: f.swe_mm_h, precip_mm_h: f.precip_mm_h,
-                         snow_fraction: f.snow_fraction, fl_m: f.fl_m,
-                         snow_level_m: f.snow_level_m, snow_level_range_m: f.snow_level_range_m,
-                         snow_level_null_reason: f.snow_level_null_reason,
-                         band: f.band.key, color: f.band.color };
-            }),
-            layerCount: snowPointsLayer ? snowPointsLayer.getLayers().length : 0
+        snowEstLastRender = {
+            ok: d.available === true, available: d.available === true,
+            null_reason: d.null_reason || null,
+            radar_slot_iso: d.radar_slot_iso || null,
+            temp_slot_iso: d.temp_slot_iso || null,
+            counts: d.counts || null,
+            image: d.image || null,
+            grid: d.grid || null,
+            layerCount: layerCount
         };
     }
-    function toggleLiveSnowPoints() {
-        liveShowSnowPoints = !liveShowSnowPoints;
-        var btn = document.getElementById('live-toggle-snowpoints');
-        if (btn) {
-            if (liveShowSnowPoints) btn.classList.add('on');
-            else btn.classList.remove('on');
-        }
-        snowPointsSetActive(liveShowSnowPoints);
-        if (liveShowSnowPoints && typeof closeProvinceTip === 'function') closeProvinceTip();
+    function toggleLiveSnowEst() {
+        liveShowSnowEst = !liveShowSnowEst;
+        var btn = document.getElementById('live-toggle-snowest');
+        if (btn) { if (liveShowSnowEst) btn.classList.add('on'); else btn.classList.remove('on'); }
+        snowEstSetActive(liveShowSnowEst);
+        if (liveShowSnowEst && typeof closeProvinceTip === 'function') closeProvinceTip();
     }
-    function snowPointsSetActive(on) {
+    function snowEstSetActive(on) {
         on = !!on;
-        snowPointsActive = on;
-        var box = document.getElementById('live-snowpoints-box');
+        snowEstActive = on;
+        var box = document.getElementById('live-snowest-box');
         if (box) box.style.display = on ? '' : 'none';
         if (!on) {
-            snowPointsRemoveLayer();
-            snowPointsLastRender = null;
-            var stOff = document.getElementById('live-snowpoints-status');
+            snowEstRemoveLayer();
+            snowEstLastRender = null;
+            var stOff = document.getElementById('live-snowest-status');
             if (stOff) stOff.innerText = 'Layer spento.';
-            var hOff = document.getElementById('live-snowpoints-hour');
-            if (hOff) hOff.innerText = '';
+            var meOff = document.getElementById('live-snowest-meta');
+            if (meOff) meOff.innerText = '';
             return;
         }
-        snowPointsBuildLegend();
-        snowPointsRender();
+        snowEstRefresh();
     }
+    // --- Neve in atto (METAR/SPECI) — OSSERVATO ---
+    function snowMetarAgeMin(rec, nowMs) {
+        if (rec && rec.valid_utc) {
+            var t = Date.parse(rec.valid_utc);
+            if (isFinite(t)) return Math.max(0, Math.round((nowMs - t) / 60000));
+        }
+        return (rec && rec.age_min != null) ? Math.round(Number(rec.age_min)) : null;
+    }
+    function snowMetarColor(rec) {
+        if (rec.kind === 'mixed') return SNOWMETAR_COLORS.mixed;
+        return SNOWMETAR_COLORS[rec.intensity] || SNOWMETAR_COLORS.moderate;
+    }
+    function snowMetarPopupHtml(rec, nowMs) {
+        var age = snowMetarAgeMin(rec, nowMs);
+        var num = function(v) { return (v === null || v === undefined) ? 'n/d' : String(v).replace('.', ','); };
+        var lines = [];
+        lines.push('<div style="font-weight:bold;color:#e2e8f0;">' + snowActualEscapeHtml(rec.id) + ' · ' + snowActualEscapeHtml(rec.name || '') + '</div>');
+        lines.push('<div style="color:#f8fafc;">' + snowActualEscapeHtml(rec.label || rec.phenomenon || '') + ' <span style="color:#94a3b8;">(' + snowActualEscapeHtml(rec.phenomenon || '') + ') · OSSERVATO METAR/SPECI</span></div>');
+        lines.push('<div style="color:#94a3b8;font-size:10px;">Quota ' + (rec.elevation_m != null ? snowActualEscapeHtml(rec.elevation_m) + ' m' : 'n/d') +
+            ' · Tw ' + (rec.tw_c != null ? snowActualEscapeHtml(num(rec.tw_c)) + ' °C' : 'n/d') +
+            ' (T ' + (rec.temp_c != null ? snowActualEscapeHtml(num(rec.temp_c)) : 'n/d') +
+            ' / Td ' + (rec.dewpoint_c != null ? snowActualEscapeHtml(num(rec.dewpoint_c)) : 'n/d') + ' °C)</div>');
+        lines.push('<div style="color:#94a3b8;font-size:10px;">Visibilità ' + (rec.visibility_m != null ? snowActualEscapeHtml(rec.visibility_m) + ' m' : 'n/d') +
+            ' · bollettino ' + snowActualEscapeHtml(snowEstFmtTime(rec.valid_utc)) +
+            ' · età ' + (age != null ? age + ' min' : 'n/d') +
+            ' · QC ' + snowActualEscapeHtml(rec.qc || 'ok') + (rec.qc_reason ? ' (' + snowActualEscapeHtml(rec.qc_reason) + ')' : '') + '</div>');
+        if (rec.raw) lines.push('<div style="margin-top:3px;color:#64748b;font-size:9px;font-family:monospace;word-break:break-all;">' + snowActualEscapeHtml(rec.raw) + '</div>');
+        return '<div style="max-width:320px;">' + lines.join('') + '</div>';
+    }
+    function snowMetarStatusText(d) {
+        if (!d) return 'Snapshot METAR neve non disponibile.';
+        var n = Number(d.stations_snow) || 0;
+        var total = Number(d.stations_total) || 0;
+        var fresh = Number(d.stations_fresh) || 0;
+        if (!n) {
+            return '0 stazioni in questo momento segnalano neve (osservato METAR/SPECI; ' + total +
+                ' stazioni nella rete, ' + fresh + ' con bollettino entro ' + (d.max_age_min || 90) + ' min; ' +
+                'rete rada, poche stazioni in quota). Ultimo aggiornamento ' + snowEstFmtTime(d.generated_at) + '.';
+        }
+        return n + ' stazioni segnalano neve in questo momento (' + (d.stations_pure || 0) + ' neve, ' +
+            (d.stations_mixed || 0) + ' mista) su ' + total + ' nella rete · OSSERVATO METAR/SPECI · QC wet-bulb ≤ ' +
+            String(d.qc_tw_max_c != null ? d.qc_tw_max_c : 2.5).replace('.', ',') + ' °C · ultimo aggiornamento ' +
+            snowEstFmtTime(d.generated_at) + '.';
+    }
+    function snowMetarBuildLegend() {
+        var scale = document.getElementById('live-snowmetar-scale');
+        if (!scale) return;
+        scale.innerHTML =
+            '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:8px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + SNOWMETAR_COLORS.light + ';border:1px solid #0f172a;"></span><span>neve debole (-SN)</span></span>' +
+            '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:8px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + SNOWMETAR_COLORS.moderate + ';border:1px solid #0f172a;"></span><span>neve (SN)</span></span>' +
+            '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:8px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + SNOWMETAR_COLORS.heavy + ';border:1px solid #0f172a;"></span><span>neve forte (+SN)</span></span>' +
+            '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:8px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + SNOWMETAR_COLORS.mixed + ';border:1px solid #0f172a;"></span><span>mista (RASN)</span></span>';
+    }
+    function snowMetarRemoveLayer() {
+        if (snowMetarLayer) {
+            try { if (map && map.hasLayer(snowMetarLayer)) map.removeLayer(snowMetarLayer); } catch (e) {}
+            snowMetarLayer = null;
+        }
+    }
+    async function snowMetarRefresh() {
+        if (!snowMetarActive) return;
+        var box = document.getElementById('live-snowmetar-box');
+        if (box) box.style.display = '';
+        var statusEl = document.getElementById('live-snowmetar-status');
+        var metaEl = document.getElementById('live-snowmetar-meta');
+        snowMetarBuildLegend();
+        var d = null;
+        var err = null;
+        try {
+            var r = await fetch(SNOWMETAR_JSON_URL, { cache: 'no-store' });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            d = await r.json();
+        } catch (e) {
+            err = e && e.message ? e.message : String(e);
+        }
+        if (!snowMetarActive) return;
+        snowMetarData = d;
+        snowMetarRemoveLayer();
+        var nowMs = Date.now();
+        if (!d) {
+            snowMetarLastRender = { ok: false, reason: 'fetch_failed', error: err, available: false, stationCount: 0, layerCount: 0 };
+            if (statusEl) statusEl.innerText = 'Snapshot METAR neve non disponibile: ' + (err || 'errore di rete') + ' (nessun marker; non significa 0 stazioni).';
+            if (metaEl) metaEl.innerText = '';
+            return;
+        }
+        var stations = Array.isArray(d.stations) ? d.stations : [];
+        if (statusEl) statusEl.innerText = snowMetarStatusText(d);
+        if (metaEl) {
+            metaEl.innerText = 'OSSERVATO diretto (METAR/SPECI, tempo presente WMO) · parsing per token (RESN/RERA esclusi, RASN = mista) · QC wet-bulb (Stull 2011) ≤ ' +
+                String(d.qc_tw_max_c != null ? d.qc_tw_max_c : 2.5).replace('.', ',') + ' °C ed età ≤ ' + (d.max_age_min || 90) +
+                ' min · scartate dal QC: ' + (Number(d.stations_rejected_qc) || 0) + '. Dati: IEM/NOAA (rete IT__ASOS), snapshot server-side data/latest/snow_metar.json.';
+        }
+        var markers = [];
+        if (typeof L !== 'undefined' && map) {
+            for (var i = 0; i < stations.length; i++) {
+                var st = stations[i];
+                if (!st || !isFinite(Number(st.lat)) || !isFinite(Number(st.lon))) continue;
+                var color = snowMetarColor(st);
+                var mk = L.circleMarker([Number(st.lat), Number(st.lon)], {
+                    pane: 'markerPane', radius: 9, weight: 2.5, color: '#0f172a', opacity: 1,
+                    fillColor: color, fillOpacity: 0.95
+                });
+                mk.bindPopup(snowMetarPopupHtml(st, nowMs));
+                mk.bindTooltip(st.id + ' · ' + (st.label || st.phenomenon || '') + (st.elevation_m != null ? ' · ' + st.elevation_m + ' m' : ''), { sticky: true });
+                markers.push(mk);
+            }
+            if (markers.length) snowMetarLayer = L.layerGroup(markers).addTo(map);
+        }
+        snowMetarLastRender = {
+            ok: true, schema: d.schema || null,
+            generated_at: d.generated_at || null,
+            stations_total: Number(d.stations_total) || 0,
+            stations_fresh: Number(d.stations_fresh) || 0,
+            stations_snow: Number(d.stations_snow) || 0,
+            stations_pure: Number(d.stations_pure) || 0,
+            stations_mixed: Number(d.stations_mixed) || 0,
+            stations_rejected_qc: Number(d.stations_rejected_qc) || 0,
+            stationCount: stations.length,
+            layerCount: snowMetarLayer ? snowMetarLayer.getLayers().length : 0,
+            stations: stations.map(function (st) {
+                return { id: st.id, name: st.name, lat: st.lat, lon: st.lon,
+                         elevation_m: st.elevation_m, phenomenon: st.phenomenon,
+                         label: st.label, kind: st.kind, intensity: st.intensity,
+                         tw_c: st.tw_c, temp_c: st.temp_c, visibility_m: st.visibility_m,
+                         valid_utc: st.valid_utc, age_min: snowMetarAgeMin(st, nowMs),
+                         qc: st.qc, qc_reason: st.qc_reason, color: snowMetarColor(st) };
+            })
+        };
+    }
+    function toggleLiveSnowMetar() {
+        liveShowSnowMetar = !liveShowSnowMetar;
+        var btn = document.getElementById('live-toggle-snowmetar');
+        if (btn) { if (liveShowSnowMetar) btn.classList.add('on'); else btn.classList.remove('on'); }
+        snowMetarSetActive(liveShowSnowMetar);
+        if (liveShowSnowMetar && typeof closeProvinceTip === 'function') closeProvinceTip();
+    }
+    function snowMetarSetActive(on) {
+        on = !!on;
+        snowMetarActive = on;
+        var box = document.getElementById('live-snowmetar-box');
+        if (box) box.style.display = on ? '' : 'none';
+        if (!on) {
+            snowMetarRemoveLayer();
+            snowMetarLastRender = null;
+            snowMetarData = null;
+            var stOff = document.getElementById('live-snowmetar-status');
+            if (stOff) stOff.innerText = 'Layer spento.';
+            var meOff = document.getElementById('live-snowmetar-meta');
+            if (meOff) meOff.innerText = '';
+            return;
+        }
+        snowMetarRefresh();
+    }
+    //#snowactual13116# END
+    var liveShowSnowEst = false;
+    var snowEstActive = false;
+    var snowEstLayer = null;
+    var snowEstLastRender = null;
+    var liveShowSnowMetar = false;
+    var snowMetarActive = false;
+    var snowMetarLayer = null;
+    var snowMetarLastRender = null;
+    var snowMetarData = null;
 
     async function toggleLivePanel() {
         const btn = document.getElementById('btn-live');
@@ -14635,12 +14612,17 @@ removeLightningTile();
             var liveStationsBtn = document.getElementById('live-toggle-stations');
             if (liveStationsBtn) liveStationsBtn.classList.remove('on');
             stationsSetActive(false);
-            // 1.3.1.13 - anche il layer «Neve prevista (punti 306)» si spegne
-            // alla chiusura del pannello LIVE (default OFF alla riapertura).
-            if (typeof liveShowSnowPoints !== 'undefined') liveShowSnowPoints = false;
-            var liveSnowBtn = document.getElementById('live-toggle-snowpoints');
-            if (liveSnowBtn) liveSnowBtn.classList.remove('on');
-            if (typeof snowPointsSetActive === 'function') snowPointsSetActive(false);
+            // 1.3.1.16 - si spengono alla chiusura del pannello LIVE anche i due
+            // layer neve attuale: «Neve stimata radar+T» e «Neve in atto (METAR)»
+            // (default OFF alla riapertura, layer rimossi dalla mappa).
+            if (typeof liveShowSnowEst !== 'undefined') liveShowSnowEst = false;
+            var liveSnowEstBtn = document.getElementById('live-toggle-snowest');
+            if (liveSnowEstBtn) liveSnowEstBtn.classList.remove('on');
+            if (typeof snowEstSetActive === 'function') snowEstSetActive(false);
+            if (typeof liveShowSnowMetar !== 'undefined') liveShowSnowMetar = false;
+            var liveSnowMetarBtn = document.getElementById('live-toggle-snowmetar');
+            if (liveSnowMetarBtn) liveSnowMetarBtn.classList.remove('on');
+            if (typeof snowMetarSetActive === 'function') snowMetarSetActive(false);
             // 1.3.0.58 - come centraline, area Doppler e celle tracciate, anche il
             // CAMPO OSSERVATO DALLE CENTRALINE si spegne alla chiusura del pannello:
             // overlay rimosso dalla mappa, blocco nascosto, timer fermo. Alla
@@ -14803,6 +14785,9 @@ removeLightningTile();
         // (unico punto: startLivePanel chiama refreshLivePanel). Con toggle OFF
         // nessun fetch/layer celle organizzate extra viene creato dal LIVE.
         if (liveShowSupercells) refreshLiveSupercells();
+        // 1.3.1.16 - i due layer neve attuale seguono il refresh del LIVE (5 min).
+        if (liveShowSnowEst) snowEstRefresh();
+        if (liveShowSnowMetar) snowMetarRefresh();
     }
 
     // Refresh del tile Blitzortung + marker (chiamato ogni 1.5 min)
@@ -42945,11 +42930,6 @@ function renderContinuousOverlay() {
     }
 
     function updateUI() {
-        // 1.3.1.13 - il layer «Neve prevista (punti 306)» segue giorno/ora
-        // selezionati come gli altri dati orari (no-op se il layer e' spento).
-        if (typeof snowPointsActive !== 'undefined' && snowPointsActive && typeof snowPointsRender === 'function') {
-            try { snowPointsRender(); } catch (eSP) { console.warn('[Neve prevista] aggiornamento fallito: ' + eSP.message); }
-        }
         updateMapColors();
         // Aggiorna i marker previsioni se la modalità è attiva
         if (forecastActive) updateForecastMarkers();
