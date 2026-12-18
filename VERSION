@@ -1,7 +1,17 @@
-VERSION=1.3.1.20
-BUILD=258
+VERSION=1.3.1.21
+BUILD=259
 DATE=2026-12-18
-APP_FILE=mri-light-1.3.1.20.html
+APP_FILE=mri-light-1.3.1.21.html
+MeteoRisk Light - 1.3.1.21 - MAPPA RISCHI P1: punto peggiore per singolo pericolo nelle zone DPC (max per id su tutti i punti della zona), disgelo-rigelo da ore orarie reali, ghiaccio con gate stessa ora, neve con gate termico e L1 >= 1 cm, SnowIce nella vista oraria sulla sola ora selezionata. (BUILD=259, release)
+VERSION=1.3.1.21
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=259
+RELEASE_TYPE=release
+DATE=2026-12-18
+NOTE=Release 1.3.1.21 BUILD=259 (bump dalla 1.3.1.20 BUILD=258). PEZZO MAPPA RISCHI P1 (work_risklogic/REPORT.md proposte; difetti misurati su 561 zone-giorno). 1) PUNTO PEGGIORE PER SINGOLO PERICOLO: DPCZ.computeAgg costruisce per ogni modello gli aggregati di tutti i punti della zona (_zonePointAggs); computeRisksForAgg, snowIceBadgeResultForAgg e zoneRiskComponents uniscono per id il livello massimo (mergeZoneRiskLists / mergeComponentLists / mergeSnowIceBadgeResults). Prima un solo punto convettivo decideva vento/ghiaccio/gelo/neve. Recuperate le zone-giorno perse: vento 85, ghiaccio 42, gelo 29, neve 13, disgelo-rigelo 14, pioggia 10, gelicidio 4, gelo estremo 3, temporale 1, grandine 1 -> 0. 2) DISGELO-RIGELO: estimateRefreezeHours conta le ore <= 0 DOPO l'ora di T_max nella serie ORARIA (>= 6 valori validi: il rigelo dopo il disgelo); ciclo diurno lineare solo fallback dichiarato. 3) GHIACCIO: gate stessa ora T<=0 e (precip>0 o T-Td<=1 K) in buildMetrics (freezingMoistureSameHour). 4) NEVE: gate termico Tmin<=0; L1 solo con accumulo >= 1 cm quando SWE e' noto (sotto 1 cm nessun badge); fase senza SWE -> L1 dichiarato. 5) VISTA ORARIA: buildSnowIcePayload usa la sola ora selezionata (finestra 1 h, T max=min=T ora) invece del giorno intero. Soglie di prodotto invariate: neve 1/3/5/10 cm/6h, gelo 0/-5/-10/-15 C, gelicidio 0.1/0.5/2/5 mm/h, ghiaccio 0.2/1/5/10 mm/24h, disgelo-rigelo 2/4/8/12 h. Nuovo html mri-light-1.3.1.21.html; rimosso mri-light-1.3.1.20.html; sw.js CACHE_NAME=mri-1.3.1.21. Test: nuovo scripts/tests/test_rischi_p1_13121.mjs (SnowIceBadge, buildSnowIcePayload, mergeZoneRiskLists, computeRisksForAgg, riskLevelR2, assessConvOrg, scorePointForProvince, coerenza badge-fill), test_html_js_syntax, node --check, audit 561 zone-giorno prima/dopo.
+APP_FILE=mri-light-1.3.1.21.html
 MeteoRisk Light - 1.3.1.20 - MAPPE PIU' LEGGERE DA SCARICARE (zero perdita di qualita', zero encoding): Service Worker cache-first puro per i WebP run-scoped (/runs/<run_id>/...): 0 B di rete per i frame gia' visti; preload limitato alla run corrente + lead adiacenti (51 vs 85 frame, -40%); north non toccato (non e' una leva di download lato client). (BUILD=258, release)
 VERSION=1.3.1.20
 MAJOR=1
