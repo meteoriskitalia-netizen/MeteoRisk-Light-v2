@@ -2302,7 +2302,13 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
              Entrambi indipendenti dalla sorgente del pannello; default OFF. -->
         <button type="button" id="live-toggle-snowest" class="sc-toggle" onclick="toggleLiveSnowEst()" title="STIMA, non osservazione: overlay raster da SRI DPC (> 0,1 mm/h) e Tw = Stull 2011 da TEMP DPC (~2 km) + umidita' Open-Meteo; neve Tw <= 0,5 C (tratteggio ciano), mista 0,5 < Tw <= 1,5 C (tratteggio ambra). Dati data/radar/snow_est.json + snow_est.webp. Spento di default.">Neve stimata radar+T</button>
         <button type="button" id="live-toggle-snowmetar" class="sc-toggle" onclick="toggleLiveSnowMetar()" title="OSSERVATO diretto (METAR/SPECI): stazioni che riportano neve in atto, con quota, Tw, visibilita' ed eta'. Snapshot server-side IEM IT__ASOS con QC wet-bulb <= 2,5 C. Se 0 stazioni lo dichiara. Spento di default.">Neve in atto (METAR)</button>
-        <!-- 1.3.1.22 - EVENTI LIVE C+D: due toggle SEPARATI, spenti di default.
+        <!-- 1.3.1.23 - PUNTO PEGGIORE PER SINGOLO PERICOLO ANCHE PER LA PROVINCIA:
+         come le zone DPC dalla 1.3.1.21, ogni pericolo (neve/gelo/ghiaccio/nebbia/
+         pioggia/vento/temporale/grandine/caldo) usa il livello massimo fra TUTTI i
+         punti della provincia (reali + virtuali), stessa ora e stesso modello; il
+         punto convettivo resta per i valori di display e i campi convettivi.
+         Soglie/gate SnowIceBadge e composito ECMWF invariati; selected_point uguale. -->
+    <!-- 1.3.1.22 - EVENTI LIVE C+D: due toggle SEPARATI, spenti di default.
              C) Grandine (stima): STIMA — proxy MESH (Witt 1998), non osservato.
                 Strutture con MESH >= 19,05 mm da data/radar/convective_structures.json.
              D) Pioggia intensa (stima): STIMA — da radar SRI, non osservato.
@@ -4535,9 +4541,14 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.22';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.1.23';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-18';
     const APP_CHANGELOG = [
+{ version: '1.3.1.23', date: '2026-12-18', changes: [
+  "PUNTO PEGGIORE PER SINGOLO PERICOLO ANCHE PER LA PROVINCIA (scheda Provincia e badge): prima la provincia valutava neve/gelo/ghiaccio/nebbia/rischi su UN SOLO punto, scelto col punteggio convettivo (CAPE max + 150·ore temporale + 300·ore grandine), che in 74/107 province sta in pianura; ora, come le zone DPC dalla 1.3.1.21, per ogni modello si aggregano TUTTI i punti della provincia (reali e virtuali) e si fonde per id il livello massimo per singolo pericolo (stessa ora, stesso modello; il dual prende il massimo fra i modelli: allPointAggsForProvince + _zonePointAggs in assembleDualModelStores/getDualMergedAggForZone/getAggregateForZone). Il punto convettivo resta il riferimento per i valori di display e per i campi convettivi; soglie e gate SnowIceBadge invariati (1/3/5/10 cm/6 h, Tmin ≤ 0, snow_fraction ≥ 0,5), composito ECMWF/palette e selected_point non toccati.",
+  "MISURA (stesso dataset live 2026-12-18 10:45:48Z, 306 punti reali + 39 virtuali): province con badge neve su almeno un punto 13 (AO, BG, BL, BZ, CN, PN, SO, TN, TO, UD, VA, VB, VI); prima il solo punto convettivo ne mostrava 8 (in live 9 con VB dai virtuali), ora 13/13 visibili (BL, PN, UD, VB, VI non più nascoste). Centro/Sud/Isole oggi 0 province con neve su qualunque punto (invariate). Zone DPC invariate (0 incoerenze badge/fill su 561 zone-giorno). Il gap dato ECMWF in quota (SWE=0 con T<0 in Appennino) NON è toccato: fuori da questo pezzo, decisione utente.",
+  "Test: nuovo scripts/tests/test_province_p1_13123.mjs (estrazione funzioni reali: allPointAggsForProvince/attachProvincePointAggs, merge per pericolo su più punti, wiring province in assembleDualModelStores/getDualMergedAggForZone/getAggregateForZone, cache invalidation, misure prima/dopo provincia); test_rischi_p1_13121.mjs, test_eventi_live_cd_13122.mjs (controllo versione/CACHE_NAME reso version-agnostico), test_html_js_syntax.py, node --check sw.js, suite .mjs senza regressioni. CACHE_NAME=mri-1.3.1.23."
+] },
 { version: '1.3.1.22', date: '2026-12-18', changes: [
   "EVENTI LIVE C — GRANDINE (stima): nuovo layer indipendente nel pannello LIVE (toggle «Grandine (stima)», spento di default) con lista e marker dalle strutture di data/radar/convective_structures.json con MESH ≥ 19,05 mm (3 × 6,35 mm = 0,75 in): soglia SCELTA INGEGNERISTICA non calibrata sull'Italia, MESH = MEHS Witt et al. 1998 eq. 1-6. Etichetta esplicita «STIMA — proxy MESH (Witt 1998), non osservato»; tooltip e popup con MESH, struttura, SOI, soglia e limiti; click su riga o marker centra la mappa (guard lessicale typeof map); se 0 strutture sopra soglia il box scrive «Nessuna struttura con MESH ≥ soglia (19,05 mm) in questo slot (N strutture, K con MESH calcolabile, max X mm, M senza MESH: motivo)».",
   "EVENTI LIVE D — PIOGGIA INTENSA (stima): radar-engine pubblica data/radar/rain_intense.json (schema meteorisk.rain_intense/1): aree connesse 8-conn con SRI ≥ 30 mm/h sul frame SRI più recente (dallo stesso bundle DPC di phase2, costo di rete zero; fallback una richiesta SRI), con centroide, SRI max/medio, area, pixel e bbox. Soglia 30 mm/h = SCELTA INGEGNERISTICA non tarata (fascia 20–50 della rampa SRI 1/5/10/20/50/100 mm/h); intensità istantanea stimata dal radar, non accumulo né alluvione osservata. Nuovo toggle «Pioggia intensa (stima)» nel pannello LIVE con lista, marker, tooltip/popup «STIMA — da radar SRI, non osservato», click che centra la mappa e testo esplicito «Nessuna area con SRI ≥ soglia (30,0 mm/h) in questo slot (max SRI X mm/h su N pixel validi)» quando 0 eventi. Nuovo modulo scripts/radar_engine/rain_intense.py, scrittura in output.py, commit nel workflow radar-engine.",
@@ -35188,6 +35199,13 @@ function toggleForecastMaps() {
         for (var p = 0; p < provinces; p++) {
             var aggA = storeA[p] ? computeAggregateForStore(storeA[p]) : null;
             var aggB = storeB[p] ? computeAggregateForStore(storeB[p]) : null;
+            // 1.3.1.23 - provincia = territorio: ogni aggregato di modello porta i punti
+            // della provincia (_zonePointAggs); il merge per id del livello massimo
+            // avviene in computeRisksForAgg / snowIceBadgeResultForAgg / zoneRiskComponents.
+            if (typeof window !== 'undefined' && typeof window.attachProvincePointAggs === 'function') {
+                window.attachProvincePointAggs(aggA, p, sourceA);
+                window.attachProvincePointAggs(aggB, p, sourceB);
+            }
             var merged = mergeModelAnalyses(aggA, aggB, sourceA, sourceB);
             // Store usa il primary model (per visualizzazioni che leggono weatherStore direttamente)
             mergedStore[p] = storeA[p] || storeB[p];
@@ -35234,6 +35252,12 @@ function toggleForecastMaps() {
         if (!a && !b) return dualAggCache[i] ? dualAggCache[i].agg : null;
         var aggA = a ? computeAggregateForStore(a) : null;
         var aggB = b ? computeAggregateForStore(b) : null;
+        // 1.3.1.23 - stesso aggancio di assembleDualModelStores: punti della provincia
+        // sui due modelli prima del merge risk-preserving.
+        if (typeof window !== 'undefined' && typeof window.attachProvincePointAggs === 'function') {
+            window.attachProvincePointAggs(aggA, i, 'best_match');
+            window.attachProvincePointAggs(aggB, i, 'ecmwf_ifs');
+        }
         var merged = mergeModelAnalyses(aggA, aggB, 'best_match', 'ecmwf_ifs');
         dualAggCache[i] = { day: currentDay, hour: hourKey, agg: merged, dominant: merged._dualDominant, disagreement: merged._dualDisagreement };
         return merged;
@@ -39031,6 +39055,11 @@ function toggleForecastMaps() {
             var store = zonePreview[i];
             if (!store) return null;
             var agg = computeAggregateForStore(store);
+            // 1.3.1.23 - punto peggiore per singolo pericolo anche per la provincia
+            // (stesso meccanismo delle zone DPC): i punti gia' caricati si fondono per id.
+            if (typeof window !== 'undefined' && typeof window.attachProvincePointAggs === 'function') {
+                window.attachProvincePointAggs(agg, i, isDualModelMode() ? 'best_match' : selectedWeatherModel);
+            }
             // FIX 1.0.0.2: la poligonale deve vedere ENTRAMBI i modelli come la sfumatura.
             // Durante il fetch il collasso incrementale (zonePreview) usa SOLO il
             // best_match (weatherStore chiave-punto), mentre il gradiente mescola già
@@ -39042,14 +39071,29 @@ function toggleForecastMaps() {
                 var worstB = worstPointForProvince(modelStores['ecmwf_ifs'] || {}, i);
                 if (worstB) {
                     var aggB = computeAggregateForStore(worstB);
-                    if (aggB) agg = mergeModelAnalyses(agg, aggB, 'best_match', 'ecmwf_ifs');
+                    if (aggB) {
+                        if (typeof window !== 'undefined' && typeof window.attachProvincePointAggs === 'function') {
+                            window.attachProvincePointAggs(aggB, i, 'ecmwf_ifs');
+                        }
+                        agg = mergeModelAnalyses(agg, aggB, 'best_match', 'ecmwf_ifs');
+                    }
                 }
             }
             return agg;
         }
         var store = weatherStore[i];
         if (!store) return null;
-        return computeAggregateForStore(store);
+        var agg = computeAggregateForStore(store);
+        // 1.3.1.23 - provincia = territorio: anche nel ramo a modello singolo ogni
+        // pericolo prende il livello massimo fra tutti i punti della provincia.
+        var pmodel = selectedWeatherModel;
+        if (isDualModelMode()) {
+            pmodel = (rawPointStores['best_match'] && Object.keys(rawPointStores['best_match']).length) ? 'best_match' : 'ecmwf_ifs';
+        }
+        if (typeof window !== 'undefined' && typeof window.attachProvincePointAggs === 'function') {
+            window.attachProvincePointAggs(agg, i, pmodel);
+        }
+        return agg;
     }
 
     // ================= VISTA CONTINUA: gradiente raster interpolato (IDW) =================
@@ -47685,6 +47729,83 @@ initMap();
         }
         return agg;
     }
+
+    // 1.3.1.23 - PUNTO PEGGIORE PER SINGOLO PERICOLO ANCHE PER LA PROVINCIA.
+    // Stesso meccanismo delle zone DPC (1.3.1.21): per ogni modello si aggregano
+    // TUTTI i punti della provincia (reali + virtuali) e i rischi/badge leggono
+    // _zonePointAggs (computeRisksForAgg / snowIceBadgeResultForAgg /
+    // zoneRiskComponents), fondendo per id il livello massimo (stessa ora, stesso
+    // modello; il dual prende poi il massimo fra i modelli). Il punto convettivo
+    // scelto da scorePointForProvince resta il riferimento per i valori di display
+    // e per i campi convettivi; soglie e gate NON cambiano.
+    // Riferimento termico: stessa quota bassa reale della provincia di
+    // attachProvinceTempRef (un virtuale IDW non e' una stazione/valle osservata).
+    function provinceTempRefFor(pidx, model) {
+        var pts = provinceSamplePoints || [], ref = null, refElev = null, i;
+        for (i = 0; i < pts.length; i++) {
+            var slot = pts[i];
+            if (slot.provinceIdx !== pidx) continue;
+            if (slot.is_virtual) continue;
+            var d = slotStore(slot, model);
+            if (!d || !d.daily || !d.hourly) continue;
+            var e = d.elevation;
+            if (e === null || e === undefined || !isFinite(e)) continue;
+            e = Number(e);
+            if (ref === null || e < refElev) { ref = d; refElev = e; }
+        }
+        if (!ref) return null;
+        return {
+            elev: Math.round(refElev),
+            band: (typeof italiaElevBand === 'function') ? italiaElevBand(refElev) : null,
+            tmin: ref.daily.temperature_2m_min || null,
+            tmax: ref.daily.temperature_2m_max || null,
+            temp: (ref.hourly && ref.hourly.temperature_2m) || null
+        };
+    }
+    var _provPointAggCache = { key: '', map: {} };
+    function provincePointAggKey() {
+        var gen = (W.weatherFetchGeneration !== undefined) ? W.weatherFetchGeneration : '';
+        var dh = (typeof W.dualHourKey === 'function') ? W.dualHourKey() : '';
+        var cd = (typeof currentDay !== 'undefined') ? currentDay : '';
+        var ch = (typeof currentHour !== 'undefined') ? currentHour : '';
+        var sv = (typeof isSviluppoActive !== 'undefined') ? (isSviluppoActive ? 1 : 0) : 0;
+        var ds = (typeof datasetState !== 'undefined' && datasetState) ? (datasetState.generatedAt || '') : '';
+        return [cd, ch, W.selectedWeatherModel, sv, gen, dh, ds, stampData()].join('|');
+    }
+    function allPointAggsForProvince(pidx, model) {
+        var key = provincePointAggKey();
+        if (!_provPointAggCache || _provPointAggCache.key !== key) {
+            _provPointAggCache = { key: key, map: {} };
+        }
+        var ck = pidx + '|' + model;
+        var rawSel = (typeof rawPointStores !== 'undefined' && rawPointStores) ? rawPointStores[selectedWeatherModel] : null;
+        var rawM = (typeof rawPointStores !== 'undefined' && rawPointStores) ? rawPointStores[model] : null;
+        var msM = (typeof modelStores !== 'undefined' && modelStores) ? modelStores[model] : null;
+        var hit = _provPointAggCache.map[ck];
+        if (hit && hit.pts === provinceSamplePoints && hit.rawSel === rawSel &&
+            hit.rawM === rawM && hit.msM === msM && hit.sel === selectedWeatherModel) {
+            return hit.list;
+        }
+        var pts = provinceSamplePoints || [], out = [], tref = provinceTempRefFor(pidx, model), i;
+        for (i = 0; i < pts.length; i++) {
+            var slot = pts[i];
+            if (slot.provinceIdx !== pidx) continue;
+            var pstore = slotStore(slot, model);
+            if (!pstore || !pstore.daily || !pstore.hourly) { continue; }
+            (function (store) {
+                out.push(withTempRef(store, tref, function () {
+                    return W.computeAggregateForStore(store);
+                }));
+            })(pstore);
+        }
+        _provPointAggCache.map[ck] = { list: out, pts: provinceSamplePoints, rawSel: rawSel,
+                                       rawM: rawM, msM: msM, sel: selectedWeatherModel };
+        return out;
+    }
+    function attachProvincePointAggs(agg, pidx, model) {
+        if (!agg) { return agg; }
+        return attachZonePointAggs(agg, allPointAggsForProvince(pidx, model));
+    }
     function computeAgg(zi) {
         var dual = false;
         try { dual = (typeof W.isDualModelMode === 'function') && W.isDualModelMode(); } catch (e) { dual = false; }
@@ -47900,6 +48021,11 @@ initMap();
         W.__dpcZoneStatus = st.status;
     }
 
+    // 1.3.1.23 - helper provincia usati dal percorso province (getAggregateForZone,
+    // assembleDualModelStores, getDualMergedAggForZone): il modulo DPCZ e' una IIFE,
+    // quindi vanno esposti su window come il resto dell'API.
+    W.attachProvincePointAggs = attachProvincePointAggs;
+    W.allPointAggsForProvince = allPointAggsForProvince;
     W.DPCZ = {
         isActive: function () { return !!(st.active && st.booted); },
         paint: paint,

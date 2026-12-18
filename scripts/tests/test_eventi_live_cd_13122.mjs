@@ -57,9 +57,8 @@ check('A11: blocco //#liveevents13122# presente una volta',
   (html.match(/\/\/#liveevents13122# BEGIN/g) || []).length === 1 &&
   (html.match(/\/\/#liveevents13122# END/g) || []).length === 1);
 check('A12: versione app e CACHE_NAME coerenti',
-  html.includes("const APP_VERSION = '1.3.1.22';") &&
-  swSrc.includes("var CACHE_NAME = 'mri-1.3.1.22';") &&
-  appVersion() === '1.3.1.22');
+  html.includes("const APP_VERSION = '" + appVersion() + "';") &&
+  swSrc.includes("var CACHE_NAME = 'mri-" + appVersion() + "';"));
 check('A13: changelog 1.3.1.22 con Grandine (stima) e Pioggia intensa (stima)',
   /\{ version: '1\.3\.1\.22'[\s\S]{0,2600}EVENTI LIVE C — GRANDINE \(stima\)[\s\S]{0,2600}EVENTI LIVE D — PIOGGIA INTENSA \(stima\)/.test(html));
 

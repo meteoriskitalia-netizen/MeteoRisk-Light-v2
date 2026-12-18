@@ -1,7 +1,17 @@
-VERSION=1.3.1.22
-BUILD=260
+VERSION=1.3.1.23
+BUILD=261
 DATE=2026-12-18
-APP_FILE=mri-light-1.3.1.22.html
+APP_FILE=mri-light-1.3.1.23.html
+MeteoRisk Light - 1.3.1.23 - PUNTO PEGGIORE PER SINGOLO PERICOLO ANCHE PER LA PROVINCIA: ogni pericolo (neve/gelo/ghiaccio/nebbia/pioggia/vento/temporale/grandine/caldo) usa il livello massimo fra TUTTI i punti della provincia (reali + virtuali), stessa ora e stesso modello; il punto convettivo resta per i valori di display. Soglie/gate SnowIceBadge e composito ECMWF invariati. (BUILD=261, release)
+VERSION=1.3.1.23
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=261
+RELEASE_TYPE=release
+DATE=2026-12-18
+NOTE=Release 1.3.1.23 BUILD=261 (bump dalla 1.3.1.22 BUILD=260). PEZZO FIX PROVINCE (diagnosi work_snowsouth/REPORT.md 18/12/2026: dopo P1 1.3.1.21 le zone DPC usano tutti i punti (livello massimo per pericolo) ma la Provincia - scheda LAZIO PROVINCIA / percorso province/details-card - usava UN SOLO punto scelto col punteggio convettivo CAPE max + 150*ore temporale + 300*ore grandine: 74/107 punti provincia in pianura; 13 province con neve su almeno un punto ma solo 8 mostrate, 5 la nascondevano: BL, PN, UD, VB, VI). FIX: esteso alle province il meccanismo P1 delle zone - nuova allPointAggsForProvince(pidx, model) (tutti i provinceSamplePoints con provinceIdx === pidx, reali + virtuali; stesso tempRef della quota bassa reale di attachProvinceTempRef via provinceTempRefFor) e _zonePointAggs allegato agli aggregati di modello (aggA/aggB) prima di mergeModelAnalyses in assembleDualModelStores, getDualMergedAggForZone e getAggregateForZone (ramo fetch incrementale zonePreview + ramo finale singolo); riuso di attachZonePointAggs e delle funzioni gia' ricorsive snowIceBadgeResultForAgg, computeRisksForAgg, zoneRiskComponents (merge per id del livello massimo per singolo pericolo, stessa ora/stesso modello, dual = massimo fra i modelli). Il punto convettivo resta per i valori di display e per i campi convettivi. NON toccati: soglie/gate SnowIceBadge (1/3/5/10 cm/6 h, Tmin <= 0, snow_fraction >= 0,5), composito ECMWF/palette, selected_point (weekly/display), zone DPC. Il gap dato ECMWF/Appennino (SWE=0 con T<0 a 2097 m) NON e' toccato (fuori pezzo, decisione utente). MISURA (stesso dataset live 2026-12-18 10:45:48Z, 306 punti reali + 39 virtuali): province con badge neve su almeno un punto 13 (AO, BG, BL, BZ, CN, PN, SO, TN, TO, UD, VA, VB, VI) -> 13/13 mostrate dopo il fix (prima 8 col solo punto convettivo, 9 in live con VB dai virtuali); BL/PN/UD/VB/VI visibili; Centro/Sud/Isole oggi 0 province con neve su qualunque punto (invariate); zone DPC invariate (0 incoerenze 561 zone-giorno). Nuovo html mri-light-1.3.1.23.html; rimosso mri-light-1.3.1.22.html; sw.js CACHE_NAME=mri-1.3.1.23. Test: nuovo scripts/tests/test_province_p1_13123.mjs, test_rischi_p1_13121.mjs, test_eventi_live_cd_13122.mjs (controllo versione/CACHE_NAME reso version-agnostico), test_html_js_syntax, node --check sw.js, suite .mjs senza regressioni.
+APP_FILE=mri-light-1.3.1.23.html
 MeteoRisk Light - 1.3.1.22 - EVENTI LIVE C+D: Grandine (stima, proxy MESH di Witt 1998, soglia ingegneristica 19,05 mm) e Pioggia intensa (stima da radar SRI, soglia ingegneristica 30 mm/h, nuovo data/radar/rain_intense.json), due toggle indipendenti nel pannello LIVE con lista, marker, tooltip, click che centra la mappa e testo esplicito con 0 eventi. (BUILD=260, release)
 VERSION=1.3.1.22
 MAJOR=1
