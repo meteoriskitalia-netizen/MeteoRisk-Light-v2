@@ -212,6 +212,48 @@ def test_run_end_to_end_synthetic(tmp_path):
         assert 43.5 <= bb[1] <= 48.5 and 43.5 <= bb[3] <= 48.5
 
 
+def test_run_fetch_branch_passes_content_bytes_not_length(tmp_path, monkeypatch):
+    """Ramo di fetch (CI): _fetch_dpc ritorna il CONTENUTO TIFF; il payload
+    deve usare len(contenuto), non int(contenuto) (bug trovato nel run reale
+    del 18/12/2026 dopo il primo push: available:false con ValueError int(bytes))."""
+    h, w = 40, 20
+    sri = np.zeros((h, w), dtype=np.float32)
+    temp = np.full((h, w), 5.0, dtype=np.float32)
+    sri[0:10, 0:10] = 0.5
+    temp[0:10, 0:10] = -2.0
+    sri[10:20, 0:10] = 0.5
+    temp[10:20, 0:10] = 1.2
+    sri_p = tmp_path / "sri.tif"
+    temp_p = tmp_path / "temp.tif"
+    _write_tif(sri_p, sri, origin_lon=10.0, origin_lat=48.0, step=0.1)
+    _write_tif(temp_p, temp, origin_lon=10.0, origin_lat=48.0, step=0.1)
+    sri_bytes = sri_p.read_bytes()
+    temp_bytes = temp_p.read_bytes()
+    points_path = tmp_path / "meteorisk-points.json"
+    _write_points(points_path)
+    calls = []
+
+    def fake_fetch(product, api_base, origin, timeout_s, download_timeout_s,
+                   cache_dir=None):
+        calls.append(product)
+        if product == "SRI":
+            return sri_bytes, 1797553800000, "SRI/18-12-2026-00-30.tif", 300
+        return temp_bytes, 1797552000000, "rete_terra/temp/202612180000_1h_Temp.tif", 3600
+
+    monkeypatch.setattr(se, "_fetch_dpc", fake_fetch)
+    out_dir = tmp_path / "out"
+    payload = se.run(out_dir=str(out_dir), points_path=str(points_path),
+                     generated_at="2026-12-18T00:35:00Z")
+    assert calls == ["SRI", "TEMP"]
+    assert payload["available"] is True, payload.get("null_reason")
+    assert payload["sources"]["precipitation"]["bytes"] == len(sri_bytes)
+    assert payload["sources"]["temperature"]["bytes"] == len(temp_bytes)
+    assert payload["radar_slot_iso"] == "2026-12-18T00:30:00Z"
+    assert payload["temp_slot_iso"] == "2026-12-18T00:00:00Z"
+    assert payload["counts"]["snow_pixels"] > 0
+    assert (out_dir / se.OUT_JSON).exists() and (out_dir / se.OUT_IMAGE).exists()
+
+
 def test_run_missing_inputs_is_unavailable_not_crash(tmp_path):
     points_path = tmp_path / "missing-points.json"
     out_dir = tmp_path / "out"

@@ -693,11 +693,12 @@ def run(out_dir="data/radar", points_path="data/latest/meteorisk-points.json",
                     temp_slot_ms = radar_slot_ms
                 temp_slot_iso = _iso(temp_slot_ms)
         else:
-            temp_bytes, temp_slot_ms, temp_key, _p2 = _fetch_dpc(
+            temp_content, temp_slot_ms, temp_key, _p2 = _fetch_dpc(
                 "TEMP", api_base, origin, timeout_s, download_timeout_s,
                 cache_dir=cache_dir)
-            tmp_temp = _write_temp_tif(temp_bytes)
+            tmp_temp = _write_temp_tif(temp_content)
             temp_path = tmp_temp
+            temp_bytes = len(temp_content)
             temp_slot_iso = temp_time_iso or _iso(temp_slot_ms)
 
         if radar_slot_iso is None and radar_slot_ms is not None:
