@@ -1,6 +1,6 @@
 {
  "schema": "meteorisk.snow_metar/1",
- "generated_at": "2026-12-18T04:50:58Z",
+ "generated_at": "2026-12-18T05:01:21Z",
  "source": "Iowa Environmental Mesonet (Iowa State University) — METAR/SPECI NOAA/NWS",
  "source_url": "https://mesonet.agron.iastate.edu/api/1/currents.json?network=IT__ASOS",
  "attribution": "Dati METAR/SPECI: NOAA/NWS via Iowa Environmental Mesonet (Iowa State University), rete IT__ASOS",
@@ -8,11 +8,11 @@
  "max_age_min": 90,
  "qc_tw_max_c": 2.5,
  "stations_total": 74,
- "stations_fresh": 52,
+ "stations_fresh": 53,
  "stations_snow": 1,
  "stations_pure": 0,
  "stations_mixed": 1,
- "stations_rejected_qc": 0,
+ "stations_rejected_qc": 1,
  "elevation_table": "scripts/stations/iem_it_asos_stations.json (IEM geojson/network/IT__ASOS, 2026-12-18)",
  "notes": [
   "OSSERVAZIONE diretta (tempo presente WMO), non stima.",
@@ -38,11 +38,33 @@
    "rh_pct": 100.0,
    "tw_c": -3.15,
    "valid_utc": "2026-12-18T03:55:00Z",
-   "age_min": 56.0,
+   "age_min": 66.4,
    "qc": "ok",
    "qc_reason": null,
    "raw": "LIVP 180355Z AUTO 16008KT 0250 -RASN FZFG ///////// M03/M03 Q1012 RMK /// VIS MIN 0250"
   }
  ],
- "qc_rejected": []
+ "qc_rejected": [
+  {
+   "id": "LIMZ",
+   "name": "Cuneo",
+   "lat": 44.547,
+   "lon": 7.6232,
+   "elevation_m": 380,
+   "phenomenon": "-RASN",
+   "label": "Pioggia e neve debole",
+   "kind": "mixed",
+   "intensity": "light",
+   "visibility_m": 9000,
+   "temp_c": 4.0,
+   "dewpoint_c": 4.0,
+   "rh_pct": 100.0,
+   "tw_c": 3.9,
+   "valid_utc": "2026-12-18T04:50:00Z",
+   "age_min": 11.4,
+   "qc": "rejected",
+   "qc_reason": "wet_bulb_gt_2,5",
+   "raw": "LIMZ 180450Z AUTO 28003KT 260V330 9000 -RASN BKN002/// BKN024/// 04/04 Q1014 RERA"
+  }
+ ]
 }
