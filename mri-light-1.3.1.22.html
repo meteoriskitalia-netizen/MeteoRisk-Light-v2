@@ -2302,6 +2302,13 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
              Entrambi indipendenti dalla sorgente del pannello; default OFF. -->
         <button type="button" id="live-toggle-snowest" class="sc-toggle" onclick="toggleLiveSnowEst()" title="STIMA, non osservazione: overlay raster da SRI DPC (> 0,1 mm/h) e Tw = Stull 2011 da TEMP DPC (~2 km) + umidita' Open-Meteo; neve Tw <= 0,5 C (tratteggio ciano), mista 0,5 < Tw <= 1,5 C (tratteggio ambra). Dati data/radar/snow_est.json + snow_est.webp. Spento di default.">Neve stimata radar+T</button>
         <button type="button" id="live-toggle-snowmetar" class="sc-toggle" onclick="toggleLiveSnowMetar()" title="OSSERVATO diretto (METAR/SPECI): stazioni che riportano neve in atto, con quota, Tw, visibilita' ed eta'. Snapshot server-side IEM IT__ASOS con QC wet-bulb <= 2,5 C. Se 0 stazioni lo dichiara. Spento di default.">Neve in atto (METAR)</button>
+        <!-- 1.3.1.22 - EVENTI LIVE C+D: due toggle SEPARATI, spenti di default.
+             C) Grandine (stima): STIMA — proxy MESH (Witt 1998), non osservato.
+                Strutture con MESH >= 19,05 mm da data/radar/convective_structures.json.
+             D) Pioggia intensa (stima): STIMA — da radar SRI, non osservato.
+                Aree connesse con SRI >= 30 mm/h da data/radar/rain_intense.json. -->
+        <button type="button" id="live-toggle-hailest" class="sc-toggle" onclick="toggleLiveHailEst()" title="STIMA — proxy MESH (Witt 1998), non osservato: strutture convettive con MESH ≥ 19,05 mm da data/radar/convective_structures.json. Soglia 19,05 mm = 3 passi da 6,35 mm (0,75 in), SCELTA INGEGNERISTICA non calibrata sull'Italia; diametro massimo ATTESO, non grandine osservata. Spento di default.">Grandine (stima)</button>
+        <button type="button" id="live-toggle-rainest" class="sc-toggle" onclick="toggleLiveRainEst()" title="STIMA — da radar SRI, non osservato: aree connesse con SRI ≥ 30 mm/h da data/radar/rain_intense.json (radar-engine). Soglia 30 mm/h = SCELTA INGEGNERISTICA (fascia 20-50 della rampa SRI 1/5/10/20/50/100 mm/h, non tarata); intensità istantanea stimata dal radar, non accumulo né alluvione osservata. Spento di default.">Pioggia intensa (stima)</button>
         <!-- 1.3.0.58 - QUINTO toggle del pannello LIVE: CAMPO OSSERVATO DALLE CENTRALINE.
              Superficie IDW (k=8, raggio 25 km) della variabile e della finestra scelte
              nella sua legenda: temperatura, pioggia cumulata, vento medio o raffica.
@@ -2396,6 +2403,36 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
         <div class="legend-row" id="live-snowmetar-meta" style="font-size:10px;color:#94a3b8;"></div>
         <div class="legend-row" id="live-snowmetar-note" style="font-size:10px;color:#94a3b8;"><b>OSSERVATO diretto</b> (bollettini METAR/SPECI, tempo presente WMO). «0 stazioni» significa che nessuna stazione della rete segnala neve in questo momento, <b>non</b> che non nevica: rete rada (~70 stazioni, poche in quota) e bollettini routine 30–60 min. QC wet-bulb (Stull 2011) ≤ 2,5 °C: scarta i falsi positivi in pianura (es. LIRQ −SN a 10–12 °C).</div>
         <div class="legend-row" id="live-snowmetar-credit" style="font-size:10px;color:#94a3b8;">Dati: Iowa Environmental Mesonet / NOAA (METAR/SPECI, rete IT__ASOS) — snapshot server-side data/latest/snow_metar.json.</div>
+    </div>
+    <!-- 1.3.1.22 - EVENTI LIVE C: GRANDINE (stima) — STIMA, proxy MESH (Witt 1998), non osservato.
+         Lista + marker dalle strutture di data/radar/convective_structures.json con
+         MESH >= 19,05 mm; click centra la mappa; 0 strutture -> testo esplicito. -->
+    <div class="live-legend" id="live-hailest-box" style="display:none;">
+        <div class="legend-title" id="live-hailest-title">Grandine (stima) — STIMA, proxy MESH (Witt 1998), non osservato</div>
+        <div class="legend-row" id="live-hailest-status" style="font-size:11px;">Layer spento.</div>
+        <div class="legend-row" id="live-hailest-scale" style="font-size:10px;flex-wrap:wrap;gap:8px;margin-top:4px;">
+            <span style="display:inline-flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#7dd3fc;border:1px solid #0f172a;"></span><span>19,05–31,75 mm</span></span>
+            <span style="display:inline-flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f59e0b;border:1px solid #0f172a;"></span><span>31,75–50,8 mm</span></span>
+            <span style="display:inline-flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#ef4444;border:1px solid #0f172a;"></span><span>≥ 50,8 mm</span></span>
+        </div>
+        <div class="legend-row" id="live-hailest-list" style="max-height:160px;overflow-y:auto;"></div>
+        <div class="legend-row" id="live-hailest-meta" style="font-size:10px;color:#94a3b8;"></div>
+        <div class="legend-row" id="live-hailest-note" style="font-size:10px;color:#94a3b8;"><b>STIMA — proxy MESH (Witt 1998), non osservato</b>: MESH = Maximum Expected Severe Hail Size (MEHS = 2,54·√SHI, Witt et al. 1998 eq. 6 p.293; E(Z) eq. 1-3 p.288) da 10 CAPPI DPC + zero termico Open-Meteo. Soglia <b>19,05 mm</b> (3 × 6,35 mm = 0,75 in, soglia US di grandine severa) = <b>SCELTA INGEGNERISTICA</b>, non calibrata sull'Italia; è il diametro massimo ATTESO (sovrastima nota, nessuna validazione italiana), non grandine osservata al suolo.</div>
+        <div class="legend-row" id="live-hailest-credit" style="font-size:10px;color:#94a3b8;">Dati: Radar-DPC VIL/ETM + 10 CAPPI (Dipartimento della Protezione Civile) · zero termico Open-Meteo best_match (CC BY 4.0) · data/radar/convective_structures.json.</div>
+    </div>
+    <!-- 1.3.1.22 - EVENTI LIVE D: PIOGGIA INTENSA (stima) — STIMA, da radar SRI, non osservato.
+         Lista + marker da data/radar/rain_intense.json (aree connesse SRI >= 30 mm/h). -->
+    <div class="live-legend" id="live-rainest-box" style="display:none;">
+        <div class="legend-title" id="live-rainest-title">Pioggia intensa (stima) — STIMA, da radar SRI, non osservato</div>
+        <div class="legend-row" id="live-rainest-status" style="font-size:11px;">Layer spento.</div>
+        <div class="legend-row" id="live-rainest-scale" style="font-size:10px;flex-wrap:wrap;gap:8px;margin-top:4px;">
+            <span style="display:inline-flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f97316;border:1px solid #0f172a;"></span><span>30–100 mm/h</span></span>
+            <span style="display:inline-flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#ef4444;border:1px solid #0f172a;"></span><span>≥ 100 mm/h</span></span>
+        </div>
+        <div class="legend-row" id="live-rainest-list" style="max-height:160px;overflow-y:auto;"></div>
+        <div class="legend-row" id="live-rainest-meta" style="font-size:10px;color:#94a3b8;"></div>
+        <div class="legend-row" id="live-rainest-note" style="font-size:10px;color:#94a3b8;"><b>STIMA — da radar SRI, non osservato</b>: SRI = Surface Rainfall Intensity (mm/h, Z-R di pioggia DPC), aree connesse (8-conn) con SRI ≥ <b>30 mm/h</b> sul frame più recente; soglia 30 mm/h = <b>SCELTA INGEGNERISTICA</b> (fascia 20–50 mm/h della rampa SRI DPC 1/5/10/20/50/100 mm/h, non tarata), non calibrata sull'Italia. È intensità istantanea stimata dal radar, non un accumulo misurato e non un'alluvione osservata; nessuna validazione italiana.</div>
+        <div class="legend-row" id="live-rainest-credit" style="font-size:10px;color:#94a3b8;">Dati: Radar-DPC SRI (Dipartimento della Protezione Civile) · data/radar/rain_intense.json.</div>
     </div>
     <!-- 1.3.0.58 - CAMPO OSSERVATO DALLE CENTRALINE: comandi e legenda del nuovo layer.
          Compare SOLO col toggle #live-toggle-stationfield (stessa logica di
@@ -4498,9 +4535,14 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.21';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.1.22';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-18';
     const APP_CHANGELOG = [
+{ version: '1.3.1.22', date: '2026-12-18', changes: [
+  "EVENTI LIVE C — GRANDINE (stima): nuovo layer indipendente nel pannello LIVE (toggle «Grandine (stima)», spento di default) con lista e marker dalle strutture di data/radar/convective_structures.json con MESH ≥ 19,05 mm (3 × 6,35 mm = 0,75 in): soglia SCELTA INGEGNERISTICA non calibrata sull'Italia, MESH = MEHS Witt et al. 1998 eq. 1-6. Etichetta esplicita «STIMA — proxy MESH (Witt 1998), non osservato»; tooltip e popup con MESH, struttura, SOI, soglia e limiti; click su riga o marker centra la mappa (guard lessicale typeof map); se 0 strutture sopra soglia il box scrive «Nessuna struttura con MESH ≥ soglia (19,05 mm) in questo slot (N strutture, K con MESH calcolabile, max X mm, M senza MESH: motivo)».",
+  "EVENTI LIVE D — PIOGGIA INTENSA (stima): radar-engine pubblica data/radar/rain_intense.json (schema meteorisk.rain_intense/1): aree connesse 8-conn con SRI ≥ 30 mm/h sul frame SRI più recente (dallo stesso bundle DPC di phase2, costo di rete zero; fallback una richiesta SRI), con centroide, SRI max/medio, area, pixel e bbox. Soglia 30 mm/h = SCELTA INGEGNERISTICA non tarata (fascia 20–50 della rampa SRI 1/5/10/20/50/100 mm/h); intensità istantanea stimata dal radar, non accumulo né alluvione osservata. Nuovo toggle «Pioggia intensa (stima)» nel pannello LIVE con lista, marker, tooltip/popup «STIMA — da radar SRI, non osservato», click che centra la mappa e testo esplicito «Nessuna area con SRI ≥ soglia (30,0 mm/h) in questo slot (max SRI X mm/h su N pixel validi)» quando 0 eventi. Nuovo modulo scripts/radar_engine/rain_intense.py, scrittura in output.py, commit nel workflow radar-engine.",
+  "Test: nuovo scripts/tests/test_eventi_live_cd_13122.mjs (estrazione funzioni reali: soglie, filtro MESH/SRI, testi 0/N, marker, click che centra, chiusura pannello/refresh) + scripts/tests/radar_engine/test_rain_intense.py (13 test: componenti, soglia, min_pixels, coverage, bundle/stale/fallback, output/validate); test_html_js_syntax, node --check sw.js, suite .mjs senza regressioni. CACHE_NAME=mri-1.3.1.22."
+] },
 { version: '1.3.1.21', date: '2026-12-18', changes: [
   "PUNTO PEGGIORE PER SINGOLO PERICOLO NELLE ZONE DPC: prima la zona usava un solo punto (massimo CAPE + ore temporalesche/grandine) per tutti i pericoli; ora per ogni modello si valutano TUTTI i punti della zona (stessa ora, stesso modello) e si prende il livello massimo per singolo pericolo (vento = raffica peggiore, neve/ghiaccio/gelo/disgelo = punto peggiore del pericolo, pioggia/raffiche/temporali/grandine/nebbia = massimo fra i punti). Il punto convettivo resta il riferimento per i valori di display. Recupera i livelli persi nelle zone con piu' punti (audit 561 zone-giorno: 0 zone-giorno perse per ogni pericolo, prima fino a 85 per il vento, 42 ghiaccio, 29 gelo, 13 neve).",
   "DISGELO-RIGELO: le ore di rigelo vengono contate dalla serie ORARIA (ore con T <= 0 DOPO l'ora di T_max, cioe' il rigelo successivo al disgelo); il ciclo diurno lineare 24*(0-Tmin)/(Tmax-Tmin) resta solo fallback dichiarato se la serie oraria manca. Prima la formula lineare dava fino a 23,6 h e 25 punto-modello-giorni L4 su 35 trigger (8 zone-giorno col fill 4): ora il massimo e' 21 h e i L4 scendono a 3.",
@@ -14694,6 +14736,468 @@ removeLightningTile();
     var snowMetarLastRender = null;
     var snowMetarData = null;
 
+    // ============ EVENTI LIVE C+D (1.3.1.22) ============
+    // C) «Grandine (stima)» — STIMA — proxy MESH (Witt 1998), non osservato.
+    //    Fonte: data/radar/convective_structures.json (structures[*].hail.mesh_mm).
+    //    Evento = struttura pubblicata con MESH >= 19,05 mm (SCELTA INGEGNERISTICA:
+    //    3 passi da 6,35 mm = 0,75 in; non calibrata sull'Italia). 0 strutture ->
+    //    testo esplicito nel box (non nascosto).
+    // D) «Pioggia intensa (stima)» — STIMA — da radar SRI, non osservato.
+    //    Fonte: data/radar/rain_intense.json (radar-engine: aree connesse con
+    //    SRI >= 30 mm/h sul frame più recente; soglia = SCELTA INGEGNERISTICA
+    //    30 mm/h, fascia 20-50 della rampa SRI 1/5/10/20/50/100 mm/h non tarata).
+    //#liveevents13122# BEGIN
+    var HAILEST_JSON_URL = 'data/radar/convective_structures.json';
+    var HAILEST_MESH_THRESHOLD_MM = 19.05;
+    var HAILEST_LABEL = 'STIMA — proxy MESH (Witt 1998), non osservato';
+    var RAINEST_JSON_URL = 'data/radar/rain_intense.json';
+    var RAINEST_THRESHOLD_FALLBACK_MMH = 30.0;
+    var RAINEST_LABEL = 'STIMA — da radar SRI, non osservato';
+    var HAILEST_COLORS = { low: '#7dd3fc', mid: '#f59e0b', high: '#ef4444' };
+    var RAINEST_COLORS = { base: '#f97316', high: '#ef4444' };
+    var liveShowHailEst = false;
+    var hailEstActive = false;
+    var hailEstLayer = null;
+    var hailEstLastRender = null;
+    var hailEstData = null;
+    var liveShowRainEst = false;
+    var rainEstActive = false;
+    var rainEstLayer = null;
+    var rainEstLastRender = null;
+    var rainEstData = null;
+
+    function liveEvEscapeHtml(s) {
+        return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(ch) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+        });
+    }
+    function liveEvNum(v, dec) {
+        if (v === null || v === undefined || !isFinite(Number(v))) return 'n/d';
+        return Number(v).toFixed(dec === undefined ? 1 : dec).replace('.', ',');
+    }
+    function liveEvClock(iso) {
+        if (!iso) return 'n/d';
+        var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(iso));
+        if (!m) return String(iso);
+        return m[4] + ':' + m[5] + 'Z';
+    }
+    function liveEvCenterOn(pos) {
+        // Guard lessicale: `map` è dichiarata a livello di script e NON è una
+        // proprietà di window (stesso difetto corretto nella 1.3.1.18).
+        if (!pos || pos.length !== 2) return false;
+        var lon = Number(pos[0]), lat = Number(pos[1]);
+        if (!isFinite(lon) || !isFinite(lat)) return false;
+        if (!(typeof map !== 'undefined' && map)) return false;
+        try {
+            var z = map.getZoom();
+            if (z < 9) map.setView([lat, lon], Math.max(z, 9));
+            else map.panTo([lat, lon]);
+            return true;
+        } catch (e) { return false; }
+    }
+    function liveEvEnsureClickHandler(boxId, rowSel, posAttr) {
+        var box = document.getElementById(boxId);
+        if (!box || box.getAttribute('data-click-bound') === '1') return;
+        box.setAttribute('data-click-bound', '1');
+        box.addEventListener('click', function(e) {
+            var row = e.target && e.target.closest ? e.target.closest(rowSel) : null;
+            if (!row || (box.contains && !box.contains(row))) return;
+            var pp = row.getAttribute ? row.getAttribute(posAttr) : null;
+            if (!pp) return;
+            var parts = String(pp).split(',');
+            if (parts.length !== 2) return;
+            liveEvCenterOn([parseFloat(parts[0]), parseFloat(parts[1])]);
+        });
+    }
+    function hailEstMeshOf(s) {
+        // MESH mm dal record: hail.mesh_mm.value (null con motivo se non
+        // calcolabile). Nessun fallback inventato.
+        var h = (s && s.hail) || {};
+        var m = h.mesh_mm;
+        if (m && typeof m === 'object') {
+            return { value: (typeof m.value === 'number' && isFinite(m.value)) ? m.value : null,
+                     null_reason: m.null_reason || h.mesh_unavailable_reason || null };
+        }
+        if (typeof m === 'number' && isFinite(m)) return { value: m, null_reason: null };
+        return { value: null, null_reason: h.mesh_unavailable_reason || 'mesh_missing' };
+    }
+    function hailEstName(s) {
+        var tt = s && s.track_type;
+        var id = (s && s.track_id !== undefined && s.track_id !== null && s.track_id !== '') ? s.track_id : null;
+        if (id !== null) return (tt === 'storm_object' ? 'Sistema #' : 'Cella #') + id;
+        return (s && s.structure_id) ? String(s.structure_id) : 'struttura';
+    }
+    function hailEstColor(mm) {
+        if (mm >= 50.8) return HAILEST_COLORS.high;
+        if (mm >= 31.75) return HAILEST_COLORS.mid;
+        return HAILEST_COLORS.low;
+    }
+    function hailEstEventsFromPayload(d) {
+        var out = { events: [], total: 0, withMesh: 0, missing: 0, maxMesh: null,
+                    missingReasons: {}, slot: (d && d.radar_timestamp) || null,
+                    thresholdMm: HAILEST_MESH_THRESHOLD_MM };
+        if (!d || !Array.isArray(d.structures)) return out;
+        for (var i = 0; i < d.structures.length; i++) {
+            var s = d.structures[i];
+            if (!s) continue;
+            out.total++;
+            var mesh = hailEstMeshOf(s);
+            if (mesh.value === null) {
+                out.missing++;
+                var rr = mesh.null_reason || 'n/d';
+                out.missingReasons[rr] = (out.missingReasons[rr] || 0) + 1;
+                continue;
+            }
+            out.withMesh++;
+            if (out.maxMesh === null || mesh.value > out.maxMesh) out.maxMesh = mesh.value;
+            if (mesh.value >= HAILEST_MESH_THRESHOLD_MM) {
+                var pos = (Array.isArray(s.position) && s.position.length === 2) ? s.position
+                    : (Array.isArray(s.last_observed_position) && s.last_observed_position.length === 2 ? s.last_observed_position : null);
+                out.events.push({
+                    structure_id: s.structure_id || null,
+                    name: hailEstName(s),
+                    track_type: s.track_type || null,
+                    track_id: s.track_id !== undefined ? s.track_id : null,
+                    position: pos ? [Number(pos[0]), Number(pos[1])] : null,
+                    mesh_mm: mesh.value,
+                    status: s.status || null,
+                    on_latest_frame: s.on_latest_frame === true,
+                    level: s.level || null,
+                    soi: (typeof s.soi === 'number') ? s.soi : null
+                });
+            }
+        }
+        out.events.sort(function(a, b) { return (b.mesh_mm - a.mesh_mm) || String(a.structure_id).localeCompare(String(b.structure_id)); });
+        for (var k = 0; k < out.events.length; k++) {
+            out.events[k].event_id = 'HL-' + (k < 9 ? '0' : '') + (k + 1);
+            out.events[k].rank = k + 1;
+        }
+        return out;
+    }
+    function hailEstMissingText(r) {
+        var keys = Object.keys(r.missingReasons || {});
+        if (!keys.length) return '';
+        keys.sort(function(a, b) { return r.missingReasons[b] - r.missingReasons[a]; });
+        return r.missing + ' senza MESH (' + keys.map(function(k){ return k + ': ' + r.missingReasons[k]; }).join(', ') + ')';
+    }
+    function hailEstStatusText(d) {
+        if (!d) return 'Grandine (stima) non disponibile: payload struttura convettiva assente.';
+        var r = hailEstEventsFromPayload(d);
+        var slot = liveEvClock(r.slot);
+        var miss = hailEstMissingText(r);
+        var thrTxt = liveEvNum(HAILEST_MESH_THRESHOLD_MM, 2) + ' mm';
+        var base = 'Soglia MESH ≥ ' + thrTxt + ' · ' + HAILEST_LABEL;
+        if (!r.total) {
+            return 'Nessuna struttura con MESH ≥ soglia (' + thrTxt + ') in questo slot (0 strutture pubblicate · slot ' + slot + '). ' + base + '.';
+        }
+        if (!r.events.length) {
+            var maxTxt = (r.maxMesh === null) ? 'nessuna con MESH calcolabile' : ('max ' + liveEvNum(r.maxMesh, 2) + ' mm');
+            return 'Nessuna struttura con MESH ≥ soglia (' + thrTxt + ') in questo slot (' +
+                r.total + ' strutture, ' + r.withMesh + ' con MESH calcolabile, ' + maxTxt +
+                (miss ? ', ' + miss : '') + ' · slot ' + slot + '). ' + base + '.';
+        }
+        return r.events.length + ' ' + (r.events.length === 1 ? 'struttura' : 'strutture') +
+            ' con MESH ≥ ' + thrTxt + ' in questo slot (' +
+            r.withMesh + ' con MESH calcolabile su ' + r.total + (miss ? ', ' + miss : '') +
+            ') · slot ' + slot + ' · ' + HAILEST_LABEL + '.';
+    }
+    function hailEstMetaText(d) {
+        if (!d) return '';
+        return 'MESH = Maximum Expected Severe Hail Size (MEHS = 2,54·√SHI, Witt et al. 1998 eq. 6 p.293; E(Z) eq. 1-3 p.288) da 10 CAPPI DPC + zero termico Open-Meteo. ' +
+            'Soglia ' + liveEvNum(HAILEST_MESH_THRESHOLD_MM, 2) + ' mm = 3 passi da 6,35 mm (0,75 in) = SCELTA INGEGNERISTICA, non calibrata sull’Italia; diametro massimo ATTESO, sovrastima nota, nessuna validazione italiana. ' +
+            'Slot radar ' + liveEvClock(d.radar_timestamp) + ' · generato ' + liveEvClock(d.generated_at) + '.';
+    }
+    function hailEstRowHtml(ev) {
+        var pos = ev.position;
+        var posAttr = pos ? ' data-he-pos="' + pos[0] + ',' + pos[1] + '"' : '';
+        var posTxt = pos ? (liveEvNum(pos[1], 2) + '°N ' + liveEvNum(pos[0], 2) + '°E') : 'pos n/d';
+        var statusTxt = ev.status ? (' · ' + liveEvEscapeHtml(ev.status) + (ev.on_latest_frame ? ' (ultimo frame)' : '')) : '';
+        var tip = HAILEST_LABEL + ' · ' + ev.name + ' · MESH ' + liveEvNum(ev.mesh_mm, 2) +
+            ' mm · clic per centrare la mappa';
+        return '<div class="sc-phenomena-row sc-hailest-row" data-he-key="' + liveEvEscapeHtml(ev.event_id || '') + '"' + posAttr +
+            ' title="' + liveEvEscapeHtml(tip) + '">' +
+            '<span class="sc-phenomena-head"><b>Grandine (stima)</b> · ' + liveEvEscapeHtml(ev.name) +
+            ' · MESH <b>' + liveEvNum(ev.mesh_mm, 2) + ' mm</b> · ' + posTxt + statusTxt +
+            ' · ' + liveEvEscapeHtml(HAILEST_LABEL) + '</span></div>';
+    }
+    function hailEstPopupHtml(ev) {
+        return '<div style="max-width:300px;font:11px/1.4 system-ui,sans-serif;">' +
+            '<div style="font-weight:700;color:#e2e8f0;">Grandine (stima) · ' + liveEvEscapeHtml(ev.name) + '</div>' +
+            '<div style="color:#7dd3fc;font-weight:700;">' + liveEvEscapeHtml(HAILEST_LABEL) + '</div>' +
+            '<div style="color:#e2e8f0;">MESH <b>' + liveEvNum(ev.mesh_mm, 2) + ' mm</b> · diametro massimo ATTESO (non osservato)</div>' +
+            '<div style="color:#94a3b8;">struttura ' + liveEvEscapeHtml(ev.structure_id || 'n/d') + ' · ' + liveEvEscapeHtml(ev.status || 'n/d') +
+            ' · SOI ' + (ev.soi !== null ? liveEvNum(ev.soi, 0) : 'n/d') + '</div>' +
+            '<div style="color:#94a3b8;">Soglia ' + liveEvNum(HAILEST_MESH_THRESHOLD_MM, 2) + ' mm = SCELTA INGEGNERISTICA (0,75 in), Witt et al. 1998 eq. 1-6; non validato sull’Italia.</div>' +
+            '</div>';
+    }
+    function hailEstRemoveLayer() {
+        if (hailEstLayer) {
+            try { if (map && map.hasLayer(hailEstLayer)) map.removeLayer(hailEstLayer); } catch (e) {}
+            hailEstLayer = null;
+        }
+    }
+    async function hailEstRefresh() {
+        if (!hailEstActive) return;
+        var box = document.getElementById('live-hailest-box');
+        if (box) box.style.display = '';
+        var statusEl = document.getElementById('live-hailest-status');
+        var listEl = document.getElementById('live-hailest-list');
+        var metaEl = document.getElementById('live-hailest-meta');
+        var d = null, err = null;
+        try {
+            var r = await fetch(HAILEST_JSON_URL, { cache: 'no-store' });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            d = await r.json();
+        } catch (e) { err = e && e.message ? e.message : String(e); }
+        if (!hailEstActive) return;
+        hailEstData = d;
+        hailEstRemoveLayer();
+        if (!d) {
+            hailEstLastRender = { ok: false, reason: 'fetch_failed', error: err, available: false, eventCount: 0, layerCount: 0 };
+            if (statusEl) statusEl.innerText = 'Grandine (stima) non disponibile: ' + (err || 'errore di rete') + ' (nessun evento mostrato, non significa 0 strutture).';
+            if (listEl) listEl.innerHTML = '';
+            if (metaEl) metaEl.innerText = '';
+            return;
+        }
+        var res = hailEstEventsFromPayload(d);
+        if (statusEl) statusEl.innerText = hailEstStatusText(d);
+        if (metaEl) metaEl.innerText = hailEstMetaText(d);
+        if (listEl) {
+            var html = '';
+            for (var i = 0; i < res.events.length; i++) html += hailEstRowHtml(res.events[i]);
+            listEl.innerHTML = html;
+            if (html) liveEvEnsureClickHandler('live-hailest-list', '.sc-hailest-row', 'data-he-pos');
+        }
+        var markers = [];
+        if (typeof L !== 'undefined' && map) {
+            for (var j = 0; j < res.events.length; j++) {
+                var ev = res.events[j];
+                if (!ev.position) continue;
+                var color = hailEstColor(ev.mesh_mm);
+                var mk = L.circleMarker([ev.position[1], ev.position[0]], {
+                    pane: 'markerPane', radius: 9, weight: 2.5, color: '#0f172a', opacity: 1,
+                    fillColor: color, fillOpacity: 0.92
+                });
+                mk.bindPopup(hailEstPopupHtml(ev));
+                mk.bindTooltip('Grandine (stima) · MESH ' + liveEvNum(ev.mesh_mm, 2) + ' mm · ' + ev.name + ' · ' + HAILEST_LABEL, { sticky: true });
+                if (mk.on) mk.on('click', function(p) { return function() { liveEvCenterOn(p); }; }(ev.position));
+                markers.push(mk);
+            }
+            if (markers.length) hailEstLayer = L.layerGroup(markers).addTo(map);
+        }
+        hailEstLastRender = {
+            ok: true, available: true, slot: res.slot,
+            structureCount: res.total, withMesh: res.withMesh, missing: res.missing,
+            maxMesh: res.maxMesh, thresholdMm: res.thresholdMm,
+            eventCount: res.events.length,
+            layerCount: hailEstLayer ? hailEstLayer.getLayers().length : 0,
+            events: res.events
+        };
+    }
+    function toggleLiveHailEst() {
+        liveShowHailEst = !liveShowHailEst;
+        var btn = document.getElementById('live-toggle-hailest');
+        if (btn) { if (liveShowHailEst) btn.classList.add('on'); else btn.classList.remove('on'); }
+        hailEstSetActive(liveShowHailEst);
+        if (liveShowHailEst && typeof closeProvinceTip === 'function') closeProvinceTip();
+    }
+    function hailEstSetActive(on) {
+        on = !!on;
+        hailEstActive = on;
+        var box = document.getElementById('live-hailest-box');
+        if (box) box.style.display = on ? '' : 'none';
+        if (!on) {
+            hailEstRemoveLayer();
+            hailEstLastRender = null;
+            hailEstData = null;
+            var listOff = document.getElementById('live-hailest-list');
+            if (listOff) listOff.innerHTML = '';
+            var stOff = document.getElementById('live-hailest-status');
+            if (stOff) stOff.innerText = 'Layer spento.';
+            var meOff = document.getElementById('live-hailest-meta');
+            if (meOff) meOff.innerText = '';
+            return;
+        }
+        hailEstRefresh();
+    }
+
+    // --- Pioggia intensa (stima da radar SRI) ---
+    function rainEstEventsFromPayload(d) {
+        var out = { available: false, null_reason: null, threshold: RAINEST_THRESHOLD_FALLBACK_MMH,
+                    slot: (d && (d.radar_timestamp || d.slot_iso)) || null,
+                    events: [], count: 0,
+                    coverage: (d && d.coverage) || null };
+        if (!d) return out;
+        out.available = d.available === true;
+        out.null_reason = d.null_reason || null;
+        var thr = Number(d.threshold_mmh);
+        if (isFinite(thr) && thr > 0) out.threshold = thr;
+        if (Array.isArray(d.events)) {
+            for (var i = 0; i < d.events.length; i++) {
+                var e = d.events[i];
+                if (!e || !Array.isArray(e.centroid) || e.centroid.length !== 2) continue;
+                out.events.push({
+                    event_id: e.event_id || ('RI-' + (i + 1)),
+                    rank: (e.rank !== undefined) ? e.rank : (i + 1),
+                    centroid: [Number(e.centroid[0]), Number(e.centroid[1])],
+                    max_mmh: Number(e.max_mmh),
+                    mean_mmh: (e.mean_mmh !== undefined && e.mean_mmh !== null) ? Number(e.mean_mmh) : null,
+                    area_km2: (e.area_km2 !== undefined && e.area_km2 !== null) ? Number(e.area_km2) : null,
+                    pixels: (e.pixels !== undefined) ? Number(e.pixels) : null,
+                    bbox_lonlat: Array.isArray(e.bbox_lonlat) ? e.bbox_lonlat : null
+                });
+            }
+        }
+        out.count = out.events.length;
+        return out;
+    }
+    function rainEstColor(mm) {
+        return (mm >= 100) ? RAINEST_COLORS.high : RAINEST_COLORS.base;
+    }
+    function rainEstStatusText(d) {
+        if (!d) return 'Pioggia intensa (stima) non disponibile: payload rain_intense.json assente.';
+        var r = rainEstEventsFromPayload(d);
+        var thrTxt = liveEvNum(r.threshold, 1) + ' mm/h';
+        if (!r.available) {
+            return 'Pioggia intensa (stima) non disponibile (' + (r.null_reason || 'motivo non dichiarato') + '). ' + RAINEST_LABEL + '.';
+        }
+        var slot = liveEvClock(r.slot);
+        var cov = r.coverage || {};
+        var covTxt = (typeof cov.valid_pixels === 'number')
+            ? ('max SRI ' + liveEvNum(cov.sri_max_mmh, 2) + ' mm/h su ' + cov.valid_pixels + ' pixel validi')
+            : 'copertura non dichiarata';
+        if (!r.count) {
+            return 'Nessuna area con SRI ≥ soglia (' + thrTxt + ') in questo slot (' + covTxt + ' · slot ' + slot +
+                '). Soglia ' + thrTxt + ' = SCELTA INGEGNERISTICA (fascia 20-50 della rampa SRI) · ' + RAINEST_LABEL + '.';
+        }
+        return r.count + ' ' + (r.count === 1 ? 'area' : 'aree') + ' con SRI ≥ ' + thrTxt + ' in questo slot (max ' +
+            liveEvNum(cov.sri_max_mmh, 2) + ' mm/h · ' + covTxt + ' · slot ' + slot + ') · ' + RAINEST_LABEL + '.';
+    }
+    function rainEstMetaText(d) {
+        if (!d) return '';
+        var r = rainEstEventsFromPayload(d);
+        return 'SRI = Surface Rainfall Intensity (mm/h, Z-R di pioggia DPC): aree connesse 8-conn ≥ ' +
+            liveEvNum(r.threshold, 1) + ' mm/h sul frame più recente. Soglia ' + liveEvNum(r.threshold, 1) +
+            ' mm/h = SCELTA INGEGNERISTICA non tarata (fascia 20-50 mm/h della rampa SRI DPC 1/5/10/20/50/100 mm/h). ' +
+            'Intensità istantanea stimata dal radar: non un accumulo, non un’alluvione osservata, nessuna validazione italiana. ' +
+            'Slot ' + liveEvClock(r.slot) + ' · generato ' + liveEvClock(d.generated_at) + '.';
+    }
+    function rainEstRowHtml(ev) {
+        var pos = ev.centroid;
+        var posAttr = ' data-re-pos="' + pos[0] + ',' + pos[1] + '"';
+        var posTxt = liveEvNum(pos[1], 2) + '°N ' + liveEvNum(pos[0], 2) + '°E';
+        var areaTxt = (ev.area_km2 !== null) ? liveEvNum(ev.area_km2, 1) + ' km²' : 'area n/d';
+        var tip = RAINEST_LABEL + ' · area #' + ev.rank + ' · max ' + liveEvNum(ev.max_mmh, 1) +
+            ' mm/h · ' + areaTxt + ' · clic per centrare la mappa';
+        return '<div class="sc-phenomena-row sc-rainest-row" data-re-key="' + liveEvEscapeHtml(ev.event_id || '') + '"' + posAttr +
+            ' title="' + liveEvEscapeHtml(tip) + '">' +
+            '<span class="sc-phenomena-head"><b>Pioggia intensa (stima)</b> · area #' + ev.rank +
+            ' · max <b>' + liveEvNum(ev.max_mmh, 2) + ' mm/h</b> · ' + areaTxt +
+            ' · ' + posTxt + ' · ' + liveEvEscapeHtml(RAINEST_LABEL) + '</span></div>';
+    }
+    function rainEstPopupHtml(ev) {
+        var meanTxt = (ev.mean_mmh !== null) ? liveEvNum(ev.mean_mmh, 2) + ' mm/h' : 'n/d';
+        var areaTxt = (ev.area_km2 !== null) ? liveEvNum(ev.area_km2, 2) + ' km²' : 'n/d';
+        var pxTxt = (ev.pixels !== null) ? String(ev.pixels) : 'n/d';
+        return '<div style="max-width:300px;font:11px/1.4 system-ui,sans-serif;">' +
+            '<div style="font-weight:700;color:#e2e8f0;">Pioggia intensa (stima) · area #' + ev.rank + '</div>' +
+            '<div style="color:#fb923c;font-weight:700;">' + liveEvEscapeHtml(RAINEST_LABEL) + '</div>' +
+            '<div style="color:#e2e8f0;">max <b>' + liveEvNum(ev.max_mmh, 2) + ' mm/h</b> · media ' + meanTxt + '</div>' +
+            '<div style="color:#94a3b8;">area ' + areaTxt + ' (' + pxTxt + ' pixel) · ' +
+            liveEvNum(ev.centroid[1], 2) + '°N ' + liveEvNum(ev.centroid[0], 2) + '°E</div>' +
+            '<div style="color:#94a3b8;">SRI istantaneo stimato dal radar (mm/h), non accumulo e non alluvione osservata; soglia = SCELTA INGEGNERISTICA, nessuna validazione italiana.</div>' +
+            '</div>';
+    }
+    function rainEstRemoveLayer() {
+        if (rainEstLayer) {
+            try { if (map && map.hasLayer(rainEstLayer)) map.removeLayer(rainEstLayer); } catch (e) {}
+            rainEstLayer = null;
+        }
+    }
+    async function rainEstRefresh() {
+        if (!rainEstActive) return;
+        var box = document.getElementById('live-rainest-box');
+        if (box) box.style.display = '';
+        var statusEl = document.getElementById('live-rainest-status');
+        var listEl = document.getElementById('live-rainest-list');
+        var metaEl = document.getElementById('live-rainest-meta');
+        var d = null, err = null;
+        try {
+            var r = await fetch(RAINEST_JSON_URL, { cache: 'no-store' });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            d = await r.json();
+        } catch (e) { err = e && e.message ? e.message : String(e); }
+        if (!rainEstActive) return;
+        rainEstData = d;
+        rainEstRemoveLayer();
+        if (!d) {
+            rainEstLastRender = { ok: false, reason: 'fetch_failed', error: err, available: false, eventCount: 0, layerCount: 0 };
+            if (statusEl) statusEl.innerText = 'Pioggia intensa (stima) non disponibile: ' + (err || 'errore di rete') + ' (nessun evento mostrato, non significa 0 aree).';
+            if (listEl) listEl.innerHTML = '';
+            if (metaEl) metaEl.innerText = '';
+            return;
+        }
+        var res = rainEstEventsFromPayload(d);
+        if (statusEl) statusEl.innerText = rainEstStatusText(d);
+        if (metaEl) metaEl.innerText = rainEstMetaText(d);
+        if (listEl) {
+            var html = '';
+            for (var i = 0; i < res.events.length; i++) html += rainEstRowHtml(res.events[i]);
+            listEl.innerHTML = html;
+            if (html) liveEvEnsureClickHandler('live-rainest-list', '.sc-rainest-row', 'data-re-pos');
+        }
+        var markers = [];
+        if (typeof L !== 'undefined' && map && res.available) {
+            for (var j = 0; j < res.events.length; j++) {
+                var ev = res.events[j];
+                var color = rainEstColor(ev.max_mmh);
+                var mk = L.circleMarker([ev.centroid[1], ev.centroid[0]], {
+                    pane: 'markerPane', radius: 10, weight: 2.5, color: '#0f172a', opacity: 1,
+                    fillColor: color, fillOpacity: 0.9
+                });
+                mk.bindPopup(rainEstPopupHtml(ev));
+                mk.bindTooltip('Pioggia intensa (stima) · max ' + liveEvNum(ev.max_mmh, 1) + ' mm/h · area #' + ev.rank + ' · ' + RAINEST_LABEL, { sticky: true });
+                if (mk.on) mk.on('click', function(p) { return function() { liveEvCenterOn(p); }; }(ev.centroid));
+                markers.push(mk);
+            }
+            if (markers.length) rainEstLayer = L.layerGroup(markers).addTo(map);
+        }
+        rainEstLastRender = {
+            ok: true, available: res.available, null_reason: res.null_reason,
+            slot: res.slot, thresholdMmh: res.threshold,
+            eventCount: res.events.length,
+            layerCount: rainEstLayer ? rainEstLayer.getLayers().length : 0,
+            coverage: res.coverage, events: res.events
+        };
+    }
+    function toggleLiveRainEst() {
+        liveShowRainEst = !liveShowRainEst;
+        var btn = document.getElementById('live-toggle-rainest');
+        if (btn) { if (liveShowRainEst) btn.classList.add('on'); else btn.classList.remove('on'); }
+        rainEstSetActive(liveShowRainEst);
+        if (liveShowRainEst && typeof closeProvinceTip === 'function') closeProvinceTip();
+    }
+    function rainEstSetActive(on) {
+        on = !!on;
+        rainEstActive = on;
+        var box = document.getElementById('live-rainest-box');
+        if (box) box.style.display = on ? '' : 'none';
+        if (!on) {
+            rainEstRemoveLayer();
+            rainEstLastRender = null;
+            rainEstData = null;
+            var listOff = document.getElementById('live-rainest-list');
+            if (listOff) listOff.innerHTML = '';
+            var stOff = document.getElementById('live-rainest-status');
+            if (stOff) stOff.innerText = 'Layer spento.';
+            var meOff = document.getElementById('live-rainest-meta');
+            if (meOff) meOff.innerText = '';
+            return;
+        }
+        rainEstRefresh();
+    }
+    //#liveevents13122# END
+
     async function toggleLivePanel() {
         const btn = document.getElementById('btn-live');
         isLivePanelActive = !isLivePanelActive;
@@ -14759,6 +15263,16 @@ removeLightningTile();
             var liveSnowMetarBtn = document.getElementById('live-toggle-snowmetar');
             if (liveSnowMetarBtn) liveSnowMetarBtn.classList.remove('on');
             if (typeof snowMetarSetActive === 'function') snowMetarSetActive(false);
+            // 1.3.1.22 - eventi LIVE C+D (Grandine stima, Pioggia intensa
+            // stima): si spengono con il pannello, come gli altri layer.
+            if (typeof liveShowHailEst !== 'undefined') liveShowHailEst = false;
+            var liveHailEstBtn = document.getElementById('live-toggle-hailest');
+            if (liveHailEstBtn) liveHailEstBtn.classList.remove('on');
+            if (typeof hailEstSetActive === 'function') hailEstSetActive(false);
+            if (typeof liveShowRainEst !== 'undefined') liveShowRainEst = false;
+            var liveRainEstBtn = document.getElementById('live-toggle-rainest');
+            if (liveRainEstBtn) liveRainEstBtn.classList.remove('on');
+            if (typeof rainEstSetActive === 'function') rainEstSetActive(false);
             // 1.3.0.58 - come centraline, area Doppler e celle tracciate, anche il
             // CAMPO OSSERVATO DALLE CENTRALINE si spegne alla chiusura del pannello:
             // overlay rimosso dalla mappa, blocco nascosto, timer fermo. Alla
@@ -14924,6 +15438,9 @@ removeLightningTile();
         // 1.3.1.16 - i due layer neve attuale seguono il refresh del LIVE (5 min).
         if (liveShowSnowEst) snowEstRefresh();
         if (liveShowSnowMetar) snowMetarRefresh();
+        // 1.3.1.22 - eventi LIVE C+D seguono il refresh del LIVE (5 min).
+        if (liveShowHailEst) hailEstRefresh();
+        if (liveShowRainEst) rainEstRefresh();
     }
 
     // Refresh del tile Blitzortung + marker (chiamato ogni 1.5 min)

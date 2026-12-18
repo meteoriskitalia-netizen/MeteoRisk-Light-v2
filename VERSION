@@ -1,7 +1,17 @@
-VERSION=1.3.1.21
-BUILD=259
+VERSION=1.3.1.22
+BUILD=260
 DATE=2026-12-18
-APP_FILE=mri-light-1.3.1.21.html
+APP_FILE=mri-light-1.3.1.22.html
+MeteoRisk Light - 1.3.1.22 - EVENTI LIVE C+D: Grandine (stima, proxy MESH di Witt 1998, soglia ingegneristica 19,05 mm) e Pioggia intensa (stima da radar SRI, soglia ingegneristica 30 mm/h, nuovo data/radar/rain_intense.json), due toggle indipendenti nel pannello LIVE con lista, marker, tooltip, click che centra la mappa e testo esplicito con 0 eventi. (BUILD=260, release)
+VERSION=1.3.1.22
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=260
+RELEASE_TYPE=release
+DATE=2026-12-18
+NOTE=Release 1.3.1.22 BUILD=260 (bump dalla 1.3.1.21 BUILD=259). PEZZO EVENTI LIVE C+D (work_tracking/AUDIT_TRACKING_RADAR_2026-12-17.md sezione 5.3: grandine proxy, pioggia intensa proxy). C) GRANDINE (stima, STIMA - proxy MESH (Witt 1998), non osservato): nuovo toggle indipendente nel pannello LIVE (live-toggle-hailest, spento di default) con lista e marker dalle strutture di data/radar/convective_structures.json con MESH >= 19,05 mm; MESH = MEHS = 2,54*sqrt(SHI) (Witt et al. 1998 eq. 6 p.293, E(Z) eq. 1-3 p.288) da 10 CAPPI DPC + zero termico Open-Meteo; soglia 19,05 mm (= 3 passi da 6,35 mm = 0,75 in) = SCELTA INGEGNERISTICA non calibrata sull'Italia; etichetta esplicita, tooltip/popup con struttura, MESH, SOI e limiti; click su riga o marker centra la mappa (guard lessicale typeof map, come 1.3.1.18); con 0 strutture sopra soglia il box scrive 'Nessuna struttura con MESH >= soglia (19,05 mm) in questo slot (N strutture, K con MESH calcolabile, max X mm, M senza MESH: motivo)'. D) PIOGGIA INTENSA (stima, STIMA - da radar SRI, non osservato): nuovo modulo scripts/radar_engine/rain_intense.py -> data/radar/rain_intense.json (schema meteorisk.rain_intense/1): aree connesse 8-conn con SRI >= 30 mm/h sul frame SRI piu' recente (dallo stesso bundle DPC di phase2: costo di rete zero; fallback UNA richiesta SRI), con centroide, SRI max/medio, area, pixel e bbox; soglia 30 mm/h = SCELTA INGEGNERISTICA non tarata (fascia 20-50 mm/h della rampa SRI DPC 1/5/10/20/50/100 mm/h); intensita' istantanea stimata dal radar, non accumulo ne' alluvione osservata. Scrittura in output.write_outputs + validazione in validate_outputs; commit nel workflow radar-engine (lista git add). Nuovo toggle live-toggle-rainest con lista, marker, tooltip/popup 'STIMA - da radar SRI, non osservato', click che centra la mappa e testo esplicito 'Nessuna area con SRI >= soglia (30,0 mm/h) in questo slot (max SRI X mm/h su N pixel validi)' con 0 eventi. Nuovo html mri-light-1.3.1.22.html; rimosso mri-light-1.3.1.21.html; sw.js CACHE_NAME=mri-1.3.1.22. Test: nuovo scripts/tests/test_eventi_live_cd_13122.mjs, nuovo scripts/tests/radar_engine/test_rain_intense.py, test_html_js_syntax, node --check sw.js, suite .mjs senza regressioni; test_rischi_p1_13121 controllo CACHE_NAME reso version-agnostico.
+APP_FILE=mri-light-1.3.1.22.html
 MeteoRisk Light - 1.3.1.21 - MAPPA RISCHI P1: punto peggiore per singolo pericolo nelle zone DPC (max per id su tutti i punti della zona), disgelo-rigelo da ore orarie reali, ghiaccio con gate stessa ora, neve con gate termico e L1 >= 1 cm, SnowIce nella vista oraria sulla sola ora selezionata. (BUILD=259, release)
 VERSION=1.3.1.21
 MAJOR=1

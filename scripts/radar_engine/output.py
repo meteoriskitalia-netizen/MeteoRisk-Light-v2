@@ -1696,6 +1696,15 @@ def write_outputs(bundle, out_dir, engine_meta=None):
         paths["hrd.geojson"] = os.path.join(out_dir, "hrd.geojson")
         contents["hrd.geojson"] = json.dumps(hrd_geojson,
                                              default=_json_default)
+    # 1.3.1.22 — PIOGGIA INTENSA (STIMA da radar SRI): elenco aree connesse
+    # SRI >= 30 mm/h scritto da rain_intense.build_from_bundle. File scritto
+    # SOLO quando il layer ha girato (anche vuoto: available=true, events=[]);
+    # nessun file inventato se il bundle non lo porta.
+    rain_intense = getattr(bundle, "rain_intense", None)
+    if isinstance(rain_intense, dict):
+        paths["rain_intense.json"] = os.path.join(out_dir, "rain_intense.json")
+        contents["rain_intense.json"] = json.dumps(rain_intense,
+                                                   default=_json_default)
     # Fase 1: scrivi tutti i tmp e poi replace (atomicità per file);
     # su errore il blocco viene interrotto e i vecchi file restano intatti.
     for name, path in paths.items():
@@ -1891,6 +1900,40 @@ def validate_outputs(out_dir):
             if st is None:
                 continue
             _validate_system_type_block(st, "convective_structures.json", errors)
+    # 1.3.1.22 — PIOGGIA INTENSA (STIMA da radar SRI): contratto minimo del
+    # file se presente (schema/versione, available bool, events lista,
+    # threshold numerico coerente con threshold_basis; 0 eventi valido).
+    rpath = os.path.join(out_dir, "rain_intense.json")
+    if os.path.exists(rpath):
+        try:
+            with open(rpath, encoding="utf-8") as fh:
+                ridoc = json.load(fh)
+        except (OSError, ValueError) as exc:
+            errors.append(f"rain_intense.json: {exc}")
+            ridoc = None
+        if isinstance(ridoc, dict):
+            if ridoc.get("schema") != "meteorisk.rain_intense/1":
+                errors.append("rain_intense.json schema wrong")
+            if not isinstance(ridoc.get("available"), bool):
+                errors.append("rain_intense.json available not bool")
+            if not isinstance(ridoc.get("events"), list):
+                errors.append("rain_intense.json events not a list")
+            elif ridoc.get("count") != len(ridoc.get("events") or []):
+                errors.append("rain_intense.json count != len(events)")
+            if not isinstance(ridoc.get("threshold_mmh"), (int, float)):
+                errors.append("rain_intense.json threshold_mmh not a number")
+            if ridoc.get("available") is True and not ridoc.get("threshold_basis"):
+                errors.append("rain_intense.json threshold_basis missing")
+            for ev in ridoc.get("events") or []:
+                if not isinstance(ev, dict):
+                    errors.append("rain_intense.json event not an object")
+                    continue
+                if not isinstance(ev.get("centroid"), list) or len(ev["centroid"]) != 2:
+                    errors.append("rain_intense.json event centroid invalid")
+                if not isinstance(ev.get("max_mmh"), (int, float)):
+                    errors.append("rain_intense.json event max_mmh invalid")
+        elif ridoc is not None:
+            errors.append("rain_intense.json not an object")
     return errors
 
 

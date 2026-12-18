@@ -2949,6 +2949,31 @@ def _run_pipeline(config, out_dir, product, max_frames, dry_run,
                               "null_reason": "layer_error:{}".format(
                                   exc.__class__.__name__)}
 
+    # ---- PIOGGIA INTENSA (STIMA da radar SRI — 1.3.1.22, additivo) ---------
+    # Elenco leggero di aree connesse con SRI >= 30 mm/h sul frame SRI piu'
+    # recente (SCELTA INGEGNERISTICA dichiarata). Usa lo STESSO bundle DPC
+    # gia' scaricato da phase2 (costo di rete ZERO; fallback UNA richiesta
+    # SRI solo se il bundle manca). Un errore NON fa fallire il run: il file
+    # rain_intense.json pubblica available:false con il motivo.
+    if not dry_run:
+        try:
+            from radar_engine import rain_intense as _rain_intense
+            with timers.stage("rain_intense"):
+                bundle.rain_intense = _rain_intense.build_from_bundle(
+                    bundle, config=config, clock=clock,
+                    warnings=bundle.warnings)
+        except Exception as exc:  # layer additivo: mai rompere il pipeline base
+            bundle.warnings.append("rain_intense layer failed: {}".format(exc))
+            try:
+                from radar_engine import rain_intense as _rain_intense
+                bundle.rain_intense = _rain_intense.unavailable_payload(
+                    "layer_error:%s" % exc.__class__.__name__,
+                    generated_at=getattr(bundle, "generated_at_iso", None),
+                    slot_ms=getattr(bundle, "radar_timestamp_ms", None),
+                    slot_iso=getattr(bundle, "radar_timestamp_iso", None))
+            except Exception:
+                bundle.rain_intense = None
+
     # ---- DESCRITTORI DI FORMA (additivo, publish_descriptors): -------------
     # Solo se il flag separato e' True: descrittori numerici sui footprint GIA'
     # noti, SENZA watershed e senza classi. Indipendente da multiscale.enabled.

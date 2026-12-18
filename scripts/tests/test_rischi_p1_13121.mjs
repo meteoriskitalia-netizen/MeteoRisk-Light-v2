@@ -14,7 +14,7 @@
 
 import fs from 'fs';
 import vm from 'vm';
-import { appPath } from './_app_path.mjs';
+import { appPath, appVersion } from './_app_path.mjs';
 
 const src = fs.readFileSync(appPath(), 'utf8');
 const swSrc = fs.readFileSync(new URL('../../sw.js', import.meta.url), 'utf8');
@@ -466,7 +466,7 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     /if \(!snowLevel\) snowSignal = false;/.test(src));
   ok('testo: riga livello neve L1 = 1-3 cm/6 h coerente con soglia 1 cm',
     /Neve prevista \(accumuli 1-3 cm\/6 h\)/.test(src) && !/accumuli < 3 cm\/6 h/.test(src));
-  ok('sw.js: CACHE_NAME = mri-1.3.1.21', /var CACHE_NAME = 'mri-1\.3\.1\.21';/.test(swSrc));
+  ok('sw.js: CACHE_NAME coerente con APP_FILE (' + appVersion() + ')', swSrc.indexOf("var CACHE_NAME = 'mri-" + appVersion() + "';") >= 0);
 }
 
 console.log(`\nRESULT: ${failures === 0 ? 'PASS' : 'FAIL'} (${failures} errori)`);
