@@ -1,6 +1,6 @@
 {
  "schema": "meteorisk.snow_metar/1",
- "generated_at": "2026-12-18T05:31:08Z",
+ "generated_at": "2026-12-18T05:40:53Z",
  "source": "Iowa Environmental Mesonet (Iowa State University) — METAR/SPECI NOAA/NWS",
  "source_url": "https://mesonet.agron.iastate.edu/api/1/currents.json?network=IT__ASOS",
  "attribution": "Dati METAR/SPECI: NOAA/NWS via Iowa Environmental Mesonet (Iowa State University), rete IT__ASOS",
@@ -8,11 +8,11 @@
  "max_age_min": 90,
  "qc_tw_max_c": 2.5,
  "stations_total": 74,
- "stations_fresh": 54,
+ "stations_fresh": 55,
  "stations_snow": 1,
  "stations_pure": 0,
  "stations_mixed": 1,
- "stations_rejected_qc": 1,
+ "stations_rejected_qc": 2,
  "elevation_table": "scripts/stations/iem_it_asos_stations.json (IEM geojson/network/IT__ASOS, 2026-12-18)",
  "notes": [
   "OSSERVAZIONE diretta (tempo presente WMO), non stima.",
@@ -38,13 +38,34 @@
    "rh_pct": 100.0,
    "tw_c": -3.15,
    "valid_utc": "2026-12-18T04:55:00Z",
-   "age_min": 36.1,
+   "age_min": 45.9,
    "qc": "ok",
    "qc_reason": null,
    "raw": "LIVP 180455Z AUTO 15013KT 0200 RASN FZFG ///////// M03/M03 Q1012 RMK /// VIS MIN 0200"
   }
  ],
  "qc_rejected": [
+  {
+   "id": "LIPB",
+   "name": "Bolzano",
+   "lat": 46.4603,
+   "lon": 11.3264,
+   "elevation_m": 241,
+   "phenomenon": "RASN",
+   "label": "Pioggia e neve",
+   "kind": "mixed",
+   "intensity": "moderate",
+   "visibility_m": 2000,
+   "temp_c": 3.0,
+   "dewpoint_c": 3.0,
+   "rh_pct": 100.0,
+   "tw_c": 2.89,
+   "valid_utc": "2026-12-18T05:31:00Z",
+   "age_min": 9.9,
+   "qc": "rejected",
+   "qc_reason": "wet_bulb_gt_2,5",
+   "raw": "LIPB 180531Z VRB01KT 2000 RASN MIFG FEW003 SCT015 BKN035 03/03 Q1016"
+  },
   {
    "id": "LIMZ",
    "name": "Cuneo",
@@ -61,7 +82,7 @@
    "rh_pct": 100.0,
    "tw_c": 2.89,
    "valid_utc": "2026-12-18T05:20:00Z",
-   "age_min": 11.1,
+   "age_min": 20.9,
    "qc": "rejected",
    "qc_reason": "wet_bulb_gt_2,5",
    "raw": "LIMZ 180520Z AUTO 29004KT 260V330 5000 -RASN BKN008/// 03/03 Q1014 RERA"
