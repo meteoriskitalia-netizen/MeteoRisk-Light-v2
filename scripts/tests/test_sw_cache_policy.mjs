@@ -10,7 +10,10 @@
 // `X-MRI-Cache: stale`, stale-while-revalidate per gli ALTRI json del branch,
 // cache-first per i WebP, network-first con timeout e fallback in cache per la
 // navigazione, potatura oltre il limite di voci, cancellazione delle cache di
-// altre release.
+// altre release. 1.3.1.20: CACHE-FIRST PURO per i WebP run-scoped (/runs/<run_id>/...):
+// un hit NON lancia alcuna fetch in background (0 richieste di rete alla seconda
+// vista), mentre i WebP legacy senza /runs/ mantengono il refresh in background e
+// indici/timeline restano network-first.
 //
 // FASE 4 (1.2.4.77): precache minima all'install (solo html + manifest + offline.html),
 // tile OpenStreetMap cache-first con scadenza 7 giorni, frame radar (DPC S3) e
@@ -205,6 +208,12 @@ ok('A13: cache separate per tile e frame (la potatura non tocca i WebP prevision
   'tile=' + TILE_CACHE_SW + ' frame=' + FRAME_CACHE_SW);
 ok('A14: satellite/manifest.json usa il network-first degli indici',
   /RE_SAT_MANIFEST\.test\(path\)\) \{ event\.respondWith\(networkFirstIndex\(request\)\); return; \}/.test(swSrc));
+ok('A15: WebP run-scoped: regex /runs/<run_id>/ e cacheFirstPure dichiarati',
+  /var RE_RENDERED_WEBP_RUNSCOPED = /.test(swSrc) && /function cacheFirstPure\(request\)/.test(swSrc));
+ok('A16: il dispatcher usa cacheFirstPure SOLO per i run-scoped, cacheFirst per il legacy',
+  /RE_RENDERED_WEBP_RUNSCOPED\.test\(path\) \? cacheFirstPure\(request\) : cacheFirst\(request\)/.test(swSrc));
+ok('A17: il commento dichiara cache-first puro e 0 B di rete per i run-scoped',
+  /CACHE-FIRST PURO/.test(swSrc) && /0 B di rete/.test(swSrc));
 
 // ---------- B. INSTALL / ACTIVATE ----------
 {
@@ -384,6 +393,51 @@ const rejects = async (p) => { try { await p; return false; } catch (e) { return
   ok('E2: WebP in cache -> cache-first (nessuna attesa della rete)', body2 === 'WEBP-1');
   await new Promise((r) => setTimeout(r, 10));
   ok('E3: con la copia in cache il refresh in background viene comunque lanciato', callsAfterHit >= 2);
+}
+// ---------- E2. CACHE-FIRST PURO PER I WebP RUN-SCOPED (1.3.1.20) ----------
+{
+  const h = buildContext();
+  const url = 'https://raw.githubusercontent.com/meteoriskitalia-netizen/MeteoRisk-Light-v2/refs/heads/fm2-rendered/data/fm2-rendered/europa/ecmwf_ifs025/runs/20261217T180000Z/geopotential_height_500hPa/2026-12-17T1800.webp';
+  h.ctx._respond = async () => new Response('RUN-1', { status: 200 });
+  const e1 = await h.dispatchFetch(new Request(url));
+  const r1 = await e1.responded;
+  ok('E4: WebP run-scoped servito dalla rete al primo colpo (cache vuota)',
+    (await r1.text()) === 'RUN-1' && h.fetchCalls.length === 1);
+  await new Promise((r) => setTimeout(r, 10));
+  ok('E4b: il frame run-scoped finisce in cache', (await bodyOfCache(h, url)) === 'RUN-1');
+  h.ctx._respond = async () => new Response('RUN-2', { status: 200 });
+  const callsBefore = h.fetchCalls.length;
+  const e2 = await h.dispatchFetch(new Request(url));
+  const body2 = await (await e2.responded).text();
+  ok('E5: run-scoped in cache -> copia dalla cache (nessuna attesa della rete)',
+    body2 === 'RUN-1' && h.fetchCalls.length === callsBefore, `body=${body2}`);
+  await new Promise((r) => setTimeout(r, 30));
+  ok('E6: NESSUNA fetch in background per il run-scoped gia\' in cache (0 richieste di rete)',
+    h.fetchCalls.length === callsBefore, `calls=${h.fetchCalls.length} before=${callsBefore}`);
+  const e3 = await h.dispatchFetch(new Request(url));
+  ok('E7: una terza vista resta sulla cache, il fetch in background non riparte',
+    (await (await e3.responded).text()) === 'RUN-1' && h.fetchCalls.length === callsBefore);
+  // Un indice chiesto DOPO un hit run-scoped continua a passare dalla rete (network-first).
+  h.ctx._respond = async () => new Response('{"idx":1}', { status: 200, headers: IDX_JSON });
+  const eIdx = await h.dispatchFetch(new Request(IDX));
+  ok('E8: gli indici restano aggiornati (network-first) anche dopo un hit run-scoped',
+    (await (await eIdx.responded).text()) === '{"idx":1}' && h.fetchCalls.length === callsBefore + 1);
+}
+{
+  // Run-scoped senza cache e senza rete: 504 (stesso fallback di cacheFirst, nessuna risposta finta).
+  const h = buildContext();
+  const url = 'https://raw.githubusercontent.com/meteoriskitalia-netizen/MeteoRisk-Light-v2/refs/heads/fm2-rendered/data/fm2-rendered/italia/ecmwf_ifs025/runs/20261217T180000Z/temperature_2m/2026-12-17T1800.webp';
+  h.ctx._respond = async () => { throw new Error('offline'); };
+  const e = await h.dispatchFetch(new Request(url));
+  const r = await e.responded;
+  ok('E9: run-scoped senza cache e rete in errore -> 504 (come cacheFirst), niente in cache',
+    r.status === 504 && h.caches._map(CACHE_NAME_SW).size === 0);
+  // 404 su run-scoped non entra in cache
+  h.ctx._respond = async () => new Response('nope', { status: 404 });
+  const e2 = await h.dispatchFetch(new Request(url));
+  await e2.responded;
+  await new Promise((r2) => setTimeout(r2, 10));
+  ok('E10: una 404 su run-scoped non entra in cache', h.caches._map(CACHE_NAME_SW).size === 0);
 }
 
 // ---------- F. NETWORK-FIRST CON TIMEOUT (navigazione) ----------

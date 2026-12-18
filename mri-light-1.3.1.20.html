@@ -2753,7 +2753,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                     <button class="fm-btn" onclick="fmNextFrame()" title="Frame successivo delle mappe previsionali">⏭</button>
                     <select id="fm-run-select" class="fm-select fm-run-select" onchange="fmRunChanged()" title="Seleziona run del modello"></select>
                     <span id="fm-run-completion" class="fm-run-completion">—</span>
-                    <button id="fm-preload-btn" class="fm-btn fm-btn-preload" onclick="fmStartPreload()" title="Precarica tutti i frame">⏬ Preload</button>
+                    <button id="fm-preload-btn" class="fm-btn fm-btn-preload" onclick="fmStartPreload()" title="Precarica i frame della run corrente (+ lead adiacenti)">⏬ Preload</button>
                     <span id="fm-preload-status" class="fm-preload-status"></span>
                     <div class="fm-slider-wrap">
                         <input type="range" id="fm-slider" class="fm-slider" min="0" max="0" value="0" oninput="fmSliderChange(this.value)" title="Scorri i frame delle mappe previsionali">
@@ -4450,9 +4450,15 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.19';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.1.20';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-18';
     const APP_CHANGELOG = [
+{ version: '1.3.1.20', date: '2026-12-18', changes: [
+  "MAPPE PIU' LEGGERE DA SCARICARE (nessuna perdita di qualita', nessun encoding nuovo): Service Worker cache-first PURO per i WebP run-scoped (/runs/<run_id>/...): un frame gia' visto viene servito dalla cache senza alcuna richiesta di rete in background; prima cacheFirst lanciava sempre fetch() e dopo il max-age=300 di raw GitHub i frame venivano riscaricati a ogni vista. Indici, timeline e color_scales restano network-first; i WebP legacy senza /runs/ mantengono cache-first con aggiornamento in background. CACHE_NAME=mri-1.3.1.20.",
+  "PRELOAD LIMITATO ALLA RUN CORRENTE (+ lead adiacenti): il pulsante Preload precarica i frame della run corrente della timeline (49 per ECMWF) piu' i 2 frame adiacenti al bordo del segmento (indice prima e dopo): 51 frame invece di 85 (-40%), Z500 4,88 -> 2,93 MB, T2m 8,34 -> 5,00 MB, MSL 3,07 -> 1,84 MB. La coda lunga della run precedente resta on-demand: il player carica i frame vicini con fmWarmWebpNext e il warm-ahead resta invariato. Lo stato del preload usa l'ultimo valid_time della run corrente. Senza timeline (fallback index.json) il preload resta su tutti i frame.",
+  "NORTH: nessuna modifica lato download. La vista polare e' il 60,9% dei byte del run ma il client scarica solo la regione selezionata: north non viene richiesto finche' non si apre la vista. La proposta del report (spostare north dopo le altre regioni o renderizzarlo meno spesso) e' una priorita' di pubblicazione/render, fuori da questo pezzo.",
+  "Test: test_sw_cache_policy (cache-first puro run-scoped: 0 richieste di rete alla seconda vista), test_fm_preload_13120.mjs (nuovo: 51 vs 85 frame, lead adiacenti, lastValid, fallback), test_fm_preload_status aggiornato, test_html_js_syntax, node --check sw.js, suite .mjs senza regressioni."
+] },
 { version: '1.3.1.19', date: '2026-12-18', changes: [
   "PREVISIONE 3 GIORNI E 7 GIORNI UNIFICATE (STESSO PUNTO, STESSA FONTE): weekly.json viene generato dallo stesso dataset pubblicato — punto selected_point (il più convettivo della provincia, worst-point best_match), modello best_match, stesse finestre orarie 24 h della scheda Provincia (tdsBuildDay: max/min temperatura, somma pioggia, prob. max, vento max, raffica max, moda weathercode). Prima ri-scaricava Open-Meteo sul capoluogo: Tmax giorno 0 uguale in 53/107 province (Roma 16,6 vs 15,9). Ora 107/107 (verificato sul dataset 2026-12-18). Campi: tmax, tmin, prcp, pprob, wind, gust (giorni 1-3), code; et0 assente dal dataset a punti, dichiarato in unavailable_fields. Nuovo guard-rail client: weekly di un altro giorno/run o con fonte diversa da best_match -> stato visibile «tendenza non allineata» (celle non mostrate); formato precedente -> nota «punto di riferimento, formato precedente» finché il workflow non lo rigenera.",
   "ECMWF IFS INCOMPLETO DICHIARATO (niente «dual» dove è vuoto): copertura oraria misurata al caricamento (18/51 campi coperti, 33 campi 100% vuoti: zero termico, livelli di pressione, lifted/k index); la scheda Provincia e il 7 giorni dichiarano la fonte (best_match / punto più convettivo · N punti) e in modalità Best Match + ECMWF dicono esplicitamente che dove ECMWF è vuoto il pannello mostra best_match; etichetta del selettore, pannello Fonti e riga di stato aggiornati con i conteggi reali.",
@@ -30188,6 +30194,59 @@ function fmResetPlayerForModelChange(reason) {
 }
     function fmPreloadStatus(txt) { var s = fmEl('fm-preload-status'); if (s) s.textContent = txt; }
 
+    // 1.3.1.20 - PRELOAD LIMITATO ALLA RUN CORRENTE (+ LEAD ADIACENTE).
+    // fmPreloadQueue restituisce gli indici della timeline da precaricare:
+    //  - con timeline: SOLO i frame della run corrente (frames[i].run_id === currentRunId)
+    //    piu' i frame adiacenti al bordo del segmento (indice immediatamente prima e
+    //    immediatamente dopo, se esistono e non sono gia' della run corrente). La coda
+    //    lunga della run precedente resta on-demand (caricata dal player quando serve).
+    //  - ordine: ciclico dal frame successivo a startIdx, come il preload storico.
+    //  - fallback dichiarato: senza timeline (frames vuoto) o senza currentRunId /
+    //    nessun frame della run corrente -> TUTTI i frame (comportamento precedente).
+    // PURA: testata da scripts/tests/test_fm_preload_13120.mjs.
+    function fmPreloadQueue(frames, currentRunId, startIdx, totalFrames) {
+        var hasTl = !!(frames && frames.length);
+        var n = hasTl ? frames.length : Math.max(0, Math.floor(Number(totalFrames) || 0));
+        if (!n) return [];
+        var start = ((Math.floor(Number(startIdx) || 0) % n) + n) % n;
+        var selected = null;
+        if (hasTl && currentRunId) {
+            var inRun = [];
+            var sel = {};
+            for (var i = 0; i < n; i++) {
+                if (frames[i] && frames[i].run_id === currentRunId) { sel[i] = true; inRun.push(i); }
+            }
+            if (inRun.length) {
+                for (var j = 0; j < inRun.length; j++) {
+                    var r = inRun[j];
+                    if (r > 0) sel[r - 1] = true;      // lead adiacente precedente
+                    if (r < n - 1) sel[r + 1] = true;  // lead adiacente successivo
+                }
+                selected = sel;
+            }
+        }
+        var queue = [];
+        for (var k = 1; k <= n; k++) {
+            var idx = (start + k) % n;
+            if (!selected || selected[idx]) queue.push(idx);
+        }
+        return queue;
+    }
+    // 1.3.1.20 - ultimo valid_time della RUN CORRENTE (non della coda della run
+    // precedente): e' l'orizzonte coperto dal preload limitato. Senza timeline (o senza
+    // frame della run corrente) resta l'ultimo frame della sequenza (times[n-1]).
+    function fmPreloadRunLastValid(times, frames, currentRunId) {
+        if (frames && frames.length && currentRunId) {
+            var last = null;
+            for (var i = 0; i < frames.length; i++) {
+                var f = frames[i];
+                if (f && f.run_id === currentRunId && f.valid_time) last = f.valid_time;
+            }
+            if (last) return last;
+        }
+        return (times && times.length) ? (times[times.length - 1] || null) : null;
+    }
+
     // 1.3.1.5 - PRELOAD: ATTESI DELLA RUN E TESTO DI STATO.
     // `runRecord` e' il record della run corrente (timeline.json ->
     // domains.<dominio>.runs[], oppure index.json -> runs[]): `expected_frames`
@@ -30248,18 +30307,20 @@ function fmResetPlayerForModelChange(reason) {
         if (btn) { btn.textContent = '⏳ Preload...'; btn.disabled = true; }
         var n = times.length;
         // 1.3.1.5: denominatore = expected_frames della run corrente, non n.
+        // 1.3.1.20: il preload copre SOLO la run corrente + i lead adiacenti
+        // (fmPreloadQueue); la coda lunga della run precedente resta on-demand.
+        var tlFrames = fmTimelineFramesActive();
+        var currentRunId = tlFrames.length ? fmTimelineCurrentRunId() : null;
         var runRecord = null;
-        if (fmTimelineFramesActive().length) {
-            var currentRunId = fmTimelineCurrentRunId();
+        if (tlFrames.length) {
             if (currentRunId) runRecord = fmTimelineRunRecord({ run_id: currentRunId });
         }
         if (!runRecord && typeof fmSelectedRun === 'function') runRecord = fmSelectedRun();
         var expected = fmPreloadExpectedFrames(n, runRecord);
-        var lastValid = times[n - 1] || null;
+        var lastValid = fmPreloadRunLastValid(times, tlFrames, currentRunId);
         fmPreloadStatus('0/' + expected);
-        var queue = [];
-        for (var i = 0; i < n; i++) queue.push((fmIdx + 1 + i) % n); // ordine ciclico dal frame successivo
-        var state = { done: 0, total: n, expected: expected, lastValid: lastValid, running: 0, queue: queue };
+        var queue = fmPreloadQueue(tlFrames, currentRunId, fmIdx, n);
+        var state = { done: 0, total: queue.length, expected: expected, lastValid: lastValid, running: 0, queue: queue };
         var launch = function () {
             if (gen !== fmPreloadGen) return;
             while (state.running < FM_PRELOAD_CONCURRENCY && state.queue.length) {

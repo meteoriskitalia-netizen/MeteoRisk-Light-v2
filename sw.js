@@ -21,8 +21,18 @@
  *   - data/fm2-rendered/**.json (ogni altro JSON del branch, es. manifest di run)
  *                                -> stale-while-revalidate
  *   - data/fm2/**.json (latest.json del motore .om) -> stale-while-revalidate
- *   - data/fm2-rendered/**.webp    -> cache-first + aggiornamento in background. INVARIATO:
- *                                    un frame non cambia mai (il path contiene la run)
+ *   - data/fm2-rendered/**.webp RUN-SCOPED (/data/fm2-rendered/<regione>/<dominio>/
+ *     runs/<run_id>/<variabile>/<file>.webp)
+ *                                -> CACHE-FIRST PURO (1.3.1.20): l'URL contiene la run ed e'
+ *                                    immutabile -> se il frame e' in cache si serve la copia
+ *                                    SENZA fetch in background (0 B di rete per i frame gia'
+ *                                    visti, anche dopo il max-age=300 di raw GitHub).
+ *                                    Miss -> rete + put in cache; errore senza copia -> 504.
+ *   - data/fm2-rendered/**.webp legacy (senza /runs/ nel path)
+ *                                -> cache-first + aggiornamento in background (invariato:
+ *                                    un frame non cambia mai). La policy degli altri asset
+ *                                    (indici network-first, JSON stale-while-revalidate,
+ *                                    navigazione network-first) NON cambia.
  *   - navigazione / index.html     -> network-first con timeout 10000 ms (1.2.4.56: era
  *                                    3000 ms; con 2.294.179 B di html un timeout a 3 s
  *                                    serviva la build precedente a chi scarica sotto
@@ -107,7 +117,7 @@
  */
 'use strict';
 
-var CACHE_NAME = 'mri-1.3.1.19';
+var CACHE_NAME = 'mri-1.3.1.20';
 var TILE_CACHE = 'mri-tiles-1.3.0.68';
 var FRAME_CACHE = 'mri-frames-1.3.0.68';
 var APP_CACHES = [CACHE_NAME, TILE_CACHE, FRAME_CACHE];
@@ -133,6 +143,10 @@ var RE_COLOR_SCALES_JSON = /\/data\/fm2-rendered\/color_scales\.json$/i;
 var RE_RENDERED_JSON = /\/data\/fm2-rendered\/.+\.json$/i;
 var RE_LATEST_JSON = /\/data\/fm2\/.+\/latest\.json$/i;
 var RE_RENDERED_WEBP = /\/data\/fm2-rendered\/.+\.webp$/i;
+// 1.3.1.20 - WebP RUN-SCOPED: il path contiene /runs/<run_id>/ (es.
+// /data/fm2-rendered/europa/ecmwf_ifs025/runs/20261217T180000Z/geopotential_height_500hPa/2026-12-17T1800.webp).
+// La run e' immutabile: stessa run = stessi byte -> cache-first PURO (vedi cacheFirstPure).
+var RE_RENDERED_WEBP_RUNSCOPED = /\/data\/fm2-rendered\/(?:[^\/]+\/)+runs\/[^\/]+\/.+\.webp$/i;
 
 // Fase 4 - tile e frame.
 var OSM_HOST_RE = /(^|\.)tile\.openstreetmap\.org$/;
@@ -248,6 +262,24 @@ function cacheFirst(request) {
         if (hit) return hit;
         return refresh.then(function (res) {
             return res || new Response('', { status: 504, statusText: 'Gateway Timeout' });
+        });
+    });
+}
+
+// 1.3.1.20 - CACHE-FIRST PURO per i WebP RUN-SCOPED (/runs/<run_id>/...): l'URL contiene
+// la run ed e' immutabile -> se il frame e' in cache si serve la copia SENZA alcuna fetch
+// in background (0 B di rete per i frame gia' visti, anche dopo il max-age=300 di raw
+// GitHub). Cache vuota -> rete, risposta ok salvata; errore senza copia -> 504 come
+// cacheFirst. NON tocca la policy degli altri asset (indici network-first, JSON
+// stale-while-revalidate, WebP legacy con refresh in background).
+function cacheFirstPure(request) {
+    return cacheMatch(request).then(function (hit) {
+        if (hit) return hit;
+        return fetch(request).then(function (res) {
+            if (res && res.ok) putCache(request, res.clone());
+            return res;
+        }).catch(function () {
+            return new Response('', { status: 504, statusText: 'Gateway Timeout' });
         });
     });
 }
@@ -705,11 +737,15 @@ self.addEventListener('fetch', function (event) {
     // per cui esiste il timeout della navigazione (CAUSA 3).
     if (forcesNetwork(request) && !nav) { event.respondWith(networkRespectingCacheMode(request)); return; }
     // 1.2.4.56: PRIMA gli indici aggregati (network-first con timeout), poi il resto dei
-    // JSON del branch (stale-while-revalidate), poi i WebP (cache-first, invariato).
+    // JSON del branch (stale-while-revalidate), poi i WebP (1.3.1.20: cache-first PURO
+    // se run-scoped, cache-first con refresh in background se legacy senza /runs/).
     if (RE_INDEX_JSON.test(path) || RE_COLOR_SCALES_JSON.test(path)) { event.respondWith(networkFirstIndex(request)); return; }
     if (RE_RENDERED_JSON.test(path)) { event.respondWith(staleWhileRevalidate(request)); return; }
     if (RE_LATEST_JSON.test(path)) { event.respondWith(staleWhileRevalidate(request)); return; }
-    if (RE_RENDERED_WEBP.test(path)) { event.respondWith(cacheFirst(request)); return; }
+    if (RE_RENDERED_WEBP.test(path)) {
+        event.respondWith(RE_RENDERED_WEBP_RUNSCOPED.test(path) ? cacheFirstPure(request) : cacheFirst(request));
+        return;
+    }
     // FASE 4 - tile della mappa base: cache-first 7 giorni.
     if (OSM_HOST_RE.test(hostOf(url)) && RE_OSM_TILE.test(path)) { event.respondWith(tileCacheFirst(request)); return; }
     // FASE 4 - frame radar (DPC / RainViewer) e satellite: cache-first 30 minuti.

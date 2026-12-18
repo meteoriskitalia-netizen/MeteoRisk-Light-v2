@@ -109,10 +109,19 @@ ok('wiring: expected calcolato da fmPreloadExpectedFrames(n, runRecord)',
   /var expected = fmPreloadExpectedFrames\(n, runRecord\);/.test(src));
 ok('wiring: stato iniziale su expected',
   /fmPreloadStatus\('0\/' \+ expected\);/.test(src));
-ok('wiring: lastValid = times[n - 1]',
-  /var lastValid = times\[n - 1\] \|\| null;/.test(src));
-ok('wiring: state porta expected e lastValid',
-  /var state = \{ done: 0, total: n, expected: expected, lastValid: lastValid, running: 0, queue: queue \};/.test(src));
+// 1.3.1.20: preload limitato alla run corrente + lead adiacenti (fmPreloadQueue) e
+// lastValid = ultimo frame della run corrente (fmPreloadRunLastValid), non times[n-1].
+ok('wiring: lastValid da fmPreloadRunLastValid(times, tlFrames, currentRunId)',
+  /var lastValid = fmPreloadRunLastValid\(times, tlFrames, currentRunId\);/.test(src));
+ok('wiring: queue da fmPreloadQueue(tlFrames, currentRunId, fmIdx, n)',
+  /var queue = fmPreloadQueue\(tlFrames, currentRunId, fmIdx, n\);/.test(src));
+ok('wiring: state porta expected e lastValid con total = queue.length',
+  /var state = \{ done: 0, total: queue\.length, expected: expected, lastValid: lastValid, running: 0, queue: queue \};/.test(src));
+ok('wiring: fmPreloadQueue e fmPreloadRunLastValid definite nel client',
+  /function fmPreloadQueue\(frames, currentRunId, startIdx, totalFrames\)/.test(src) &&
+  /function fmPreloadRunLastValid\(times, frames, currentRunId\)/.test(src));
+ok('regressione 1.3.1.20: il preload non usa piu\' il ciclo su tutti i frame (queue.push)',
+  src.indexOf('queue.push((fmIdx + 1 + i) % n)') < 0);
 ok('wiring: la chiusura usa fmPreloadStatusText(done, expected, finished, lastValid)',
   /fmPreloadStatus\(fmPreloadStatusText\(state\.done, state\.expected, finished, state\.lastValid\)\);/.test(src));
 ok('wiring: la corsa finisce su state.total (frame reali)',

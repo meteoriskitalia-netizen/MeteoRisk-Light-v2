@@ -1,7 +1,17 @@
-VERSION=1.3.1.19
-BUILD=257
+VERSION=1.3.1.20
+BUILD=258
 DATE=2026-12-18
-APP_FILE=mri-light-1.3.1.19.html
+APP_FILE=mri-light-1.3.1.20.html
+MeteoRisk Light - 1.3.1.20 - MAPPE PIU' LEGGERE DA SCARICARE (zero perdita di qualita', zero encoding): Service Worker cache-first puro per i WebP run-scoped (/runs/<run_id>/...): 0 B di rete per i frame gia' visti; preload limitato alla run corrente + lead adiacenti (51 vs 85 frame, -40%); north non toccato (non e' una leva di download lato client). (BUILD=258, release)
+VERSION=1.3.1.20
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=258
+RELEASE_TYPE=release
+DATE=2026-12-18
+NOTE=Release 1.3.1.20 BUILD=258 (bump dalla 1.3.1.19 BUILD=257). PEZZO MAPPE PIU' LEGGERE DA SCARICARE — leve senza perdita (work_lightmaps/REPORT.md §8.3). 1) SERVICE WORKER: nuovo cacheFirstPure per i WebP run-scoped (/data/fm2-rendered/<regione>/<dominio>/runs/<run_id>/<variabile>/<file>.webp): l'URL contiene la run ed e' immutabile, quindi se il frame e' in cache si serve la copia SENZA fetch in background (0 B di rete per i frame gia' visti, anche dopo il max-age=300 di raw GitHub); i WebP legacy senza /runs/ mantengono cacheFirst con refresh; indici/timeline/color_scales restano network-first con timeout 2 s; JSON stale-while-revalidate; CACHE_NAME=mri-1.3.1.20. 2) PRELOAD: fmPreloadQueue limita il preload alla run corrente della timeline (frames[i].run_id === current_run) piu' i lead adiacenti al bordo del segmento (indice prima e dopo, se presenti): ECMWF 51 frame invece di 85 (-40%; Z500 4,88->2,93 MB, T2m 8,34->5,00 MB, MSL 3,07->1,84 MB), GFS 0.25 56 invece di 206; lo stato usa l'ultimo valid_time della run corrente (fmPreloadRunLastValid); senza timeline (fallback index.json) resta il preload di tutti i frame. Il player carica i frame restanti on-demand (fmWarmWebpNext invariato). 3) NORTH: non modificato — nel report e' una priorita' di pubblicazione/render (spostare north dopo le altre regioni o renderizzarlo meno spesso), non una leva di download lato client: il client chiede solo la regione selezionata e north non viene scaricato se non visibile (verificato live). 4) NON TOCCATI: qualita/risoluzione/codec/formato/render. Nuovo html mri-light-1.3.1.20.html; rimosso mri-light-1.3.1.19.html; sw.js CACHE_NAME=mri-1.3.1.20. Test: test_sw_cache_policy (cache-first puro run-scoped: 0 richieste di rete alla seconda vista), test_fm_preload_13120.mjs (nuovo: 51 vs 85, lead adiacenti, lastValid, fallback), test_fm_preload_status aggiornato, test_html_js_syntax, node --check, suite .mjs 0 regressioni.
+APP_FILE=mri-light-1.3.1.20.html
 MeteoRisk Light - 1.3.1.19 - FORECAST-DETAILS P1: 3 e 7 giorni unificati (weekly.json dallo stesso dataset: selected_point worst-point best_match, stessa metrica oraria 24 h; 107/107 Tmax giorno 0), guard-rail «tendenza non allineata», ECMWF IFS parziale dichiarato (18/51 campi orari), «Oggi» da metadata.day0, badge con conteggio punti. (BUILD=257, release)
 VERSION=1.3.1.19
 MAJOR=1
