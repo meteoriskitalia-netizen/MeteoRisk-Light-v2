@@ -50,6 +50,9 @@ const PURE_FNS = [
   'scPhenomenaTypeLabel', 'scPhenomenaDetailText', 'scPhenomenaRowHtml',
   'scCandidateDirectionDeg',
   'scForecastConfidenceColor', 'scForecastConfidenceOpacity',
+  // 1.3.1.18 - helper riga phenomena (nomi leggibili, match, timestamp)
+  'scFmtDec', 'scTrackKey', 'scPhenTrackName', 'scPhenStructureName',
+  'scPhenAnchorName', 'scPhenMatchText', 'scPhenClockText', 'scPhenTimesText',
 ];
 let pure = '';
 for (const n of PURE_FNS) pure += '\n' + extractFn(n);
@@ -254,20 +257,22 @@ vm.runInNewContext(pure, ctx);
   }
 }
 
-// ---------- C. BADGE -> CANDIDATO (soglia 30 km) ----------
+// ---------- C. BADGE -> CANDIDATO (soglia default 10 km, 1.3.1.18) ----------
 {
   const cands = [
     { structure_id: 'CS-A', track_id: 1, track_type: 'cell', position: [12.0, 42.0] },
     { structure_id: 'CS-B', track_id: 2, track_type: 'cell', position: [13.0, 43.0] },
   ];
-  const inside = ctx.scMatchBadgeCandidate({ position: [12.0, 42.1] }, cands); // ~11.1 km
-  ok('C1: inside 30 km -> match sul candidato più vicino (SC-A)',
+  const inside = ctx.scMatchBadgeCandidate({ position: [12.0, 42.05] }, cands); // ~5.56 km
+  ok('C1: inside 10 km -> match sul candidato più vicino (SC-A)',
     inside && inside.candidate.structure_id === 'CS-A');
-  ok('C2: distance_km coerente (~11.13)', inside && Math.abs(inside.distance_km - 11.13) < 0.2,
+  ok('C2: distance_km coerente (~5.56)', inside && Math.abs(inside.distance_km - 5.56) < 0.2,
     inside && String(inside.distance_km));
-  ok('C3: outside 30 km -> null', ctx.scMatchBadgeCandidate({ position: [15.0, 40.0] }, cands) === null);
+  ok('C3: outside 10 km -> null (~11.1 km)', ctx.scMatchBadgeCandidate({ position: [12.0, 42.1] }, cands) === null);
+  ok('C3b: maxKm esplicito 30 include ~11.1 km',
+    ctx.scMatchBadgeCandidate({ position: [12.0, 42.1] }, cands, 30) !== null);
   const far = { position: [12.0, 42.3] }; // ~33.4 km
-  ok('C4: default maxKm=30 esclude ~33 km', ctx.scMatchBadgeCandidate(far, cands) === null);
+  ok('C4: default maxKm=10 esclude ~33 km', ctx.scMatchBadgeCandidate(far, cands) === null);
   ok('C5: maxKm esplicito 50 include ~33 km', ctx.scMatchBadgeCandidate(far, cands, 50) !== null);
 }
 
@@ -345,7 +350,7 @@ vm.runInNewContext(pure, ctx);
     /function scPennantIcon\([\s\S]*?<svg/.test(src));
   ok('F11: scRefreshMarkerIcons ricostruisce i pennant e scRedrawPhenomena lo invoca',
     /function scRefreshMarkerIcons\(\)/.test(src) &&
-    /function scRedrawPhenomena\([\s\S]{0,4000}scRefreshMarkerIcons\(\);/.test(src));
+    /function scRedrawPhenomena\([\s\S]{0,12000}scRefreshMarkerIcons\(\);/.test(src));
   ok('F12: scTrailStepOk applicato in scTrailSegments, invocato da scRedrawTrails',
     /function scTrailSegments\([\s\S]{0,900}scTrailStepOk\(/.test(src) &&
     /function scRedrawTrails\([\s\S]{0,1600}scTrailSegments\(/.test(src));
@@ -359,9 +364,9 @@ vm.runInNewContext(pure, ctx);
     !/recent\[i \+ 1\]/.test(extractFn('scRedrawTrails')));
   ok('F15: finestra temporale 120 min applicata in scRedrawTrails (scTrailWindow pts,120*60000)',
     /scTrailWindow\(pts, 120 \* 60000\)/.test(src));
-  ok('F16: toggle espansione delegato idempotente su #sc-phenomena',
-    /function scEnsurePhenomenaClickHandler\([\s\S]{0,700}data-sc-click-bound[\s\S]{0,500}classList\.toggle\('open'\)/.test(src) &&
-    /function scRedrawPhenomena\([\s\S]{0,4000}scEnsurePhenomenaClickHandler\(\);/.test(src));
+  ok('F16: toggle espansione delegato idempotente su #sc-phenomena (1.3.1.18: guard lessicale map)',
+    /function scEnsurePhenomenaClickHandler\([\s\S]{0,900}data-sc-click-bound[\s\S]{0,1200}classList\.toggle\('open'\)/.test(src) &&
+    /function scRedrawPhenomena\([\s\S]{0,12000}scEnsurePhenomenaClickHandler\(\);/.test(src));
 
   const rp = extractFn('scRedrawPhenomena');
   ok('F17: scRedrawPhenomena separa verified; i sospetti in blocco compresso <details class="sc-phenomena-suspects"> con conteggio',
@@ -379,6 +384,91 @@ vm.runInNewContext(pure, ctx);
     !/id="btn-sc-radar"/.test(src));
   ok('F20: funzioni supercelle storiche mantenute (toggleScRadar/setScButton/scBtn)',
     /function toggleScRadar\(\)/.test(src) && /function setScButton\(on\)/.test(src) && /function scBtn\(\)/.test(src));
+}
+
+// ---------- G. RIGHE PHENOMENA 1.3.1.18: etichetta + click ----------
+{
+  ok('G1: anchor leggibile cell-13 -> Cella #13, storm_object-7 -> Sistema #7, fallback grezzo',
+    ctx.scPhenAnchorName({ evidence: { anchor: 'cell-13' } }) === 'Cella #13' &&
+    ctx.scPhenAnchorName({ evidence: { anchor: 'storm_object-7' } }) === 'Sistema #7' &&
+    ctx.scPhenAnchorName({ area_id: 'cell-9' }) === 'Cella #9' &&
+    ctx.scPhenAnchorName({ evidence: { anchor: 'foo-bar' } }) === 'foo-bar' &&
+    ctx.scPhenAnchorName({}) === '');
+  ok('G2: nome struttura Cella #N / Sistema #N / fallback structure_id',
+    ctx.scPhenStructureName({ track_type: 'storm_object', track_id: 213 }) === 'Sistema #213' &&
+    ctx.scPhenStructureName({ track_type: 'cell', track_id: 311 }) === 'Cella #311' &&
+    ctx.scPhenStructureName({ structure_id: 'CS-X' }) === 'CS-X' &&
+    ctx.scPhenStructureName(null) === 'struttura');
+  ok('G3: match text con nome+distanza comma, senza match dichiarato',
+    ctx.scPhenMatchText({ candidate: { track_type: 'storm_object', track_id: 213 }, distance_km: 3.45 }) ===
+      'struttura: Sistema #213 (3,45 km)' &&
+    ctx.scPhenMatchText(null) === 'nessuna struttura entro 10 km');
+  ok('G4: orologio UTC e times text con n/d',
+    ctx.scPhenClockText('2026-12-17T21:45:00Z') === '21:45' &&
+    ctx.scPhenClockText('nope') === null &&
+    ctx.scPhenTimesText('21:55', null) === 'badge 21:55 · struttura n/d');
+
+  const b1 = {
+    id: 'VORTEX-cell-114', type: 'VORTEX', state: 'SUSPECT', position: [5.92614, 43.14788],
+    labels: ['tier SUSPECT', 'proxy riflettività'],
+    evidence: { anchor: 'cell-13', track_type: 'cell', source: 'MLI' },
+  };
+  const cStorm = {
+    structure_id: 'CS-2026-12-17T20-sto213', track_type: 'storm_object', track_id: 213,
+    position: [5.92614, 43.17788], on_latest_frame: true,
+  };
+  const cCell = {
+    structure_id: 'CS-2026-12-17T21-cel311', track_type: 'cell', track_id: 311,
+    position: [6.5, 44.5], on_latest_frame: true,
+  };
+  const opts = { badge_timestamp: '2026-12-17T21:45:00Z', structure_timestamp: '2026-12-17T21:55:00Z' };
+  const rowMatch = ctx.scPhenomenaRowHtml(b1, [cStorm], opts);
+  const dkm = ctx.scHaversineKm(b1.position, cStorm.position).toFixed(2).replace('.', ',');
+  ok('G5: riga con match: anchor Cella #13, struttura Sistema #213 + distanza, timestamp badge+struttura',
+    /Cella #13/.test(rowMatch) &&
+    rowMatch.indexOf('struttura: Sistema #213 (' + dkm + ' km)') >= 0 &&
+    /badge 21:45 · struttura 21:55/.test(rowMatch) &&
+    /data-phen-key="CS-2026-12-17T20-sto213"/.test(rowMatch) &&
+    /data-phen-pos="5.92614,43.14788"/.test(rowMatch),
+    dkm + ' km');
+  const headPart = rowMatch.slice(0, rowMatch.indexOf('sc-phenomena-detail'));
+  const detailPart = rowMatch.slice(rowMatch.indexOf('sc-phenomena-detail'));
+  ok('G6: ID evento secondario (solo nel dettaglio, con Evento:), non nella riga compatta',
+    !/VORTEX-cell-114/.test(headPart) && /Evento: VORTEX-cell-114/.test(detailPart) &&
+    /sc-phenomena-detail/.test(rowMatch));
+  const rowNo = ctx.scPhenomenaRowHtml(b1, [cCell], opts);
+  ok('G7: riga senza match: dichiara nessuna struttura entro 10 km, niente data-phen-key, anchor e timestamp restano',
+    /nessuna struttura entro 10 km/.test(rowNo) && !/data-phen-key/.test(rowNo) &&
+    /Cella #13/.test(rowNo) && /badge 21:45 · struttura 21:55/.test(rowNo));
+  const bStorm = {
+    id: 'VORTEX-storm_object-7', type: 'VORTEX', state: 'SUSPECT', position: [12.0, 42.0],
+    evidence: { anchor: 'storm_object-7', track_type: 'storm_object' },
+  };
+  const cNear = { structure_id: 'CS-2', track_type: 'cell', track_id: 311, position: [12.0, 42.0], on_latest_frame: true };
+  const rowStorm = ctx.scPhenomenaRowHtml(bStorm, [cNear], opts);
+  ok('G8: anchor Sistema #7 e struttura Cella #311 (nomi distinti, non "cella più vicina")',
+    /Sistema #7/.test(rowStorm) && /struttura: Cella #311 \(0,00 km\)/.test(rowStorm) &&
+    !/cella più vicina/.test(rowStorm));
+
+  const hs = extractFn('scEnsurePhenomenaClickHandler');
+  const fc = extractFn('scFocusCandidate');
+  const rh = extractFn('scPhenomenaRowHtml');
+  ok('G9: click handler: guard lessicale typeof map !== undefined, niente window.map, data-phen-key -> scFocusCandidate',
+    /typeof map !== 'undefined'/.test(hs) && !/window\.map/.test(hs) &&
+    /data-phen-key/.test(hs) && /scFocusCandidate\(/.test(hs) &&
+    /classList\.toggle\('open'\)/.test(hs) && /data-phen-pos/.test(hs) &&
+    /setView|panTo/.test(hs));
+  ok('G10: scFocusCandidate seleziona senza toggle e riusa scRenderTimeline + scCenterOnCandidate',
+    !/scSelectCandidate\(/.test(fc) && /scSelectedTrackKey = key;/.test(fc) &&
+    /scSelectedCandidate = c;/.test(fc) && /scRenderTimeline\(c\);/.test(fc) &&
+    /scCenterOnCandidate\(c\);/.test(fc) && /sc-selected/.test(fc));
+  ok('G11: scPhenomenaRowHtml usa helper nomi/match/timestamp e data-phen-key; non stampa piu "radar <anchor>"',
+    /scPhenAnchorName\(/.test(rh) && /scPhenMatchText\(/.test(rh) &&
+    /scPhenTimesText\(/.test(rh) && /scPhenClockText\(/.test(rh) &&
+    /data-phen-key/.test(rh) && /Evento: /.test(rh) &&
+    !/radar ' \+ b\.evidence\.anchor/.test(rh));
+  ok('G12: tooltip aggiornato (struttura abbinata o posizione osservata)',
+    /struttura abbinata \(o la posizione osservata\)/.test(src));
 }
 
 console.log(`\nRESULT: ${failures === 0 ? 'PASS' : 'FAIL'} (${failures} errori)`);

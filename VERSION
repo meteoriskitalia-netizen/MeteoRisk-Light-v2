@@ -1,7 +1,17 @@
-VERSION=1.3.1.17
-BUILD=255
+VERSION=1.3.1.18
+BUILD=256
 DATE=2026-12-18
-APP_FILE=mri-light-1.3.1.17.html
+APP_FILE=mri-light-1.3.1.18.html
+MeteoRisk Light - 1.3.1.18 - RIGHE PHENOMENA: nome leggibile della riga (Cella #N / Sistema #N, struttura abbinata con distanza o 'nessuna struttura entro 10 km', timestamp badge+struttura, ID evento nel dettaglio) e click che centra la mappa (struttura se c'e' match, posizione osservata del badge altrimenti) con guard lessicale typeof map !== 'undefined'. (BUILD=256, release)
+VERSION=1.3.1.18
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=256
+RELEASE_TYPE=release
+DATE=2026-12-18
+NOTE=Release 1.3.1.18 BUILD=256 (bump dalla 1.3.1.17 BUILD=255). PEZZO RIGHE PHENOMENA (work_phenref). A) Etichetta della riga #live-sc-phenomena .sc-phenomena-row: nome leggibile dell'anchor da evidence.anchor/area_id (cell-13 -> Cella #13, storm_object-7 -> Sistema #7, fallback anchor grezzo); struttura matchata con nome e distanza ('struttura: Sistema #213 (3,45 km)', 'struttura: Cella #311 (...)') oppure 'nessuna struttura entro 10 km' se scMatchBadgeCandidate non trova match; timestamp espliciti 'badge HH:MM · struttura HH:MM' (UTC, da radar_timestamp dei due payload, n/d se mancante); ID evento spostato nel dettaglio espandibile ('Evento: VORTEX-cell-114' + eventuali eventi aggregati), non piu' scambiato per ID struttura; scPhenomenaDeltaText mostra badge e struttura. B) Click: l'handler usava window.map ma map e' dichiarata con let (non e' proprieta' di window) -> centratura mai eseguita; ora guard lessicale typeof map !== 'undefined' e, se la riga ha data-phen-key, scFocusCandidate seleziona/evidenzia la struttura (scSelectedTrackKey, classe sc-selected), apre la mini timeline (scRenderTimeline) e centra la mappa (scCenterOnCandidate) senza toggle; senza match centra la posizione osservata del badge (data-phen-pos) con setView/panTo; toggle del dettaglio mantenuto; tooltip aggiornato; riga con padding/line-height migliorati. Test: test_radar_trails_forecast aggiornato (soglia 10 km, finestre regex, nuovi G1-G12 su nomi/match/timestamp/guard) e nuovo test_phenomena_row_click_13118.mjs (click con match centra la struttura e seleziona senza toggle, click senza match centra il badge, toggle dettaglio, fallback chiave stantia, window.map assente). Nuovo html mri-light-1.3.1.18.html; rimosso mri-light-1.3.1.17.html; CACHE_NAME=mri-1.3.1.18.
+APP_FILE=mri-light-1.3.1.18.html
 MeteoRisk Light - 1.3.1.17 - TIPO DI CELLA: fallback UI sempre con prefisso «Tipo:», coerenza cell_count/cell_count_effective e morphology_class allineata a system_type (nuclei >=35 dBZ; es. cel138 2 celle / Sistema multicella / Multicella), «Morfologia: …» nel dettaglio e dicitura squall line per linear_system_candidate, system_type compatto per ogni track in tracks.json e storm_tracks.json (derive_track_system_type, validazione output.py, summary in latest.json). (BUILD=255, release)
 VERSION=1.3.1.17
 MAJOR=1

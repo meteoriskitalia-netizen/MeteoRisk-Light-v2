@@ -376,7 +376,7 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
   #sc-radar-panel .sc-row-line { line-height: 1.2; }
   #sc-radar-panel .sc-row-detail > summary { font-size: 9px; }
 }
-.sc-phenomena-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 10px; color: #e2e8f0; padding: 3px 10px; border-top: 1px solid #1f2937; cursor: pointer; }
+.sc-phenomena-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 10px; color: #e2e8f0; padding: 4px 10px; line-height: 1.35; border-top: 1px solid #1f2937; cursor: pointer; }
 .sc-phenomena-glyph { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; line-height: 1; flex-shrink: 0; border: 1px solid currentColor; border-radius: 50%; background: rgba(15,23,42,.65); }
 .sc-phenomena-detail { flex-basis: 100%; display: none; margin-top: 2px; font-size: 11px; color: #94a3b8; line-height: 1.35; }
 .sc-phenomena-detail.open { display: block; }
@@ -4446,9 +4446,13 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.17';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.1.18';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-18';
     const APP_CHANGELOG = [
+{ version: '1.3.1.18', date: '2026-12-18', changes: [
+  "RIGHE PHENOMENA: NOME LEGGIBILE E TIMESTAMP (A): la riga .sc-phenomena-row mostra l'anchor leggibile (Cella #13 / Sistema #7 da evidence.anchor/area_id, fallback all'anchor grezzo), la struttura abbinata con nome e distanza («struttura: Sistema #213 (3,45 km)» oppure «nessuna struttura entro 10 km» se non c'e' match), i timestamp espliciti «badge 21:55 · struttura 21:45» (UTC, da radar_timestamp dei due payload) e la posizione; l'ID evento (VORTEX-cell-114) non e' piu' l'etichetta principale ma sta nel dettaglio espandibile con il conteggio degli eventi aggregati. La dicitura generica «cella più vicina» e' sostituita dal nome reale della struttura (Cella #N / Sistema #N).",
+  "CLICK CHE CENTRA LA MAPPA (B): l'handler usava window.map, ma map e' dichiarata con let (non e' proprieta' di window) e la centratura non avveniva mai. Ora il guard e' lessicale (typeof map !== 'undefined'): con un match la riga porta data-phen-key e il click seleziona/evidenzia la struttura, apre la mini timeline e centra la mappa (scFocusCandidate, variante senza toggle di scSelectCandidate); senza match centra la posizione osservata del badge (data-phen-pos). Il toggle del dettaglio resta; tooltip aggiornato; padding/line-height della riga migliorati per il tocco; test_radar_trails_forecast aggiornato e nuovo test_phenomena_row_click_13118 con map mock."
+] },
 { version: '1.3.1.17', date: '2026-12-18', changes: [
   "TIPO DI CELLA NELLA RIGA (F1): se il payload non ha system_type (cache vecchia) la riga mostra SEMPRE il prefisso «Tipo:» con la classe morfologica di fallback — 'Tipo: <morfologia> (fallback: system_type assente nel payload)' — oppure 'Tipo: non determinato (payload privo di system_type)'; prima la riga spariva del tutto.",
   "COERENZA CELLA/NUCLEI (F2): per il layer cella il cell_count pubblicato diventa cell_count_effective = max(cell_count registrato, outline_core_count) (nuclei >=35 dBZ dell'outline; l'originale resta in cell_count_recorded); morphology_class usa lo stesso conteggio ed e' allineata a system_type (es. cel138: 2 celle, Sistema multicella, Multicella). Il dettaglio di ogni riga mostra «Morfologia: …» (es. Linea di groppo) e, se i nuclei differiscono dalle celle registrate, «nuclei ≥35 dBZ: N (celle registrate: M)». Etichetta: «Linea convettiva (candidato) — squall line» (squall line non e' un valore a se' di system_type; la morfologia 2D SQUALL_LINE e' «Linea di groppo»).",
@@ -15030,6 +15034,7 @@ removeLightningTile();
             box.innerHTML = '<div class="legend-title" style="padding:4px 10px 0 10px;">Fenomeni osservati (radar)</div>' + html;
             box.style.display = 'block';
             scEnsurePhenomenaClickHandler('live-sc-phenomena');
+            mriTip(box, '.sc-phenomena-row', 'Fenomeno osservato dal radar: clic per centrare la struttura abbinata (o la posizione osservata) e aprire il dettaglio');
         } else if (scPhenomenaData && Array.isArray(scPhenomenaData.badges) && scPhenomenaData.badges.length && !scPhenomenaCoherent()) {
             box.innerHTML = '<div class="legend-title" style="padding:4px 10px 0 10px;">Fenomeni osservati (radar)</div>' +
                 '<div class="sc-phenomena-row"><span class="sc-phenomena-head">Badge non mostrati: ' +
@@ -15585,7 +15590,10 @@ removeLightningTile();
     function scPhenomenaDeltaText() {
         var d = scPhenomenaDeltaMin();
         var clock = scPhenomenaBadgeClock();
-        var head = clock ? ('badge ' + clock + ' ') : 'badge ';
+        var sclock = (typeof scRadarData !== 'undefined' && scRadarData)
+            ? scPhenClockText(scRadarData.radar_timestamp) : null;
+        var head = (clock ? 'badge ' + clock : 'badge n/d') + ' · struttura ' +
+            (sclock || 'n/d') + ' ';
         if (d === null) return head + '(differenza non verificabile: timestamp mancante)';
         if (d === 0) return head + '(stesso frame delle strutture)';
         return head + '(' + Math.abs(d) + ' min ' + (d > 0 ? 'dopo' : 'prima') + ')';
@@ -18995,6 +19003,62 @@ removeLightningTile();
         return parts.join(' — ');
     }
 
+    // 1.3.1.18 - RIGHE PHENOMENA: nomi leggibili (Cella #N / Sistema #N),
+    // timestamp espliciti badge/struttura e testo del match. Funzioni pure.
+    function scPhenTrackName(trackType, trackId) {
+        var id = (trackId !== undefined && trackId !== null && trackId !== '') ? trackId : 'n/d';
+        return (trackType === 'storm_object' ? 'Sistema #' : 'Cella #') + id;
+    }
+
+    function scPhenStructureName(c) {
+        if (!c) return 'struttura';
+        if (c.track_type && c.track_id !== undefined && c.track_id !== null && c.track_id !== '') {
+            return scPhenTrackName(c.track_type, c.track_id);
+        }
+        if (c.structure_id) return String(c.structure_id);
+        return scPhenTrackName(c.track_type, c.track_id);
+    }
+
+    function scPhenAnchorName(badge) {
+        var ev = badge && badge.evidence;
+        var raw = (ev && ev.anchor) ? String(ev.anchor) : (badge && badge.area_id ? String(badge.area_id) : '');
+        if (raw) {
+            var m = raw.match(/^(cell|cella|cellula|storm_object|storm|sistema)-(.+)$/i);
+            if (m) {
+                var kind = m[1].toLowerCase();
+                var isStorm = (kind === 'storm_object' || kind === 'storm' || kind === 'sistema');
+                var tt = (ev && ev.track_type) ? String(ev.track_type) : (isStorm ? 'storm_object' : 'cell');
+                return scPhenTrackName(tt, m[2]);
+            }
+        }
+        if (ev && ev.track_type && ev.track_id !== undefined && ev.track_id !== null) {
+            return scPhenTrackName(ev.track_type, ev.track_id);
+        }
+        return raw;
+    }
+
+    function scPhenMatchText(match) {
+        if (match && match.candidate) {
+            var d = (typeof match.distance_km === 'number' && isFinite(match.distance_km))
+                ? scFmtDec(match.distance_km, 2) : 'n/d';
+            return 'struttura: ' + scPhenStructureName(match.candidate) + ' (' + d + ' km)';
+        }
+        return 'nessuna struttura entro 10 km';
+    }
+
+    function scPhenClockText(iso) {
+        if (!iso) return null;
+        var ms = Date.parse(iso);
+        if (!isFinite(ms)) return null;
+        var d = new Date(ms);
+        return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2);
+    }
+
+    function scPhenTimesText(badgeClock, structClock) {
+        return (badgeClock ? 'badge ' + badgeClock : 'badge n/d') + ' · ' +
+            (structClock ? 'struttura ' + structClock : 'struttura n/d');
+    }
+
     async function refreshScPhenomena() {
         if (!scDataActive()) return;
         if (document.hidden) return;
@@ -19014,6 +19078,25 @@ removeLightningTile();
         if (box) { box.innerHTML = ''; box.style.display = 'none'; }
     }
 
+    // 1.3.1.18 - focus di una struttura SENZA toggle (a differenza di
+    // scSelectCandidate, che al secondo click deseleziona): evidenzia la riga
+    // nella lista, apre la mini timeline e centra la mappa.
+    function scFocusCandidate(c) {
+        if (!c) return;
+        var key = scTrackKey(c);
+        scSelectedTrackKey = key;
+        var rows = document.querySelectorAll('#sc-list .sc-item, #live-sc-list .sc-item');
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            if (r.getAttribute('data-sc-key') === key) r.classList.add('sc-selected');
+            else r.classList.remove('sc-selected');
+        }
+        scSelectedCandidate = c;
+        scRenderTimeline(c);
+        scCenterOnCandidate(c);
+        console.log('[SC] focus ' + key);
+    }
+
     function scEnsurePhenomenaClickHandler(boxId) {
         var box = scRadarEl(boxId || 'sc-phenomena');
         if (!box || box.getAttribute('data-sc-click-bound') === '1') return;
@@ -19023,11 +19106,25 @@ removeLightningTile();
             if (!row || !box.contains(row)) return;
             var detail = row.querySelector('.sc-phenomena-detail');
             if (detail) detail.classList.toggle('open');
-            // 1.3.0.43 - click sul badge: centra la mappa sulla posizione
-            // osservata (o, in mancanza, su quella del candidato abbinato).
-            // position = [lon, lat] (convenzione verificata nel client).
-            // La riga e' costruita come stringa HTML: la posizione viaggia in
-            // data-phen-pos e viene materializzata in row.__phenPos al primo click.
+            // 1.3.1.18 - click sulla riga fenomeno: se c'e' una struttura
+            // abbinata (data-phen-key) la seleziona e centra la mappa con la
+            // variante senza toggle; altrimenti centra la posizione osservata
+            // del badge (data-phen-pos). Guard lessicale: `map` e' dichiarata
+            // con `let` a livello di script e NON e' una proprieta' di window
+            // (la proprieta' di window era sempre undefined -> nessuna centratura).
+            var key = row.getAttribute ? row.getAttribute('data-phen-key') : null;
+            if (key) {
+                var cands = (typeof scRadarData !== 'undefined' && scRadarData && Array.isArray(scRadarData.structures))
+                    ? scRadarData.structures : [];
+                for (var i = 0; i < cands.length; i++) {
+                    if (scTrackKey(cands[i]) === key) {
+                        scFocusCandidate(cands[i]);
+                        return;
+                    }
+                }
+            }
+            // Nessun match (o struttura non piu' presente nel payload):
+            // centra la posizione osservata del badge (anchor/lon-lat evento).
             if (!row.__phenPos) {
                 var pp = row.getAttribute ? row.getAttribute('data-phen-pos') : null;
                 if (pp) {
@@ -19038,22 +19135,47 @@ removeLightningTile();
                     }
                 }
             }
-            if (window.map && row.__phenPos && row.__phenPos.length === 2) {
-                map.setView([row.__phenPos[1], row.__phenPos[0]], Math.max(map.getZoom(), 8));
+            if (typeof map !== 'undefined' && map && row.__phenPos && row.__phenPos.length === 2) {
+                try {
+                    var z = map.getZoom();
+                    if (z < 9) map.setView([row.__phenPos[1], row.__phenPos[0]], Math.max(z, 9));
+                    else map.panTo([row.__phenPos[1], row.__phenPos[0]]);
+                    console.log('[SC] centratura posizione osservata -> [' +
+                        row.__phenPos[1] + ', ' + row.__phenPos[0] + '] zoom=' + map.getZoom());
+                } catch (err) {
+                    console.warn('[SC] centratura fallita: ' + (err && err.message));
+                }
             }
         });
     }
 
-    // Riga HTML di un badge (glyph + Type · Stato · dist km + dettaglio espandibile).
-    // Estratta da scRedrawPhenomena per riusarla nei due gruppi (verified / sospetti).
-    function scPhenomenaRowHtml(badge, cands) {
+    // Riga HTML di un badge: tipo/stato · anchor leggibile · struttura matchata
+    // (o dichiarazione di nessun match) · timestamp badge+struttura · posizione;
+    // nel dettaglio espandibile: ID evento (secondario), labels, proxy.
+    // data-phen-key = chiave della struttura abbinata (per il click),
+    // data-phen-pos = posizione osservata del badge (fallback click).
+    function scPhenomenaRowHtml(badge, cands, opts) {
         var b = badge || {};
+        var o = opts || {};
         var match = scMatchBadgeCandidate(b, cands);
         var glyph = scPhenomenaGlyph(b);
         var color = b.type === 'HAIL' ? '#7dd3fc' : (b.type === 'VORTEX' ? '#fb923c' : '#94a3b8');
+        var anchorName = scPhenAnchorName(b);
+        var matchText = scPhenMatchText(match);
+        var badgeTs = b.radar_timestamp || o.badge_timestamp ||
+            ((typeof scPhenomenaData !== 'undefined' && scPhenomenaData) ? scPhenomenaData.radar_timestamp : null);
+        var structTs = (match && match.candidate && match.candidate.radar_timestamp) || o.structure_timestamp ||
+            ((typeof scRadarData !== 'undefined' && scRadarData) ? scRadarData.radar_timestamp : null);
+        var timesText = scPhenTimesText(scPhenClockText(badgeTs), scPhenClockText(structTs));
         var hasLabels = Array.isArray(b.labels) && b.labels.length;
         var proxy = scPhenomenaIsProxy(b.evidence);
-        var detailHtml = hasLabels ? b.labels.join('<br>') : '';
+        var detailHtml = '';
+        if (b.id) {
+            detailHtml += '<i style="color:#94a3b8;">Evento: ' + b.id +
+                (b.evidence && b.evidence.aggregated_events > 1
+                    ? ' (' + b.evidence.aggregated_events + ' eventi aggregati)' : '') + '</i>';
+        }
+        if (hasLabels) detailHtml += (detailHtml ? '<br>' : '') + b.labels.join('<br>');
         if (proxy) detailHtml += (detailHtml ? '<br>' : '') + '<i style="color:#94a3b8;">(proxy riflettività)</i>';
         var detailText = scPhenomenaDetailText(b);
         // 1.3.0.43 - posizione osservata, con fallback sulla cella abbinata:
@@ -19063,14 +19185,16 @@ removeLightningTile();
             : (match && match.candidate && Array.isArray(match.candidate.position) && match.candidate.position.length === 2
                 ? match.candidate.position : null);
         var phenPosAttr = phenPos ? ' data-phen-pos="' + phenPos[0] + ',' + phenPos[1] + '"' : '';
-        return '<div class="sc-phenomena-row"' + phenPosAttr + (detailText ? ' title="' + detailText.replace(/"/g, '&quot;') + '"' : '') + '>' +
+        var phenKey = (match && match.candidate) ? scTrackKey(match.candidate) : '';
+        var phenKeyAttr = phenKey ? ' data-phen-key="' + String(phenKey).replace(/"/g, '&quot;') + '"' : '';
+        return '<div class="sc-phenomena-row"' + phenPosAttr + phenKeyAttr + (detailText ? ' title="' + detailText.replace(/"/g, '&quot;') + '"' : '') + '>' +
             '<span class="sc-phenomena-glyph" style="color:' + color + ';">' + glyph + '</span>' +
             '<span class="sc-phenomena-head"><b>' + scPhenomenaTypeLabel(b.type) + '</b> · ' + scPhenomenaStateLabel(b.state) +
-            (b.id ? ' · ' + b.id : '') +
+            (anchorName ? ' · <span class="sc-phen-anchor">' + anchorName + '</span>' : '') +
+            ' · <span class="sc-phen-match">' + matchText + '</span>' +
+            ' · <span class="sc-phen-times">' + timesText + '</span>' +
             (Array.isArray(b.position) && b.position.length === 2
-              ? ' · ' + scFmtDec(b.position[1], 2) + '°N ' + scFmtDec(b.position[0], 2) + '°E' : '') +
-            (b.evidence && b.evidence.anchor ? ' · radar ' + b.evidence.anchor : '') +
-            (match ? ' · cella più vicina ' + match.distance_km + ' km' : ' · nessuna cella abbinata entro 10 km') + '</span>' +
+              ? ' · ' + scFmtDec(b.position[1], 2) + '°N ' + scFmtDec(b.position[0], 2) + '°E' : '') + '</span>' +
             '<div class="sc-phenomena-detail">' + detailHtml + '</div></div>';
     }
 
@@ -19169,7 +19293,7 @@ removeLightningTile();
         }
         // 1.3.0.57 - tooltip su righe fenomeno e sul gruppo dei sospetti.
         if (box) {
-            mriTip(box, '.sc-phenomena-row', 'Fenomeno osservato dal radar: clic per centrare la mappa sulla posizione');
+            mriTip(box, '.sc-phenomena-row', 'Fenomeno osservato dal radar: clic per centrare la struttura abbinata (o la posizione osservata) e aprire il dettaglio');
             mriTip(box, 'details.sc-phenomena-suspects > summary', 'Mostra i sospetti non confermati entro 10 minuti dal frame delle strutture');
         }
         if (markers.length) scPhenomenaLayer = L.layerGroup(markers).addTo(map);
