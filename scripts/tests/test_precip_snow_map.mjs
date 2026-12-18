@@ -269,6 +269,10 @@ ok('D4: updateMapColors esce subito quando snowMapActive (prima dei poligoni)',
 const renderLegendSrc = strip(extractFn(src, 'renderLegend'));
 ok('D5: renderLegend non tocca la legenda con snowMapActive',
   /snowMapActive\)\s*return;/.test(renderLegendSrc));
+ok('D5b: updateMapColors con snowMapActive nasconde anche le ZONE DPC (DPCZ.hide)',
+  /DPCZ\.hide\(\)/.test(updateColorsSrc));
+ok('D5c: snowMapActivate nasconde le ZONE DPC (DPCZ.hide)',
+  /DPCZ\.hide\(\)/.test(extractFn(src, 'snowMapActivate')));
 {
   const i = src.indexOf("'rischi':");
   const j = src.indexOf("'radar':", i);

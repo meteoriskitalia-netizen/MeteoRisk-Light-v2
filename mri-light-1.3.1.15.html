@@ -30667,6 +30667,11 @@ function snowMapActivate() {
         runManual: !!fmRunManual
     };
     snowMapActive = true;
+    // 1.3.1.15 - le ZONE DPC (layer del prodotto rischi, pane dpcZonePane) non sono
+    // in fmRiskOverlayCandidates: vanno nascoste qui, altrimenti restano sotto il
+    // raster e si vedono nei pixel trasparenti del composito. updateMapColors le
+    // ripristina all'uscita (ramo normale del prodotto rischi).
+    try { if (typeof DPCZ !== 'undefined' && DPCZ && typeof DPCZ.hide === 'function') DPCZ.hide(); } catch (e) { }
     var tc = document.querySelector('.time-controls'); if (tc) tc.style.display = 'none';
     var hsw = document.getElementById('hour-slider-wrap'); if (hsw) hsw.style.display = 'none';
     var lg = document.getElementById('legend-container'); if (lg) lg.style.display = 'none';
@@ -38739,6 +38744,7 @@ function renderContinuousOverlay() {
         if (typeof snowMapActive !== 'undefined' && snowMapActive) {
             if (typeof hideContinuousOverlay === 'function') hideContinuousOverlay();
             if (typeof clearRiskBadges === 'function') clearRiskBadges();
+            if (typeof DPCZ !== 'undefined' && DPCZ && typeof DPCZ.hide === 'function') DPCZ.hide();
             var _lgSnow = document.getElementById('legend-container');
             if (_lgSnow) _lgSnow.style.display = 'none';
             return;
