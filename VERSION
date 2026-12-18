@@ -1,7 +1,17 @@
-VERSION=1.3.1.18
-BUILD=256
+VERSION=1.3.1.19
+BUILD=257
 DATE=2026-12-18
-APP_FILE=mri-light-1.3.1.18.html
+APP_FILE=mri-light-1.3.1.19.html
+MeteoRisk Light - 1.3.1.19 - FORECAST-DETAILS P1: 3 e 7 giorni unificati (weekly.json dallo stesso dataset: selected_point worst-point best_match, stessa metrica oraria 24 h; 107/107 Tmax giorno 0), guard-rail «tendenza non allineata», ECMWF IFS parziale dichiarato (18/51 campi orari), «Oggi» da metadata.day0, badge con conteggio punti. (BUILD=257, release)
+VERSION=1.3.1.19
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=257
+RELEASE_TYPE=release
+DATE=2026-12-18
+NOTE=Release 1.3.1.19 BUILD=257 (bump dalla 1.3.1.18 BUILD=256). PEZZO FORECAST-DETAILS P1 (work_fcdetails/AUDIT_FORECAST_DETAILS.md). A) UNIFICAZIONE 3gg <-> 7gg: scripts/build_weekly.py non usa piu' la rete (prima scaricava Open-Meteo sulle coordinate dei capoluoghi: Tmax giorno 0 uguale a Provincia solo 53/107, Roma 16.6 vs 15.9) ma costruisce data/latest/weekly.json dal dataset GIA' pubblicato: stesso punto (provinces[].selected_point.id, worst-point convettivo best_match, point_ids), stesso modello (best_match), stessa metrica oraria 24 h di tdsBuildDay (tmax, tmin, prcp, pprob, wind, gust, code=moda weathercode) con ore 0..71 da meteorisk-points.json e 72..167 da hourly_extended.json (stesso point_id). Verificato sul dataset 2026-12-18: 321/321 celle giorni 0-2 identiche alla scheda Provincia per tutti i 7 campi. Campi: tmax, tmin, prcp, pprob, wind, gust (solo giorni 1-3), code; et0 non e' nel dataset a punti ed e' dichiarato in unavailable_fields. B) GUARD-RAIL CLIENT: wkAlignStateFor confronta weekly.days[0] con datasetState.day0, weekly.run_key con datasetState.runKey (meta.run_info.run_key) e source con best_match; mismatch -> badge/riga/frase «tendenza non allineata» (celle non mostrate); weekly in formato precedente (senza point_rule) -> nota visibile «punto di riferimento, formato precedente». C) ECMWF IFS INCOMPLETO: ecmwfHourlyCoverage misura la copertura oraria sul payload (18/51 campi coperti, 33 vuoti al 100%: zero termico, livelli di pressione, lifted/k index, 64.9% celle vuote); la scheda Provincia dichiara «Punto più convettivo della provincia (N punti nel dataset)» e la fonte; in modalita' dual dichiara che dove ECMWF e' vuoto il pannello mostra best_match; etichetta selettore, pannello Fonti e riga di stato aggiornati. D) «Oggi» da datasetState.day0 in dayLabel() e nomi giorni scheda Provincia (fallback clock); badge Aree «6 macro-aree · 306 punti provincia»; commenti residui 5 macro-aree corretti; tooltip celle 7gg con pprob/vento/raffica; copertura raffiche parziale gestita in wkAreaPhrases. Non toccati: meteorisk-points.json, hourly_extended.json, simple_hourly.json, meteorisk-provinces.json (restano: il builder weekly consuma i primi due lato server, /simple/ consuma simple_hourly + weekly + provinces). Nuovo html mri-light-1.3.1.19.html; rimosso mri-light-1.3.1.18.html; CACHE_NAME=mri-1.3.1.19.
+APP_FILE=mri-light-1.3.1.19.html
 MeteoRisk Light - 1.3.1.18 - RIGHE PHENOMENA: nome leggibile della riga (Cella #N / Sistema #N, struttura abbinata con distanza o 'nessuna struttura entro 10 km', timestamp badge+struttura, ID evento nel dettaglio) e click che centra la mappa (struttura se c'e' match, posizione osservata del badge altrimenti) con guard lessicale typeof map !== 'undefined'. (BUILD=256, release)
 VERSION=1.3.1.18
 MAJOR=1

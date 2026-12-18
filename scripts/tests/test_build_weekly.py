@@ -1,16 +1,24 @@
 # -*- coding: utf-8 -*-
 """Contratto di data/latest/weekly.json e del builder `scripts/build_weekly.py`.
 
-Nessuna rete: le risposte Open-Meteo sono sintetiche e deterministiche. Il test
-controlla le cose che possono rompersi in silenzio:
-  - schema e forma compatta [sigla, [7 record]];
-  - 7 giorni e 107 province;
-  - campi nulli OMESSI (mai 0 al posto di un dato mancante);
-  - campo sparito dall'elenco `fields` se nullo su tutte le province;
-  - budget gzip (120 KB), LF, nessun CR, nessun BOM;
-  - GUARDIA: nessun campo del dataset orario meteorisk-points.json;
-  - al massimo 3 richieste per le 107 province;
-  - retry sui 429 e nessuna scrittura del file se il fetch fallisce.
+1.3.1.19 - unificazione 3 giorni <-> 7 giorni: il builder NON fa richieste di
+rete, legge il dataset pubblicato (meteorisk-provinces.json, meteorisk-points.json,
+hourly_extended.json, metadata.json) e costruisce weekly.json con:
+  - lo STESSO PUNTO della scheda Provincia (selected_point.id, worst-point
+    convettivo best_match) e non il capoluogo;
+  - lo STESSO MODELLO (best_match);
+  - la STESSA METRICA oraria 24 h di tdsBuildDay (tmax/tmin/prcp/pprob/wind/
+    gust/code=moda weathercode), ore 0..71 + 72..167 (hourly_extended).
+I test usano un dataset sintetico deterministico (nessuna rete):
+  - schema/forma compatta, 7 giorni, 107/2 province, point_rule/run_key/point_ids;
+  - il punto usato e' selected_point (un punto "capoluogo" con valori diversi
+    non deve entrare nel weekly);
+  - metriche giorno 0-2 = massimo/minimo/somma/moda sulle 24 ore del punto;
+  - giorni 3-7 dalle ore 72..167 dell'estensione;
+  - gust omesso per i giorni 4-7 (assente nell'estensione), et0 dichiarato assente;
+  - guardia: nessuna chiave del dataset orario;
+  - errori incoerenti (point_id, giorno 0, ore) -> WeeklyError, file non toccato;
+  - budget gzip (120 KB), LF, nessun CR, nessun BOM.
 """
 import datetime as _dt
 import gzip
@@ -29,236 +37,327 @@ import common  # noqa: E402
 import build_weekly  # noqa: E402
 
 BUDGET_GZIP = 120 * 1024
-N_PROVINCE = 107
-N_DAYS = 7
+DAY0 = "2026-12-18"
 
 
-def _regions():
-    regions = common._load_regions()
-    assert len(regions) == N_PROVINCE, "regions_data.json: %d province" % len(regions)
-    return regions
+def _temp(h):
+    return round(10.0 + (h % 24) * 0.2, 1)
 
 
-def _value(sigla, param, day):
-    """Valore sintetico deterministico, con i tre casi di controllo."""
-    base = sum(ord(c) for c in sigla) % 17
-    if param == "weathercode":
-        return (base + day) % 4 * 20 + 1
-    if param == "precipitation_probability_max":
-        return (base * 3 + day * 7) % 101
-    if param == "temperature_2m_max":
-        return round(10.0 + base * 0.3 + day * 0.4, 1)
-    if param == "temperature_2m_min":
-        return round(2.0 + base * 0.2 + day * 0.3, 1)
-    if param == "precipitation_sum":
-        return round(((base + day) % 9) * 0.25, 2)
-    if param == "windspeed_10m_max":
-        return round(4.0 + (base % 11) + day * 0.5, 1)
-    if param == "windgusts_10m_max":
-        return round(8.0 + (base % 13) + day * 0.7, 1)
-    if param == "et0_fao_evapotranspiration":
-        return round(0.5 + (base % 5) * 0.2 + day * 0.05, 2)
-    raise AssertionError(param)
+def _prec(h):
+    return round(0.1 * (h % 5), 1)
 
 
-def _responses(regions, et0=True, gust_null=None, et0_null_sigle=()):
-    """Risposte finte: una per provincia, forma reale dell'API (lista)."""
-    day0 = _dt.date(2026, 11, 10)
-    times = [(day0 + _dt.timedelta(days=i)).isoformat() for i in range(N_DAYS)]
-    out = []
-    for region in regions:
-        sigla = region["sigla"]
-        daily = {"time": list(times)}
-        for _key, param, _dec in build_weekly.DAILY_VARS:
-            if param == "et0_fao_evapotranspiration" and not et0:
-                continue
-            values = []
-            for day in range(N_DAYS):
-                value = _value(sigla, param, day)
-                if param == "et0_fao_evapotranspiration" and sigla in et0_null_sigle:
-                    value = None
-                if param == "windgusts_10m_max" and gust_null == (sigla, day):
-                    value = None
-                values.append(value)
-            daily[param] = values
-        out.append({"latitude": region["lat"], "longitude": region["lon"],
-                    "daily_units": {}, "daily": daily})
-    return out
+def _prob(h):
+    return int(h % 101)
 
 
-def _payload(**kwargs):
-    regions = _regions()
-    responses = _responses(regions, **kwargs)
-    return regions, build_weekly.build_payload(regions, responses)
+def _wind(h):
+    return round(5.0 + (h % 12) * 1.5, 1)
 
 
-def test_schema_and_compact_shape():
-    regions, payload = _payload()
+def _gust(h):
+    return round(12.0 + (h % 9) * 2.0, 1)
+
+
+def _code(h):
+    return [0, 1, 2, 3, 80, 95][h % 6]
+
+
+def _hourly_72(offset=0, temp_shift=0.0):
+    return {
+        "temperature_2m": [round(_temp(h + offset) + temp_shift, 1) for h in range(72)],
+        "precipitation": [_prec(h + offset) for h in range(72)],
+        "precipitation_probability": [_prob(h + offset) for h in range(72)],
+        "windspeed_10m": [_wind(h + offset) for h in range(72)],
+        "windgusts_10m": [_gust(h + offset) for h in range(72)],
+        "weathercode": [_code(h + offset) for h in range(72)],
+        "cape": [max(0, 200 - h) for h in range(72)],
+    }
+
+
+def _ext_rows(offset=100):
+    rows = []
+    for k in range(96):
+        h = 72 + k + offset
+        rows.append([_temp(h), _prec(h), _prob(h), _wind(h), _code(h)])
+    return rows
+
+
+def _dataset(day0=DAY0):
+    ext_hours = [(_dt.date.fromisoformat(day0) + _dt.timedelta(days=3)).isoformat()
+                 + "T%02d:00" % (k % 24) for k in range(96)]
+    # ricalcola le ore in modo che siano consecutive (00..23 per 4 giorni)
+    start = _dt.datetime.combine(_dt.date.fromisoformat(day0) + _dt.timedelta(days=3),
+                                 _dt.time())
+    ext_hours = [(start + _dt.timedelta(hours=k)).strftime("%Y-%m-%dT%H:%M")
+                 for k in range(96)]
+    points = {
+        "points": [
+            # AA: capoluogo id 11 (coordIdx 0) con valori DIVERSI; selected = 10
+            {"id": 11, "provinceIdx": 0, "sigla": "AA", "coordIdx": 0,
+             "lat": 40.0, "lon": 10.0, "elevation": 100,
+             "models": {"best_match": {"hourly": _hourly_72(offset=500, temp_shift=20.0)}}},
+            {"id": 10, "provinceIdx": 0, "sigla": "AA", "coordIdx": 1,
+             "lat": 40.1, "lon": 10.1, "elevation": 200,
+             "models": {"best_match": {"hourly": _hourly_72(offset=0)}}},
+            {"id": 20, "provinceIdx": 1, "sigla": "BB", "coordIdx": 0,
+             "lat": 45.0, "lon": 9.0, "elevation": 150,
+             "models": {"best_match": {"hourly": _hourly_72(offset=3, temp_shift=5.0)}}},
+        ]
+    }
+    provinces = {
+        "province_count": 2,
+        "provinces": [
+            {"idx": 0, "sigla": "AA", "selected_point": {"id": 10, "score": 500.0}},
+            {"idx": 1, "sigla": "BB", "selected_point": {"id": 20, "score": 100.0}},
+        ],
+    }
+    ext = {
+        "schema": "meteorisk.hourly-ext/1",
+        "day0": day0,
+        "hours": ext_hours,
+        "provinces": {
+            "AA": {"points": [
+                {"model": "best_match", "point_id": 10, "h": _ext_rows(offset=100)},
+                {"model": "ecmwf_ifs", "point_id": 10, "h": _ext_rows(offset=200)},
+            ]},
+            "BB": {"points": [
+                {"model": "best_match", "point_id": 20, "h": _ext_rows(offset=300)},
+            ]},
+        },
+    }
+    metadata = {
+        "day0": day0,
+        "generated_at": "2026-12-18T02:05:16+00:00",
+        "run_info": {"run_key": "1797530400", "fetched_at": "2026-12-18T02:05:16+00:00"},
+    }
+    return provinces, points, ext, metadata
+
+
+def _payload(**kw):
+    prov, pts, ext, meta = _dataset(**kw)
+    return build_weekly.build_payload(prov, pts, ext, meta)
+
+
+def test_schema_point_rule_and_compact_shape():
+    payload = _payload()
     assert payload["version"] == "meteorisk.weekly/1"
-    assert _dt.datetime.fromisoformat(payload["generated_at"]).tzinfo is not None
     assert payload["source"] == "best_match"
     assert payload["provider"] == "Open-Meteo"
     assert "Open-Meteo" in payload["attribution"] and "CC BY 4.0" in payload["attribution"]
     assert payload["timezone"] == "Europe/Rome"
-    assert payload["forecast_days"] == N_DAYS
+    assert payload["forecast_days"] == 7
+    assert payload["count"] == 2
+    assert payload["days"] == [(_dt.date.fromisoformat(DAY0) + _dt.timedelta(days=i)).isoformat()
+                               for i in range(7)]
+    assert "selected_point.id" in payload["point_rule"]
+    assert payload["run_key"] == "1797530400"
+    assert payload["point_ids"] == {"AA": 10, "BB": 20}
     assert payload["province_fields"] == ["sigla", "days"]
-    assert payload["count"] == N_PROVINCE
-    assert len(payload["days"]) == N_DAYS
-    for i, day in enumerate(payload["days"]):
-        assert _dt.date.fromisoformat(day) == _dt.date(2026, 11, 10) + _dt.timedelta(days=i)
-    assert len(payload["provinces"]) == N_PROVINCE
-    assert [p[0] for p in payload["provinces"]] == [r["sigla"] for r in regions]
+    assert payload["generated_at"] == "2026-12-18T02:05:16+00:00"
+    assert set(payload["fields"]) == {"tmax", "tmin", "prcp", "pprob", "wind", "gust", "code"}
+    assert "et0" not in payload["fields"]
+    assert "et0" in payload["unavailable_fields"]
+    assert "gust" in payload["unavailable_fields"]
+    assert len(payload["provinces"]) == 2
     for sigla, records in payload["provinces"]:
         assert isinstance(sigla, str) and sigla
-        assert len(records) == N_DAYS
+        assert len(records) == 7
         assert all(isinstance(rec, dict) for rec in records)
-    assert set(payload["fields"]) == {k for k, _p, _d in build_weekly.DAILY_VARS}
-    for meta in payload["fields"].values():
-        assert set(meta) == {"label", "unit", "decimals"}
-        assert isinstance(meta["decimals"], int) and 0 <= meta["decimals"] <= 2
 
 
-def test_null_fields_are_omitted_not_zero():
-    regions, payload = _payload(gust_null=("MI", 2), et0_null_sigle=("PA",))
-    by_sigla = {sigla: records for sigla, records in payload["provinces"]}
-    assert "gust" not in by_sigla["MI"][2], "campo nullo scritto nel record"
-    assert "gust" in by_sigla["MI"][0] and "gust" in by_sigla["MI"][1]
-    for rec in by_sigla["PA"]:
-        assert "et0" not in rec, "ET0 nullo su PA scritto nel record"
-    # et0 resta dichiarato: altre province hanno il valore.
-    assert "et0" in payload["fields"]
-    assert "et0" in by_sigla["RM"][0]
-    # nessun None nel file: i campi mancanti sono omessi, non null.
+def test_uses_selected_point_not_capoluogo():
+    payload = _payload()
+    by_sigla = {s: recs for s, recs in payload["provinces"]}
+    # Giorno 0 di AA: massima = max(_temp(h) per h 0..23) = 10 + 23*0.2 = 14.6
+    assert by_sigla["AA"][0]["tmax"] == 14.6
+    # il capoluogo (id 11, shift +20 C) avrebbe un valore molto diverso
+    cap_max = max(_temp(h + 500) + 20.0 for h in range(24))
+    assert by_sigla["AA"][0]["tmax"] != cap_max
+    # BB (offset 3) ha una massima diversa da AA
+    assert by_sigla["BB"][0]["tmax"] != by_sigla["AA"][0]["tmax"]
+
+
+def test_same_metric_as_three_day_card():
+    payload = _payload()
+    by_sigla = {s: recs for s, recs in payload["provinces"]}
+    for sigla, offset, shift in (("AA", 0, 0.0), ("BB", 3, 5.0)):
+        for d in range(3):
+            s, e = d * 24, d * 24 + 24
+            rec = by_sigla[sigla][d]
+            assert rec["tmax"] == round(max(_temp(h + offset) + shift for h in range(s, e)), 1)
+            assert rec["tmin"] == round(min(_temp(h + offset) + shift for h in range(s, e)), 1)
+            assert rec["prcp"] == round(sum(_prec(h + offset) for h in range(s, e)), 2)
+            assert rec["pprob"] == max(_prob(h + offset) for h in range(s, e))
+            assert rec["wind"] == round(max(_wind(h + offset) for h in range(s, e)), 1)
+            assert rec["gust"] == round(max(_gust(h + offset) for h in range(s, e)), 1)
+            # code = moda delle 24 ore (prima occorrenza in caso di parita')
+            vals = [_code(h + offset) for h in range(s, e)]
+            freq = {}
+            for v in vals:
+                freq[v] = freq.get(v, 0) + 1
+            best, bc = None, 0
+            for k2, v2 in freq.items():
+                if v2 > bc:
+                    bc, best = v2, k2
+            assert rec["code"] == best
+
+
+def test_days_3_to_6_come_from_hourly_extended_and_gust_omitted():
+    payload = _payload()
+    by_sigla = {s: recs for s, recs in payload["provinces"]}
+    recs = by_sigla["AA"]
+    # giorni 0-2: gust presente; giorni 3-6: gust assente (estensione senza windgusts)
+    for d in range(3):
+        assert "gust" in recs[d]
+    for d in range(3, 7):
+        assert "gust" not in recs[d]
+        assert "tmax" in recs[d] and "tmin" in recs[d] and "prcp" in recs[d]
+        assert "pprob" in recs[d] and "wind" in recs[d] and "code" in recs[d]
+    # i valori dei giorni 3-6 vengono dalle righe dell'estensione (offset 100)
+    for d in range(3, 7):
+        k0 = (d - 3) * 24
+        ext_t = [_temp(72 + k + 100) for k in range(k0, k0 + 24)]
+        assert recs[d]["tmax"] == round(max(ext_t), 1)
+        assert recs[d]["tmin"] == round(min(ext_t), 1)
+
+
+def test_no_null_values_and_no_hourly_fields():
+    payload = _payload()
     for _sigla, records in payload["provinces"]:
         for rec in records:
             assert None not in rec.values()
-
-
-def test_field_with_no_values_is_dropped_from_fields():
-    _regions_, payload = _payload(et0=False)
-    assert "et0" not in payload["fields"]
+    forbidden = set(common.HOURLY_FIELDS) | {"hourly", "models", "points", "provinceIdx", "coordIdx"}
+    keys = build_weekly._all_keys(payload, set())
+    assert not (keys & forbidden), sorted(keys & forbidden)
+    # nessuna serie oraria: i valori sono scalari
     for _sigla, records in payload["provinces"]:
         for rec in records:
-            assert "et0" not in rec
-    assert "tmax" in payload["fields"]
+            for v in rec.values():
+                assert isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
-def test_gzip_budget_and_encoding():
-    _regions_, payload = _payload()
+def test_serialize_lf_no_bom_gzip_budget():
+    payload = _payload()
     data = build_weekly.serialize(payload)
     assert isinstance(data, bytes)
-    assert not data.startswith(b"\xef\xbb\xbf"), "BOM presente"
-    assert b"\r" not in data, "CR presente (richiesto LF)"
+    assert not data.startswith(b"\xef\xbb\xbf")
+    assert b"\r" not in data
     assert data.endswith(b"\n")
     data.decode("utf-8")
     gz = gzip.compress(data, 9)
-    assert len(gz) <= BUDGET_GZIP, "gzip %d B > budget %d B" % (len(gz), BUDGET_GZIP)
-    assert build_weekly.gzip_size(data) == len(gz)
-    # budget verificato anche dalla validazione del contratto
-    info = build_weekly.validate_payload(payload, data=data)
+    assert len(gz) <= BUDGET_GZIP
+    info = build_weekly.validate_payload(payload, data=data, expected_provinces=2)
     assert info["gzip_bytes"] == len(gz)
-    assert info["provinces"] == N_PROVINCE
+    assert info["provinces"] == 2
+    assert info["fields"] == 7
 
 
-def test_no_hourly_fields_of_points_dataset():
-    """GUARDIA incidente: weekly.json non deve contenere i 51 campi orari."""
-    assert len(common.HOURLY_FIELDS) == 51
-    forbidden = set(common.HOURLY_FIELDS)
-    _regions_, payload = _payload()
-    keys = build_weekly._all_keys(payload, set())
-    overlap = keys & forbidden
-    assert not overlap, "campi del dataset orario nel weekly: %s" % sorted(overlap)
-    assert "hourly" not in keys and "models" not in keys and "points" not in keys
-    text = build_weekly.serialize(payload).lower()
-    for name in ("hourly", "meteorisk-points", "convective_inhibition",
-                 "lifted_index", "wind_speed_850hpa"):
-        assert name.encode() not in text, "riferimento vietato nel file: %s" % name
-    assert os.path.basename(str(common.DATA_LATEST / "weekly.json")) == "weekly.json"
-    assert "meteorisk-points" not in str(common.DATA_LATEST / "weekly.json")
-
-
-def test_at_most_three_batches_for_107_provinces():
-    regions = _regions()
-    batches = build_weekly.plan_batches(regions, 100)
-    assert len(batches) == 2
-    assert [len(b) for b in batches] == [54, 53]
-    assert all(50 <= len(b) <= 100 for b in batches)
-    batches50 = build_weekly.plan_batches(regions, 50)
-    assert len(batches50) == 3
-    assert [len(b) for b in batches50] == [36, 36, 35]
-    assert [r for b in batches50 for r in b] == regions
-    assert build_weekly.MAX_REQUESTS == 3
-    with pytest.raises(ValueError):
-        build_weekly.plan_batches(regions, 30)
-    with pytest.raises(ValueError):
-        build_weekly.plan_batches(regions, 101)
-
-
-def _http_error(code, body):
-    import email.message
-    import io
-    import urllib.error
-    headers = email.message.Message()
-    return urllib.error.HTTPError("https://api.open-meteo.com/v1/forecast", code,
-                                  "error", headers,
-                                  io.BytesIO(body.encode("utf-8")))
-
-
-def test_retry_on_429_and_exhaustion():
-    batch = _regions()[:2]
-    calls = {"n": 0}
-    sleeps = []
-
-    def fake_http(url, timeout=None):
-        calls["n"] += 1
-        if calls["n"] <= 2:
-            raise _http_error(429, '{"reason":"Minutely API request limit exceeded"}')
-        return [{"daily": {"time": []}}]
-
-    data, meta = build_weekly.fetch_batch(batch, attempts=3, http=fake_http,
-                                          sleep=sleeps.append)
-    assert calls["n"] == 3
-    assert meta["requests"] == 3
-    assert meta["http_429"] == 2
-    assert sleeps == [20.0, 40.0]
-    assert isinstance(data, list)
-
-    def always_429(url, timeout=None):
-        raise _http_error(429, '{"reason":"limit"}')
-
+def test_errors_on_incoherent_dataset():
+    prov, pts, ext, meta = _dataset()
+    # point_id sbagliato nell'estensione
+    ext2 = json.loads(json.dumps(ext))
+    ext2["provinces"]["AA"]["points"][0]["point_id"] = 11
     with pytest.raises(build_weekly.WeeklyError):
-        build_weekly.fetch_batch(batch, attempts=2, http=always_429, sleep=lambda s: None)
+        build_weekly.build_payload(prov, pts, ext2, meta)
+    # giorno 0 incoerente
+    meta2 = dict(meta, day0="2026-12-19")
+    with pytest.raises(build_weekly.WeeklyError):
+        build_weekly.build_payload(prov, pts, ext, meta2)
+    # ore estensione non allineate al giorno 0
+    ext3 = json.loads(json.dumps(ext))
+    ext3["hours"][0] = "2026-12-22T00:00"
+    with pytest.raises(build_weekly.WeeklyError):
+        build_weekly.build_payload(prov, pts, ext3, meta)
+    # selected_point assente
+    prov2 = json.loads(json.dumps(prov))
+    prov2["provinces"][0]["selected_point"] = None
+    with pytest.raises(build_weekly.WeeklyError):
+        build_weekly.build_payload(prov2, pts, ext, meta)
+    # estensione mancante per la provincia
+    ext4 = json.loads(json.dumps(ext))
+    del ext4["provinces"]["BB"]
+    with pytest.raises(build_weekly.WeeklyError):
+        build_weekly.build_payload(prov, pts, ext4, meta)
 
 
-def test_failure_does_not_touch_existing_file(tmp_path, monkeypatch):
+def test_validate_rejects_hourly_key():
+    payload = _payload()
+    payload["provinces"][0][1][0]["temperature_2m"] = 1.0
+    with pytest.raises(build_weekly.WeeklyError):
+        build_weekly.validate_payload(payload)
+
+
+def _write_dataset(tmp_path):
+    prov, pts, ext, meta = _dataset()
+    for name, doc in (("provinces.json", prov), ("points.json", pts),
+                      ("extended.json", ext), ("metadata.json", meta)):
+        (tmp_path / name).write_text(json.dumps(doc), encoding="utf-8")
+    return tmp_path
+
+
+def test_main_writes_only_weekly_file(tmp_path):
+    ds = _write_dataset(tmp_path)
     out = tmp_path / "weekly.json"
-    out.write_text("SENTINEL", encoding="utf-8")
-
-    def boom(*_a, **_k):
-        raise build_weekly.WeeklyError("Open-Meteo 429")
-
-    monkeypatch.setattr(build_weekly, "fetch_all", boom)
-    rc = build_weekly.main(["--out", str(out)])
-    assert rc == 2
-    assert out.read_text(encoding="utf-8") == "SENTINEL"
-
-
-def test_main_writes_only_weekly_file(tmp_path, monkeypatch):
-    regions = _regions()
-    responses = _responses(regions)
-    stats = {"requests": 2, "http_429": 0, "batches": 2, "et0": True}
-    monkeypatch.setattr(build_weekly, "fetch_all",
-                        lambda *a, **k: (responses, dict(stats)))
-    out = tmp_path / "weekly.json"
-    rc = build_weekly.main(["--out", str(out)])
+    rc = build_weekly.main([
+        "--out", str(out),
+        "--provinces", str(ds / "provinces.json"),
+        "--points", str(ds / "points.json"),
+        "--extended", str(ds / "extended.json"),
+        "--metadata", str(ds / "metadata.json"),
+    ])
     assert rc == 0
-    assert sorted(os.listdir(str(tmp_path))) == ["weekly.json"]
+    assert sorted(os.listdir(str(tmp_path))) == ["extended.json", "metadata.json",
+                                                  "points.json", "provinces.json", "weekly.json"]
     raw = out.read_bytes()
     assert b"\r" not in raw and not raw.startswith(b"\xef\xbb\xbf") and raw.endswith(b"\n")
     doc = json.loads(raw.decode("utf-8"))
-    info = build_weekly.validate_payload(doc, data=raw, expected_provinces=N_PROVINCE)
+    info = build_weekly.validate_payload(doc, data=raw, expected_provinces=2)
     assert info["raw_bytes"] == len(raw)
-    assert doc["requests"] == {"total": 2, "http_429": 0}
+
+
+def test_dry_run_does_not_write(tmp_path):
+    ds = _write_dataset(tmp_path)
+    out = tmp_path / "weekly.json"
+    rc = build_weekly.main([
+        "--dry-run", "--out", str(out),
+        "--provinces", str(ds / "provinces.json"),
+        "--points", str(ds / "points.json"),
+        "--extended", str(ds / "extended.json"),
+        "--metadata", str(ds / "metadata.json"),
+    ])
+    assert rc == 0
+    assert not out.exists()
+
+
+def test_missing_or_failure_does_not_touch_existing_file(tmp_path):
+    out = tmp_path / "weekly.json"
+    out.write_text("SENTINEL", encoding="utf-8")
+    # file dataset mancanti -> rc 2, file esistente intatto
+    rc = build_weekly.main([
+        "--out", str(out),
+        "--provinces", str(tmp_path / "nope.json"),
+        "--points", str(tmp_path / "nope2.json"),
+        "--extended", str(tmp_path / "nope3.json"),
+        "--metadata", str(tmp_path / "nope4.json"),
+    ])
+    assert rc == 2
+    assert out.read_text(encoding="utf-8") == "SENTINEL"
+    # dataset incoerente -> rc 2, file esistente intatto
+    ds = _write_dataset(tmp_path)
+    ext = json.loads((ds / "extended.json").read_text(encoding="utf-8"))
+    ext["hours"][0] = "2020-01-01T00:00"
+    (ds / "extended.json").write_text(json.dumps(ext), encoding="utf-8")
+    rc = build_weekly.main([
+        "--out", str(out),
+        "--provinces", str(ds / "provinces.json"),
+        "--points", str(ds / "points.json"),
+        "--extended", str(ds / "extended.json"),
+        "--metadata", str(ds / "metadata.json"),
+    ])
+    assert rc == 2
+    assert out.read_text(encoding="utf-8") == "SENTINEL"
 
 
 def test_committed_weekly_file_if_present():
@@ -268,22 +367,52 @@ def test_committed_weekly_file_if_present():
     with open(path, "rb") as fh:
         raw = fh.read()
     doc = json.loads(raw.decode("utf-8"))
-    info = build_weekly.validate_payload(doc, data=raw, expected_provinces=N_PROVINCE)
-    assert info["provinces"] == N_PROVINCE
-    assert len(doc["days"]) == N_DAYS
-    sigle = {r["sigla"] for r in _regions()}
-    assert {p[0] for p in doc["provinces"]} == sigle
-    for i, day in enumerate(doc["days"]):
-        assert _dt.date.fromisoformat(day) == _dt.date.fromisoformat(doc["days"][0]) + _dt.timedelta(days=i)
-    # plausibilita' fisica minima (intercetta campi scalati male/unita' sbagliate)
-    for sigla, records in doc["provinces"]:
-        for rec in records:
-            if "tmax" in rec and "tmin" in rec:
-                assert rec["tmax"] >= rec["tmin"], sigla
-            if "pprob" in rec:
-                assert 0 <= rec["pprob"] <= 100, (sigla, rec["pprob"])
-            for key in ("prcp", "wind", "gust", "et0"):
-                if key in rec:
-                    assert rec[key] >= 0, (sigla, key, rec[key])
-            if "code" in rec:
-                assert 0 <= rec["code"] <= 99, (sigla, rec["code"])
+    if "point_rule" not in doc:
+        pytest.skip("weekly.json in formato precedente (in attesa di rigenerazione dal workflow)")
+    info = build_weekly.validate_payload(doc, data=raw, expected_provinces=107)
+    assert info["provinces"] == 107
+    assert len(doc["days"]) == 7
+    prov_path = os.path.join(ROOT, "data", "latest", "meteorisk-provinces.json")
+    meta_path = os.path.join(ROOT, "data", "latest", "metadata.json")
+    if os.path.exists(prov_path) and os.path.exists(meta_path):
+        prov = json.loads(open(prov_path, encoding="utf-8").read())
+        meta = json.loads(open(meta_path, encoding="utf-8").read())
+        assert doc["days"][0] == meta["day0"]
+        selected = {p["sigla"]: p["selected_point"]["id"] for p in prov["provinces"]}
+        assert doc["point_ids"] == selected
+        by_sigla = {s: recs for s, recs in doc["provinces"]}
+        for sigla, recs in by_sigla.items():
+            for d in range(7):
+                for k in ("tmax", "tmin", "prcp", "pprob", "wind", "code"):
+                    assert k in recs[d], (sigla, d, k)
+            for d in range(3):
+                assert "gust" in recs[d], (sigla, d)
+            for d in range(3, 7):
+                assert "gust" not in recs[d], (sigla, d)
+            for rec in recs:
+                if "tmax" in rec and "tmin" in rec:
+                    assert rec["tmax"] >= rec["tmin"], sigla
+                if "pprob" in rec:
+                    assert 0 <= rec["pprob"] <= 100, (sigla, rec["pprob"])
+                for key in ("prcp", "wind", "gust"):
+                    if key in rec:
+                        assert rec[key] >= 0, (sigla, key, rec[key])
+
+
+def test_rebuild_real_dataset_matches_committed_if_new_format():
+    latest = os.path.join(ROOT, "data", "latest")
+    files = ["meteorisk-provinces.json", "meteorisk-points.json",
+             "hourly_extended.json", "metadata.json", "weekly.json"]
+    if not all(os.path.exists(os.path.join(latest, f)) for f in files):
+        pytest.skip("dataset latest incompleto nella copia di build")
+    committed = json.loads(open(os.path.join(latest, "weekly.json"), encoding="utf-8").read())
+    if "point_rule" not in committed:
+        pytest.skip("weekly.json in formato precedente (in attesa di rigenerazione dal workflow)")
+    docs = {f: json.loads(open(os.path.join(latest, f), encoding="utf-8").read())
+            for f in files[:-1]}
+    rebuilt = build_weekly.build_payload(docs["meteorisk-provinces.json"],
+                                         docs["meteorisk-points.json"],
+                                         docs["hourly_extended.json"],
+                                         docs["metadata.json"])
+    assert build_weekly.serialize(rebuilt) == build_weekly.serialize(committed), \
+        "weekly.json non deterministico rispetto al dataset"

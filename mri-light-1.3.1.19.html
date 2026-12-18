@@ -529,6 +529,8 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         .wk-title { font-size: 12px; font-weight: 700; color: #e2e8f0; }
         .wk-badge { font-size: 11px; color: #94a3b8; }
         .wk-scope { font-size: 11px; color: #7dd3fc; font-weight: 600; }
+    .wk-align { font-size: 11px; line-height: 1.3; color: #fbbf24; }
+    .wk-align.is-misaligned { color: #f87171; font-weight: 600; }
         .wk-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; max-width: 100%; }
         .wk-row { display: flex; gap: 5px; min-width: 0; }
         .wk-day { flex: 1 1 42px; min-width: 42px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 3px 2px; text-align: center; }
@@ -2993,7 +2995,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
     <div id="weather-model-wrapper" style="max-width:1200px; margin:0 auto 10px auto; display:none; align-items:center; gap:8px; flex-wrap:wrap;">
         <label for="weather-model-select" style="font-size:11px; color:#94a3b8; white-space:nowrap;">Modello:</label>
     <select id="weather-model-select" class="tool-btn" onchange="onWeatherModelChange(this.value)" title="Scegli il modello meteo usato per la previsione puntuale" style="font-size:11px;">
-        <option value="dual_best_ecmwf" selected>Best Match + ECMWF — Analisi combinata</option>
+        <option value="dual_best_ecmwf" selected>Best Match + ECMWF — Analisi combinata (ECMWF parziale)</option>
         <option value="best_match">Best Match (ICON-EU 7km + ICON Global 11km)</option>
         <option value="ecmwf_ifs">ECMWF IFS (9km Globale)</option>
         <option value="gfs_seamless">GFS (NOAA 13km Globale)</option>
@@ -3112,7 +3114,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 <div class="src-list">
                     <div class="src-item"><b>Open-Meteo API</b> — <a href="https://api.open-meteo.com/v1/forecast" title="Apri api.open-meteo.com in una nuova scheda" target="_blank" rel="noopener">api.open-meteo.com</a><br>Dati orari e giornalieri ad alta precisione: T2m, umidità relativa, pressione al livello del mare (msl), vento a 10 e 100 m con raffiche, precipitazioni totali e convective (rovesci), probabilità di precipitazione, codice meteo WMO, indici convettivi (CAPE, Lifted Index, K-Index, CIN), quota dello zero termico (freezing level) e profili in quota (vento, temperatura e geopotenziale a 925/850/700/500 hPa, umidità a 850/700 hPa). I dati vengono serviti sia via fetch live, sia tramite dataset statico centralizzato pre-calcolato (pipeline di consolidamento orario). Servizio Open-Meteo con licenza CC BY 4.0; supporto opzionale ad API key personalizzata (<a href="https://customer-api.open-meteo.com/v1/forecast" title="Apri customer-api.open-meteo.com in una nuova scheda" target="_blank" rel="noopener">customer-api</a>) configurabile in modalità Sviluppo.</div>
                     <div class="src-item"><b>Modelli previsionali puntuali</b>:<br>
-                    • <b>Best Match + ECMWF (Dual-Model)</b>: analisi combinata a conservazione del massimo fattore di rischio tra il modello locale e quello sinottico globale.<br>
+                    • <b>Best Match + ECMWF (Dual-Model, ECMWF parziale)</b>: analisi combinata a conservazione del massimo fattore di rischio tra il modello locale e quello sinottico globale. ECMWF IFS NON copre 33 dei 51 campi orari (quota zero termico, livelli di pressione 1000-500 hPa, lifted/k index, CIN parziale): dove ECMWF è vuoto la fonte è il solo Best Match (la dinamica severa e la scheda Provincia usano best_match; nessun valore ECMWF inventato).<br>
                     • <b>Best Match</b>: composito continuo DWD/COSMO (ICON-EU 7 km per le prime 132h + ICON Global 11 km fino a 168h).<br>
                     • <b>ECMWF IFS</b>: modello globale europeo ad alta risoluzione (9 km).<br>
                     • <b>NOAA GFS</b>: modello globale americano (13 km seamless).<br>
@@ -3310,7 +3312,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
         <!-- 1.2.4.70 - UN SOLO PANNELLO PREVISIONE: details chiuso di default,
              3 tab (Provincia / Aree / 7 giorni). Il summary e' l'unica intestazione
              e si aggiorna con la provincia e il giorno selezionati. Il 3-giorni,
-             le 5 macro-aree e le 7 celle + 5 frasi vivono dentro le pane: una sola
+             le 6 macro-aree e le 7 celle + 6 frasi vivono dentro le pane: una sola
              pane visibile per volta, nessuna duplicazione contemporanea. -->
         <details class="forecast-details" id="forecast-details">
             <summary title="Apri o chiudi la previsione dettagliata della località selezionata">
@@ -3327,6 +3329,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                     <div class="tds-card" id="three-day-summary" aria-label="Sintesi previsionale a tre giorni">
                         <div class="tds-head">
                             <span class="tds-note">CAPE = potenziale previsto dal modello NWP, non un temporale osservato.</span>
+                            <span class="tds-note" id="tds-source-note"></span>
                         </div>
                         <div class="tds-grid" id="tds-grid">
                             <div class="tds-empty">Seleziona una località sulla mappa o cerca un comune.</div>
@@ -3366,6 +3369,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                             <span class="wk-badge" id="wk-badge">tendenza…</span>
                             <span class="wk-scope" id="wk-scope"></span>
                         </div>
+                        <div class="wk-align" id="wk-align" role="status" hidden></div>
                         <div class="wk-scroll" id="wk-scroll">
                             <div class="wk-row" id="wk-row"><div class="wk-empty">tendenza in caricamento…</div></div>
                         </div>
@@ -4446,9 +4450,14 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.18';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.1.19';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-18';
     const APP_CHANGELOG = [
+{ version: '1.3.1.19', date: '2026-12-18', changes: [
+  "PREVISIONE 3 GIORNI E 7 GIORNI UNIFICATE (STESSO PUNTO, STESSA FONTE): weekly.json viene generato dallo stesso dataset pubblicato — punto selected_point (il più convettivo della provincia, worst-point best_match), modello best_match, stesse finestre orarie 24 h della scheda Provincia (tdsBuildDay: max/min temperatura, somma pioggia, prob. max, vento max, raffica max, moda weathercode). Prima ri-scaricava Open-Meteo sul capoluogo: Tmax giorno 0 uguale in 53/107 province (Roma 16,6 vs 15,9). Ora 107/107 (verificato sul dataset 2026-12-18). Campi: tmax, tmin, prcp, pprob, wind, gust (giorni 1-3), code; et0 assente dal dataset a punti, dichiarato in unavailable_fields. Nuovo guard-rail client: weekly di un altro giorno/run o con fonte diversa da best_match -> stato visibile «tendenza non allineata» (celle non mostrate); formato precedente -> nota «punto di riferimento, formato precedente» finché il workflow non lo rigenera.",
+  "ECMWF IFS INCOMPLETO DICHIARATO (niente «dual» dove è vuoto): copertura oraria misurata al caricamento (18/51 campi coperti, 33 campi 100% vuoti: zero termico, livelli di pressione, lifted/k index); la scheda Provincia e il 7 giorni dichiarano la fonte (best_match / punto più convettivo · N punti) e in modalità Best Match + ECMWF dicono esplicitamente che dove ECMWF è vuoto il pannello mostra best_match; etichetta del selettore, pannello Fonti e riga di stato aggiornati con i conteggi reali.",
+  "ETICHETTE «OGGI» DAL GIORNO 0 DEL DATASET: dayLabel() e i nomi dei giorni della scheda Provincia usano datasetState.day0 (fallback al clock solo se manca); badge macro-aree con conteggio punti (306); commenti residui delle macro-aree aggiornati da 5 a 6. Campi weekly extra (pprob, vento, raffica) nel tooltip delle celle. Test dedicati (builder weekly, guard-rail, copertura ECMWF, dayLabel, testi) + test_html_js_syntax + node --check."
+] },
 { version: '1.3.1.18', date: '2026-12-18', changes: [
   "RIGHE PHENOMENA: NOME LEGGIBILE E TIMESTAMP (A): la riga .sc-phenomena-row mostra l'anchor leggibile (Cella #13 / Sistema #7 da evidence.anchor/area_id, fallback all'anchor grezzo), la struttura abbinata con nome e distanza («struttura: Sistema #213 (3,45 km)» oppure «nessuna struttura entro 10 km» se non c'e' match), i timestamp espliciti «badge 21:55 · struttura 21:45» (UTC, da radar_timestamp dei due payload) e la posizione; l'ID evento (VORTEX-cell-114) non e' piu' l'etichetta principale ma sta nel dettaglio espandibile con il conteggio degli eventi aggregati. La dicitura generica «cella più vicina» e' sostituita dal nome reale della struttura (Cella #N / Sistema #N).",
   "CLICK CHE CENTRA LA MAPPA (B): l'handler usava window.map, ma map e' dichiarata con let (non e' proprieta' di window) e la centratura non avveniva mai. Ora il guard e' lessicale (typeof map !== 'undefined'): con un match la riga porta data-phen-key e il click seleziona/evidenzia la struttura, apre la mini timeline e centra la mappa (scFocusCandidate, variante senza toggle di scSelectCandidate); senza match centra la posizione osservata del badge (data-phen-pos). Il toggle del dettaglio resta; tooltip aggiornato; padding/line-height della riga migliorati per il tocco; test_radar_trails_forecast aggiornato e nuovo test_phenomena_row_click_13118 con map mock."
@@ -41257,6 +41266,71 @@ function renderContinuousOverlay() {
             (detail ? '<span class="tds-d">' + detail + '</span>' : '') + '</div>';
     }
 
+    // 1.3.1.19 - etichetta del giorno ancorata al giorno 0 del DATASET
+    // (tdsState.day0): "Oggi/Domani/Dopodomani" solo se quel giorno e' davvero
+    // oggi/domani/dopodomani (Europe/Rome); altrimenti giorno della settimana.
+    function tdsDayName(idx) {
+        var d0 = (tdsState && tdsState.day0) ? String(tdsState.day0) : '';
+        if (d0) {
+            var t = Date.parse(d0 + 'T12:00:00Z');
+            if (isFinite(t)) {
+                var k = dateKeyInTimeZone('Europe/Rome', new Date(t + idx * 86400000));
+                var todayK = dateKeyInTimeZone('Europe/Rome', new Date());
+                var diff = daysBetweenIso(todayK, k);
+                if (diff === 0) return 'Oggi';
+                if (diff === 1) return 'Domani';
+                if (diff === 2) return 'Dopodomani';
+                var wd = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+                return wd[new Date(t + idx * 86400000).getUTCDay()] || ('Giorno ' + (idx + 1));
+            }
+        }
+        return TDS_DAY_NAMES[idx] || ('Giorno ' + (idx + 1));
+    }
+
+    // 1.3.1.19 - provenienza e rappresentativita' della scheda Provincia:
+    // punto piu' convettivo (non media), conteggio punti, fonte per modello e
+    // copertura reale di ECMWF IFS (dove e' vuoto il pannello NON e' dual).
+    function tdsProvincePointCount(provIdx) {
+        var n = 0;
+        if (typeof provinceSamplePoints === 'undefined' || !Array.isArray(provinceSamplePoints)) return null;
+        for (var i = 0; i < provinceSamplePoints.length; i++) {
+            var p = provinceSamplePoints[i];
+            if (p && p.provinceIdx === provIdx && !p.is_virtual) n++;
+        }
+        return n;
+    }
+
+    function tdsSourceNoteText() {
+        var parts = [];
+        var model = (typeof selectedWeatherModel !== 'undefined' && selectedWeatherModel) ? String(selectedWeatherModel) : 'best_match';
+        var cov = (typeof datasetState !== 'undefined' && datasetState && datasetState.ecmwfCoverage) ? datasetState.ecmwfCoverage : null;
+        var covTxt = (cov && cov.fields_total) ? (cov.fields_covered + '/' + cov.fields_total + ' campi orari, ' + cov.null_pct + '% celle vuote') : '';
+        var nullTxt = (cov && cov.fields_total) ? (cov.fields_null + ' campi su ' + cov.fields_total + ' vuoti al 100%: zero termico, livelli di pressione, lifted/k index') : 'zero termico, livelli di pressione, lifted/k index';
+        if (typeof isCustomCity !== 'undefined' && isCustomCity) {
+            parts.push('Punto selezionato (località personalizzata): previsione del singolo punto Open-Meteo, non del punto più convettivo della provincia.');
+            return parts.join(' ');
+        }
+        if (typeof selectedIndex === 'number' && selectedIndex >= 0) {
+            var n = tdsProvincePointCount(selectedIndex);
+            parts.push('Punto più convettivo della provincia' + (n !== null ? ' (' + n + ' punti nel dataset)' : '') + ': massimo CAPE/temporali, non media provinciale.');
+        }
+        if (model === 'ecmwf_ifs') {
+            parts.push('Fonte: ecmwf_ifs.' + (covTxt ? ' ECMWF IFS copre ' + covTxt + ': i campi mancanti restano n/d, nessun dato preso da un altro modello.' : ''));
+        } else if (model === 'best_match') {
+            parts.push('Fonte: best_match.');
+        } else {
+            parts.push('Fonte: best_match (modello primario del pannello).' +
+                (covTxt ? ' In modalità Best Match + ECMWF, ECMWF IFS copre ' + covTxt + ' (' + nullTxt + '): dove ECMWF è vuoto il pannello NON è dual, mostra best_match.' : ''));
+        }
+        return parts.join(' ');
+    }
+
+    function tdsUpdateSourceNote() {
+        var el = document.getElementById('tds-source-note');
+        if (!el) return;
+        el.textContent = tdsSourceNoteText();
+    }
+
     function tdsDayHtml(day, idx) {
         var tMax = day.tMax ? tdsFmtTemp(day.tMax.v) + ' °C' : 'n/d';
         var tMin = day.tMin ? tdsFmtTemp(day.tMin.v) + ' °C' : 'n/d';
@@ -41316,13 +41390,13 @@ function renderContinuousOverlay() {
         return '<div class="tds-day' + (idx === tdsSelectedDay ? ' is-selected' : '') +
             '" data-tds-day="' + idx + '" role="button" tabindex="0" aria-pressed="' +
             (idx === tdsSelectedDay ? 'true' : 'false') + '">' +
-            '<div class="tds-day-head"><span class="tds-day-name">' + TDS_DAY_NAMES[idx] + '</span>' +
+            '<div class="tds-day-head"><span class="tds-day-name">' + tdsDayName(idx) + '</span>' +
             '<span class="tds-day-date">' + (day.date || '') + '</span></div>' +
             '<div class="tds-rows">' + rows + '</div></div>';
     }
 
     function tdsPhrase(day, idx) {
-        var s = TDS_DAY_NAMES[idx] + ': ';
+        var s = tdsDayName(idx) + ': ';
         s += day.tMax ? ('massima ' + tdsFmtTemp(day.tMax.v) + ' °C alle ' + tdsClock(day.tMax.hour)) : 'massima n/d';
         if (day.precip.sum === null) {
             s += ', pioggia n/d';
@@ -41343,6 +41417,7 @@ function renderContinuousOverlay() {
     function tdsRenderPhrase() {
         var phrase = document.getElementById('tds-phrase');
         var grid = document.getElementById('tds-grid');
+        if (typeof tdsUpdateSourceNote === 'function') tdsUpdateSourceNote();
         if (!phrase) return;
         var day = tdsState.days[tdsSelectedDay];
         phrase.textContent = day ? tdsPhrase(day, tdsSelectedDay) : '';
@@ -41435,6 +41510,89 @@ function renderContinuousOverlay() {
     // (updateUI con una localita' selezionata), e non blocca il rendering.
     // Nessuna eccezione se il file manca (404), non e' JSON o non ha lo schema:
     // WK_STATE passa a 'error' e la riga mostra "tendenza non disponibile".
+    // 1.3.1.19 - COPERTURA ORARIA ECMWF IFS sul dataset (misurata, non stimata).
+    // ECMWF IFS non copre 33/51 campi orari (quota zero termico, livelli di
+    // pressione, lifted/k index): il client non deve presentarlo come "dual"
+    // dove il dato e' vuoto. Conteggio eseguito una volta sul payload.
+    function ecmwfHourlyCoverage(points) {
+        var out = { fields_total: 0, fields_full: 0, fields_partial: 0, fields_null: 0,
+                    fields_covered: 0, cells_total: 0, cells_null: 0, null_pct: 0,
+                    missing_fields: [] };
+        if (!Array.isArray(points) || !points.length) return out;
+        var fieldKeys = null, i, m;
+        for (i = 0; i < points.length; i++) {
+            var mod = points[i] && points[i].models ? points[i].models.ecmwf_ifs : null;
+            var h = mod && mod.hourly ? mod.hourly : null;
+            if (!h) continue;
+            if (!fieldKeys) fieldKeys = Object.keys(h).filter(function (k) { return Array.isArray(h[k]); });
+            for (m = 0; m < fieldKeys.length; m++) {
+                var arr = h[fieldKeys[m]];
+                if (!Array.isArray(arr)) continue;
+                for (var j = 0; j < arr.length; j++) {
+                    out.cells_total++;
+                    if (arr[j] === null || arr[j] === undefined) out.cells_null++;
+                }
+            }
+        }
+        if (!fieldKeys) return out;
+        out.fields_total = fieldKeys.length;
+        for (m = 0; m < fieldKeys.length; m++) {
+            var k = fieldKeys[m], tot = 0, nul = 0;
+            for (i = 0; i < points.length; i++) {
+                var hp = points[i] && points[i].models && points[i].models.ecmwf_ifs ? points[i].models.ecmwf_ifs.hourly : null;
+                var a = hp ? hp[k] : null;
+                if (!Array.isArray(a)) continue;
+                for (var q = 0; q < a.length; q++) {
+                    tot++;
+                    if (a[q] === null || a[q] === undefined) nul++;
+                }
+            }
+            if (tot > 0 && nul === tot) { out.fields_null++; out.missing_fields.push(k); }
+            else if (nul > 0) out.fields_partial++;
+            else out.fields_full++;
+        }
+        out.fields_covered = out.fields_total - out.fields_null;
+        out.null_pct = out.cells_total ? Math.round((out.cells_null / out.cells_total) * 1000) / 10 : 0;
+        return out;
+    }
+
+    // 1.3.1.19 - GUARD-RAIL ALLINEAMENTO weekly <-> dataset.
+    // Un weekly di un altro giorno (o di un'altra run, o con fonte diversa da
+    // best_match) NON va mostrato come se fosse la tendenza del dataset corrente:
+    // stato esplicito "tendenza non allineata". Un weekly in formato precedente
+    // (senza point_rule: punto = capoluogo) resta visibile ma ETICHETTATO
+    // come non unificato con la scheda Provincia.
+    function wkAlignStateFor(doc, dsDay0, dsRunKey) {
+        if (!doc || typeof doc !== 'object') return { status: 'misaligned', reason: 'documento weekly assente', newFormat: false };
+        var days = Array.isArray(doc.days) ? doc.days : [];
+        if (!days.length || !days[0]) return { status: 'misaligned', reason: 'giorni weekly assenti', newFormat: false };
+        var day0 = days[0];
+        if (dsDay0 && String(day0) !== String(dsDay0)) {
+            return { status: 'misaligned', newFormat: false,
+                     reason: 'giorno weekly ' + day0 + ' diverso dal giorno 0 del dataset ' + dsDay0 };
+        }
+        if (!doc.source) return { status: 'misaligned', reason: 'fonte weekly non dichiarata', newFormat: false };
+        if (doc.source !== 'best_match') {
+            return { status: 'misaligned', newFormat: false,
+                     reason: 'fonte weekly ' + doc.source + ' diversa da best_match' };
+        }
+        if (doc.run_key !== undefined && doc.run_key !== null && dsRunKey && String(doc.run_key) !== String(dsRunKey)) {
+            return { status: 'misaligned', newFormat: false,
+                     reason: 'run weekly ' + doc.run_key + ' diversa dal dataset ' + dsRunKey };
+        }
+        var newFormat = !!(doc.point_rule && /selected_point\.id/.test(String(doc.point_rule)));
+        if (!newFormat) {
+            return { status: 'legacy', newFormat: false,
+                     reason: 'formato precedente (punto di riferimento/capoluogo): non unificato con la scheda Provincia' };
+        }
+        return { status: 'ok', newFormat: true, reason: '' };
+    }
+    function wkAlignState(doc) {
+        var dsDay0 = (typeof datasetState !== 'undefined' && datasetState) ? (datasetState.day0 || '') : '';
+        var dsRunKey = (typeof datasetState !== 'undefined' && datasetState) ? (datasetState.runKey || '') : '';
+        return wkAlignStateFor(doc, dsDay0, dsRunKey);
+    }
+
     var WK_URL = 'data/latest/weekly.json';
     var WK_DOW = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
     var WK_DOW_LONG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
@@ -41610,7 +41768,7 @@ function renderContinuousOverlay() {
                 stats.push({
                     p25: italiaPercentile(prcp, 0.25), p75: italiaPercentile(prcp, 0.75),
                     maxP: maxP, medT: italiaPercentile(tmax, 0.5),
-                    maxG: maxG, nWet: nWet, n: prcp.length
+                    maxG: maxG, nWet: nWet, n: prcp.length, nGust: gust.length
                 });
             }
             var flags = [];
@@ -41675,10 +41833,12 @@ function renderContinuousOverlay() {
                 parts.push('Massime in ' + (step.delta < 0 ? 'calo' : 'rialzo') + ' di ' + Math.round(Math.abs(step.delta)) +
                     ' \u00B0C tra ' + wkDow(days[step.i - 1], true) + ' e ' + wkDow(days[step.i], true) + '.');
             }
+            var gustDays = [];
+            for (var gd = 0; gd < stats.length; gd++) if (stats[gd].nGust > 0) gustDays.push(gd);
             var above = [];
             var strongestG = null;
             for (var gw = 0; gw < stats.length; gw++) {
-                if (stats[gw].maxG !== null && stats[gw].maxG > ITALIA_GUST_MODERATE_KMH) {
+                if (stats[gw].nGust > 0 && stats[gw].maxG !== null && stats[gw].maxG > ITALIA_GUST_MODERATE_KMH) {
                     above.push(gw);
                     if (strongestG === null || stats[gw].maxG > strongestG) strongestG = stats[gw].maxG;
                 }
@@ -41694,7 +41854,13 @@ function renderContinuousOverlay() {
                     else if (above.length >= 5) runTxt = 'quasi tutta la settimana';
                     else runTxt = 'tra ' + wkDow(days[above[0]], true) + ' e ' + wkDow(days[above[above.length - 1]], true);
                 }
-                parts.push('Raffiche tese ' + runTxt + (strongestG !== null && strongestG >= 100 ? ', punte oltre 100 km/h' : '') + '.');
+                var gustCoverage = '';
+                if (gustDays.length < days.length) {
+                    var gustDowList = [];
+                    for (var gdd = 0; gdd < gustDays.length; gdd++) gustDowList.push(wkDow(days[gustDays[gdd]], true));
+                    gustCoverage = ' (raffiche disponibili solo ' + gustDowList.join(', ') + ')';
+                }
+                parts.push('Raffiche tese ' + runTxt + (strongestG !== null && strongestG >= 100 ? ', punte oltre 100 km/h' : '') + '.' + gustCoverage);
             }
             out.push({ name: name, text: parts.join(' ') });
         }
@@ -41888,7 +42054,11 @@ function renderContinuousOverlay() {
             } catch (eIco) {
                 ico = '';
             }
-            cells += '<div class="wk-day" title="' + wkDow(days[i]) + ' ' + wkShortDate(days[i]) + '">' +
+            var _x = '';
+            if (rec.pprob !== undefined && rec.pprob !== null && isFinite(rec.pprob)) _x += ' · prob. ' + Number(rec.pprob).toFixed(0) + '%';
+            if (rec.wind !== undefined && rec.wind !== null && isFinite(rec.wind)) _x += ' · vento ' + wkNum(rec.wind, 0) + ' km/h';
+            if (rec.gust !== undefined && rec.gust !== null && isFinite(rec.gust)) _x += ' · raffica ' + wkNum(rec.gust, 0) + ' km/h';
+            cells += '<div class="wk-day" title="' + wkDow(days[i]) + ' ' + wkShortDate(days[i]) + _x + '">' +
                 '<div class="wk-dow">' + wkDow(days[i]) + '</div>' +
                 '<div class="wk-ico">' + ico + '</div>' +
                 '<div class="wk-t">' + wkNum(rec.tmax, 0) + '\u00B0/' + wkNum(rec.tmin, 0) + '\u00B0</div>' +
@@ -41902,6 +42072,7 @@ function renderContinuousOverlay() {
         var badge = document.getElementById('wk-badge');
         var phrase = document.getElementById('wk-phrase');
         var scopeEl = document.getElementById('wk-scope');
+        var alignEl = document.getElementById('wk-align');
         if (!row || !badge || !phrase) return;
         var isCustom = false, idx = -1, sigla = '', cityName = '';
         try {
@@ -41916,11 +42087,15 @@ function renderContinuousOverlay() {
         } catch (eSel) {
             sigla = '';
         }
-        var key = WK_STATE.status + '|' + (isCustom ? 'C:' + cityName + ':' + sigla : 'P:' + sigla);
+        var key = WK_STATE.status + '|' + (isCustom ? 'C:' + cityName + ':' + sigla : 'P:' + sigla) +
+            '|' + ((typeof datasetState !== 'undefined' && datasetState) ? (datasetState.day0 || '') + '|' + (datasetState.runKey || '') : '') +
+            '|' + ((typeof selectedWeatherModel !== 'undefined') ? selectedWeatherModel : '') +
+            '|' + (WK_STATE.data && WK_STATE.data.point_rule ? 'new' : 'legacy');
         if (WK_RENDERED_KEY === key) return;
         WK_RENDERED_KEY = key;
         if (scopeEl) scopeEl.textContent = '';
         if (WK_STATE.status === 'idle' || WK_STATE.status === 'loading') {
+            if (alignEl) { alignEl.hidden = true; alignEl.textContent = ''; alignEl.className = 'wk-align'; }
             badge.textContent = 'caricamento\u2026';
             row.innerHTML = '<div class="wk-empty">tendenza in caricamento\u2026</div>';
             phrase.textContent = '';
@@ -41928,10 +42103,31 @@ function renderContinuousOverlay() {
         }
         if (WK_STATE.status !== 'ok' || !WK_STATE.data) {
             var errTxt = WK_STATE.error ? (' (' + wkEscText(WK_STATE.error) + ')') : '';
+            if (alignEl) { alignEl.hidden = true; alignEl.textContent = ''; alignEl.className = 'wk-align'; }
             badge.textContent = 'tendenza non disponibile';
             badge.title = '';
             row.innerHTML = '<div class="wk-empty">tendenza non disponibile: weekly.json non caricato' + errTxt + '</div>';
             phrase.textContent = '';
+            return;
+        }
+        var align = wkAlignState(WK_STATE.data);
+        if (alignEl) {
+            if (align.status === 'misaligned' || align.status === 'legacy') {
+                alignEl.hidden = false;
+                alignEl.className = 'wk-align' + (align.status === 'misaligned' ? ' is-misaligned' : '');
+                alignEl.textContent = (align.status === 'misaligned' ? 'Tendenza non allineata: ' : 'Nota: ') + align.reason + '.';
+            } else {
+                alignEl.hidden = true;
+                alignEl.textContent = '';
+                alignEl.className = 'wk-align';
+            }
+        }
+        if (align.status === 'misaligned') {
+            badge.textContent = 'tendenza non allineata';
+            badge.title = align.reason;
+            if (scopeEl) scopeEl.textContent = '';
+            row.innerHTML = '<div class="wk-empty">tendenza non allineata: ' + wkEscText(align.reason) + '</div>';
+            phrase.textContent = 'Tendenza non allineata al dataset: ' + align.reason + '.';
             return;
         }
         var days = WK_STATE.data.days || [];
@@ -41985,7 +42181,13 @@ function renderContinuousOverlay() {
         // scopeLabel della 1.2.4.91. Senza localita': sintesi nazionale.
         if (scopeEl) {
             if (scopeLabel) {
-                scopeEl.textContent = 'Prossimi 7 giorni \u2014 Riferito a: ' + scopeLabel + (zona ? ' \u2014 ' + zona : '');
+                var pointNote = '';
+                if (!isCustom) {
+                    pointNote = align.newFormat ? ' \u00B7 punto pi\u00F9 convettivo (best_match)' : ' \u00B7 punto di riferimento, formato precedente';
+                } else if (/^provincia di /.test(scopeLabel)) {
+                    pointNote = align.newFormat ? ' \u00B7 punto pi\u00F9 convettivo della provincia (best_match)' : ' \u00B7 punto di riferimento, formato precedente';
+                }
+                scopeEl.textContent = 'Prossimi 7 giorni \u2014 Riferito a: ' + scopeLabel + (zona ? ' \u2014 ' + zona : '') + pointNote;
             } else {
                 scopeEl.textContent = 'Prossimi 7 giorni \u2014 Italia \u2014 sintesi nazionale';
             }
@@ -42020,8 +42222,8 @@ function renderContinuousOverlay() {
 
     // ================= PANNELLO UNICO PREVISIONE (1.2.4.70) =================
     // Un solo <details id="forecast-details"> chiuso di default, con 3 tab:
-    // Provincia (3-giorni invariato), Aree (5 macro-aree), 7 giorni (celle +
-    // 5 frasi). Una sola pane visibile per volta; il summary e' l'unica
+    // Provincia (3-giorni invariato), Aree (6 macro-aree), 7 giorni (celle +
+    // 6 frasi). Una sola pane visibile per volta; il summary e' l'unica
     // intestazione e si aggiorna con la provincia e il giorno selezionati.
     var FC_TAB_KEY = 'mri.forecast.tab.v1';
     var FC_TABS = ['provincia', 'aree', 'settimana'];
@@ -43493,10 +43695,29 @@ function renderContinuousOverlay() {
         return dateKeyInTimeZone('Europe/Rome', new Date(Date.parse(d0 + 'T00:00:00Z') + dsIdx * 86400000));
     }
 
-    // Calcola l'etichetta dinamica del giorno (es. "Oggi 27/08")
+    // Calcola l'etichetta dinamica del giorno (es. "Oggi 27/08").
+    // 1.3.1.19 - la data viene dal GIORNO 0 DEL DATASET (datasetState.day0),
+    // non dal clock del browser: con day0 == oggi il risultato e' identico,
+    // con dataset vecchio l'etichetta resta ancorata ai dati. Fallback al
+    // clock SOLO se il dataset non dichiara un day0 valido.
     function dayLabel(offset, baseLabel) {
-        var d = new Date();
-        d.setDate(d.getDate() + offset);
+        var d = null;
+        try {
+            var d0 = (typeof datasetState !== 'undefined' && datasetState && datasetState.day0) ? String(datasetState.day0) : '';
+            if (d0) {
+                var dsIdx = offset;
+                if (typeof datasetIndexForDayLabel === 'function') {
+                    var mapped = datasetIndexForDayLabel(offset);
+                    if (mapped !== null && mapped !== undefined) dsIdx = mapped;
+                }
+                var t0 = Date.parse(d0 + 'T12:00:00Z');
+                if (isFinite(t0)) d = new Date(t0 + dsIdx * 86400000);
+            }
+        } catch (eD0) { d = null; }
+        if (!d) {
+            d = new Date();
+            d.setDate(d.getDate() + offset);
+        }
         var k = dateKeyInTimeZone('Europe/Rome', d);
         return baseLabel + ' ' + k.slice(8, 10) + '/' + k.slice(5, 7);
     }
@@ -45501,7 +45722,7 @@ syncSelect('lightning-source-select', [
             return;
         }
         if (badge) {
-            badge.textContent = '6 macro-aree \u00B7 punti provincia del dataset';
+            badge.textContent = '6 macro-aree \u00B7 ' + italiaSynthesis.usedPoints + ' punti provincia';
             badge.title = italiaSynthesis.provinceCount + ' province, ' + italiaSynthesis.usedPoints + ' punti del payload';
         }
         var html = '';
@@ -45904,6 +46125,8 @@ syncSelect('lightning-source-select', [
                 ' (giorni Open-Meteo partono dal giorno del fetch). Uso ' + _effD0 + '.');
         }
         datasetState.day0 = _effD0 || meta.day0 || '';
+        datasetState.runKey = (meta && meta.run_info && meta.run_info.run_key !== undefined && meta.run_info.run_key !== null) ? String(meta.run_info.run_key) : '';
+        datasetState.fetchedAt = (meta && ((meta.run_info && meta.run_info.fetched_at) || meta.generated_at)) || '';
         datasetState.pointCount = points.length;
         datasetState.virtualCount = (DENSIFY._status && DENSIFY._status.virtuals) || 0;
         // 1.2.4.58 - orizzonte REALE letto dal payload (72 h = 3 giorni, 48 h = 2).
@@ -45912,6 +46135,21 @@ syncSelect('lightning-source-select', [
         datasetState.hours = hoursSeen || (payload && payload.hours) || 0;
         var hourlyDays = datasetState.hours ? Math.floor(datasetState.hours / 24) : 0;
         datasetState.days = hourlyDays || daysSeen || (payload && payload.days) || 0;
+        var _ecCov = null;
+        try { if (typeof ecmwfHourlyCoverage === 'function') _ecCov = ecmwfHourlyCoverage(points); } catch (eCov) { _ecCov = null; }
+        datasetState.ecmwfCoverage = _ecCov;
+        try {
+            if (_ecCov && _ecCov.fields_total && typeof document !== 'undefined' && document) {
+                var _selM = document.getElementById('weather-model-select');
+                if (_selM && _selM.options) {
+                    for (var _oi = 0; _oi < _selM.options.length; _oi++) {
+                        if (_selM.options[_oi].value === dualModel) {
+                            _selM.options[_oi].textContent = 'Best Match + ECMWF \u2014 Analisi combinata (ECMWF ' + _ecCov.fields_covered + '/' + _ecCov.fields_total + ' campi orari)';
+                        }
+                    }
+                }
+            }
+        } catch (eOpt) {}
         // Selezione iniziale "Oggi" → indice REALE del dataset (offset dalla data locale
         // Europe/Rome al dataset.day0). MAI assumere dayIndex===0 come sinonimo di "Oggi".
         var initIdx = datasetIndexForDayLabel(0);
@@ -45934,7 +46172,7 @@ syncSelect('lightning-source-select', [
         if (typeof syncDayButtons === 'function') syncDayButtons();
         if (typeof syncChartModelSelect === 'function') syncChartModelSelect();
         var statusEl = document.getElementById('status-msg');
-        if (statusEl) statusEl.innerText = 'Dati meteo dal dataset derivato · ' + datasetState.day0 + ' · ' + points.length + ' punti reali + ' + datasetState.virtualCount + ' virtuali (IDW) · ' + DATASET_COVERED_MODELS.length + ' modelli (' + DATASET_COVERED_MODELS.join(', ') + ') · ' + (datasetState.hours || '?') + ' h · generato ' + datasetState.generatedAt + ' · oggi=' + dateKeyInTimeZone('Europe/Rome', new Date());
+        if (statusEl) statusEl.innerText = 'Dati meteo dal dataset derivato · ' + datasetState.day0 + ' · ' + points.length + ' punti reali + ' + datasetState.virtualCount + ' virtuali (IDW) · ' + DATASET_COVERED_MODELS.length + ' modelli (' + DATASET_COVERED_MODELS.join(', ') + ') · ' + (datasetState.hours || '?') + ' h · generato ' + datasetState.generatedAt + ' · oggi=' + dateKeyInTimeZone('Europe/Rome', new Date()) + ((_ecCov && _ecCov.fields_total) ? (' · ECMWF ' + _ecCov.fields_covered + '/' + _ecCov.fields_total + ' campi orari (' + _ecCov.fields_null + ' vuoti: dinamica da best_match)') : '');
         if (initIdx === null || initIdx === undefined) {
             if (statusEl) statusEl.innerText += ' · Dati disponibili dal ' + datasetState.day0 + ' (oggi non coperto dal dataset).';
         }

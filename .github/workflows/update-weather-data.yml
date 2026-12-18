@@ -314,13 +314,15 @@ jobs:
             fi
           fi
 
-      # TENDENZA 7 GIORNI (file AGGIUNTIVO e SEPARATO): solo campi daily di
-      # Open-Meteo, 107 province, data/latest/weekly.json. NON tocca
-      # meteorisk-points.json ne' i 49 campi orari.
-      # continue-on-error: un 429 di Open-Meteo non deve far fallire il
-      # workflow; il file precedente resta valido. Il passo sta DOPO il publish
-      # (data/latest esiste) e PRIMA dell'artifact: quando c'e' un deploy il
-      # weekly.json appena scritto entra in _site/data/latest.
+      # TENDENZA 7 GIORNI (1.3.1.19): generata DAL dataset pubblicato, nessuna
+      # rete — stesso punto (provinces[].selected_point.id, worst-point
+      # best_match) e stessa metrica oraria 24 h della scheda Provincia, ore
+      # 0..71 da meteorisk-points.json + 72..167 da hourly_extended.json.
+      # NON tocca meteorisk-points.json ne' i 49 campi orari.
+      # continue-on-error: un dataset incoerente/mancante non deve far fallire
+      # il workflow; il file precedente resta valido. Il passo sta DOPO il
+      # publish (data/latest esiste) e PRIMA dell'artifact: quando c'e' un
+      # deploy il weekly.json appena scritto entra in _site/data/latest.
       - name: Build tendenza 7 giorni (weekly, 107 province)
         id: weekly
         continue-on-error: true

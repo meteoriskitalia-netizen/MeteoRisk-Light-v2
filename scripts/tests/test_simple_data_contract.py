@@ -9,8 +9,10 @@ obbligatori.
 
 Copre:
   - 107 province, 3 giorni, 20 campi per giorno, `selected_point` presente;
-  - weekly.json: 107 province x 7 giorni x 8 campi (tmax,tmin,prcp,pprob,
-    wind,gust,code,et0);
+  - weekly.json: 107 province x 7 giorni, stesso punto della scheda Provincia
+    (selected_point, worst-point best_match); campi sempre presenti: tmax, tmin,
+    prcp, pprob, wind, code; gust solo giorni 1-3 (assente in hourly_extended);
+    et0 non e' nel dataset a punti (dichiarato in unavailable_fields di weekly);
   - simple_hourly.json: 107 x 168 x 5 (t,p,pp,w,c) quando l'estensione
     `hourly_extended.json` e' pubblicata; 107 x 72 x 5 se il dataset e' ancora
     a 72 ore (skip dichiarato se il file non c'e');
@@ -99,13 +101,24 @@ def test_weekly_contract():
     assert w["forecast_days"] == 7
     assert len(w["days"]) == 7
     assert len(w["provinces"]) == 107
-    expected = ("tmax", "tmin", "prcp", "pprob", "wind", "gust", "code", "et0")
+    if "point_rule" not in w:
+        pytest.skip("weekly.json in formato precedente (in attesa di rigenerazione dal workflow)")
+    assert w["source"] == "best_match"
+    assert "selected_point.id" in w["point_rule"]
+    assert len(w.get("point_ids") or {}) == 107
+    assert "et0" in (w.get("unavailable_fields") or {})
+    expected = ("tmax", "tmin", "prcp", "pprob", "wind", "code")
     for sigla, recs in w["provinces"]:
         assert isinstance(sigla, str) and len(sigla) <= 3
         assert len(recs) == 7
-        for r in recs:
+        for d, r in enumerate(recs):
             for k in expected:
                 assert k in r, "%s: manca %s" % (sigla, k)
+            assert "et0" not in r, "%s: et0 non e' nel dataset a punti" % sigla
+            if d < 3:
+                assert "gust" in r, "%s giorno %d: manca gust" % (sigla, d)
+            else:
+                assert "gust" not in r, "%s giorno %d: gust assente nell'estensione" % (sigla, d)
 
 
 @pytest.mark.skipif(not os.path.exists(HOURLY), reason="simple_hourly.json non pubblicato")
