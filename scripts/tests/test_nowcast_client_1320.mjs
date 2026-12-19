@@ -22,6 +22,7 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { appPath, appHtml, appVersion, REPO_ROOT } from './_app_path.mjs';
+const APP_VER = appVersion();
 
 const require = createRequire(import.meta.url);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -173,7 +174,7 @@ ok('worker: messaggi config/ready e compute senza slot -> errore no_slot',
 // ===========================================================================
 // 2) STATICI HTML
 // ===========================================================================
-ok('APP_VERSION = 1.3.2.0', /const APP_VERSION = '1\.3\.2\.0';/.test(appHtml()) && appVersion() === '1.3.2.0', appVersion());
+ok('APP_VERSION = versione del file attivo (' + APP_VER + ')', new RegExp("const APP_VERSION = '" + APP_VER.replace(/\./g, '\\.') + "';").test(src));
 ok('HTML: badge #nowcast-client-badge nel markup della riga slot',
   /<span id="nowcast-slot"[^>]*>slot -<\/span>\s*\n\s*<span id="nowcast-client-badge" data-state="off" style="display:none;"/.test(src));
 ok('HTML: costante worker versionato client/nowcast-worker.js + ?v=APP_VERSION',
@@ -263,7 +264,10 @@ ok('lead +45 senza URL client -> null (resta server)', ctx.nowcastClientImageFor
 ok('lead +65/+70 (fuori 5..60) -> null (resta server)', ctx.nowcastClientImageFor({ lead: 65 }) === null &&
   ctx.nowcastClientImageFor({ lead: 70 }) === null);
 NC.result.slotMs = SRV + 300000;
-ok('slot client diverso dal payload -> null (nessuna etichetta fuori sincrono)',
+ok('slot client piu\' recente del payload (+5 min) -> blob mostrato subito (1.3.2.1)',
+  (ctx.nowcastClientImageFor({ lead: 5 }) || {}).url === 'blob:5');
+NC.result.slotMs = SRV - 900000;
+ok('risultato client piu\' vecchio di 2 slot del payload (+15 min) -> null (stantio)',
   ctx.nowcastClientImageFor({ lead: 5 }) === null);
 NC.result.slotMs = SRV;
 
@@ -336,13 +340,13 @@ for (const wf of ['deploy-pages.yml', 'nowcast-frame.yml', 'radar-engine.yml', '
     /cp client\/nowcast-worker\.js _site\/client\/nowcast-worker\.js/.test(y));
 }
 const swSrc = read(path.join(REPO_ROOT, 'sw.js'));
-ok('sw.js CACHE_NAME = mri-1.3.2.0 (versione client attiva)',
-  /var CACHE_NAME = 'mri-1\.3\.2\.0';/.test(swSrc) && appVersion() === '1.3.2.0');
+ok('sw.js CACHE_NAME = mri-' + APP_VER + ' (versione client attiva)',
+  swSrc.indexOf("var CACHE_NAME = 'mri-" + APP_VER + "';") >= 0);
 ok('sw.js: tile SRI DPC restano coperti da RE_DPC_TILE/FRAME_CACHE (nessuna cache nuova)',
   /FRAME_TTL_MS = 30 \* 60 \* 1000/.test(swSrc) && /MAX_FRAMES_PER_FAMILY = 6/.test(swSrc));
-ok('VERSION: BUILD=263 e APP_FILE=mri-light-1.3.2.0.html',
-  /^VERSION=1\.3\.2\.0\nBUILD=263\n/.test(read(path.join(REPO_ROOT, 'VERSION'))) &&
-  /^APP_FILE=mri-light-1\.3\.2\.0\.html$/m.test(read(path.join(REPO_ROOT, 'VERSION'))) &&
+ok('VERSION: VERSION/BUILD/APP_FILE coerenti con il file attivo',
+  read(path.join(REPO_ROOT, 'VERSION')).split(/\r?\n/).slice(0, 4).join('|') ===
+    'VERSION=' + APP_VER + '|BUILD=' + (read(path.join(REPO_ROOT, 'VERSION')).match(/^BUILD=(\d+)$/m) || [])[1] + '|DATE=2026-12-19|APP_FILE=mri-light-' + APP_VER + '.html' &&
   fs.existsSync(appPath()));
 
 console.log(`\nRESULT: ${failures === 0 ? 'PASS' : 'FAIL'} (${failures} errori)`);
