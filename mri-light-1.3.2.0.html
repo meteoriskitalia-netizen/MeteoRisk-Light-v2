@@ -1297,6 +1297,10 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         .nowcast-panel-title { font-size: 11px; color: #64748b; }
         /* 1.3.0.80 - riga slot + pulsante Aggiorna del nowcast. */
         .nowcast-slot-row { display: inline-flex; align-items: center; gap: 8px; font-size: 10px; color: #94a3b8; }
+        /* 1.3.2.0 - badge del nowcast calcolato nel browser (N1) o fallback server. */
+        #nowcast-client-badge { display: none; align-items: center; padding: 1px 7px; border-radius: 999px; border: 1px solid #334155; background: #0b1220; color: #7dd3fc; font-size: 10px; white-space: nowrap; }
+        #nowcast-client-badge[data-state="fallback"] { color: #cbd5e1; border-color: #475569; }
+        #nowcast-client-badge[data-state="ready"], #nowcast-client-badge[data-state="computing"] { color: #94a3b8; }
         #nowcast-refresh { padding: 2px 8px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 10px; cursor: pointer; }
         #nowcast-refresh:hover { background: #334155; }
         #nowcast-refresh:disabled { opacity: .6; cursor: default; }
@@ -2307,7 +2311,14 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
              Entrambi indipendenti dalla sorgente del pannello; default OFF. -->
         <button type="button" id="live-toggle-snowest" class="sc-toggle" onclick="toggleLiveSnowEst()" title="STIMA, non osservazione: overlay raster da SRI DPC (> 0,1 mm/h) e Tw = Stull 2011 da TEMP DPC (~2 km) + umidita' Open-Meteo; neve Tw <= 0,5 C (tratteggio ciano), mista 0,5 < Tw <= 1,5 C (tratteggio ambra). Dati data/radar/snow_est.json + snow_est.webp. Spento di default.">Neve stimata radar+T</button>
         <button type="button" id="live-toggle-snowmetar" class="sc-toggle" onclick="toggleLiveSnowMetar()" title="OSSERVATO diretto (METAR/SPECI): stazioni che riportano neve in atto, con quota, Tw, visibilita' ed eta'. Snapshot server-side IEM IT__ASOS con QC wet-bulb <= 2,5 C. Se 0 stazioni lo dichiara. Spento di default.">Neve in atto (METAR)</button>
-        <!-- 1.3.1.24 - NEVE POSSIBILE (STIMA DA T E QUOTA, euristica non validata):
+        <!-- 1.3.2.0 - NOWCAST LATO CLIENT (N1 NEL BROWSER):
+         worker classico client/nowcast-worker.js + core client/nowcast-core.js;
+         badge «Calcolato nel browser · N1 · slot ...», fallback silenzioso al
+         server (errore/timeout 30 s/worker non supportato/copertura incompleta).
+         Timeline/lead, probabilita'/ensemble, nuvole IR, maschera copertura e
+         legenda restano quelli del server; i lead 5..60 usano l'immagine N1 del
+         browser quando lo slot coincide con source_slot del payload server. -->
+    <!-- 1.3.1.24 - NEVE POSSIBILE (STIMA DA T E QUOTA, euristica non validata):
          fallback distinto per il gap Appennino quando il modello dà T<=0 + precip
          ma SWE=0 / snow_fraction<0,5. Condizione: ora T<=0 e precip>0, Tmin<=0,
          snow_fraction<0,5 e (SWE=0 o snow_fraction<0,3); quota punto >= FL_min-500
@@ -2957,6 +2968,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 <!-- 1.3.0.80 - Freshness dello slot + aggiornamento manuale. -->
                 <div class="nowcast-slot-row">
                     <span id="nowcast-slot" title="Slot sorgente del nowcast e quanti minuti sono passati">slot -</span>
+                    <span id="nowcast-client-badge" data-state="off" style="display:none;" title=""></span>
                     <button type="button" id="nowcast-refresh" onclick="nowcastManualRefresh()" title="Rileggi ora data/radar/nowcast.json e aggiorna i frame del nowcast">Aggiorna</button>
                 </div>
             </div>
@@ -4637,9 +4649,14 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.1.24';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.0';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-19';
     const APP_CHANGELOG = [
+{ version: '1.3.2.0', date: '2026-12-19', changes: [
+  "NOWCAST LATO CLIENT (N1 NEL BROWSER) — il nowcast del server resta la fonte primaria e il fallback; quando il prodotto Nowcast viene aperto, un Web Worker classico (client/nowcast-worker.js + client/nowcast-core.js, ~17 KB gzip totali) legge l'ultimo slot SRI da findLastProductByType?type=SRI (200, CORS per l'origin; fallback source_slot del payload / slot arrotondato a 5 min), scarica i tile WebP SRI DPC z6 (16 richieste/frame: 12 valide + 4 403 fuori copertura, ~15 KB), li decodifica con createImageBitmap+canvas, calcola N1 (porto JS di sm20: piramidale 8/5 su 3 coppie, mediana, cap 110 km/h azzerato, smoother sigma 8 km, 12 lead 5..60 min) e restituisce 12 ImageBitmap. Il client li converte in blob URL e li mostra nello stesso L.imageOverlay (pane nowcastPane z 407, opacita' 0,75) con gli stessi stop DPC_SRI_STOPS e la stessa rampa alpha del server. Badge «Calcolato nel browser · N1 · slot HH:MM UTC». Integrazione timeline: la timeline resta quella del payload server (18 lead 5..90, valid_time del server); i lead 5..60 usano l'immagine client SOLO quando lo slot del risultato coincide con source_slot del payload (stessi bounds del ritaglio footprint via setBounds); 65..90 restano il WebP del server; un risultato piu' recente del payload viene tenuto pronto e applicato al refresh server allineato (nessun salto). Vista probabilita'/ensemble, nuvole IR, maschera copertura e legenda restano server: nessuna soglia toccata. Fallback silenzioso al server: errore worker, timeout 30 s, Worker non supportato, decodifica non supportata, frame/tile mancanti (copertura incompleta), conversione immagini incompleta -> resta il WebP del server e badge «Server (fallback)»; si ritenta al refresh successivo (5 min) o manuale. Mobile: downscale 2 (griglia ~4 km 364x392).",
+  "File: client/nowcast-core.js (33.316 B, 811 righe) e client/nowcast-worker.js (24.000 B, 519 righe, importScripts propaga ?v=); copiati in _site/client/ dai 4 workflow che costruiscono _site (deploy-pages, nowcast-frame, radar-engine, update-weather-data). sw.js CACHE_NAME=mri-1.3.2.0 (nessuna nuova cache: i tile SRI DPC sono gia' coperti da RE_DPC_TILE/FRAME_CACHE con TTL 30 min, 6 slot per famiglia).",
+  "Test: nuovo scripts/tests/test_nowcast_client_1320.mjs (core/worker: decode RGBA R*100/255, alpha 0 copertura, colorize/rampa alpha, griglia crop z6 728x784, messaggi worker config/compute/error, selezione immagine client per lead 5..60 e fallback 65..90/slot diverso; statici HTML/workflow); test_html_js_syntax.py; node --check su core, worker e sw.js; suite .mjs senza regressioni; verifica browser reale Edge headless (worker parte, badge, immagini sovrapposte, cambio lead, fallback simulato, mobile, 0 eccezioni/errori console) e live post-deploy. CACHE_NAME=mri-1.3.2.0."
+] },
 { version: '1.3.1.24', date: '2026-12-19', changes: [
   "NEVE POSSIBILE — FALLBACK DICHIARATO (STIMA/EURISTICA NON VALIDATA, nessun accumulo in cm) per il gap Appennino: quando il modello dà T≤0 e precipitazione ma SWE=0 / snow_fraction<0,5, il client non mostra più solo Gelicidio. Nuovo badge distinto «Neve possibile» (id snow_possible, icona e tratteggio dedicati, etichetta/tooltip «Neve possibile (stima da T e quota)», level_word «Stima», heuristic:true, value/unit null, NESSUN livello di accumulo L1-L4 e nessun cm). Regola esatta: ora con T ≤ 0 °C e precipitazione > 0 mm; Tmin ≤ 0 °C; snow_fraction < 0,5 e (SWE totale = 0 oppure snow_fraction < 0,3 = soglia di fase liquida del gelicidio); quota del punto ≥ FL_min − 500 m se freezing_level_height è disponibile, altrimenti senza FL Tmin < 0 °C. Offset 500 m = SCELTA INGEGNERISTICA non validata. Dove la stima scatta è alternativa al gelicidio (frSignal non emesso); dove la quota resta sotto FL_min−500 o Tmin>0 il gelicidio/pioggia restano invariati. Soglie/gate esistenti SnowIceBadge 1/3/5/10 cm/6 h, Tmin≤0, snow_fraction≥0,5 e logica P1 NON toccati; badge neve vero (SWE/snow_fraction) invariato.",
   "MISURA (stesso dataset live 2026-12-18T10:45:48Z, 306 punti reali × 2 modelli × 3 giorni): caso AQ 2097 ECMWF IFS (Tmin −2,7/−2,2/−0,4 °C, precip 4,3/21,4/31,8 mm, SWE 0,00, FL assente): prima Gelicidio L2/L3/L3, dopo Neve possibile (stima) in tutti e 3 i giorni; best_match AQ 2097 (Tmin >0, SWE 0) invariato (nessun badge). Casi a valle invariati: T>0 nessuna stima; FL disponibile con quota < FL−500 resta gelicidio. Neve vera (SWE/snow_fraction) invariata. buildSnowIcePayload ora passa freezing_level_height; modulo SnowIceBadge 3.1.0.",
@@ -32318,6 +32335,9 @@ function toggleForecastMaps() {
         nowcastUpdateSlot();
         nowcastSyncProductOption();
         nowcastCloudsRefresh();
+        // 1.3.2.0 - allinea il risultato N1 del browser allo slot del payload
+        // (se lo slot coincide lo attiva) e prepara il calcolo dello slot nuovo.
+        if (typeof nowcastClientOnServerData === 'function') nowcastClientOnServerData(d);
         if (nowcastState.on) {
             // Riallinea etichetta/legenda/layer alla vista effettiva del
             // frame corrente dopo un refresh del payload.
@@ -32371,6 +32391,7 @@ function toggleForecastMaps() {
         if (!nowcastState.timelineActive || nowcastState.refreshing) return;
         var btn = document.getElementById('nowcast-refresh');
         nowcastState.refreshing = true;
+        nowcastClient.failedSlotMs = null;
         if (btn) { btn.disabled = true; btn.textContent = 'aggiorno\u2026'; }
         nowcastUpdateSlot('aggiorno\u2026');
         nowcastFetchData(function (d) {
@@ -32937,7 +32958,22 @@ function toggleForecastMaps() {
         if (!leads.length || !nowcastState.layer) return;
         if (nowcastState.frame < 0) nowcastState.frame = 0;
         if (nowcastState.frame > leads.length - 1) nowcastState.frame = leads.length - 1;
-        try { nowcastState.layer.setUrl(nowcastSrc(leads[nowcastState.frame])); } catch (e) { }
+        // 1.3.2.0 - con il risultato N1 del browser attivo e lo stesso slot del
+        // payload server, i lead 5..60 usano l'immagine calcolata nel browser sui
+        // bounds del ritaglio footprint; gli altri (65..90) e il fallback restano
+        // il WebP del server sui bounds pieni della griglia.
+        var ci = (typeof nowcastClientImageFor === 'function') ? nowcastClientImageFor(leads[nowcastState.frame]) : null;
+        try {
+            if (ci) {
+                nowcastState.layer.setUrl(ci.url);
+                if (typeof nowcastState.layer.setBounds === 'function') nowcastState.layer.setBounds(ci.bounds);
+            } else {
+                nowcastState.layer.setUrl(nowcastSrc(leads[nowcastState.frame]));
+                if (typeof nowcastState.layer.setBounds === 'function' && nowcastState.data && nowcastState.data.grid) {
+                    nowcastState.layer.setBounds(nowcastBounds(nowcastState.data.grid.bounds));
+                }
+            }
+        } catch (e) { }
         // Le nuvole seguono lo STESSO lead (contesto estrapolato): non sono
         // piu' uno sfondo fermo.
         nowcastCloudsSetLead(leads[nowcastState.frame].lead);
@@ -33042,12 +33078,14 @@ function toggleForecastMaps() {
             nowcastShow(true);
             nowcastTimelineActivate();
             nowcastStartAutoRefresh();
+            if (typeof nowcastClientRefresh === 'function') nowcastClientRefresh();
         });
         return false;
     }
     function nowcastProductOff() {
         nowcastState.timelineActive = false;
         nowcastStopAutoRefresh();
+        if (typeof nowcastClientCancel === 'function') nowcastClientCancel();
         if (syncTimelineSource === 'nowcast' && isSyncPlaying) stopSyncPlay();
         nowcastShow(false);
         var frames = document.getElementById('tile-load-frames');
@@ -33096,6 +33134,7 @@ function toggleForecastMaps() {
             if (nc) nc.style.display = 'none';
         }
         if (nowcastState.on || nowcastState.layer) nowcastShow(false);
+        if (typeof nowcastClientCancel === 'function') nowcastClientCancel();
         // Cambio prodotto: MAI lasciare nuvole, fondo scurito o base
         // satellite del Nowcast sulla mappa. Il toggle torna OFF.
         if (typeof nowcastCloudsOff === 'function' &&
@@ -33110,6 +33149,449 @@ function toggleForecastMaps() {
             nowcastBackgroundRemove();
         }
     }
+    // ======================================================================
+    // 1.3.2.0 - NOWCAST LATO CLIENT (N1 nel browser, worker classico).
+    // PERCHE': il nowcast del server resta la fonte primaria e il fallback; quando
+    // il prodotto Nowcast viene aperto, un Web Worker scarica i tile SRI DPC z6
+    // dello slot, calcola N1 (porto JS di sm20: piramidale 8/5, 3 coppie,
+    // mediana, cap 110 km/h, smoother sigma 8 km, 12 lead 5..60) e restituisce
+    // 12 ImageBitmap. Il client li converte in blob URL e li mostra nello STESSO
+    // L.imageOverlay (pane nowcastPane z 407, opacita' 0,75), con gli stessi stop
+    // DPC_SRI_STOPS e la stessa rampa alpha del server.
+    // INTEGRAZIONE DICHIARATA:
+    //  - la timeline resta quella del payload server (18 lead 5..90, valid_time
+    //    del server): i frame 5..60 usano l'immagine client SOLO quando lo slot
+    //    del risultato coincide con source_slot del payload (stessi bounds del
+    //    ritaglio footprint, setBounds sul layer); 65..90 restano il WebP server.
+    //  - vista Probabilita'/ensemble, nuvole IR, maschera copertura e legenda
+    //    restano quelli del server (nessuna soglia toccata).
+    //  - se il risultato del worker e' di uno slot piu' recente del payload
+    //    server viene tenuto pronto e applicato al refresh server che si allinea
+    //    (nessun salto di timeline ne' etichette fuori sincrono).
+    //  - fallback: errore worker / timeout 30 s / worker non supportato /
+    //    decodifica non supportata / frame o tile mancanti (copertura incompleta)
+    //    -> resta il WebP del server, badge discreto «Server (fallback)», nessun
+    //    errore visibile; si ritenta al refresh successivo (5 min) o manuale.
+    // ======================================================================
+    var NOWCAST_CLIENT_WORKER_URL = 'client/nowcast-worker.js';
+    var NOWCAST_CLIENT_SLOT_API = 'https://radar-api.protezionecivile.it/findLastProductByType?type=SRI';
+    var NOWCAST_CLIENT_LEADS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
+    var NOWCAST_CLIENT_TIMEOUT_MS = 30000;
+    var nowcastClient = {
+        worker: null, seq: 0, job: null, timer: null,
+        results: {}, result: null, busy: false,
+        failedSlotMs: null, lastReason: null, state: 'off',
+        lastApiSlotMs: null, lastVia: null
+    };
+    function nowcastClientSlotIso(ms) {
+        try { return new Date(Number(ms)).toISOString().replace(/\.\d{3}Z$/, 'Z'); }
+        catch (e) { return null; }
+    }
+    function nowcastClientSlotLabel(ms) {
+        try { return new Date(Number(ms)).toISOString().slice(11, 16) + ' UTC'; }
+        catch (e) { return ''; }
+    }
+    function nowcastClientServerSlotMs() {
+        var d = nowcastState.data;
+        if (!d || !d.source_slot) return null;
+        var ms = Date.parse(d.source_slot);
+        return isFinite(ms) ? ms : null;
+    }
+    function nowcastClientMobile() {
+        try {
+            if (typeof window !== 'undefined' && window.matchMedia &&
+                window.matchMedia('(max-width: 820px)').matches) return true;
+            if (typeof navigator !== 'undefined' &&
+                /Mobi|Android|iPhone|iPad/i.test(String(navigator.userAgent || ''))) return true;
+        } catch (e) { }
+        return false;
+    }
+    function nowcastClientDiscardResult(r) {
+        if (!r || !r.urls) return;
+        for (var k in r.urls) {
+            if (!Object.prototype.hasOwnProperty.call(r.urls, k)) continue;
+            try { URL.revokeObjectURL(r.urls[k]); } catch (e) { }
+        }
+        r.urls = {};
+    }
+    function nowcastClientBadgeUpdate(state, detail) {
+        var el = document.getElementById('nowcast-client-badge');
+        if (!el) return;
+        var txt = '', title = '';
+        if (state === 'active' && nowcastClient.result) {
+            var r = nowcastClient.result;
+            txt = 'Calcolato nel browser \u00b7 N1 \u00b7 slot ' + nowcastClientSlotLabel(r.slotMs);
+            title = 'Campo N1 calcolato nel browser dallo slot SRI DPC ' +
+                (r.slotIso || nowcastClientSlotIso(r.slotMs) || '?') + ' (tile z6, ' +
+                ((r.meta && r.meta.framesUsed) || '?') + ' frame); non e\' il WebP del server.';
+        } else if (state === 'computing') {
+            txt = 'Calcolo nel browser (N1)\u2026';
+            title = 'Il worker calcola N1 dai tile SRI DPC; nel frattempo resta visibile il nowcast del server.';
+        } else if (state === 'ready') {
+            var ms = Number(detail);
+            txt = 'N1 pronto \u00b7 slot ' + (isFinite(ms) && ms ? nowcastClientSlotLabel(ms) : '?');
+            title = 'Risultato N1 del browser pronto per uno slot piu\' recente del payload server: viene mostrato appena il payload si allinea (nessun salto di timeline).';
+        } else if (state === 'fallback') {
+            txt = 'Server (fallback)';
+            title = 'Calcolo nel browser non riuscito' +
+                (nowcastClient.lastReason ? ' (' + nowcastClient.lastReason + ')' : '') +
+                ': resta il nowcast del server.';
+        }
+        el.setAttribute('data-state', state || 'off');
+        if (!txt) { el.textContent = ''; el.style.display = 'none'; el.title = ''; return; }
+        el.textContent = txt;
+        el.title = title || '';
+        el.style.display = 'inline-flex';
+    }
+    function nowcastClientUpdateState() {
+        if (nowcastClient.result) {
+            nowcastClient.state = 'active';
+            nowcastClientBadgeUpdate('active');
+            return;
+        }
+        if (nowcastClient.job || nowcastClient.busy) {
+            nowcastClient.state = 'computing';
+            nowcastClientBadgeUpdate('computing');
+            return;
+        }
+        var srv = nowcastClientServerSlotMs();
+        var newerMs = null;
+        for (var k in nowcastClient.results) {
+            if (!Object.prototype.hasOwnProperty.call(nowcastClient.results, k)) continue;
+            var rr = nowcastClient.results[k];
+            if (rr && srv !== null && rr.slotMs > srv && (newerMs === null || rr.slotMs > newerMs)) {
+                newerMs = rr.slotMs;
+            }
+        }
+        if (newerMs !== null) {
+            nowcastClient.state = 'ready';
+            nowcastClientBadgeUpdate('ready', newerMs);
+            return;
+        }
+        if (nowcastClient.state === 'fallback') {
+            nowcastClientBadgeUpdate('fallback');
+            return;
+        }
+        nowcastClient.state = 'off';
+        nowcastClientBadgeUpdate('off');
+    }
+    function nowcastClientFailActive(code, message, slotMs) {
+        if (nowcastClient.timer) { clearTimeout(nowcastClient.timer); nowcastClient.timer = null; }
+        var job = nowcastClient.job;
+        nowcastClient.job = null;
+        nowcastClient.busy = false;
+        var failedSlot = (slotMs !== undefined && slotMs !== null) ? Number(slotMs)
+            : (job && job.slotMs ? job.slotMs : null);
+        if (failedSlot) nowcastClient.failedSlotMs = failedSlot;
+        nowcastClient.lastReason = code || 'error';
+        if (nowcastClient.result) {
+            nowcastClientUpdateState();
+            return;
+        }
+        nowcastClient.state = 'fallback';
+        nowcastClientBadgeUpdate('fallback');
+        try { nowcastApplyFrame(); } catch (e) { }
+    }
+    function nowcastClientImageFor(item) {
+        if (!nowcastClient || !nowcastClient.result || !item) return null;
+        var lead = Number(item.lead);
+        if (!isFinite(lead)) return null;
+        var r = nowcastClient.result;
+        var u = r.urls && r.urls[String(lead)];
+        if (!u) return null;
+        var srv = nowcastClientServerSlotMs();
+        if (srv !== null && r.slotMs !== srv) return null;
+        return { url: u, bounds: r.bounds };
+    }
+    function nowcastClientTargetSlot(apiMs) {
+        var srv = nowcastClientServerSlotMs();
+        if (apiMs && (!srv || apiMs >= srv)) return apiMs;
+        if (srv) return srv;
+        if (apiMs) return apiMs;
+        return Math.floor(Date.now() / 300000) * 300000;
+    }
+    function nowcastClientFetchLatestSlot(cb) {
+        if (typeof fetch !== 'function') { cb(null, 'no_fetch'); return; }
+        var done = false;
+        function finish(ms, via) {
+            if (done) return;
+            done = true;
+            cb(ms || null, via || 'none');
+        }
+        var timer = setTimeout(function () { finish(null, 'api_timeout'); }, 5000);
+        try {
+            fetch(NOWCAST_CLIENT_SLOT_API, {
+                method: 'GET', mode: 'cors', cache: 'no-store', credentials: 'omit'
+            }).then(function (r) {
+                return r && r.ok ? r.json() : null;
+            }).then(function (j) {
+                clearTimeout(timer);
+                var lp = j && j.lastProducts;
+                var t = (lp && lp.length && lp[0] && Number(lp[0].time)) || null;
+                if (t && isFinite(t)) finish(t, 'api');
+                else finish(null, 'api_no_slot');
+            }, function () {
+                clearTimeout(timer);
+                finish(null, 'api_error');
+            });
+        } catch (e) {
+            clearTimeout(timer);
+            finish(null, 'api_throw');
+        }
+    }
+    function nowcastClientEnsureWorker() {
+        if (nowcastClient.worker) return nowcastClient.worker;
+        if (typeof Worker === 'undefined') {
+            nowcastClientFailActive('worker_unsupported', 'Worker non disponibile');
+            return null;
+        }
+        try {
+            var v = (typeof APP_VERSION !== 'undefined' && APP_VERSION)
+                ? ('?v=' + encodeURIComponent(APP_VERSION)) : '';
+            var w = new Worker(NOWCAST_CLIENT_WORKER_URL + v);
+            w.onmessage = function (ev) { nowcastClientOnMessage(ev.data); };
+            w.onerror = function (ev) {
+                try { if (nowcastClient.worker === w) nowcastClient.worker = null; } catch (e) { }
+                try { w.terminate(); } catch (e) { }
+                nowcastClientFailActive('worker_error', ev && ev.message ? ev.message : 'errore worker');
+            };
+            nowcastClient.worker = w;
+            var stops = (typeof DPC_SRI_STOPS !== 'undefined' && DPC_SRI_STOPS)
+                ? DPC_SRI_STOPS.map(function (s) { return [s[0], [s[1][0], s[1][1], s[1][2]]]; })
+                : null;
+            w.postMessage({ type: 'config', config: {
+                zoom: 6,
+                downscale: nowcastClientMobile() ? 2 : 1,
+                cropToProduct: true,
+                leads: NOWCAST_CLIENT_LEADS.slice(),
+                n1: { itersQ: 8, itersH: 5, pairs: 3, blurMethod: 'box', smoothKm: 8, capKmh: 110, persistenceFallback: true },
+                n2: null,
+                stops: stops,
+                concurrency: 8, fetchRetries: 1, fetchTimeoutMs: 12000, frameCacheMax: 8,
+                returnType: 'bitmap'
+            } });
+            return w;
+        } catch (e) {
+            nowcastClient.worker = null;
+            nowcastClientFailActive('worker_create_failed', e && e.message);
+            return null;
+        }
+    }
+    function nowcastClientStartJob(slotMs) {
+        var w = nowcastClientEnsureWorker();
+        if (!w) return;
+        var jobId = ++nowcastClient.seq;
+        if (nowcastClient.timer) { clearTimeout(nowcastClient.timer); nowcastClient.timer = null; }
+        if (nowcastClient.job) {
+            try { w.postMessage({ type: 'cancel', jobId: nowcastClient.job.jobId }); } catch (e) { }
+        }
+        nowcastClient.job = { jobId: jobId, slotMs: slotMs };
+        nowcastClient.lastReason = null;
+        nowcastClientUpdateState();
+        nowcastClient.timer = setTimeout(function () {
+            if (!nowcastClient.job || nowcastClient.job.jobId !== jobId) return;
+            try { w.postMessage({ type: 'cancel', jobId: jobId }); } catch (e) { }
+            nowcastClientFailActive('timeout', 'nessun risultato entro ' + NOWCAST_CLIENT_TIMEOUT_MS + ' ms', slotMs);
+        }, NOWCAST_CLIENT_TIMEOUT_MS);
+        try { w.postMessage({ type: 'compute', jobId: jobId, slotMs: slotMs }); }
+        catch (e) { nowcastClientFailActive('compute_post_failed', e && e.message, slotMs); }
+    }
+    function nowcastClientRefresh(force) {
+        if (!nowcastState.on || !nowcastState.timelineActive) return;
+        if (typeof Worker === 'undefined') {
+            nowcastClientFailActive('worker_unsupported', 'Worker non disponibile');
+            return;
+        }
+        if (nowcastClient.job || nowcastClient.busy) return;
+        nowcastClientFetchLatestSlot(function (apiMs, via) {
+            if (!nowcastState.on || !nowcastState.timelineActive) return;
+            if (nowcastClient.job || nowcastClient.busy) return;
+            nowcastClient.lastApiSlotMs = apiMs;
+            nowcastClient.lastVia = via;
+            var slotMs = nowcastClientTargetSlot(apiMs);
+            if (!force && nowcastClient.failedSlotMs === slotMs) {
+                nowcastClientUpdateState();
+                return;
+            }
+            if (nowcastClient.results[String(slotMs)]) {
+                nowcastClientSyncToServerSlot();
+                return;
+            }
+            nowcastClientStartJob(slotMs);
+        });
+    }
+    function nowcastClientOnServerData(d) {
+        if (!nowcastState.on || !nowcastState.timelineActive) return;
+        nowcastClientSyncToServerSlot();
+        nowcastClientRefresh();
+    }
+    function nowcastClientSyncToServerSlot() {
+        var srv = nowcastClientServerSlotMs();
+        var next = (srv !== null) ? (nowcastClient.results[String(srv)] || null) : null;
+        if (srv !== null) {
+            if (next && nowcastClient.result !== next) {
+                nowcastClient.result = next;
+                try { nowcastApplyFrame(); } catch (e) { }
+            } else if (!next && nowcastClient.result) {
+                nowcastClient.result = null;
+                try { nowcastApplyFrame(); } catch (e) { }
+            }
+        }
+        nowcastClientUpdateState();
+    }
+    function nowcastClientCancel() {
+        if (nowcastClient.timer) { clearTimeout(nowcastClient.timer); nowcastClient.timer = null; }
+        if (nowcastClient.job) {
+            var jid = nowcastClient.job.jobId;
+            nowcastClient.job = null;
+            if (nowcastClient.worker) {
+                try { nowcastClient.worker.postMessage({ type: 'cancel', jobId: jid }); } catch (e) { }
+            }
+        }
+        nowcastClient.busy = false;
+        if (!nowcastClient.result) {
+            nowcastClient.state = 'off';
+            nowcastClientBadgeUpdate('off');
+        } else {
+            nowcastClientUpdateState();
+        }
+    }
+    function nowcastClientBounds(grid) {
+        if (grid && grid.bounds_3857 && typeof nowcastBounds === 'function') {
+            try { return nowcastBounds(grid.bounds_3857); } catch (e) { }
+        }
+        if (grid && grid.bounds_latlng && typeof L !== 'undefined' && L.latLngBounds) {
+            try { return L.latLngBounds(grid.bounds_latlng); } catch (e) { }
+        }
+        return null;
+    }
+    function nowcastClientRemember(res) {
+        nowcastClient.results[String(res.slotMs)] = res;
+        var keys = [];
+        for (var k in nowcastClient.results) {
+            if (Object.prototype.hasOwnProperty.call(nowcastClient.results, k)) keys.push(Number(k));
+        }
+        keys.sort(function (a, b) { return b - a; });
+        for (var i = 3; i < keys.length; i++) {
+            if (nowcastClient.result && nowcastClient.result.slotMs === keys[i]) continue;
+            var kk = String(keys[i]);
+            var old = nowcastClient.results[kk];
+            delete nowcastClient.results[kk];
+            nowcastClientDiscardResult(old);
+        }
+    }
+    function nowcastClientStoreResult(res, slotMs) {
+        nowcastClient.busy = true;
+        var grid = res.grid || {};
+        var bounds = nowcastClientBounds(grid);
+        if (!bounds) { nowcastClientFailActive('bad_bounds', 'bounds del risultato assenti', slotMs); return; }
+        var W = Number(grid.W), H = Number(grid.H);
+        if (!(W > 0 && H > 0)) { nowcastClientFailActive('bad_grid', 'griglia del risultato non valida', slotMs); return; }
+        var leads = res.leads || [];
+        var urls = {}, pending = leads.length, done = false, t0 = Date.now();
+        function finish() {
+            if (done) return;
+            done = true;
+            nowcastClient.busy = false;
+            var keys = Object.keys(urls);
+            if (keys.length < NOWCAST_CLIENT_LEADS.length) {
+                for (var u = 0; u < keys.length; u++) { try { URL.revokeObjectURL(urls[keys[u]]); } catch (e) { } }
+                nowcastClientFailActive('leads_incomplete', 'immagini client ' + keys.length + '/' + NOWCAST_CLIENT_LEADS.length, slotMs);
+                return;
+            }
+            var meta = res.meta || {};
+            var result = {
+                slotMs: slotMs, slotIso: res.slotIso || nowcastClientSlotIso(slotMs),
+                grid: { W: W, H: H, bounds_3857: grid.bounds_3857 || null, bounds_latlng: grid.bounds_latlng || null,
+                        zoom: grid.zoom, downscale: grid.downscale, crop: grid.crop },
+                bounds: bounds, urls: urls, convertMs: Date.now() - t0, meta: meta
+            };
+            nowcastClientRemember(result);
+            var srv = nowcastClientServerSlotMs();
+            if (srv === null || result.slotMs === srv) {
+                if (nowcastClient.result !== result) {
+                    nowcastClient.result = result;
+                    try { nowcastApplyFrame(); } catch (e) { }
+                }
+            }
+            nowcastClientUpdateState();
+        }
+        function leadDone(cv, lead) {
+            function accept(blob) {
+                if (blob) {
+                    try { urls[String(lead)] = URL.createObjectURL(blob); } catch (e) { }
+                }
+                pending--;
+                if (pending <= 0) finish();
+            }
+            try {
+                cv.toBlob(function (blob) {
+                    if (blob) { accept(blob); return; }
+                    try {
+                        cv.toBlob(function (png) { accept(png); }, 'image/png');
+                    } catch (e) { accept(null); }
+                }, 'image/webp', 0.82);
+            } catch (e) { accept(null); }
+        }
+        for (var i = 0; i < leads.length; i++) {
+            (function (lc) {
+                var lead = Number(lc && lc.lead);
+                if (!isFinite(lead) || NOWCAST_CLIENT_LEADS.indexOf(lead) === -1) {
+                    pending--;
+                    if (pending <= 0) finish();
+                    return;
+                }
+                try {
+                    var cv = document.createElement('canvas');
+                    cv.width = W; cv.height = H;
+                    var ctx = cv.getContext('2d');
+                    if (!ctx) { pending--; if (pending <= 0) finish(); return; }
+                    if (lc.bitmap) {
+                        ctx.drawImage(lc.bitmap, 0, 0);
+                        if (typeof lc.bitmap.close === 'function') lc.bitmap.close();
+                    } else if (lc.rgba) {
+                        var arr = lc.rgba;
+                        var u8 = (arr instanceof Uint8ClampedArray) ? arr : new Uint8ClampedArray(arr);
+                        if (typeof ImageData !== 'undefined') ctx.putImageData(new ImageData(u8, W, H), 0, 0);
+                        else { pending--; if (pending <= 0) finish(); return; }
+                    } else { pending--; if (pending <= 0) finish(); return; }
+                    leadDone(cv, lead);
+                } catch (e) {
+                    pending--;
+                    if (pending <= 0) finish();
+                }
+            })(leads[i]);
+        }
+        if (!leads.length) finish();
+    }
+    function nowcastClientOnMessage(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'ready' || msg.type === 'progress' || msg.type === 'cancelled') return;
+        if (msg.type !== 'result' && msg.type !== 'error') return;
+        var job = nowcastClient.job;
+        if (!job || msg.jobId !== job.jobId) return;
+        if (nowcastClient.timer) { clearTimeout(nowcastClient.timer); nowcastClient.timer = null; }
+        nowcastClient.job = null;
+        var slotMs = Number(job.slotMs);
+        if (msg.type === 'error') {
+            nowcastClientFailActive(msg.code || 'compute_error', msg.message, slotMs);
+            return;
+        }
+        var res = msg;
+        var meta = res && res.meta;
+        var ts = (meta && meta.tileStats) || {};
+        if (!meta || meta.engine !== 'client-n1' || !res.grid || !res.leads || !res.leads.length) {
+            nowcastClientFailActive('bad_result', 'risultato worker incompleto', slotMs);
+            return;
+        }
+        if (Number(meta.framesUsed || 0) < 2 || Number(ts.framesSkipped || 0) > 0 || Number(ts.errors || 0) > 0) {
+            nowcastClientFailActive('coverage_incomplete',
+                'frame usati ' + meta.framesUsed + ', saltati ' + ts.framesSkipped + ', errori ' + ts.errors, slotMs);
+            return;
+        }
+        nowcastClientStoreResult(res, slotMs);
+    }
+
     function nowcastBoot() {
         nowcastBuildLegend();
         nowcastLoad(function () {

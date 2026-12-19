@@ -1,7 +1,17 @@
-VERSION=1.3.1.24
-BUILD=262
+VERSION=1.3.2.0
+BUILD=263
 DATE=2026-12-19
-APP_FILE=mri-light-1.3.1.24.html
+APP_FILE=mri-light-1.3.2.0.html
+MeteoRisk Light - 1.3.2.0 - NOWCAST LATO CLIENT (N1 NEL BROWSER): worker classico client/nowcast-worker.js + client/nowcast-core.js; il client legge l'ultimo slot SRI DPC, scarica i tile z6, calcola N1 5..60 min e mostra le immagini nello stesso overlay del nowcast (badge «Calcolato nel browser · N1»); timeline/lead, probabilita'/ensemble, nuvole, copertura e legenda restano server; fallback silenzioso al server su errore/timeout/copertura incompleta. (BUILD=263, release)
+VERSION=1.3.2.0
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=263
+RELEASE_TYPE=release
+DATE=2026-12-19
+NOTE=Release 1.3.2.0 BUILD=263 (bump dalla 1.3.1.24 BUILD=262). NOWCAST LATO CLIENT (N1 NEL BROWSER): nuovi client/nowcast-core.js (33.316 B, 811 righe) e client/nowcast-worker.js (24.000 B, 519 righe, worker classico con importScripts che propaga ?v=<APP_VERSION>). Il prodotto Nowcast apre il worker alla prima attivazione: legge l'ultimo slot SRI da findLastProductByType?type=SRI (HTTP 200, CORS per l'origin; fallback source_slot del payload o slot arrotondato a 5 min), scarica i tile SRI DPC z6 (16 richieste/frame: 12 valide + 4 403 fuori copertura, ~15 KB), decodifica con createImageBitmap+canvas, calcola N1 (piramidale 8/5 su 3 coppie, mediana, cap 110 km/h azzerato, smoother sigma 8 km, 12 lead 5..60) e restituisce 12 ImageBitmap convertiti dal client in blob URL. Overlay: stesso L.imageOverlay (pane nowcastPane z 407, opacita' 0,75), stessi stop DPC_SRI_STOPS e rampa alpha del server; setBounds sui bounds del ritaglio footprint (728x784 a z6; mobile downscale 2 -> 364x392). Badge «Calcolato nel browser · N1 · slot HH:MM UTC». Timeline: resta quella server (18 lead 5..90, valid_time server); i lead 5..60 usano l'immagine client solo quando lo slot del risultato coincide con source_slot del payload; 65..90 restano server; un risultato piu' recente del payload resta pronto e si attiva al refresh server allineato. Probabilita'/ensemble, nuvole IR, maschera copertura e legenda restano server (nessuna soglia cambiata). Fallback silenzioso: errore worker, timeout 30 s, Worker non supportato, decodifica non supportata, frame/tile mancanti (copertura incompleta), conversione incompleta -> resta il WebP del server e badge «Server (fallback)»; retry al refresh successivo o manuale. File copiati in _site/client/ dai 4 workflow che costruiscono _site (deploy-pages, nowcast-frame, radar-engine, update-weather-data). sw.js CACHE_NAME=mri-1.3.2.0 (tile SRI DPC gia' coperti da RE_DPC_TILE/FRAME_CACHE). Nuovo html mri-light-1.3.2.0.html; rimosso mri-light-1.3.1.24.html. Test: nuovo scripts/tests/test_nowcast_client_1320.mjs; test_html_js_syntax; node --check core/worker/sw.js; suite .mjs; verifica browser Edge headless e live.
+APP_FILE=mri-light-1.3.2.0.html
 MeteoRisk Light - 1.3.1.24 - NEVE POSSIBILE (STIMA DA T E QUOTA, euristica non validata): quando il modello da' T<=0 + precipitazione ma SWE=0 / snow_fraction<0,5, badge distinto «Neve possibile» (tratteggio, nessun accumulo in cm), alternativo al gelicidio in quota (quota >= FL_min-500 se FL disponibile, altrimenti senza FL Tmin<0). Soglie esistenti e P1 invariate. (BUILD=262, release)
 VERSION=1.3.1.24
 MAJOR=1

@@ -862,6 +862,10 @@ jobs:
           cp sw.js _site/sw.js                                      # 1.2.4.15: Service Worker (cache applicativa)
           cp manifest.webmanifest _site/manifest.webmanifest        # 1.2.4.77: PWA installabile
           cp offline.html _site/offline.html                        # 1.2.4.77: fallback offline
+          # 1.3.2.0 - nowcast lato client (N1 nel browser): worker classico + core UMD.
+          mkdir -p _site/client
+          cp client/nowcast-core.js _site/client/nowcast-core.js
+          cp client/nowcast-worker.js _site/client/nowcast-worker.js
           # 1.3.0.59 - VISTA SIMPLE servita su /simple/ (unico file).
           mkdir -p _site/simple
           if [ -f simple/index.html ]; then cp simple/index.html _site/simple/index.html; fi

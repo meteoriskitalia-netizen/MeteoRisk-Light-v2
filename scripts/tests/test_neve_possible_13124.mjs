@@ -354,8 +354,8 @@ function coldWetZone(over) {
   const v = appVersion();
   ok('D1: APP_VERSION = ' + v, new RegExp("const APP_VERSION = '" + v.replace(/\./g, '\\.') + "';").test(src));
   const vl = versionSrc.split(/\r?\n/);
-  ok('D2: VERSION head coerente (VERSION/BUILD=262/DATE/APP_FILE version-agnostico)',
-    vl[0] === 'VERSION=' + v && vl[1] === 'BUILD=262' && vl[2] === 'DATE=2026-12-19' &&
+  ok('D2: VERSION head coerente con APP_FILE/appVersion (version-agnostico)',
+    vl[0] === 'VERSION=' + v && /^BUILD=\d+$/.test(vl[1]) && /^DATE=\d{4}-\d{2}-\d{2}$/.test(vl[2]) &&
     vl[3] === 'APP_FILE=mri-light-' + v + '.html', vl.slice(0, 4).join('|'));
   ok('D3: sw.js CACHE_NAME coerente con APP_FILE (mri-' + v + ')', swSrc.indexOf("var CACHE_NAME = 'mri-" + v + "';") >= 0);
   ok('D4: changelog 1.3.1.24 presente (stima da T e quota, AQ 2097, FL-500, nessun accumulo in cm)',
