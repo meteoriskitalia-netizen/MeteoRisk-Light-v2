@@ -1,7 +1,17 @@
-VERSION=1.3.1.23
-BUILD=261
-DATE=2026-12-18
-APP_FILE=mri-light-1.3.1.23.html
+VERSION=1.3.1.24
+BUILD=262
+DATE=2026-12-19
+APP_FILE=mri-light-1.3.1.24.html
+MeteoRisk Light - 1.3.1.24 - NEVE POSSIBILE (STIMA DA T E QUOTA, euristica non validata): quando il modello da' T<=0 + precipitazione ma SWE=0 / snow_fraction<0,5, badge distinto «Neve possibile» (tratteggio, nessun accumulo in cm), alternativo al gelicidio in quota (quota >= FL_min-500 se FL disponibile, altrimenti senza FL Tmin<0). Soglie esistenti e P1 invariate. (BUILD=262, release)
+VERSION=1.3.1.24
+MAJOR=1
+MINOR=3
+PATCH=1
+BUILD=262
+RELEASE_TYPE=release
+DATE=2026-12-19
+NOTE=Release 1.3.1.24 BUILD=262 (bump dalla 1.3.1.23 BUILD=261). PEZZO GAP APPENNINO NEVE (diagnosi work_snowsouth/REPORT.md: AQ 2097 ECMWF Tmin -2,7/-2,2/-0,4 C con precip 4,3/21,4/31,8 mm ma SWE 0,00 -> il client mostrava solo Gelicidio; 13 punto-modello-giorni Centro con FL-500 <= quota). FIX: nuovo fallback dichiarato 'snow_possible' (modulo SnowIceBadge 3.1.0) = STIMA/EURISTICA NON VALIDATA, nessun accumulo in cm, badge distinto con etichetta/tooltip «Neve possibile (stima da T e quota)», icona e tratteggio dedicati, level_word 'Stima', heuristic:true, value/unit null. REGOLA ESATTA: ora con T <= 0 C e precipitazione > 0 mm; Tmin <= 0 C; snow_fraction < 0,5 e (SWE totale = 0 oppure snow_fraction < 0,3, stessa soglia di fase liquida del gelicidio); quota punto >= FL_min - 500 m se freezing_level_height disponibile, altrimenti senza FL Tmin < 0 C. Offset 500 m = SCELTA INGEGNERISTICA non validata. Alternativa al gelicidio nella stessa condizione (frSignal non emesso quando scatta la stima); dove quota < FL_min-500 o Tmin > 0 gelicidio/pioggia restano invariati. NON toccati: soglie/gate SnowIceBadge (1/3/5/10 cm/6 h, Tmin <= 0, snow_fraction >= 0,5), logica P1, composito ECMWF/palette, badge neve vero (SWE/snow_fraction). MISURA (stesso dataset live 2026-12-18T10:45:48Z, 306 punti x 2 modelli x 3 giorni): AQ 2097 ECMWF IFS (Tmin -2,7/-2,2/-0,4, precip 4,3/21,4/31,8, SWE 0,00, FL assente) prima Gelicidio L2/L3/L3 -> dopo Neve possibile in 3/3 giorni; AQ 2097 best_match (Tmin >0, SWE 0) invariato; T>0 invariati; neve vera invariata. Nuovo html mri-light-1.3.1.24.html; rimosso mri-light-1.3.1.23.html; sw.js CACHE_NAME=mri-1.3.1.24; buildSnowIcePayload passa freezing_level_height. Test: nuovo scripts/tests/test_neve_possible_13124.mjs, test_rischi_p1_13121.mjs, test_province_p1_13123.mjs (D2 version-agnostico), test_html_js_syntax, node --check sw.js, suite .mjs senza regressioni.
+APP_FILE=mri-light-1.3.1.24.html
 MeteoRisk Light - 1.3.1.23 - PUNTO PEGGIORE PER SINGOLO PERICOLO ANCHE PER LA PROVINCIA: ogni pericolo (neve/gelo/ghiaccio/nebbia/pioggia/vento/temporale/grandine/caldo) usa il livello massimo fra TUTTI i punti della provincia (reali + virtuali), stessa ora e stesso modello; il punto convettivo resta per i valori di display. Soglie/gate SnowIceBadge e composito ECMWF invariati. (BUILD=261, release)
 VERSION=1.3.1.23
 MAJOR=1

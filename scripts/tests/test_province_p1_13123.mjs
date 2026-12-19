@@ -441,8 +441,10 @@ function makeProvinceCtx(fixture) {
 {
   ok('D1: APP_VERSION = ' + appVersion(),
     new RegExp("const APP_VERSION = '" + appVersion().replace(/\./g, '\\.') + "';").test(src));
-  ok('D2: VERSION head coerente (VERSION=1.3.1.23 / BUILD=261 / APP_FILE=mri-light-1.3.1.23.html)',
-    versionSrc.split(/\r?\n/).slice(0, 4).join('|') === 'VERSION=1.3.1.23|BUILD=261|DATE=2026-12-18|APP_FILE=mri-light-1.3.1.23.html');
+  ok('D2: VERSION head coerente con APP_FILE/appVersion (version-agnostico)',
+    versionSrc.split(/\r?\n/).slice(0, 1)[0] === 'VERSION=' + appVersion() &&
+    /^BUILD=\d+$/.test(versionSrc.split(/\r?\n/)[1]) &&
+    versionSrc.split(/\r?\n/)[3] === 'APP_FILE=mri-light-' + appVersion() + '.html');
   ok('D3: sw.js CACHE_NAME coerente con APP_FILE (mri-' + appVersion() + ')',
     swSrc.indexOf("var CACHE_NAME = 'mri-" + appVersion() + "';") >= 0);
   ok('D4: SnowIceBadge soglie invariate (livelli neve 1/3/5/10 e snowFractionMin 0.5)',
