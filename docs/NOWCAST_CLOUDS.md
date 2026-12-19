@@ -108,7 +108,9 @@ anche in quel ramo (serve al client per i bounds).
   `nowcastCloudsToggle()` chiama solo `nowcastLoad` + `L.imageOverlay`,
   **non** `nowcastProductOn`/`nowcastShow`: la pioggia non si accende.
 - pane `nowcastCloudsPane` **z 406**, sotto `nowcastPane` **z 407**.
-- opacita' 0,70; una sola immagine per slot, non una per lead.
+- opacita' 0,70; una sola immagine per slot, non una per lead. **SUPERATO
+  2026-12-19**: 18 immagini per lead (5..90) su IR_108 giorno e notte, vedi
+  `docs/NOWCAST_CLOUDS_ADVECTED.md`.
 - legenda con i tre grigi e la frase **«contesto IR, non previsione di
   pioggia»**; il `title` del pulsante dice che una nube alta e fredda puo'
   non piovere.

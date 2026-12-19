@@ -13,6 +13,7 @@ Coprono i vincoli dichiarati nel modulo:
   - output: nowcast.json + 3 WebP con i campi richiesti.
 """
 
+import hashlib
 import json
 import math
 import os
@@ -1300,7 +1301,7 @@ def test_compute_payload_declares_decay(tmp_path):
 # 19. nuvole IR di contesto: payload e WebP, sotto la pioggia
 # ---------------------------------------------------------------------------
 @pytest.mark.slow
-def test_clouds_payload_and_image(tmp_path):
+def test_clouds_payload_and_image(tmp_path, monkeypatch):
     rows, cols = 200, 200
     domain = _disk_domain(rows, cols, 100, 100, 95)
     rasters, _ = _moving_frames(tmp_path, n=3, dx=1, rows=rows, cols=cols)
@@ -1313,10 +1314,22 @@ def test_clouds_payload_and_image(tmp_path):
     bundle = _Bundle(rasters)
     bundle.dpc_bundle["entries"][int(ir_rd.time_ms)]["ir108"] = {
         "raster": ir_rd}
+    # Vento di guida deterministico nel test (il file punti live cambia a
+    # ogni run): direzione nota (+x, -y in pixel) per la verifica advezione.
+    def _wind(config, ts_ms, grid):
+        return (3.0, -0.5), {
+            "source": "test_wind", "points": 10, "hour_index": 0,
+            "speed_kmh": 30.0, "direction_deg": 0.0,
+            "px_per_5min": [3.0, -0.5], "levels": ["850hPa"]}
+    monkeypatch.setattr(nf, "_load_steering_wind", _wind)
     cfg = _config(tmp_path)
-    cfg["nowcast_clouds"] = {"enabled": True, "history_enabled": False,
-                             "phase_correlation": False,
-                             "day_geocolour": False}
+    cfg["ensemble"] = {"enabled": False}
+    cfg["orographic_enhancement"] = dict(
+        cfg.get("orographic_enhancement") or {}, enabled=False)
+    cfg["nowcast_clouds"] = {
+        "enabled": True, "history_enabled": False,
+        "phase_correlation": False, "day_mode": "ir", "per_lead": True,
+        "downsample": 4, "alpha_step": 112, "tone_levels": 1}
     out = tmp_path / "out"
     payload = nf.run(bundle, cfg, str(out),
                      clock=clock_mod.Clock.at_ms(T0 + 2 * STEP_MS))
@@ -1330,22 +1343,59 @@ def test_clouds_payload_and_image(tmp_path):
     assert cl["opacity"] == 1.0
     assert cl["thresholds_c"] == [-20.0, -32.0, -44.0]
     assert cl["image"] == "nowcast_clouds.webp"
+    assert cl["single"] is False
+    assert cl["webp"]["lossless"] is True
+    assert cl["webp"]["downsample"] == 4
+    assert cl["webp"]["alpha_step"] == 112
+    assert cl["webp"]["tone_levels"] == 1
     assert cl["method"] == "advected"
     assert cl["advection"]["speed_factor"] == nf.MOTION_SPEED_FACTOR
     assert cl["advection"]["lead_min"] == list(nf.LEADS_MIN)
+    assert cl["advection"]["motion"] == "rigid_global"
+    assert cl["advection"]["vector_source"] in (
+        "nwp_wind_850_700hPa", "phase_correlation_ir",
+        "rain_motion_median_filtered")
+    assert cl["advection"]["global_vector"] == [3.0, -0.5]
     assert cl["slot"] == nf._iso(T0 + 2 * STEP_MS)
     p = out / "nowcast_clouds.webp"
     assert p.exists() and p.stat().st_size > 0
     assert payload["output_bytes"]["clouds"]["nowcast_clouds.webp"] > 0
-    # 2026-11-30: UNA sola immagine per slot (non 18); il player la
-    # riusa per tutti i lead. Se il layer fosse per-lead, images_by_lead
-    # sarebbe popolato.
-    assert len(cl["images_by_lead"]) in (0, len(nf.LEADS_MIN))
-    for lead in (nf.LEADS_MIN if cl["images_by_lead"] else ()):
+    # 2026-12-19: RIATTIVATA una immagine per lead (18 file distinti), non
+    # piu' la sola immagine ferma. images_by_lead copre TUTTI i lead 5..90.
+    assert len(cl["images_by_lead"]) == len(nf.LEADS_MIN) == 18
+    digests = set()
+    for lead in nf.LEADS_MIN:
         name = cl["images_by_lead"][str(lead)]
         assert name == "nowcast_clouds_lead%03d.webp" % lead
-        assert (out / name).exists() and (out / name).stat().st_size > 0
+        pth = out / name
+        assert pth.exists() and pth.stat().st_size > 0
         assert payload["output_bytes"]["clouds"][name] > 0
+        digests.add(hashlib.sha256(pth.read_bytes()).hexdigest())
+    assert len(digests) == len(nf.LEADS_MIN)
+    # ADVEZIONE COERENTE: il centroide dell'alpha si sposta nella direzione
+    # del vettore globale (px/5min) fra +5 e +60 (11 passi).
+    from PIL import Image
+
+    def _centroid(path):
+        a = np.asarray(Image.open(path).convert("RGBA"))[:, :, 3]
+        w = np.clip(a.astype(np.float64) - 15.0, 0.0, None)
+        ys, xs = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+        tot = float(w.sum())
+        assert tot > 0.0
+        return (float((w * xs).sum() / tot),
+                float((w * ys).sum() / tot))
+
+    c5 = _centroid(out / cl["images_by_lead"]["5"])
+    c60 = _centroid(out / cl["images_by_lead"]["60"])
+    dx_px, dy_px = c60[0] - c5[0], c60[1] - c5[1]
+    vx, vy = (float(x) for x in cl["advection"]["global_vector"])
+    assert math.hypot(dx_px, dy_px) > 0.3
+    cos_dir = ((dx_px * vx + dy_px * vy) /
+               (math.hypot(dx_px, dy_px) * math.hypot(vx, vy)))
+    assert cos_dir > 0.8
+    if cl["advection"]["vector_source"] == "nwp_wind_850_700hPa":
+        assert cl["advection"]["wind_meta"]["px_per_5min"] == [
+            round(vx, 3), round(vy, 3)]
     # nessun colore della pioggia nella palette delle nuvole
     rain = {tuple(rgb) for _mmh, rgb in nf.PALETTE}
     for cls in cl["classes"]:
@@ -1382,6 +1432,140 @@ def test_clouds_available_even_without_rain(tmp_path):
     assert payload["grid"]["bounds"]
     assert (out / "nowcast_clouds.webp").exists()
     assert payload["clouds"]["image"] == "nowcast_clouds.webp"
+    # Senza pioggia non c'e' moto del nowcast: resta la base (single true),
+    # nessuna immagine per-lead inventata.
+    assert payload["clouds"]["images_by_lead"] == {}
+    assert payload["clouds"]["single"] is True
+
+
+def test_clouds_missing_ir_unavailable_while_nowcast_runs(tmp_path, monkeypatch):
+    """Fallback IR mancante (2026-12-19): nuvole null con motivo, nowcast OK."""
+    rasters, _ = _moving_frames(tmp_path, n=3, dx=1)
+    bundle = _Bundle(rasters)
+    calls = []
+
+    def _none(*a, **k):
+        calls.append(k.get("anchor_ms"))
+        return [], [], None
+
+    monkeypatch.setattr("radar_engine.fetch.fetch_frames", _none)
+    cfg = _config(tmp_path)
+    cfg["nowcast_clouds"] = {
+        "enabled": True, "day_mode": "ir", "per_lead": True,
+        "history_enabled": False, "phase_correlation": False}
+    cfg["ensemble"] = {"enabled": False}
+    # 3 lead bastano: questo test verifica il fallback IR mancante, non i 18
+    cfg["nowcast_leads_min"] = [5, 10, 15]
+    out = tmp_path / "out_no_ir"
+    payload = nf.run(bundle, cfg, str(out),
+                     clock=clock_mod.Clock.at_ms(T0 + 2 * STEP_MS))
+    assert payload["available"] is True
+    cl = payload["clouds"]
+    assert cl["available"] is False
+    assert cl["null_reason"] == "ir108_unavailable_30min"
+    assert cl["images_by_lead"] == {}
+    assert not list(out.glob("nowcast_clouds*.webp"))
+    assert "clouds" not in payload["output_bytes"]
+    # slot esatto + 6 slot precedenti (5..30 min), come nel modulo nuvole
+    assert len(calls) == 7
+
+
+def test_clouds_ir_used_by_day_and_night_no_geocolour(monkeypatch):
+    """2026-12-19: di giorno e di notte si usa IR_108 (il layer e' Nuvole IR)."""
+    from radar_engine import nowcast_clouds as nc
+    rows, cols = 60, 60
+    base_temp = np.full((rows, cols), -5.0, np.float32)
+    base_temp[10:30, 10:30] = -50.0
+
+    class _IRRd(object):
+        def __init__(self, ts):
+            self.data = base_temp
+            self.valid_mask = np.ones((rows, cols), bool)
+            self.time_ms = int(ts)
+            self.rows = rows
+            self.cols = cols
+
+    class _IRBundle(object):
+        def __init__(self, ts):
+            self.dpc_bundle = {"entries": {
+                int(ts): {"ir108": {"raster": _IRRd(ts)}}}}
+
+    class _IRClock(object):
+        def __init__(self, ms):
+            self._ms = int(ms)
+
+        def now_ms(self):
+            return self._ms
+
+    def _boom(*a, **k):
+        raise AssertionError("GeoColour chiamata di giorno col default IR")
+
+    monkeypatch.setattr(nc, "_day_geocolour", _boom)
+    sri = type("SRI", (), {"rows": rows, "cols": cols})()
+    cfg = {"nowcast_clouds": {
+        "enabled": True, "day_mode": "ir", "per_lead": True,
+        "history_enabled": False, "phase_correlation": False}}
+    for label, iso in (("day", "2026-06-21T12:00:00Z"),
+                       ("night", "2026-12-21T00:00:00Z")):
+        ts = int(_dt.datetime.strptime(iso, "%Y-%m-%dT%H:%M:%SZ").replace(
+            tzinfo=_dt.timezone.utc).timestamp() * 1000)
+        state = nc.build(_IRBundle(ts), cfg,
+                         _IRClock(ts + 8 * 60 * 1000), ts, sri)
+        info = state["info"]
+        assert info["available"] is True, label
+        assert info["source"] == "DPC_IR_108", label
+        assert info["mode"] == "ir_gray_continuous", label
+        assert info["single"] is False, label
+        assert state["single"] is False, label
+        assert state.get("temp") is not None, label
+        assert state.get("valid") is not None, label
+        assert int(state["classes"].max()) == 3, label
+
+
+def test_clouds_geocolour_is_opt_in_legacy_single(monkeypatch):
+    """GeoColour resta solo come modalita' legacy esplicita (immagine ferma)."""
+    from radar_engine import nowcast_clouds as nc
+    rows, cols = 20, 20
+    temp = np.full((rows, cols), -5.0, np.float32)
+    temp[2:8, 2:8] = -50.0
+    ts = 1_795_512_000_000
+
+    class _IRRd(object):
+        def __init__(self):
+            self.data = temp
+            self.valid_mask = np.ones((rows, cols), bool)
+            self.time_ms = ts
+            self.rows = rows
+            self.cols = cols
+
+    class _IRBundle(object):
+        def __init__(self):
+            self.dpc_bundle = {"entries": {
+                ts: {"ir108": {"raster": _IRRd()}}}}
+
+    class _IRClock(object):
+        def now_ms(self):
+            return ts
+
+    def _geo(cfg, sri, ts_ms):
+        rgba = np.zeros((rows, cols, 4), np.uint8)
+        rgba[..., 3] = 100
+        return rgba, {"alpha_p50": 100, "visible_fraction": 0.5,
+                      "solar_zenith_deg": 20.0, "png_bytes": 123,
+                      "image_size": [cols, rows]}
+
+    monkeypatch.setattr(nc, "_day_geocolour", _geo)
+    sri = type("SRI", (), {"rows": rows, "cols": cols})()
+    cfg = {"nowcast_clouds": {
+        "enabled": True, "day_mode": "geocolour", "per_lead": True,
+        "history_enabled": False, "phase_correlation": False}}
+    state = nc.build(_IRBundle(), cfg, _IRClock(), ts, sri)
+    assert state["info"]["available"] is True
+    assert state["info"]["source"] == "EUMETSAT_rgb_geocolour"
+    assert state["info"]["mode"] == "day_geocolour"
+    assert state["info"]["single"] is True
+    assert state["single"] is True
+    assert state.get("rgba") is not None
 
 
 def test_spectral_evolve_is_lognormal_and_area_mean_is_zero():

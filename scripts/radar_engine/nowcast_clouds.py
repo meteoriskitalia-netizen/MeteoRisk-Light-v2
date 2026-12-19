@@ -36,6 +36,16 @@ usa allora lo slot IR precedente piu' recente entro
 entro 30 min e' disponibile: `available:false` con
 `ir108_unavailable_30min`. L'eta' e' relativa allo slot del nowcast; la
 `latency_min` resta relativa all'orologio.
+Riattivazione per-lead (2026-12-19)
+----------------------------------
+Il layer si chiama "Nuvole IR": si usa IR_108 sia di GIORNO sia di NOTTE
+(`day_mode: "ir"`, default). La GeoColour RGB resta solo come modalita'
+legacy opt-in (`day_mode: "geocolour"`, una immagine ferma) e NON e' un
+fallback automatico se IR manca: in quel caso `available:false` con motivo
+e il nowcast pioggia resta. Con `per_lead: true` (default) `build()`
+restituisce `temp`/`valid` e `single:false`: `write_products` produce i 18
+`nowcast_clouds_leadNNN.webp` advetti col moto del nowcast e
+`images_by_lead`. Con `per_lead: false` resta la singola `nowcast_clouds.webp`.
 """
 
 import numpy as np
@@ -146,6 +156,39 @@ def rgba_from_temp(temp_c, valid, blend_c=2.0, blur_px=0.7):
     out = np.zeros(rgb.shape[:2] + (4,), np.uint8)
     out[:, :, :3] = np.clip(rgb + 0.5, 0, 255).astype(np.uint8)
     out[:, :, 3] = np.clip(alpha + 0.5, 0, 255).astype(np.uint8)
+    return out
+
+
+def quantize_rgba(rgba, alpha_step=0, tone_levels=0):
+    """Quantizza l'RGBA delle nuvole per WebP per-lead compatte (2026-12-19).
+
+    Misurato sullo slot IR reale 2026-12-19T10:30Z: scala continua completa
+    (243 alpha x 52 toni) = 84-90 kB per file a ds2; alpha a passi di 112
+    (0/112/224) + tono bianco fisso a ds4 = 6,4 kB/file. Il colore e'
+    bianco, l'alpha porta la scala; la quantizzazione e' dichiarata nel
+    payload (`clouds.webp`). `alpha_step<=1`/`tone_levels<=0` = invariato.
+    """
+    if int(alpha_step or 0) <= 1 and int(tone_levels or 0) <= 0:
+        return np.asarray(rgba, np.uint8)
+    out = np.array(rgba, np.uint8, copy=True)
+    if out.ndim != 3 or out.shape[2] != 4:
+        return out
+    st = int(alpha_step or 0)
+    if st > 1:
+        a = out[:, :, 3].astype(np.int32)
+        out[:, :, 3] = ((a + st // 2) // st * st).clip(
+            0, 255).astype(np.uint8)
+    tl = int(tone_levels or 0)
+    if tl == 1:
+        out[:, :, 0] = 255
+        out[:, :, 1] = 255
+        out[:, :, 2] = 255
+    elif tl == 2:
+        t = out[:, :, 1].astype(np.int32)
+        g = np.where(t < 235, 205, 255).astype(np.uint8)
+        out[:, :, 0] = g
+        out[:, :, 1] = g
+        out[:, :, 2] = g
     return out
 
 
@@ -409,6 +452,9 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
     warnings = warnings if warnings is not None else []
     info = _info_base()
     cfg = dict((config or {}).get("nowcast_clouds") or {})
+    _per_lead = bool(cfg.get("per_lead", True))
+    _day_mode = str(cfg.get("day_mode") or (
+        "geocolour" if cfg.get("day_geocolour") else "ir")).strip().lower()
     _hist = None
     try:
         try:
@@ -454,7 +500,9 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
             return {"info": info}
         _slot_fields(info, rd, latest_ts)
         _day_rgba, _dinfo = (None, {})
-        if cfg.get("day_geocolour", True):
+        # GeoColour solo legacy opt-in: di giorno il default e' IR_108
+        # (layer "Nuvole IR", stesso campo per-lead giorno e notte).
+        if _day_mode == "geocolour":
             try:
                 _day_rgba, _dinfo = _day_geocolour(
                     cfg, sri_rd, int(latest_ts))
@@ -509,7 +557,20 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
             info["slot"] = _iso(int(rd.time_ms))
             return {"info": info}
         classes = classify(temp, valid)
-        if not bool((classes > 0).any()):
+        if str(info.get("mode") or "") == "ir_gray_continuous":
+            # La scala continua colora tutte le nuvole sotto il taglio suolo
+            # (default +3 °C): il gate delle classi (-20 °C) nasconderebbe
+            # le nuvole medie/basse diurne.
+            try:
+                _warm_cut = float(cfg.get(
+                    "t_warm_cut_c",
+                    (cfg.get("transfer") or {}).get("t_warm_cut_c", 3.0)))
+            except (TypeError, ValueError):
+                _warm_cut = 3.0
+            _has_cloud = bool((valid & (temp < _warm_cut)).any())
+        else:
+            _has_cloud = bool((classes > 0).any())
+        if not _has_cloud:
             info["null_reason"] = "no_cloud_below_threshold"
             info["slot"] = _iso(int(rd.time_ms))
             return {"info": info}
@@ -521,6 +582,10 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
                       if _cfg.get("blur_px") is not None else 0.7)
         _down = int(_cfg.get("downsample")
                     if _cfg.get("downsample") is not None else 2)
+        _astep = int(_cfg.get("alpha_step")
+                     if _cfg.get("alpha_step") is not None else 0)
+        _tlev = int(_cfg.get("tone_levels")
+                    if _cfg.get("tone_levels") is not None else 0)
         info.update({
             "available": True, "null_reason": None,
             "latency_s": round(latency_s, 1),
@@ -532,10 +597,17 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
             "blend_c": round(_blend, 2),
             "blur_px": round(_blur, 2),
             "downsample": max(1, _down),
+            # 2026-12-19: quantizzazione dichiarata (alpha a passi, toni)
+            "alpha_step": int(_astep),
+            "tone_levels": int(_tlev),
         })
-        info["single"] = True
+        # 2026-12-19: per-lead riattivato (default): single=False cosi'
+        # write_products scrive i 18 frame e images_by_lead. single=True
+        # resta solo per il legacy opt-in per_lead=False.
+        info["single"] = bool(not _per_lead)
         return {"classes": classes, "temp": temp, "valid": valid, "rd": rd,
-                "history": _hist, "info": info, "single": True}
+                "history": _hist, "info": info,
+                "single": bool(not _per_lead)}
     except Exception as exc:
         warnings.append("clouds: build failed ({}:{})".format(
             exc.__class__.__name__, exc))

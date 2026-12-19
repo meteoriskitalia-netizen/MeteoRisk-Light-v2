@@ -1850,6 +1850,35 @@ def coarse_advect(field, domain, u, v, lead_min,
     return out
 
 
+def advect_cloud_temperature(field, domain, u, v, lead_min,
+                             coarse_factor=1, transport_mode="single"):
+    """Advezione rigida del campo °C continuo (nuvole).
+
+    Stessa logica del trasporto pioggia (foto singola allo spostamento
+    totale quando `transport_mode="single"`, altrimenti blocchi a 3 km);
+    sempre BILINEARE (order=1): il cubico di `_warp` taglia a 0 le
+    temperature negative, quindi non si usa per l'IR. Senza mass-cap.
+    2026-12-19: con il default `coarse_factor=1` la vecchia chiamata
+    `coarse_advect` faceva `lead/5` passi (171 warp fino a +90 = decine di
+    secondi sul raster 1400x1200); ora e' UN warp per lead.
+    """
+    steps = float(lead_min) / float(STEP_MIN)
+    cf = int(coarse_factor)
+    if cf >= 2:
+        return coarse_advect(field, domain, u, v, lead_min, factor=cf,
+                             order=1)
+    if str(transport_mode).lower() == "single":
+        tot_u = (np.asarray(u, np.float32) *
+                 np.float32(steps)).astype(np.float32)
+        tot_v = (np.asarray(v, np.float32) *
+                 np.float32(steps)).astype(np.float32)
+        smp, inside = _warp(field, -tot_u, -tot_v, order=1,
+                            prefilter=False)
+        return np.where(inside & domain, smp, np.nan).astype(np.float32)
+    return coarse_advect(field, domain, u, v, lead_min,
+                         factor=TRANSPORT_COARSE_FACTOR, order=1)
+
+
 # ---------------------------------------------------------------------------
 # EVOLUZIONE SPETTRALE LOGNORMALE (2026-11-27)
 # ---------------------------------------------------------------------------
@@ -2377,7 +2406,9 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
         hf_enabled = False
 
     native = {}
-    # NUVOLE IR (contesto, non pioggia): un solo frame, non per lead.
+    # NUVOLE IR (contesto, non pioggia): con nowcast_clouds.per_lead (default
+    # dal 2026-12-19) il campo °C viene advetto a ogni lead come la pioggia;
+    # `per_lead:false` resta la singola immagine ferma legacy.
     cloud_cfg = dict(config.get("nowcast_clouds") or {})
     if bool(cloud_cfg.get("enabled", True)):
         cloud_state = clouds_mod.build(bundle, config, clock, latest_ts, rd,
@@ -2397,12 +2428,39 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
             _ci.setdefault("advection", {})
             _ci["advection"].update({
                 "transport": "coarse_warp_temperature",
+                "kernel": "bilinear",
+                "one_warp_per_lead": True,
                 "speed_factor": float(speed_factor),
                 "lead_min": [int(x) for x in leads],
+                "vector_frame": "output_grid",
+                "output_resolution_m": float(
+                    grid.get("resolution_m") or 1500.0),
                 "note": ("Nuvole traslate col moto del nowcast: contesto "
                          "estrapolato, non previsione di pioggia ne' della "
                          "nuvola."),
             })
+            # 2026-12-19: advezione sulla GRIGLIA OUTPUT (una sola
+            # reproiezione della base invece di 18): risparmio misurato
+            # ~10 s CPU sul caso reale 2026-12-19T10:30Z.
+            try:
+                _tp = reproject_to_grid(
+                    np.asarray(cloud_state.get("temp"), np.float32),
+                    _cvalid, cloud_state.get("rd") or rd, grid,
+                    resampling="bilinear", clamp_min=None)
+                cloud_state["temp_pub"] = _tp
+                cloud_state["domain_pub"] = reproject_to_grid(
+                    np.asarray(domain, np.float32),
+                    np.asarray(domain, bool), rd, grid,
+                    resampling="nearest", clamp_min=None) >= 0.5
+                cloud_state["frames_on_output_grid"] = True
+                cloud_state["_adv_temp"] = np.where(
+                    np.isfinite(_tp), _tp, 0.0).astype(np.float32)
+                cloud_state["_adv_domain"] = cloud_state["domain_pub"]
+            except Exception as exc:
+                warnings.append(
+                    "clouds: output-grid prep failed ({}:{})".format(
+                        exc.__class__.__name__, exc))
+                cloud_state["frames_on_output_grid"] = False
     stepped = latest.copy()
     # C3: seconda traiettoria solo per lo stato incrementale (`steps`); nel
     # path di produzione (`single`/`coarse`) ogni lead e' indipendente.
@@ -2466,6 +2524,7 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                    "enabled": bool(oro_cfg["enabled"]), "applied": False,
                    "null_reason": "prepare_error:%s" % exc.__class__.__name__}
     oro_lead_stats = {}
+    _cloud_wind = None
 
     for lead in leads:
         # niente troncamento: u,v sono per 300 s, lo spostamento e' lead/300
@@ -2566,26 +2625,48 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                 (native["_clouds"].get("info") or {}).get("available") and \
                 native["_clouds"].get("temp_native") is not None:
             # TRASLAZIONE RIGIDA: un solo vettore globale, non u,v per pixel.
-            _wind, _wmeta = _load_steering_wind(
-                config or {}, int(latest_ts), native.get("_grid") or {})
+            # Il vento di guida si legge UNA volta (stesso valore per i 18 lead).
+            if _cloud_wind is None:
+                _cloud_wind = _load_steering_wind(
+                    config or {}, int(latest_ts), grid)
+            _wind, _wmeta = _cloud_wind
             _safe_i = native.get("_clouds") or {}
             _pv = (_safe_i.get("info") or {}).get("phase_vector") or {}
             _pp = _pv.get("px_per_5min") if isinstance(_pv, dict) else None
+            # Campo e dominio su cui si advetta: griglia output se pronta
+            # (default), altrimenti sorgente. `_to_out` converte i vettori
+            # di fallback da px sorgente a px griglia output.
+            _cadv_f = _safe_i.get("_adv_temp")
+            _cadv_d = _safe_i.get("_adv_domain")
+            if _cadv_f is None:
+                _cadv_f = _safe_i.get("temp_native")
+                _cadv_d = domain
+            if "_to_out" not in _safe_i:
+                try:
+                    _skm = _pixel_km(_safe_i.get("rd") or rd)
+                except Exception:
+                    _skm = 1.0
+                _dkm = float(grid.get("resolution_m") or 1500.0) / 1000.0
+                _safe_i["_to_out"] = (_skm / _dkm) if _dkm > 0 else 1.0
+            _to_out = float(_safe_i.get("_to_out") or 1.0)
             if _wind:
                 _cu, _cv, _cn = _wind[0], _wind[1], -2
                 _src = "nwp_wind_850_700hPa"
             elif _pp and (abs(float(_pp[0])) + abs(float(_pp[1]))) > 0.1:
-                _cu, _cv, _cn = float(_pp[0]), float(_pp[1]), -1
+                _cu = float(_pp[0]) * _to_out
+                _cv = float(_pp[1]) * _to_out
+                _cn = -1
                 _src = "phase_correlation_ir"
             else:
-                _cu, _cv, _cn = global_cloud_motion(u, v, domain)
+                _gu, _gv, _cn = global_cloud_motion(u, v, domain)
+                _cu, _cv = _gu * _to_out, _gv * _to_out
                 _src = "rain_motion_median_filtered"
-            _U = np.full_like(u, _cu, dtype=np.float32)
-            _V = np.full_like(v, _cv, dtype=np.float32)
-            _adv = coarse_advect(
-                native["_clouds"]["temp_native"], domain, _U, _V, lead,
-                factor=(coarse_factor if coarse_factor >= 2
-                        else TRANSPORT_COARSE_FACTOR), order=1)
+            _U = np.full(_cadv_f.shape, _cu, dtype=np.float32)
+            _V = np.full(_cadv_f.shape, _cv, dtype=np.float32)
+            _adv = advect_cloud_temperature(
+                _cadv_f, _cadv_d, _U, _V, lead,
+                coarse_factor=(coarse_factor if coarse_factor >= 2 else 1),
+                transport_mode=transport_mode)
             _hist = native["_clouds"].get("history")
             if "_etrend" not in native["_clouds"]:
                 native["_clouds"]["_etrend"] = cloud_evolution_trend(
@@ -3343,10 +3424,13 @@ def write_products(out_dir, payload, native, config=None):
     if _cgrid is not None and _nat.get("_domain") is not None and \
             _nat.get("_rd") is not None:
         try:
-            _dom_src = np.asarray(_nat["_domain"], bool)
-            _dom_mask = reproject_to_grid(
-                _dom_src.astype(np.float32), _dom_src, _nat["_rd"], _cgrid,
-                resampling="nearest", clamp_min=None) >= 0.5
+            if (_clouds or {}).get("domain_pub") is not None:
+                _dom_mask = np.asarray(_clouds["domain_pub"], bool)
+            else:
+                _dom_src = np.asarray(_nat["_domain"], bool)
+                _dom_mask = reproject_to_grid(
+                    _dom_src.astype(np.float32), _dom_src, _nat["_rd"],
+                    _cgrid, resampling="nearest", clamp_min=None) >= 0.5
         except Exception:
             _dom_mask = None
     _mask_info = write_coverage_mask(out_dir, native, payload, _dom_mask)
@@ -3446,16 +3530,32 @@ def write_products(out_dir, payload, native, config=None):
         _clouds = None
     if _clouds and _clouds.get("single") and _clouds.get("temp") is not None:
         try:
-            _rgba1 = clouds_mod.rgba_from_temp(
-                _clouds["temp"], _clouds["valid"],
-                blend_c=float((payload.get("clouds") or {}).get("blend_c") or 2.0),
-                blur_px=float((payload.get("clouds") or {}).get("blur_px") or 0.7))
+            _cl1 = payload.get("clouds") or {}
+            if _cl1.get("mode") == "ir_gray_continuous":
+                _rgba1 = clouds_mod.rgba_ir_continuous(
+                    _clouds["temp"], _clouds["valid"])
+            else:
+                _rgba1 = clouds_mod.rgba_from_temp(
+                    _clouds["temp"], _clouds["valid"],
+                    blend_c=float(_cl1.get("blend_c") or 2.0),
+                    blur_px=float(_cl1.get("blur_px") or 0.7))
+            _astep1 = int(_cl1.get("alpha_step") or 0)
+            _tlev1 = int(_cl1.get("tone_levels") or 0)
+            if _astep1 > 1 or _tlev1 > 0:
+                _rgba1 = clouds_mod.quantize_rgba(
+                    _rgba1, _astep1, _tlev1)
             _path1 = os.path.join(out_dir, "nowcast_clouds.webp")
             _sz1 = clouds_mod.write_rgba_webp(
                 _path1, _rgba1,
                 downsample=int((payload.get("clouds") or {}).get("downsample") or 1))
             payload["clouds"]["output_bytes"] = _sz1
             payload["clouds"]["single"] = True
+            payload["clouds"]["webp"] = {
+                "lossless": True,
+                "downsample": int((payload.get("clouds") or {}).get(
+                    "downsample") or 1),
+                "alpha_step": int(_astep1), "tone_levels": int(_tlev1),
+            }
             measured.setdefault("clouds", {})["nowcast_clouds.webp"] = _sz1
         except Exception:
             payload["clouds"]["output_bytes"] = None
@@ -3468,10 +3568,14 @@ def write_products(out_dir, payload, native, config=None):
                 # BILINEARE sulla TEMPERATURA: il campo resta continuo e la
                 # soglia non viene applicata prima del resampling (era la
                 # causa dei blocchi). La sfumatura e' fatta dopo, a 1,5 km.
-                _pub_t = reproject_to_grid(
-                    _temp, _clouds["valid"], _clouds["rd"], _cgrid,
-                    resampling="bilinear", clamp_min=None)
-                _pub_v = np.isfinite(_pub_t)
+                if _clouds.get("temp_pub") is not None:
+                    _pub_t = _clouds["temp_pub"]
+                    _pub_v = np.isfinite(_pub_t)
+                else:
+                    _pub_t = reproject_to_grid(
+                        _temp, _clouds["valid"], _clouds["rd"], _cgrid,
+                        resampling="bilinear", clamp_min=None)
+                    _pub_v = np.isfinite(_pub_t)
                 if _cl.get("mode") == "ir_gray_continuous":
                     _rgba = clouds_mod.rgba_ir_continuous(_pub_t, _pub_v)
                 else:
@@ -3500,6 +3604,10 @@ def write_products(out_dir, payload, native, config=None):
                     float((_cc > 0.80).mean()), 4)
             _path = os.path.join(out_dir, clouds_mod.IMAGE_NAME)
             _down = int(_cl.get("downsample") or 1)
+            _astep = int(_cl.get("alpha_step") or 0)
+            _tlev = int(_cl.get("tone_levels") or 0)
+            if _astep > 1 or _tlev > 0:
+                _rgba = clouds_mod.quantize_rgba(_rgba, _astep, _tlev)
             _size = clouds_mod.write_rgba_webp(_path, _rgba,
                                                downsample=_down)
             payload["clouds"]["image"] = clouds_mod.IMAGE_NAME
@@ -3518,9 +3626,13 @@ def write_products(out_dir, payload, native, config=None):
             _pub = 0
             for _lead in sorted(_frames):
                 _ct = _frames[_lead]
-                _pt = reproject_to_grid(
-                    _ct, np.isfinite(_ct), _clouds["rd"], _cgrid,
-                    resampling="bilinear", clamp_min=None)
+                if _clouds.get("frames_on_output_grid") and \
+                        _ct.shape == _rgba.shape[:2]:
+                    _pt = _ct
+                else:
+                    _pt = reproject_to_grid(
+                        _ct, np.isfinite(_ct), _clouds["rd"], _cgrid,
+                        resampling="bilinear", clamp_min=None)
                 if _cl.get("mode") == "ir_gray_continuous":
                     _rgba_l = clouds_mod.rgba_ir_continuous(
                         _pt, np.isfinite(_pt))
@@ -3537,6 +3649,9 @@ def write_products(out_dir, payload, native, config=None):
                     _rgba_l[:, :, 3] = (
                         _rgba_l[:, :, 3].astype(np.float32) *
                         _plausibility(_cc)).astype(np.uint8)
+                if _astep > 1 or _tlev > 0:
+                    _rgba_l = clouds_mod.quantize_rgba(
+                        _rgba_l, _astep, _tlev)
                 _name = clouds_mod.image_name_for(_lead)
                 _sz = clouds_mod.write_rgba_webp(
                     os.path.join(out_dir, _name), _rgba_l,
@@ -3546,6 +3661,16 @@ def write_products(out_dir, payload, native, config=None):
                 _pub += int((_rgba_l[:, :, 3] > 0).sum())
                 measured.setdefault("clouds", {})[_name] = _sz
             payload["clouds"]["images_by_lead"] = _by_lead
+            # 2026-12-19: 18 file per-lead -> single:false. Resta true solo
+            # se non ci sono frame (es. ramo senza pioggia / niente moto).
+            payload["clouds"]["single"] = not bool(_by_lead)
+            payload["clouds"]["webp"] = {
+                "lossless": True, "downsample": int(_down),
+                "alpha_step": int(_astep), "tone_levels": int(_tlev),
+                "note": ("WebP RGBA lossless quantizzate per il per-lead: "
+                         "colore bianco, alpha a passi; la temperatura "
+                         "continua e' a monte, non nel file."),
+            }
             payload["clouds"]["output_bytes"] = _tot
             payload["clouds"]["published_pixels"] = _pub
             payload["clouds"]["domain_mask"] = (

@@ -1175,6 +1175,14 @@ CONFIG = {
         # La maschera del dominio e' una SFUMATURA di 27 km, non un taglio.
         "enabled": True,
         "mode": "ir_gray_continuous",
+        # 2026-12-19: layer "Nuvole IR" in evoluzione come la pioggia.
+        # `day_mode: "ir"` usa IR_108 anche di giorno (la GeoColour RGB
+        # resta solo legacy opt-in `day_mode: "geocolour"`, una immagine
+        # ferma, e non e' fallback automatico se IR manca); `per_lead: true`
+        # produce 18 `nowcast_clouds_leadNNN.webp` advetti col moto del
+        # nowcast + `images_by_lead` (5..90).
+        "day_mode": "ir",
+        "per_lead": True,
         "thresholds_c": [-20.0, -32.0, -44.0],
         "opacity": 1.0,
         "t_range_c": [-70.0, 30.0],
@@ -1193,7 +1201,17 @@ CONFIG = {
         # il client lo stira). Tutto SOLO sulle nuvole.
         "blend_c": 2.0,
         "blur_px": 0.7,
-        "downsample": 2,
+        # 2026-12-19: con il per-lead la scala continua completa (243 alpha
+        # x 52 toni) pesava 84-90 kB per file (19 file = 1,6 MB) e il
+        # lossless impiegava ~25 s CPU; MISURATO sullo slot reale
+        # 2026-12-19T10:30Z: downsample 4 (295x318) + alpha a passi di 112
+        # (0/112/224) + tono bianco fisso -> ~5,8 kB/file, 18 lead + base
+        # 111.304 B totali, 18,5 s CPU di tutta la fase nuvole (~0,05-0,1 s
+        # per file di encode). Quantizzazione dichiarata nel payload
+        # (`clouds.webp`); la temperatura e la scala restano le stesse.
+        "downsample": 4,
+        "alpha_step": 112,
+        "tone_levels": 1,
     },
     # EROSIONE DEL NUCLEO (V4, 2026-11-27): A/B su 8 ancore pesanti.
     # Contrazione del solo >5 mm/h dal RETRO (lato opposto al moto), con

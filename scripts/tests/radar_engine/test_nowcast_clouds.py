@@ -226,3 +226,37 @@ def test_slot_older_than_30min_is_rejected(monkeypatch):
     assert info["available"] is False
     assert info["null_reason"] == "ir108_out_of_range"
     assert info["age_min"] == 40.0
+
+
+def test_continuous_mode_shows_warm_clouds_below_warm_cut():
+    """Scala continua: basta una nuvola sotto +3 °C, non serve -20 °C."""
+    rows, cols = 12, 12
+    ts = 1_795_512_000_000
+    valid = np.ones((rows, cols), bool)
+    sri = type("SRI", (), {"rows": rows, "cols": cols})()
+    # nube media (-10 °C): nessun pixel < -20 °C, ma la scala continua la mostra
+    warm_cloud = np.full((rows, cols), -10.0, np.float32)
+    state = nc.build(_Bundle(_Rd(warm_cloud, valid, ts), ts), {},
+                     _Clock(ts), ts, sri)
+    assert state["info"]["available"] is True
+    assert state["info"]["mode"] == "ir_gray_continuous"
+    assert state["info"]["single"] is False
+    assert state["info"]["source"] == "DPC_IR_108"
+    # suolo caldo (+10 °C): nessuna nuvola, motivo dichiarato
+    hot = np.full((rows, cols), 10.0, np.float32)
+    state_hot = nc.build(_Bundle(_Rd(hot, valid, ts), ts), {},
+                         _Clock(ts), ts, sri)
+    assert state_hot["info"]["available"] is False
+    assert state_hot["info"]["null_reason"] == "no_cloud_below_threshold"
+
+
+def test_quantize_rgba_alpha_step_and_white_tone():
+    rgba = np.zeros((1, 6, 4), np.uint8)
+    rgba[..., 0] = 210
+    rgba[..., 1] = 230
+    rgba[..., 2] = 205
+    rgba[..., 3] = [[0, 50, 115, 127, 200, 255]]
+    q = nc.quantize_rgba(rgba, 112, 1)
+    assert q[..., 3].tolist() == [[0, 0, 112, 112, 224, 224]]
+    assert (q[..., :3] == 255).all()
+    assert np.array_equal(nc.quantize_rgba(rgba, 0, 0), rgba)
