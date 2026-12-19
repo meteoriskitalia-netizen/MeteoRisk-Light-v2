@@ -72,6 +72,13 @@ import time
 import urllib.error
 import urllib.request
 
+# Eseguibile come script (`python scripts/radar_engine/nowcast_frame.py`):
+# sys.path[0] e' scripts/radar_engine, serve scripts/ per `import radar_engine`.
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_SCRIPTS_DIR = os.path.dirname(_HERE)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
 _UTC = _dt.timezone.utc
 _ISO = "%Y-%m-%dT%H:%M:%SZ"
 DPC_BASE = "https://radar-api.protezionecivile.it"
