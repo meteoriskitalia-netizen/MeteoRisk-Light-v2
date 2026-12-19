@@ -40,6 +40,12 @@ il manifest dichiara ``complete: false`` con ``expected_frames`` reale.
 
 Con piu' domini (DWD, NCEP) il gate va avanti se ALMENO UNO vuole andare.
 
+Sorgente per dominio: gli id interni `dwd_icon`, `dwd_icon_eu`, `dwd_icon_d2`
+leggono in-progress/meta dal rispettivo dominio NATIVO Open-Meteo
+(`dwd_icon_global_native`, `dwd_icon_eu_native`, `dwd_icon_d2_native`, vedi
+`SOURCE_DOMAIN_ALIASES`); lo state resta sotto l'id interno
+(`data/fm2/dwd_icon*/state.json`), invariato.
+
 Uso:
   python scripts/forecast_v2/check_source.py \
     --domains ecmwf_ifs025 --branch fm2-ecmwf --repo owner/repo
@@ -64,6 +70,21 @@ import urllib.request
 SOURCE_BASE = "https://openmeteo.s3.amazonaws.com/data_spatial"
 STATE_BASE = "https://raw.githubusercontent.com"
 USER_AGENT = "MeteoRisk-fm2-check/1.0"
+
+# Dal 30/11/2026 Open-Meteo pubblica i 3 DWD ICON solo sui domini nativi
+# (``data_spatial/dwd_icon*`` non esistono piu': HTTP 404). Il gate legge
+# in-progress/meta dal nome NATIVO; lo state resta sotto l'id interno
+# (``data/fm2/dwd_icon*/state.json``), che non cambia.
+SOURCE_DOMAIN_ALIASES = {
+    "dwd_icon": "dwd_icon_global_native",
+    "dwd_icon_eu": "dwd_icon_eu_native",
+    "dwd_icon_d2": "dwd_icon_d2_native",
+}
+
+
+def source_domain(domain):
+    """Nome del dominio sul bucket Open-Meteo (nativo per i 3 DWD)."""
+    return SOURCE_DOMAIN_ALIASES.get(domain, domain)
 
 # Tetto dei tentativi di COMPLETAMENTO di un run gia' pubblicato ma incompleto.
 # Deve restare UGUALE a `forecast_v2_engine.MAX_COMPLETION_TRIES`: il gate e il
@@ -196,7 +217,7 @@ def run_meta_url(domain, ref_time_iso):
     if d is None:
         return ""
     return "%s/%s/%04d/%02d/%02d/%02d00Z/meta.json" % (
-        SOURCE_BASE, domain, d.year, d.month, d.day, d.hour)
+        SOURCE_BASE, source_domain(domain), d.year, d.month, d.day, d.hour)
 
 
 def state_url(repo, branch, domain, cache_buster):
@@ -212,7 +233,8 @@ def run(domains, branch, repo, timeout):
     reasons = []
     for domain in domains:
         source, s_err = fetch_json(
-            "%s/%s/in-progress.json" % (SOURCE_BASE, domain), timeout=timeout)
+            "%s/%s/in-progress.json" % (SOURCE_BASE, source_domain(domain)),
+            timeout=timeout)
         state, st_err = fetch_json(
             state_url(repo, branch, domain, cache_buster), timeout=timeout)
         if s_err:

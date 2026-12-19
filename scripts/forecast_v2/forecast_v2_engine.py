@@ -19,6 +19,12 @@ WML 0.2.2 (stesso formato del POC `spike_omfiles/`, verificato bit-exact).
 Dati sorgente (Open-Meteo "spatial" files, accesso S3 anonimo):
     https://openmeteo.s3.amazonaws.com/data_spatial/<dominio>/<YYYY>/<MM>/<DD>/<HH00Z>/<YYYY-MM-DDTHH00.om
     https://openmeteo.s3.amazonaws.com/data_spatial/<dominio>/latest.json   (manifest)
+    DWD ICON (dal 30/11/2026): i 3 id interni `dwd_icon`, `dwd_icon_eu`,
+    `dwd_icon_d2` leggono i domini NATIVI Open-Meteo (`dwd_icon_global_native`,
+    `dwd_icon_eu_native`, `dwd_icon_d2_native`) tramite `native_icon.py`
+    (frame (1,N) + coordinate statiche + regridding nearest sulla STESSA
+    griglia di output, maschera D2, crs_wkt regolare con BBOX). Id dominio,
+    manifest, branch, renderer e client restano invariati.
 
 Disegno (V2 del motore, scelte DICHIARATE):
   - MULTI-DOMINIO INDIPENDENTE: ogni dominio elencato in `--domains` e' trattato
@@ -155,6 +161,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 from model_horizon import model_horizon_frames
+import native_icon
 
 try:
     from omfiles import OmFileReader, OmFileWriter
@@ -806,15 +813,27 @@ def valid_time_to_filename(vt):
     return vt.replace(":", "").replace("Z", "")
 
 
+def source_domain_name(domain):
+    """Nome del dominio SUL BUCKET Open-Meteo.
+
+    Per i 3 domini DWD ICON e' il rispettivo dominio ``*_native`` (dal
+    30/11/2026 Open-Meteo non pubblica piu' i regolari ``dwd_icon*``): l'id
+    interno resta ``domain`` ovunque (manifest, output, state), cambia SOLO
+    l'URL sorgente. Per gli altri domini e' l'id stesso.
+    """
+    return native_icon.source_domain(domain)
+
+
 def s3_url(domain, ref_time_iso, valid_time_iso):
     d = parse_iso(ref_time_iso)
     name = valid_time_to_filename(valid_time_iso)
     return "%s/%s/%04d/%02d/%02d/%02d00Z/%s.om" % (
-        S3_BASE, domain, d.year, d.month, d.day, d.hour, name)
+        S3_BASE, source_domain_name(domain), d.year, d.month, d.day, d.hour,
+        name)
 
 
 def s3_manifest_url(domain):
-    return "%s/%s/latest.json" % (S3_BASE, domain)
+    return "%s/%s/latest.json" % (S3_BASE, source_domain_name(domain))
 
 
 # ---------------------------------------------------------------------------
@@ -837,14 +856,14 @@ def s3_in_progress_url(domain):
     i suoi `valid_times` coincidono con i `.om` gia' presenti nel run (28/28 su
     `ncep_gfs025` 12Z).
     """
-    return "%s/%s/in-progress.json" % (S3_BASE, domain)
+    return "%s/%s/in-progress.json" % (S3_BASE, source_domain_name(domain))
 
 
 def s3_run_meta_url(domain, ref_time_iso):
     """`<dominio>/<YYYY>/<MM>/<DD>/<HH>00Z/meta.json` del run (cresce in diretta)."""
     d = parse_iso(ref_time_iso)
     return "%s/%s/%04d/%02d/%02d/%02d00Z/meta.json" % (
-        S3_BASE, domain, d.year, d.month, d.day, d.hour)
+        S3_BASE, source_domain_name(domain), d.year, d.month, d.day, d.hour)
 
 
 def s3_list_prefix(prefix, delimiter="/", timeout=60):
@@ -939,7 +958,8 @@ def discover_partial_run(domain, latest=None, now=None,
     for back in range(ndays):
         day = now - _dt.timedelta(days=back)
         prefix = "%s/%s/%04d/%02d/%02d/" % (
-            S3_LIST_PREFIX, domain, day.year, day.month, day.day)
+            S3_LIST_PREFIX, source_domain_name(domain), day.year, day.month,
+            day.day)
         _keys, prefixes, err = s3_list_prefix(prefix, "/")
         if err is not None:
             print("%s [WARN] listing prefix non disponibile per '%s' (%s): %s"
@@ -2238,6 +2258,51 @@ def load_frame(url, domain, valid_name, cache_dir, frames_cache, risk_vars,
     return d
 
 
+def _read_native_local_frame(path, domain, plan, read_vars, out_grid):
+    """Legge un frame nativo Open-Meteo gia' LOCALE e lo mappa sulla griglia
+    di output (nearest + maschera D2). Stesso contratto di
+    ``_read_local_frame``: applica ``derive_per_frame`` e
+    ``missing_published_warnings`` e scrive il crs_wkt REGOLARE con BBOX."""
+    d = native_icon.read_native_frame(
+        path, domain, plan, read_vars, resolve_direct,
+        input_names=V2_INPUT_VAR_NAMES)
+    arrays = d.pop("arrays")
+    meta = d.pop("meta")
+    warnings = derive_per_frame(arrays, meta, domain)
+    warnings.extend(missing_published_warnings(read_vars, arrays, domain))
+    d["arrays"] = arrays
+    d["meta"] = meta
+    d["warnings"] = warnings
+    d["crs_frame"] = native_icon.output_crs_wkt(out_grid)
+    return d
+
+
+def load_native_frame(url, domain, valid_name, cache_dir, frames_cache, read_vars,
+                      plan, dl, out_grid):
+    """Frame nativo (download del file INTERO in cache + lettura locale).
+
+    Non usa la lettura a intervalli: sul layout nativo ``(1, N)`` con chunk
+    1024 costerebbe centinaia di richieste Range per variabile (misurate 471
+    per 1 variabile D2). Riusa la frames-cache persistente quando presente
+    (stesso marker ``.url`` del percorso regolare). Ritorna dict o None.
+    """
+    path = _cached_path(url, domain, valid_name, frames_cache)
+    if path is not None:
+        dl["cache_frames"] += 1
+        d = _read_native_local_frame(path, domain, plan, read_vars, out_grid)
+        d["mode"] = "cache"
+        return d
+    fpath, _reused = fetch_frame(url, domain, valid_name, cache_dir, frames_cache,
+                                 label="frame")
+    if fpath is None:
+        return None
+    dl["download_frames"] += 1
+    dl["download_bytes"] += os.path.getsize(fpath)
+    d = _read_native_local_frame(fpath, domain, plan, read_vars, out_grid)
+    d["mode"] = "download"
+    return d
+
+
 # ---------------------------------------------------------------------------
 # Scrittura frame + manifest
 # ---------------------------------------------------------------------------
@@ -2373,6 +2438,7 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
     In --dry-run non scarica nulla: la griglia usa il fallback GRIDS per nx/ny.
     """
     res = {"domain": domain, "status": "fail", "reason": None}
+    native = native_icon.is_native_domain(domain)
     allow_partial = bool(getattr(args, "allow_partial_run", ALLOW_PARTIAL_RUN))
     min_frames = int(getattr(args, "partial_min_frames", PARTIAL_MIN_FRAMES))
 
@@ -2586,12 +2652,19 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
     if dry_run:
         known = GRIDS.get(domain)
         grid = None
-        if known:
+        if native:
+            # I domini DWD nativi non hanno BBOX nel crs_wkt della sorgente:
+            # la griglia target e' quella nota (GRIDS + origine storica).
+            grid = native_icon.full_grid(domain)
+            res["grid_source"] = "native target grid (GRIDS)"
+        elif known:
             grid = derive_grid(crs_wkt, known["nx"], known["ny"])
         res["grid"] = grid
-        res["grid_source"] = "fallback(GRIDS)" if grid else "unknown"
+        if not native:
+            res["grid_source"] = "fallback(GRIDS)" if grid else "unknown"
         if grid:
-            idx = bbox_to_indices(grid, bbox_for(domain))
+            idx = (native_icon.crop_indices(grid, bbox_for(domain)) if native
+                   else bbox_to_indices(grid, bbox_for(domain)))
             res["crop"] = idx["out_grid"]
         # PIANO DELLE VARIABILI (solo DICHIARATE: in dry-run nessun frame viene
         # aperto, quindi la presenza reale nel `.om` non e' verificabile qui).
@@ -2698,9 +2771,30 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
                   "(reference_time/valid_times/bbox identici). Salto." % (LOG, domain))
             return res
 
-    # --- Griglia derivata dal PRIMO frame (cache per-run) ---
+    # --- Griglia di output ---
+    # Domini DWD ICON nativi: il crs_wkt della sorgente (ICON Native Grid) NON
+    # ha BBOX e il frame e' (1, N) appiattito -> NON si usa probe_frame_shape/
+    # derive_grid. La griglia target e' quella regolare nota (GRIDS + origine
+    # storica), identica a prima del 30/11; il crop e' DOMAIN_BBOX (D2
+    # 1215x746, EU 881x449, global 2879x561) con epsilon sul floor (D2).
+    # Gli altri domini: comportamento invariato (griglia da crs_wkt + frame).
     grid = grid_cache.get(domain)
-    if grid is None:
+    grid_source_label = "crs_wkt+frame"
+    resampling_label = "per-domain nearest (per-domain crop)"
+    if native:
+        if grid is None:
+            grid = native_icon.full_grid(domain)
+            known = GRIDS.get(domain)
+            if known:
+                for key in ("nx", "ny", "dx", "dy"):
+                    if known.get(key) != grid.get(key):
+                        print("%s [WARN] dominio '%s': griglia nativa %s=%s != "
+                              "GRIDS %s" % (LOG, domain, key, grid.get(key),
+                                            known.get(key)))
+            grid_cache[domain] = grid
+        grid_source_label = "native target grid (GRIDS)"
+        resampling_label = "native ICON -> nearest (per-domain grid)"
+    elif grid is None:
         first = anchors[0]
         shape, src_mode = probe_frame_shape(
             s3_url(domain, ref_time, first), domain,
@@ -2727,8 +2821,9 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         grid_cache[domain] = grid
 
     res["grid"] = grid
-    res["grid_source"] = "crs_wkt+frame"
-    idx = bbox_to_indices(grid, bbox_for(domain))
+    res["grid_source"] = grid_source_label
+    idx = (native_icon.crop_indices(grid, bbox_for(domain)) if native
+           else bbox_to_indices(grid, bbox_for(domain)))
     tgt_lats, tgt_lons = target_latlon(grid, idx)
     out_grid = idx["out_grid"]
     res["crop"] = out_grid
@@ -2738,6 +2833,31 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
                           grid["dx"], grid["dy"], out_grid["nx"], out_grid["ny"]))
 
     os.makedirs(out_dir, exist_ok=True)
+
+    # Piano di regridding nativo (coordinate statiche + KDTree + nearest):
+    # costruito UNA VOLTA per run, dopo il guard NO-OP (in NO-OP non si scarica
+    # nulla e non si costruisce nulla).
+    native_plan = None
+    if native:
+        t_plan = time.time()
+        try:
+            coords_path = native_icon.ensure_coordinates(
+                domain, cache_dir, frames_cache, download_fn=download,
+                log=lambda msg: print("%s %s" % (LOG, msg)))
+            native_plan = native_icon.get_plan(
+                domain, coords_path, tgt_lats, tgt_lons,
+                log=lambda msg: print("%s %s" % (LOG, msg)))
+        except Exception as exc:  # noqa: BLE001
+            res["reason"] = "piano nativo non costruibile: %s: %s" % (
+                type(exc).__name__, exc)
+            print("%s [FAIL] dominio '%s': %s." % (LOG, domain, res["reason"]))
+            return res
+        dl["grid_probe_mode"] = "native"
+        dl["native_domain"] = native_icon.source_domain(domain)
+        dl["native_points"] = native_icon.native_points(domain)
+        dl["native_plan_s"] = round(time.time() - t_plan, 2)
+        if native_plan.get("mask") is not None:
+            dl["native_mask_cells"] = int(native_plan["mask_cells"])
 
     # Variabili AMMESSE per questo dominio: `risk_vars` (pubblicate) e
     # `read_vars` (pubblicate + input) sono filtrate dall'allowlist 10 hPa.
@@ -2851,6 +2971,23 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
     publish_timeout = max(30, int(getattr(args, "publish_timeout", 240) or 240))
     block_state = {"index": 0, "failures": 0}
 
+    if native:
+        source_grid_manifest = native_icon.source_grid_info(domain)
+    else:
+        source_grid_manifest = {k: grid[k] for k in
+                                ("nx", "ny", "lonMin", "latMin", "dx", "dy")}
+
+    def load_frame_for(vname_arg, anchor_arg):
+        """Ottiene il frame (nativo se dominio DWD ICON, altrimenti storico)."""
+        if native:
+            return load_native_frame(
+                s3_url(domain, ref_time, anchor_arg), domain, vname_arg,
+                cache_dir, frames_cache, read_vars, native_plan, dl, out_grid)
+        return load_frame(
+            s3_url(domain, ref_time, anchor_arg), domain, vname_arg,
+            cache_dir, frames_cache, read_vars, grid, tgt_lats, tgt_lons, idx,
+            dl, allow_range=not args.no_range)
+
     def build_manifest(prefix, removed_list, is_final=True):
         """Manifest per il PREFISSO `prefix` (blocco o run finito).
 
@@ -2877,10 +3014,10 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
             "bbox": {"lat_min": bb_man[0], "lon_min": bb_man[1],
                      "lat_max": bb_man[2], "lon_max": bb_man[3]},
             "grid": out_grid,
-            "source_grid": {k: grid[k] for k in ("nx", "ny", "lonMin", "latMin", "dx", "dy")},
-            "grid_source": "crs_wkt+frame",
+            "source_grid": source_grid_manifest,
+            "grid_source": grid_source_label,
             "var_order": ordered_names,
-            "resampling": "per-domain nearest (per-domain crop)",
+            "resampling": resampling_label,
             "license": "Open-Meteo (CC BY 4.0) — attribuzione richiesta",
             "frames": list(prefix),
             "variables": {vt: variables_map[vt] for vt in pub_times
@@ -2980,10 +3117,7 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         # componenti u/v a 850/300 hPa (altrimenti le derivate
         # wind_speed_850hPa/300hPa falliscono solo su quel percorso) ma NON le
         # variabili 10 hPa per i domini che non le ammettono.
-        frame = load_frame(s3_url(domain, ref_time, anchor), domain, vname,
-                           cache_dir, frames_cache, read_vars, grid,
-                           tgt_lats, tgt_lons, idx, dl,
-                           allow_range=not args.no_range)
+        frame = load_frame_for(vname, anchor)
         if frame is None and allow_partial:
             # Distinzione DICHIARATA: 200 = l'oggetto esiste ma la lettura e'
             # fallita (un retry e' legittimo); 404/None = non ancora pubblicato
@@ -2991,10 +3125,7 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
             # verrebbe registrato come "frame mancante" e troncherebbe la mappa.
             st = http_status(s3_url(domain, ref_time, anchor))
             if st == 200:
-                frame = load_frame(s3_url(domain, ref_time, anchor), domain,
-                                   vname, cache_dir, frames_cache, read_vars,
-                                   grid, tgt_lats, tgt_lons, idx, dl,
-                                   allow_range=not args.no_range)
+                frame = load_frame_for(vname, anchor)
                 if frame is None:
                     missing_reason = "head_200_read_failed"
             elif st is None:
@@ -3023,7 +3154,8 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
             all_warnings.append("frame %s: frame non ottenibile" % anchor)
             continue
 
-        crs_frame = frame["crs_frame"] or crs_wkt
+        crs_frame = frame["crs_frame"] or (
+            native_icon.output_crs_wkt(out_grid) if native else crs_wkt)
         coordinates = "lat lon"
         arrays = frame["arrays"]
         vmeta = frame["meta"]
@@ -3193,6 +3325,8 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         dl["mode"] = "range"
     elif dl["cache_frames"]:
         dl["mode"] = "frames-cache"
+    elif native:
+        dl["mode"] = "download"
     else:
         dl["mode"] = "range"
 
