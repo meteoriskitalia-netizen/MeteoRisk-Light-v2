@@ -1,7 +1,17 @@
-VERSION=1.3.2.1
-BUILD=264
+VERSION=1.3.2.2
+BUILD=265
 DATE=2026-12-19
-APP_FILE=mri-light-1.3.2.1.html
+APP_FILE=mri-light-1.3.2.2.html
+MeteoRisk Light - 1.3.2.2 - NOWCAST CLIENT PIU' RAPIDO: fetch tile SRI su pool unico multi-frame (concurrency 24), 4 origin S3 con sharding deterministico, tile 403 fuori copertura non richiesti (72 richieste invece di 96), preconnect/preload, worker creato prima della fetch API; config N1 B_FAST (4/3 iter, 2 coppie); SW FRAME_CACHE estesa ai 4 host DPC. (BUILD=265, release)
+VERSION=1.3.2.2
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=265
+RELEASE_TYPE=release
+DATE=2026-12-19
+NOTE=Release 1.3.2.2 BUILD=265 (bump dalla 1.3.2.1 BUILD=264). SOLO LATENZA/FETCH del nowcast client, nessun cambio di formula: pool unico su tutti i 6 frame (concurrency 24) invece di un frame alla volta (pool 8); sharding deterministico dei tile SRI su 4 origin S3 equivalenti (CORS *) per superare il limite di 6 connessioni HTTP/1.1 per host; skipTiles/learnedMissing per i 4 tile 403 fuori copertura (72 richieste invece di 96); preconnect (head + apertura pannello) e preload worker/core; worker creato prima della fetch API; sw.js FRAME_CACHE estesa ai 4 host DPC (path-style e dualstack) + CACHE_NAME=mri-1.3.2.2. Config N1 da B_LIVE (8/5, 3 coppie) a B_FAST (4/3, 2 coppie): numeri VAL 0,4438/0,3137/0,2431/0,1555 e compute circa meta'. nowcast-core.js invariato. Nuovo html mri-light-1.3.2.2.html; rimosso mri-light-1.3.2.1.html; VERSION BUILD=265; nuovo test scripts/tests/test_nowcast_client_1322.mjs; test_nowcast_client_1320 aggiornato alla config B_FAST.
+APP_FILE=mri-light-1.3.2.2.html
 MeteoRisk Light - 1.3.2.1 - FIX NOWCAST CLIENT: il risultato N1 del browser e' mostrato subito con timeline ancorata allo slot client (lead 5..60 client + lead server > L+60 rimappati per valid_time); probabilita'/ensemble, nuvole e copertura restano server sullo stesso valid_time; badge/slot client; risultato >2 slot scartato. (BUILD=264, release)
 VERSION=1.3.2.1
 MAJOR=1

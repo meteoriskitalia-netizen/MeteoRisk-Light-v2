@@ -117,7 +117,7 @@
  */
 'use strict';
 
-var CACHE_NAME = 'mri-1.3.2.1';
+var CACHE_NAME = 'mri-1.3.2.2';
 var TILE_CACHE = 'mri-tiles-1.3.0.68';
 var FRAME_CACHE = 'mri-frames-1.3.0.68';
 var APP_CACHES = [CACHE_NAME, TILE_CACHE, FRAME_CACHE];
@@ -152,7 +152,29 @@ var RE_RENDERED_WEBP_RUNSCOPED = /\/data\/fm2-rendered\/(?:[^\/]+\/)+runs\/[^\/]
 var OSM_HOST_RE = /(^|\.)tile\.openstreetmap\.org$/;
 var RE_OSM_TILE = /^\/\d+\/\d+\/\d+\.png$/;
 var DPC_HOST = 's3-prod-dpc-radar-webp-cache.s3.eu-south-1.amazonaws.com';
+var DPC_BUCKET = 's3-prod-dpc-radar-webp-cache';
+// 1.3.2.2 - lo stesso bucket SRI e' raggiungibile su 4 origin (tutti CORS *): il
+// worker shardizza i tile tra gli origin; il SW cachea tutti i tile SRI in FRAME_CACHE.
+var DPC_HOSTS = {
+    's3-prod-dpc-radar-webp-cache.s3.eu-south-1.amazonaws.com': true,
+    's3-prod-dpc-radar-webp-cache.s3.dualstack.eu-south-1.amazonaws.com': true,
+    's3.eu-south-1.amazonaws.com': true,
+    's3.dualstack.eu-south-1.amazonaws.com': true
+};
+var DPC_PATH_STYLE_HOSTS = {
+    's3.eu-south-1.amazonaws.com': true,
+    's3.dualstack.eu-south-1.amazonaws.com': true
+};
 var RE_DPC_TILE = /^\/([A-Za-z0-9_]+)\/(\d{4})\/(\d{2})\/(\d{2})\/(\d{4})\/\d+\/\d+\/\d+\/[a-z0-9_]+\.webp$/;
+function dpcTilePath(host, path) {
+    if (!DPC_HOSTS[host]) return null;
+    if (DPC_PATH_STYLE_HOSTS[host]) {
+        var prefix = '/' + DPC_BUCKET;
+        if (path.indexOf(prefix + '/') !== 0) return null;
+        return path.slice(prefix.length);
+    }
+    return path;
+}
 var RAINVIEWER_HOST_RE = /(^|\.)rainviewer\.com$/;
 var RE_RAINVIEWER_TILE = /^\/v2\/radar\/([^/]+)\/256\/\d+\/\d+\/\d+\/\d+\/[^/]+\.png$/;
 var RE_SAT_FRAME = /\/satellite\/([^/]+)\/([^/]+)\.webp$/i;
@@ -529,7 +551,8 @@ function isTileOrFrameUrl(rawUrl) {
     var path = u.pathname;
     var host = hostOf(u);
     if (OSM_HOST_RE.test(host) && RE_OSM_TILE.test(path)) return true;
-    if (host === DPC_HOST && RE_DPC_TILE.test(path)) return true;
+    var dpcP = dpcTilePath(host, path);
+    if (dpcP !== null && RE_DPC_TILE.test(dpcP)) return true;
     if (RAINVIEWER_HOST_RE.test(host) && RE_RAINVIEWER_TILE.test(path)) return true;
     return RE_SAT_FRAME.test(path);
 }
@@ -544,8 +567,9 @@ function frameInfo(rawUrl) {
     var path = u.pathname;
     var host = hostOf(u);
     var m;
-    if (host === DPC_HOST) {
-        m = RE_DPC_TILE.exec(path);
+    var dpcFrame = dpcTilePath(host, path);
+    if (dpcFrame !== null) {
+        m = RE_DPC_TILE.exec(dpcFrame);
         if (m) {
             var product = m[1].toUpperCase();
             var slot = m[2] + m[3] + m[4] + m[5];
@@ -749,7 +773,8 @@ self.addEventListener('fetch', function (event) {
     // FASE 4 - tile della mappa base: cache-first 7 giorni.
     if (OSM_HOST_RE.test(hostOf(url)) && RE_OSM_TILE.test(path)) { event.respondWith(tileCacheFirst(request)); return; }
     // FASE 4 - frame radar (DPC / RainViewer) e satellite: cache-first 30 minuti.
-    if (hostOf(url) === DPC_HOST && RE_DPC_TILE.test(path)) { event.respondWith(frameCacheFirst(request)); return; }
+    var dpcFetch = dpcTilePath(hostOf(url), path);
+    if (dpcFetch !== null && RE_DPC_TILE.test(dpcFetch)) { event.respondWith(frameCacheFirst(request)); return; }
     if (RAINVIEWER_HOST_RE.test(hostOf(url)) && RE_RAINVIEWER_TILE.test(path)) { event.respondWith(frameCacheFirst(request)); return; }
     if (RE_SAT_FRAME.test(path)) { event.respondWith(frameCacheFirst(request)); return; }
     // FASE 4 - manifest satellite (piccolo, come un indice) e JSON/GeoJSON del radar.

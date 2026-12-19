@@ -6,6 +6,12 @@
     <title>MeteoRisk Italia – Light v1.2 - Educational / Public Edition</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <!-- 1.3.2.2 - preconnect verso API DPC e origin S3 dei tile SRI (riduce DNS/TLS al primo uso) -->
+    <link rel="preconnect" href="https://radar-api.protezionecivile.it" crossorigin="anonymous">
+    <link rel="preconnect" href="https://s3-prod-dpc-radar-webp-cache.s3.eu-south-1.amazonaws.com" crossorigin="anonymous">
+    <link rel="dns-prefetch" href="https://s3.eu-south-1.amazonaws.com">
+    <link rel="dns-prefetch" href="https://s3.dualstack.eu-south-1.amazonaws.com">
+    <link rel="dns-prefetch" href="https://s3-prod-dpc-radar-webp-cache.s3.dualstack.eu-south-1.amazonaws.com">
     <!-- ================================================================
          CONFIG CENTRALE EDIZIONE LIGHT / PUBBLICA — FEATURE FLAGS.
          Definita PRIMA del caricamento di Leaflet e delle altre fonti:
@@ -2311,7 +2317,12 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
              Entrambi indipendenti dalla sorgente del pannello; default OFF. -->
         <button type="button" id="live-toggle-snowest" class="sc-toggle" onclick="toggleLiveSnowEst()" title="STIMA, non osservazione: overlay raster da SRI DPC (> 0,1 mm/h) e Tw = Stull 2011 da TEMP DPC (~2 km) + umidita' Open-Meteo; neve Tw <= 0,5 C (tratteggio ciano), mista 0,5 < Tw <= 1,5 C (tratteggio ambra). Dati data/radar/snow_est.json + snow_est.webp. Spento di default.">Neve stimata radar+T</button>
         <button type="button" id="live-toggle-snowmetar" class="sc-toggle" onclick="toggleLiveSnowMetar()" title="OSSERVATO diretto (METAR/SPECI): stazioni che riportano neve in atto, con quota, Tw, visibilita' ed eta'. Snapshot server-side IEM IT__ASOS con QC wet-bulb <= 2,5 C. Se 0 stazioni lo dichiara. Spento di default.">Neve in atto (METAR)</button>
-        <!-- 1.3.2.1 - FIX INTEGRAZIONE NOWCAST CLIENT: il risultato N1 del browser
+        <!-- 1.3.2.2 - NOWCAST CLIENT PIU' RAPIDO: fetch tile SRI su pool unico
+         multi-frame (concurrency 24), 4 origin S3 con sharding deterministico,
+         tile 403 fuori copertura non richiesti, preconnect/preload, worker
+         creato prima della fetch API, config N1 B_FAST (4/3 iter, 2 coppie);
+         SW FRAME_CACHE estesa ai 4 host DPC. -->
+    <!-- 1.3.2.1 - FIX INTEGRAZIONE NOWCAST CLIENT: il risultato N1 del browser
          e' mostrato subito (non solo quando source_slot server == slot API):
          timeline ancorata allo slot client L = lead client 5..60 + lead server
          con valid_time > L+60 rimappati a lead relativo (stesso istante UTC);
@@ -4656,9 +4667,13 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.1';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.2';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-19';
     const APP_CHANGELOG = [
+{ version: '1.3.2.2', date: '2026-12-19', changes: [
+  "NOWCAST CLIENT PIU' RAPIDO (SOLO LATENZA/FETCH, NESSUN CAMBIO DI FORMULA): il fetch dei tile SRI DPC era il collo di bottiglia (misurato 9-15 s su 96 richieste, con timeout 30 s raggiunto su 2 prove su 4 in produzione). Ora: (1) pool unico su tutti i 6 frame con concorrenza 24 invece di un frame alla volta con pool 8; (2) stessi tile SRI su 4 origin S3 equivalenti (tutti CORS *: virtual-hosted, path-style, dualstack) con sharding deterministico per (x,y), per superare il limite di 6 connessioni HTTP/1.1 per host; (3) i 4 tile fuori copertura su 16 (403 costanti) non vengono piu' richiesti: 72 richieste invece di 96, con apprendimento dinamico dei 403; (4) preconnect verso API DPC e i 4 origin S3 (head + all'apertura del pannello), preload di worker/core e worker creato prima della fetch API; (5) SW: FRAME_CACHE estesa ai 4 host DPC e CACHE_NAME aggiornato. Inoltre la config N1 passa da B_LIVE (8/5 iterazioni, 3 coppie) a B_FAST (4/3 iterazioni, 2 coppie, stessi altri parametri): numeri VAL 30 0,4438/0,3137/0,2431/0,1555 (contro 0,4374/0,3109/0,2368/0,1523) e compute circa meta'. Nessuna modifica a nowcast-core.js: a parita' di config/input il campo N1 e' identico byte a byte (sha256 dei 12 RGBA verificato). File: html mri-light-1.3.2.2.html (rimosso mri-light-1.3.2.1.html), VERSION BUILD=265, sw.js CACHE_NAME=mri-1.3.2.2, client/nowcast-worker.js; nuovo test scripts/tests/test_nowcast_client_1322.mjs; test_nowcast_client_1320 aggiornato alla config B_FAST. Fallback server, timeline, badge, probabilita'/ensemble e nuvole invariati.",
+  "File: client/nowcast-worker.js (fetchSlots, tileBaseUrls, skipTiles, tileUrlFor, learnedMissing), sw.js (DPC_HOSTS/dpcTilePath), mri-light-1.3.2.2.html (preconnect/preload, config worker B_FAST + tileBaseUrls + skipTiles + concurrency 24), VERSION BUILD=265. Test: node --check, test_html_js_syntax, test_nowcast_client_1320/1321/1322, browser Edge headless locale/live (desktop e mobile emulato)."
+] },
 { version: '1.3.2.1', date: '2026-12-19', changes: [
   "FIX INTEGRAZIONE NOWCAST CLIENT (il risultato N1 del browser e' mostrato SUBITO, non solo nella finestra di ~30 s in cui source_slot del payload server coincide con l'ultimo slot dell'API SRI): il server pubblica il nowcast ~10-15 min dopo lo slot, l'API SRI ~7-8 min, quindi il payload e' tipicamente 1-2 slot indietro. La timeline ora e' ANCORATA allo slot del risultato client L: lead 5..60 con le immagini N1 del browser (blob URL, bounds del ritaglio footprint) + lead del payload server con valid_time > L+60 rimappati al loro lead relativo a L (stesso istante UTC: es. payload S=L-5 -> lead server 70..90 mostrati come +65..+90; S=L-10 -> 75..90 come +65..+80). Nessuna etichetta fuori sincrono ne' buco: i valid_time delle voci client sono L+lead, quelli server restano i loro. Probabilita'/ensemble (soglie 0,5/2/5/10/20 invariate), nuvole IR, maschera copertura e legenda restano il payload server ma vengono selezionati per lo stesso valid_time con nowcastClientServerLeadFor (es. a +50 con S=L-5 si usa il lead server 55; nuvole idem; se il payload server non arriva a quel valid_time la nota lo dichiara). Badge e #nowcast-slot mostrano lo slot del risultato client quando attivo. Un risultato client piu' vecchio di 2 slot rispetto al payload server viene scartato (client_result_stale, badge Server (fallback)) e ricalcolato. Fallback silenzioso invariato (errore worker/timeout 30 s/worker non supportato/decodifica/copertura incompleta -> WebP server).",
   "File: html mri-light-1.3.2.1.html (rimosso mri-light-1.3.2.0.html), VERSION BUILD=264, sw.js CACHE_NAME=mri-1.3.2.1. Nuovo test scripts/tests/test_nowcast_client_1321.mjs (mappatura lead/valid_time, timeline combinata, stale, slot label); test_nowcast_client_1320.mjs reso version-agnostico. Test: node --check, test_html_js_syntax, test_workflow_gate, suite .mjs (47 PASS/14 FAIL pre-esistenti + nuovo), browser Edge headless locale (scenario lag reale S=L-10: badge attivo subito, timeline 5..60 client + 65..80 server rimappati, prob +50 -> ensemble lead 60, nuvole +5 -> lead 15; fallback simulato errore/timeout; mobile 364x392) e live post-deploy. CACHE_NAME=mri-1.3.2.1."
@@ -33117,6 +33132,7 @@ function toggleForecastMaps() {
     }
     function nowcastProductOn() {
         if (nowcastState.on && nowcastState.layer) return true;
+        if (typeof nowcastClientPreconnect === 'function') nowcastClientPreconnect();
         nowcastState.timelineActive = true;
         nowcastSuppressOtherLayers();
         nowcastLoad(function (d) {
@@ -33228,6 +33244,18 @@ function toggleForecastMaps() {
     var NOWCAST_CLIENT_SLOT_API = 'https://radar-api.protezionecivile.it/findLastProductByType?type=SRI';
     var NOWCAST_CLIENT_LEADS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
     var NOWCAST_CLIENT_TIMEOUT_MS = 30000;
+    // 1.3.2.2 - stessi oggetti SRI su 4 origin S3 (tutti CORS *): il worker li
+    // shardizza per (x,y) superando il limite di 6 connessioni HTTP/1.1 per host.
+    var NOWCAST_CLIENT_TILE_ORIGINS = [
+        'https://s3-prod-dpc-radar-webp-cache.s3.eu-south-1.amazonaws.com',
+        'https://s3.eu-south-1.amazonaws.com/s3-prod-dpc-radar-webp-cache',
+        'https://s3.dualstack.eu-south-1.amazonaws.com/s3-prod-dpc-radar-webp-cache',
+        'https://s3-prod-dpc-radar-webp-cache.s3.dualstack.eu-south-1.amazonaws.com'
+    ];
+    // tile z6 del bbox SRI fuori copertura (403 costanti, verificati su piu' slot):
+    // 12 tile utili per frame, 72 richieste per 6 frame invece di 96.
+    var NOWCAST_CLIENT_SKIP_TILES = ['32,24', '32,25', '33,25', '35,22'];
+    var NOWCAST_CLIENT_CONCURRENCY = 24;
     var nowcastClient = {
         worker: null, seq: 0, job: null, timer: null,
         results: {}, result: null, busy: false,
@@ -33474,6 +33502,36 @@ function toggleForecastMaps() {
             finish(null, 'api_throw');
         }
     }
+    // 1.3.2.2 - preconnect a API DPC e ai 4 origin S3 all'apertura del pannello
+    // (le connessioni si stabiliscono mentre si carica nowcast.json e il worker).
+    function nowcastClientPreconnect() {
+        try {
+            if (!nowcastClient.preconnected) nowcastClient.preconnected = {};
+            var urls = NOWCAST_CLIENT_TILE_ORIGINS.concat([NOWCAST_CLIENT_SLOT_API]);
+            for (var i = 0; i < urls.length; i++) {
+                var origin = String(urls[i]).replace(/^(https?:\/\/[^\/]+).*$/, '$1');
+                if (nowcastClient.preconnected[origin]) continue;
+                nowcastClient.preconnected[origin] = true;
+                var l = document.createElement('link');
+                l.rel = 'preconnect'; l.href = origin; l.crossOrigin = 'anonymous';
+                (document.head || document.documentElement).appendChild(l);
+            }
+        } catch (e) { }
+    }
+    // 1.3.2.2 - preload di worker e core (stessi URL ?v=APP_VERSION usati dal
+    // worker): al primo click i file sono gia' in cache HTTP.
+    function nowcastClientPreloadAssets() {
+        try {
+            var v = (typeof APP_VERSION !== 'undefined' && APP_VERSION)
+                ? ('?v=' + encodeURIComponent(APP_VERSION)) : '';
+            var urls = [NOWCAST_CLIENT_WORKER_URL + v, 'client/nowcast-core.js' + v];
+            for (var i = 0; i < urls.length; i++) {
+                var l = document.createElement('link');
+                l.rel = 'preload'; l.as = 'script'; l.href = urls[i];
+                (document.head || document.documentElement).appendChild(l);
+            }
+        } catch (e) { }
+    }
     function nowcastClientEnsureWorker() {
         if (nowcastClient.worker) return nowcastClient.worker;
         if (typeof Worker === 'undefined') {
@@ -33499,10 +33557,13 @@ function toggleForecastMaps() {
                 downscale: nowcastClientMobile() ? 2 : 1,
                 cropToProduct: true,
                 leads: NOWCAST_CLIENT_LEADS.slice(),
-                n1: { itersQ: 8, itersH: 5, pairs: 3, blurMethod: 'box', smoothKm: 8, capKmh: 110, persistenceFallback: true },
+                n1: { itersQ: 4, itersH: 3, pairs: 2, blurMethod: 'box', smoothKm: 8, capKmh: 110, persistenceFallback: true },
                 n2: null,
                 stops: stops,
-                concurrency: 8, fetchRetries: 1, fetchTimeoutMs: 12000, frameCacheMax: 8,
+                tileBaseUrls: NOWCAST_CLIENT_TILE_ORIGINS.slice(),
+                skipTiles: NOWCAST_CLIENT_SKIP_TILES.slice(),
+                concurrency: NOWCAST_CLIENT_CONCURRENCY,
+                fetchRetries: 1, fetchTimeoutMs: 12000, frameCacheMax: 8,
                 returnType: 'bitmap'
             } });
             return w;
@@ -33538,6 +33599,10 @@ function toggleForecastMaps() {
             return;
         }
         if (nowcastClient.job || nowcastClient.busy) return;
+        if (typeof nowcastClientPreconnect === 'function') nowcastClientPreconnect();
+        // 1.3.2.2 - worker creato SUBITO (core.js in caricamento) mentre si
+        // chiede lo slot all'API: i due tempi si sovrappongono.
+        if (!nowcastClientEnsureWorker()) return;
         nowcastClientFetchLatestSlot(function (apiMs, via) {
             if (!nowcastState.on || !nowcastState.timelineActive) return;
             if (nowcastClient.job || nowcastClient.busy) return;
@@ -33747,6 +33812,7 @@ function toggleForecastMaps() {
     }
 
     function nowcastBoot() {
+        if (typeof nowcastClientPreloadAssets === 'function') nowcastClientPreloadAssets();
         nowcastBuildLegend();
         nowcastLoad(function () {
             nowcastSyncProductOption();

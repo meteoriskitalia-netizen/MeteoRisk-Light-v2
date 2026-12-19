@@ -52,10 +52,14 @@ if (typeof importScripts === 'function') {
     stepMin: 5,
     leads: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60],
     downscale: 1,            // 2 = griglia 4 km (dopo z6) per mobile
-    n1: { itersQ: 8, itersH: 5, pairs: 3, blurMethod: 'box', smoothKm: 8, capKmh: 110, persistenceFallback: true },
+    // 1.3.2.2 - config B_FAST (4/3 iter, 2 coppie): numeri VAL validati
+    // 0,4438/0,3137/0,2431/0,1555, compute ~meta' di B_LIVE (8/5, 3 coppie).
+    n1: { itersQ: 4, itersH: 3, pairs: 2, blurMethod: 'box', smoothKm: 8, capKmh: 110, persistenceFallback: true },
     n2: null,                // opzionale: { postSmoothKm: 3, postGain: 1.1 }
     stops: Core.DPC_SRI_STOPS,
     alpha: { floor: Core.ALPHA_FLOOR_MMH, mid: Core.ALPHA_MID_MMH, midFraction: Core.ALPHA_MID_FRACTION, full: Core.ALPHA_FULL_MMH, max: Core.ALPHA_MAX },
+    tileBaseUrls: null,      // 1.3.2.2 - lista di origin S3 equivalenti (sharding deterministico)
+    skipTiles: [],           // 1.3.2.2 - tile 'x,y' noti fuori copertura (403): non richiesti
     concurrency: 8,
     fetchTimeoutMs: 12000,
     fetchRetries: 1,
@@ -106,6 +110,20 @@ if (typeof importScripts === 'function') {
 
   function tileUrl(cfg, slotMs, z, x, y) {
     return cfg.tileBaseUrl + '/' + cfg.productDir + '/' + slotDir(slotMs) + '/' + z + '/' + x + '/' + y + '/' + cfg.productFile + '.webp';
+  }
+
+  // 1.3.2.2 - origin S3 equivalenti (stesso bucket, CORS *). Lo sharding e'
+  // deterministico per (x,y): lo stesso tile resta sullo stesso origin tra frame
+  // e slot (cache HTTP/SW valida). Le basi path-style includono il bucket.
+  function tileBaseList(cfg) {
+    if (Array.isArray(cfg.tileBaseUrls) && cfg.tileBaseUrls.length) return cfg.tileBaseUrls;
+    return [cfg.tileBaseUrl];
+  }
+
+  function tileUrlFor(cfg, bases, slotMs, z, x, y) {
+    if (!bases || bases.length === 1) return tileUrl(cfg, slotMs, z, x, y);
+    var b = bases[(((x + 4 * y) % bases.length) + bases.length) % bases.length];
+    return b + '/' + cfg.productDir + '/' + slotDir(slotMs) + '/' + z + '/' + x + '/' + y + '/' + cfg.productFile + '.webp';
   }
 
   var EARTH_R = 6378137.0;
@@ -234,32 +252,70 @@ if (typeof importScripts === 'function') {
   }
 
   function fetchTileFrame(cfg, tr, slotMs, job) {
-    var tiles = [];
-    for (var iy = 0; iy < tr.ny; iy++) for (var ix = 0; ix < tr.nx; ix++) tiles.push({ x: tr.xs[ix], y: tr.ys[iy], ix: ix, iy: iy });
-    var stats = { requests: 0, ok: 0, noCoverage: 0, errors: 0, bytes: 0, errorMessages: [] };
-    var decoded = [];   // {ix, iy, bitmap}
+    // wrapper compatibile: un solo frame tramite fetchSlots
+    return fetchSlots(cfg, tr, [slotMs], job).then(function (recs) {
+      var r = recs[slotMs];
+      return { decoded: r.decoded, stats: r.stats };
+    });
+  }
+
+  // 1.3.2.2 - fetch di piu' frame con un UNICO pool di richieste (concurrency
+  // globale): i frame non sono piu' serializzati. 403 = fuori copertura (non
+  // errore): i tile gia' noti (skipTiles) o osservati (state.learnedMissing)
+  // non vengono richiesti negli altri frame.
+  function fetchSlots(cfg, tr, slots, job) {
+    var bases = tileBaseList(cfg);
+    var skipSet = {};
+    (cfg.skipTiles || []).forEach(function (k) { skipSet[String(k)] = true; });
+    var lz = cfg.zoom + ':';
+    for (var lk in state.learnedMissing) {
+      if (Object.prototype.hasOwnProperty.call(state.learnedMissing, lk) && state.learnedMissing[lk] && lk.indexOf(lz) === 0) {
+        skipSet[lk.slice(lz.length)] = true;
+      }
+    }
+    var records = {};
+    var tasks = [];
+    slots.forEach(function (sl) {
+      var rec = { slot: sl, decoded: [], stats: { requests: 0, ok: 0, noCoverage: 0, skipped: 0, errors: 0, bytes: 0, errorMessages: [] } };
+      records[sl] = rec;
+      for (var iy = 0; iy < tr.ny; iy++) for (var ix = 0; ix < tr.nx; ix++) {
+        var key = tr.xs[ix] + ',' + tr.ys[iy];
+        if (skipSet[key]) { rec.stats.skipped++; continue; }
+        tasks.push({ slot: sl, rec: rec, x: tr.xs[ix], y: tr.ys[iy], ix: ix, iy: iy, key: key });
+      }
+    });
+    if (!tasks.length) return Promise.resolve(records);
     var idx = 0;
     function worker() {
       if (job.cancelled) return Promise.resolve();
-      if (idx >= tiles.length) return Promise.resolve();
-      var t = tiles[idx++];
-      var url = tileUrl(cfg, slotMs, cfg.zoom, t.x, t.y);
-      stats.requests++;
+      if (idx >= tasks.length) return Promise.resolve();
+      var t = tasks[idx++];
+      var url = tileUrlFor(cfg, bases, t.slot, cfg.zoom, t.x, t.y);
+      t.rec.stats.requests++;
       return fetchOne(cfg, url, job.signal).then(function (r) {
-        if (r.noCoverage) { stats.noCoverage++; return; }
-        if (r.error) { stats.errors++; if (stats.errorMessages.length < 3) stats.errorMessages.push(r.error); return; }
-        stats.ok++; stats.bytes += r.blob.size || 0;
+        if (r.noCoverage) {
+          t.rec.stats.noCoverage++;
+          state.learnedMissing[lz + t.key] = true;
+          return;
+        }
+        if (r.error) {
+          t.rec.stats.errors++;
+          if (t.rec.stats.errorMessages.length < 3) t.rec.stats.errorMessages.push(r.error);
+          return;
+        }
+        t.rec.stats.ok++; t.rec.stats.bytes += r.blob.size || 0;
         return loadBitmapFromBlob(r.blob).then(function (bm) {
-          decoded.push({ ix: t.ix, iy: t.iy, bitmap: bm });
+          t.rec.decoded.push({ ix: t.ix, iy: t.iy, bitmap: bm });
         }, function (e) {
-          stats.errors++; stats.errorMessages.push('decode:' + String(e && e.message || e));
+          t.rec.stats.errors++;
+          if (t.rec.stats.errorMessages.length < 3) t.rec.stats.errorMessages.push('decode:' + String(e && e.message || e));
         });
       }).then(worker);
     }
     var pool = [];
-    var n = Math.min(cfg.concurrency || 8, tiles.length);
+    var n = Math.min(cfg.concurrency || 8, tasks.length);
     for (var w = 0; w < n; w++) pool.push(worker());
-    return Promise.all(pool).then(function () { return { decoded: decoded, stats: stats }; });
+    return Promise.all(pool).then(function () { return records; });
   }
 
   function composeFrame(cfg, tr, decoded, downscale, crop) {
@@ -292,6 +348,7 @@ if (typeof importScripts === 'function') {
   var state = {
     cfg: clone(DEFAULT_CONFIG),
     cache: new Map(),      // key: zoom+slotMs -> {field, valid, h, w}
+    learnedMissing: {},    // 1.3.2.2 - tile '<zoom>:<x>,<y>' osservati 403 (fuori copertura)
     queue: Promise.resolve(),
     pending: null,         // ultimo job in coda
     active: null
@@ -320,27 +377,41 @@ if (typeof importScripts === 'function') {
     var grid = gridInfo(cfg, tr, cfg.downscale, crop);
     if (!slotMs) return Promise.reject(mkErr('no_slot', 'slotMs mancante'));
     var slots = job.slots && job.slots.length ? job.slots.slice().sort(function (a, b) { return a - b; }) : slotList(slotMs, cfg);
-    var tileStats = { frames: slots.length, requests: 0, ok: 0, noCoverage: 0, errors: 0, bytes: 0, perFrame: [] };
+    var tileStats = { frames: slots.length, requests: 0, ok: 0, noCoverage: 0, skippedKnown: 0, errors: 0, bytes: 0, perFrame: [] };
     var fields = [], valids = [], ts = [];
     var missingFrames = 0;
-    var chain = Promise.resolve();
-    // fetch + decodifica per frame (sequenziale per frame, tile in parallelo)
+    var cachedBySlot = {}, pendingSlots = [];
     slots.forEach(function (s) {
-      chain = chain.then(function () {
-        if (job.cancelled) return;
-        var key = cacheKey(s, cfg);
-        if (state.cache.has(key)) {
-          var c = state.cache.get(key);
-          fields.push(c.field); valids.push(c.valid); ts.push(s);
-          state.cache.delete(key); state.cache.set(key, c); // LRU
-          tileStats.perFrame.push({ slot: s, cached: true });
-          return;
-        }
-        var tF = Date.now();
-        return fetchTileFrame(cfg, tr, s, job).then(function (res) {
-          timings.fetchMs += Date.now() - tF;
+      var key = cacheKey(s, cfg);
+      if (state.cache.has(key)) {
+        var c = state.cache.get(key);
+        cachedBySlot[s] = c;
+        state.cache.delete(key); state.cache.set(key, c); // LRU
+        tileStats.perFrame.push({ slot: s, cached: true });
+      } else {
+        pendingSlots.push(s);
+      }
+    });
+    var tF = Date.now();
+    var fetchP = pendingSlots.length ? fetchSlots(cfg, tr, pendingSlots, job) : Promise.resolve({});
+    var chain = fetchP.then(function (fetched) {
+      timings.fetchMs = Date.now() - tF;
+      var ch = Promise.resolve();
+      slots.forEach(function (s) {
+        ch = ch.then(function () {
+          if (job.cancelled) return;
+          var key = cacheKey(s, cfg);
+          if (cachedBySlot[s]) {
+            var c = cachedBySlot[s];
+            fields.push(c.field); valids.push(c.valid); ts.push(s);
+            return;
+          }
+          var rec = fetched[s];
+          if (!rec) return;
+          var res = { stats: rec.stats, decoded: rec.decoded };
           tileStats.requests += res.stats.requests; tileStats.ok += res.stats.ok;
           tileStats.noCoverage += res.stats.noCoverage; tileStats.errors += res.stats.errors;
+          tileStats.skippedKnown += (res.stats.skipped || 0);
           tileStats.bytes += res.stats.bytes;
           var avail = res.decoded.length;
           if (avail === 0) {
@@ -353,17 +424,17 @@ if (typeof importScripts === 'function') {
           try {
             fr = composeFrame(cfg, tr, res.decoded, cfg.downscale, crop);
           } catch (e) {
-            // libera i bitmap residui
             res.decoded.forEach(function (d) { if (d.bitmap && d.bitmap.close) d.bitmap.close(); });
             throw e;
           }
           timings.decodeMs += Date.now() - tD;
-          tileStats.perFrame.push({ slot: s, ok: res.stats.ok, noCoverage: res.stats.noCoverage, errors: res.stats.errors, errorsSample: res.stats.errorMessages, validPx: countValid(fr.valid) });
+          tileStats.perFrame.push({ slot: s, ok: res.stats.ok, noCoverage: res.stats.noCoverage, skippedKnown: res.stats.skipped || 0, errors: res.stats.errors, errorsSample: res.stats.errorMessages, validPx: countValid(fr.valid) });
           state.cache.set(key, { field: fr.field, valid: fr.valid, h: fr.h, w: fr.w });
           pruneCache(cfg);
           fields.push(fr.field); valids.push(fr.valid); ts.push(s);
         });
       });
+      return ch;
     });
     return chain.then(function () {
       if (job.cancelled) throw mkErr('cancelled', 'job annullato');
@@ -446,7 +517,7 @@ if (typeof importScripts === 'function') {
             framesUsed: fields.length, frameSlots: ts, n2: cfg.n2 || null,
             pairs: res.pairs, capped: res.capped, rainPixels: res.rainPixels, persistenceFallback: res.persistenceFallback,
             timings: { fetchMs: timings.fetchMs, decodeMs: timings.decodeMs, computeMs: timings.computeMs, colorMs: timings.colorMs, totalMs: totalMs },
-            tileStats: { requests: tileStats.requests, ok: tileStats.ok, noCoverage: tileStats.noCoverage, errors: tileStats.errors, bytes: tileStats.bytes, framesSkipped: missingFrames, perFrame: tileStats.perFrame }
+            tileStats: { requests: tileStats.requests, ok: tileStats.ok, noCoverage: tileStats.noCoverage, skippedKnown: tileStats.skippedKnown, errors: tileStats.errors, bytes: tileStats.bytes, framesSkipped: missingFrames, perFrame: tileStats.perFrame }
           }
         };
       });
@@ -492,8 +563,10 @@ if (typeof importScripts === 'function') {
   function handleMessage(msg) {
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'config') {
+      var prevZoom = state.cfg.zoom;
       state.cfg = mergeConfig(DEFAULT_CONFIG, msg.config || {});
       if (state.cfg.cacheReset) state.cache.clear();
+      if (state.cfg.zoom !== prevZoom || state.cfg.cacheReset) state.learnedMissing = {};
       emit({ type: 'ready', config: { zoom: state.cfg.zoom, downscale: state.cfg.downscale, leads: state.cfg.leads } });
     } else if (msg.type === 'compute') {
       scheduleJob({ jobId: msg.jobId || 0, slotMs: msg.slotMs, slots: msg.slots || null, cancelled: false });
@@ -502,6 +575,7 @@ if (typeof importScripts === 'function') {
       if (state.active && state.active.jobId === msg.jobId) state.active.cancelled = true;
     } else if (msg.type === 'clearCache') {
       state.cache.clear();
+      state.learnedMissing = {};
     }
   }
 
@@ -520,6 +594,8 @@ if (typeof importScripts === 'function') {
     _state: state,
     _setConfig: function (patch) { state.cfg = mergeConfig(DEFAULT_CONFIG, patch || {}); return state.cfg; },
     _composeFrame: composeFrame,
-    _fetchTileFrame: fetchTileFrame
+    _fetchTileFrame: fetchTileFrame,
+    tileBaseList: tileBaseList,
+    tileUrlFor: tileUrlFor
   };
 });

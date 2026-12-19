@@ -147,10 +147,10 @@ ok('worker: slotList = 6 slot da 5 min terminanti sullo slot',
   WMod.slotList(Date.UTC(2026, 11, 19, 19, 5), { frameWanted: 6, stepMin: 5 }).join(',') ===
   [Date.UTC(2026, 11, 19, 18, 40), Date.UTC(2026, 11, 19, 18, 45), Date.UTC(2026, 11, 19, 18, 50),
    Date.UTC(2026, 11, 19, 18, 55), Date.UTC(2026, 11, 19, 19, 0), Date.UTC(2026, 11, 19, 19, 5)].join(','));
-ok('worker: default leads 5..60 (12) e n1 8/5 3 coppie cap 110 smooth 8 km',
+ok('worker: default leads 5..60 (12) e n1 B_FAST 4/3 2 coppie cap 110 smooth 8 km',
   WMod.DEFAULT_CONFIG.leads.join(',') === '5,10,15,20,25,30,35,40,45,50,55,60' &&
-  WMod.DEFAULT_CONFIG.n1.itersQ === 8 && WMod.DEFAULT_CONFIG.n1.itersH === 5 &&
-  WMod.DEFAULT_CONFIG.n1.pairs === 3 && WMod.DEFAULT_CONFIG.n1.capKmh === 110 &&
+  WMod.DEFAULT_CONFIG.n1.itersQ === 4 && WMod.DEFAULT_CONFIG.n1.itersH === 3 &&
+  WMod.DEFAULT_CONFIG.n1.pairs === 2 && WMod.DEFAULT_CONFIG.n1.capKmh === 110 &&
   WMod.DEFAULT_CONFIG.n1.smoothKm === 8);
 const workerMsg = await (async () => {
   const msgs = [];
