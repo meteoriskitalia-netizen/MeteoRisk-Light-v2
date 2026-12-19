@@ -2477,19 +2477,21 @@ def _incremental_allow_replay(config):
 
 
 def _run(config, out_dir, product, max_frames, dry_run, history_dir=None,
-         clock=None):
+         clock=None, skip_nowcast=False):
     """Esegue il pipeline e pubblica i tempi per stadio (2026-11-12).
 
     Wrapper sottile: crea i `StageTimers`, installa i wrapper delle funzioni
     di altri moduli per la sola durata del run (`instrument()` li ripristina
     all'uscita: nessuna patch permanente), delega a `_run_pipeline` e chiude
     la misura. La FIRMA resta identica a prima: i chiamanti e i test che
-    sostituiscono `main._run` non cambiano."""
+    sostituiscono `main._run` non cambiano. `skip_nowcast` (default False) e'
+    l'unica aggiunta (1.3.1.24): il nowcast ha un workflow dedicato."""
     timers = StageTimers()
     with timers.instrument():
         bundle, rc = _run_pipeline(config, out_dir, product, max_frames,
                                    dry_run, history_dir=history_dir,
-                                   clock=clock, timers=timers)
+                                   clock=clock, timers=timers,
+                                   skip_nowcast=skip_nowcast)
     timers.stop()
     bundle._stage_timers = timers
     # Tabella FINALE (include write_outputs/history/predictions): il file e'
@@ -2500,7 +2502,8 @@ def _run(config, out_dir, product, max_frames, dry_run, history_dir=None,
 
 
 def _run_pipeline(config, out_dir, product, max_frames, dry_run,
-                  history_dir=None, clock=None, timers=None):
+                  history_dir=None, clock=None, timers=None,
+                  skip_nowcast=False):
     timers = timers or _NULL_TIMERS
     clock = clock if isinstance(clock, clock_mod.Clock) else \
         clock_mod.from_config(config)
@@ -2932,7 +2935,13 @@ def _run_pipeline(config, out_dir, product, max_frames, dry_run,
     # tracking. Puro trasporto: nessuna crescita di intensita'. Un errore NON
     # fa fallire il run (warning) e il nowcast resta assente con motivo.
     # In dry-run non si scrive nulla (ritorno prima dell'output).
-    if not dry_run:
+    # 1.3.1.24: `skip_nowcast` (--no-nowcast) salta questo layer quando il
+    # radar-engine girato da `radar-engine.yml` non e' piu' lo scrittore del
+    # nowcast: lo produce `nowcast-frame.yml` ad ogni frame SRI (5 min) con
+    # `scripts/radar_engine/nowcast_frame.py` (stessi moduli, unico
+    # scrittore: niente gare fra i due workflow su nowcast.json). Default
+    # False: il percorso storico (test, replay, chiamate dirette) e' identico.
+    if not dry_run and not skip_nowcast:
         try:
             from radar_engine import nowcast_field as _nowcast
             with timers.stage("nowcast_field"):
@@ -3510,6 +3519,12 @@ def main(argv=None):
                     help="scarica i 10 CAPPI in ogni run (niente gate grandine "
                          "14,7%% e niente fallback di slot) per la validazione "
                          "di morphology_organization; default: OFF")
+    # 1.3.1.24 - il nowcast ha un workflow dedicato (`nowcast-frame.yml`, ogni
+    # frame SRI a 5 min): radar-engine lo salta e resta scrittore unico di
+    # celle/track/strutture/phase2. Default OFF = comportamento storico.
+    ap.add_argument("--no-nowcast", dest="no_nowcast", action="store_true",
+                    help="salta il layer nowcast_field (nowcast pubblicato dal "
+                         "workflow dedicato nowcast-frame.yml); default: OFF")
     args = ap.parse_args(argv)
 
     config = load_config(args.config)
@@ -3524,8 +3539,14 @@ def main(argv=None):
     clock_mod.inject(config, clock)
     out_dir = os.path.abspath(args.out_dir or config["output"]["out_dir"])
 
+    # 1.3.1.24: `skip_nowcast` si passa solo quando --no-nowcast e' attivo:
+    # i chiamanti/test che sostituiscono `_run` con la firma storica restano
+    # compatibili (nessun kwarg nuovo sulle chiamate senza il flag).
+    run_kwargs = {"history_dir": args.history_dir, "clock": clock}
+    if args.no_nowcast:
+        run_kwargs["skip_nowcast"] = True
     bundle, rc = _run(config, out_dir, args.product, args.max_frames,
-                      args.dry_run, history_dir=args.history_dir, clock=clock)
+                      args.dry_run, **run_kwargs)
 
     fp_summary = None
     if args.footprints and not args.dry_run and getattr(bundle, "frames", None):

@@ -1,0 +1,393 @@
+name: Nowcast Frame (campo pioggia SRI, ogni frame 5 min)
+
+# 1.3.1.24 - NOWCAST AD OGNI FRAME SRI (cadenza DPC 5 minuti).
+# PERCHE' ESISTE: il nowcast deve ripartire ad ogni nuovo frame SRI (5 min).
+# Il workflow radar-engine completo dura 315-664 s (motore 194-369 s di cui
+# nowcast_field ~150 s = 58,6% del motore, MISURATO il 2026-12-19 sul run
+# 50471483122): portarlo a 5 min satura il concurrency group `radar-history`
+# e accumula coda. Qui gira SOLO nowcast_field.run (stessi moduli, stessa
+# config, stesso downloader) in ~3-4 min; radar-engine (10 min) lo salta con
+# `--no-nowcast` e resta scrittore unico di celle/track/strutture/phase2.
+# Questo workflow e' l'UNICO scrittore di data/radar/nowcast* su main,
+# dell'archivio `nowcast-archive` e del proprio deploy Pages.
+#
+# TRIGGER (misure del 2026-12-19):
+# 1) workflow_run sui 10 workflow di produzione qui sotto: heartbeat di
+#    completamenti ~24-35/h (misurato 143 completamenti in 6 h sui 5
+#    operativi, mediana tra eventi 134 s) -> copre subito i nuovi frame
+#    senza dipendere da un cron esterno. Filtro branches: main.
+# 2) schedule nativo `3,8,13,...` (slot+8 min: latenza SRI DPC misurata
+#    6:40-7:20 min, 10:02->09:55 e 10:07->10:00 il 2026-12-19): best-effort,
+#    perche' su questo repo gli schedule nativi sono FORTEMENTE strozzati
+#    (misurato: 4 tick eseguiti su 144 attesi in 24 h per i workflow */10).
+# 3) workflow_dispatch / repository_dispatch: per il job cron-job.org ogni 5
+#    min (scripts/cronjobs/cronjobs_config.json, voce nowcast_frame_5min).
+#    Il cambio su cron-job.org e' PRONTO nel config e va applicato a parte
+#    (CRONJOB_API_KEY + GH_TOKEN): non viene eseguito da questo workflow.
+#
+# GATE: ogni trigger costa solo pochi secondi (python3 stdlib, senza
+# checkout): se data/radar/nowcast.json su main e' available:true con
+# source_slot >= ultimo slot SRI DPC, esce senza ricalcolare. Cosi' i trigger
+# ridondanti (workflow_run + schedule + cron-job) non sprecano compute.
+# CONCURRENCY: gruppo PROPRIO `nowcast-frame` (NON radar-history, NON
+# pages-deploy-2 a livello di workflow), cancel-in-progress: false -> nessuna
+# cancellazione utile e nessuna sovrapposizione fra due run del nowcast.
+# Il solo job di deploy usa il gruppo `pages-deploy-2` (serializzato con
+# radar-engine e update-weather-data), come radar-engine.
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [nowcast-frame]
+  schedule:
+    - cron: "3,8,13,18,23,28,33,38,43,48,53,58 * * * *"
+  workflow_run:
+    workflows:
+      - "Radar Engine (Fase 1 — Storm Detection & Tracking)"
+      - "Satellite Engine — download rolling (6 sorgenti, niente deploy Pages)"
+      - "Stations (MeteoHub — rete di centraline, osservazioni in tempo reale)"
+      - "Update Weather Data (Centralized Data Pipeline — Production Hardened)"
+      - "Phenomena Verify (HAIL + VORTEX — ENGINE-ONLY)"
+      - "Forecast Maps V2 - DWD ICON EU + ICON-D2 (mappe .om + WebP, branch fm2-dwd)"
+      - "Forecast Maps V2 - DWD ICON Global (mappe .om + WebP, branch fm2-dwdicon)"
+      - "Forecast Maps V2 - ECMWF IFS 0.25 (mappe .om + WebP, branch fm2-ecmwf)"
+      - "Forecast Maps V2 - Meteo-France ARPEGE World (mappe .om + WebP, branch fm2-meteofrance)"
+      - "Forecast Maps V2 - NOAA GFS 0.25 + GFS 0.117 (mappe .om + WebP, branch fm2-ncep)"
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: nowcast-frame
+  cancel-in-progress: false
+
+jobs:
+  nowcast-frame:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      changed: ${{ steps.run.outputs.changed }}
+      slot: ${{ steps.run.outputs.slot }}
+    steps:
+      - name: "Gate: ultimo slot SRI DPC nuovo? (stdlib, nessun checkout)"
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import datetime as _dt
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+
+          UTC = _dt.timezone.utc
+          repo = os.environ.get("GITHUB_REPOSITORY") or "meteoriskitalia-netizen/MeteoRisk-Light-v2"
+          token = os.environ.get("GH_TOKEN") or ""
+          needed = True
+          reason = ""
+          latest = None
+          pub = None
+          try:
+              url = "https://api.github.com/repos/%s/contents/data/radar/nowcast.json?ref=main" % repo
+              req = urllib.request.Request(url)
+              req.add_header("Accept", "application/vnd.github.raw+json")
+              req.add_header("User-Agent", "meteorisk-nowcast-gate")
+              if token:
+                  req.add_header("Authorization", "Bearer " + token)
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as resp:
+                      pub = json.loads(resp.read().decode("utf-8"))
+              except urllib.error.HTTPError as exc:
+                  if exc.code == 404:
+                      pub = None
+                  else:
+                      raise
+              req2 = urllib.request.Request(
+                  "https://radar-api.protezionecivile.it/findLastProductByType?type=SRI")
+              req2.add_header("Accept", "application/json")
+              req2.add_header("Origin", "https://meteoriskitalia-netizen.github.io")
+              with urllib.request.urlopen(req2, timeout=20) as resp:
+                  doc = json.loads(resp.read().decode("utf-8"))
+              latest = int((doc.get("lastProducts") or [])[0]["time"])
+              if not isinstance(pub, dict):
+                  needed, reason = True, "published_missing"
+              elif not pub.get("available"):
+                  needed, reason = True, "published_unavailable"
+              elif not pub.get("source_slot"):
+                  needed, reason = True, "published_without_source_slot"
+              else:
+                  s = str(pub["source_slot"]).strip()
+                  txt = s[:-1] + "+00:00" if s.endswith(("Z", "z")) else s
+                  dt = _dt.datetime.fromisoformat(txt)
+                  if dt.tzinfo is None:
+                      dt = dt.replace(tzinfo=_dt.timezone.utc)
+                  src_ms = int(dt.timestamp() * 1000)
+                  if src_ms >= latest:
+                      needed, reason = False, "same_or_newer_slot"
+                  else:
+                      needed, reason = True, "new_sri_slot"
+          except Exception as exc:
+              needed, reason = True, "gate_error:%s" % exc.__class__.__name__
+          iso = lambda ms: _dt.datetime.fromtimestamp(ms / 1000.0, UTC).strftime("%Y-%m-%dT%H:%M:%SZ") if ms else ""
+          print("[gate] latest_sri_slot=%s published_source_slot=%s -> needed=%s (%s)" % (
+              iso(latest), (pub or {}).get("source_slot") if isinstance(pub, dict) else None,
+              "true" if needed else "false", reason))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write("needed=%s\n" % ("true" if needed else "false"))
+              fh.write("reason=%s\n" % reason)
+          PY
+
+      - name: Checkout
+        if: steps.gate.outputs.needed == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Python
+        if: steps.gate.outputs.needed == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Setup uv
+        if: steps.gate.outputs.needed == 'true'
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "scripts/radar_engine/requirements*.txt"
+
+      - name: Install dependencies
+        if: steps.gate.outputs.needed == 'true'
+        timeout-minutes: 5
+        run: |
+          uv pip install --system -r scripts/radar_engine/requirements-dev.txt
+
+      - name: "Test mirati: nowcast_frame + --no-nowcast"
+        if: steps.gate.outputs.needed == 'true'
+        timeout-minutes: 3
+        run: |
+          python -m pytest scripts/tests/radar_engine/test_nowcast_frame.py -q
+
+      - name: Ripristina archivio nowcast (branch nowcast-archive)
+        if: steps.gate.outputs.needed == 'true'
+        timeout-minutes: 3
+        run: |
+          WORK="$RUNNER_TEMP/nowcast_archive_work"
+          rm -rf "$WORK"; mkdir -p "$WORK"
+          if git fetch --depth 1 origin "+nowcast-archive:refs/heads/nowcast-archive-base" 2>/dev/null; then
+            if git archive nowcast-archive-base | tar -x -C "$WORK"; then
+              echo "[INFO] Archivio nowcast ripristinato da nowcast-archive ($(find "$WORK" -type f -name '*.json' | wc -l) record)."
+            else
+              echo "[WARN] nowcast-archive esistente ma non estraibile: archivio vuoto per questo run."
+            fi
+          else
+            echo "[INFO] Branch nowcast-archive assente (primo run): archivio vuoto."
+          fi
+
+      - name: Run nowcast_frame (nowcast_field sul nuovo frame SRI)
+        id: run
+        if: steps.gate.outputs.needed == 'true'
+        timeout-minutes: 8
+        run: |
+          python scripts/radar_engine/nowcast_frame.py \
+            --out-dir data/radar --skip-if-unchanged
+
+      - name: Valida nowcast.json (leggero, pre-commit)
+        if: steps.run.outputs.changed == 'true'
+        timeout-minutes: 2
+        run: |
+          python - <<'PY'
+          import json
+          import sys
+          path = "data/radar/nowcast.json"
+          with open(path, encoding="utf-8") as fh:
+              doc = json.load(fh)
+          if not isinstance(doc, dict):
+              print("::error::nowcast.json non e' un oggetto"); sys.exit(1)
+          if doc.get("schema") != "meteorisk.nowcast_field/1":
+              print("::error::schema inatteso: %r" % (doc.get("schema"),)); sys.exit(1)
+          if doc.get("available"):
+              if not doc.get("source_slot") or not doc.get("leads"):
+                  print("::error::available:true senza source_slot/leads"); sys.exit(1)
+          print("[INFO] nowcast.json valido: available=%s null_reason=%s source_slot=%s leads=%d" % (
+              doc.get("available"), doc.get("null_reason"), doc.get("source_slot"),
+              len(doc.get("leads") or [])))
+          PY
+
+      - name: Archivia nowcast emesso (leggero, RUNNER_TEMP)
+        if: steps.run.outputs.changed == 'true'
+        timeout-minutes: 2
+        run: |
+          WORK="$RUNNER_TEMP/nowcast_archive_work"
+          mkdir -p "$WORK/nowcast_archive"
+          if [ ! -f data/radar/nowcast.json ]; then
+            echo "[WARN] data/radar/nowcast.json assente: nessun record archiviato."
+            exit 0
+          fi
+          python scripts/radar_engine/nowcast_archive.py \
+            --nowcast-json data/radar/nowcast.json \
+            --archive-dir "$WORK/nowcast_archive" \
+            --retention-days 7 \
+            --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            || echo "[WARN] archivio nowcast non aggiornato: run invariato"
+
+      - name: Pubblica archivio nowcast (branch nowcast-archive)
+        if: steps.run.outputs.changed == 'true'
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/nowcast_archive_work"
+          mkdir -p "$WORK/nowcast_archive"
+          if [ -z "$(find "$WORK/nowcast_archive" -type f -name '*.json' -print -quit 2>/dev/null)" ]; then
+            echo "[INFO] Nessun record nowcast prodotto: archivio non aggiornato."
+            exit 0
+          fi
+          python - "$WORK" <<'PY'
+          import sys
+          sys.path.insert(0, "scripts")
+          from radar_engine import nowcast_archive as na
+          root = sys.argv[1]
+          na.ensure_docs(root)
+          removed, kept = na.prune(root + "/nowcast_archive", keep_days=7)
+          print("[INFO] archivio nowcast: rimossi %d, tenuti %d (%d B JSON)"
+                % (removed, kept, na.archive_bytes(root + "/nowcast_archive")))
+          PY
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/nowcast-archive.index"
+          export GIT_WORK_TREE="$WORK"
+          cd "$WORK"
+          git read-tree --empty
+          git add -f -A .
+          NEW_TREE=$(git write-tree)
+          cd "$GITHUB_WORKSPACE"
+          unset GIT_INDEX_FILE GIT_WORK_TREE GIT_DIR
+          OLD_TREE=""
+          if git rev-parse -q --verify nowcast-archive-base >/dev/null; then
+            OLD_TREE=$(git rev-parse nowcast-archive-base^{tree})
+          fi
+          if [ "$OLD_TREE" = "$NEW_TREE" ]; then
+            echo "[INFO] Archivio nowcast invariato: push saltato."
+            exit 0
+          fi
+          COMMIT=$(git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit-tree "$NEW_TREE" -m "[skip ci] radar: archivio nowcast emessi (leggero, branch orphan)")
+          read_remote_sha() {
+            git ls-remote origin refs/heads/nowcast-archive 2>/dev/null | awk 'NR==1 {print $1}'
+          }
+          for attempt in 1 2 3; do
+            PARENT="$(read_remote_sha || true)"
+            if [ -z "$PARENT" ]; then
+              LEASE="--force-with-lease=refs/heads/nowcast-archive:"
+              EXPECT="<ref assente>"
+            else
+              LEASE="--force-with-lease=refs/heads/nowcast-archive:$PARENT"
+              EXPECT="$PARENT"
+            fi
+            echo "[INFO] push nowcast-archive tentativo $attempt/3 (lease su $EXPECT)"
+            if git push "$LEASE" origin "$COMMIT:refs/heads/nowcast-archive"; then
+              echo "[INFO] nowcast-archive aggiornata (commit ${COMMIT:0:7})."
+              exit 0
+            fi
+            echo "[WARN] push rifiutato (tentativo $attempt/3): rileggo lo SHA e riprovo."
+            sleep $((attempt * 5))
+          done
+          echo "[ERRORE] push nowcast-archive fallito dopo 3 tentativi (nessuna sovrascrittura)."
+          exit 1
+
+      - name: Commit nowcast su main (solo nowcast*, retry)
+        if: steps.run.outputs.changed == 'true'
+        timeout-minutes: 5
+        run: |
+          git config user.name "meteorisk-bot"
+          git config user.email "actions@users.noreply.github.com"
+          SLOT="${{ steps.run.outputs.slot }}"
+          for f in data/radar/nowcast.json data/radar/nowcast_coverage_mask.png; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          for f in data/radar/nowcast_lead*.webp \
+                   data/radar/nowcast_clouds*.webp \
+                   data/radar/nowcast_bg*.webp \
+                   data/radar/nowcast_prob*.webp; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "[INFO] Nessuna modifica ai file nowcast."
+            exit 0
+          fi
+          git commit -q -m "chore(radar): nowcast campo pioggia SRI slot ${SLOT} (nowcast-frame)"
+          ok=0
+          for i in 1 2 3 4 5 6; do
+            if git pull --rebase --autostash -X theirs origin main; then
+              if git push origin main; then
+                ok=1
+                break
+              fi
+            fi
+            echo "[retry] commit nowcast: tentativo $i/6 fallito (non-fast-forward o conflitto): rifaccio pull --rebase -X theirs"
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 4))
+          done
+          if [ "$ok" != "1" ]; then
+            echo "::error::push nowcast su main fallito dopo 6 tentativi"
+            exit 1
+          fi
+
+      - name: Build sito statico Pages (app + data + radar + phenomena + satellite)
+        if: steps.run.outputs.changed == 'true'
+        timeout-minutes: 5
+        run: |
+          mkdir -p _site/data
+          APP_FILE="$(grep -m1 '^APP_FILE=' VERSION | cut -d= -f2)"
+          if [ -z "$APP_FILE" ] || [ ! -f "$APP_FILE" ]; then
+            echo "::error::APP_FILE non trovato in VERSION"
+            exit 1
+          fi
+          cp "$APP_FILE" _site/index.html
+          cp sw.js _site/sw.js
+          cp manifest.webmanifest _site/manifest.webmanifest
+          cp offline.html _site/offline.html
+          mkdir -p _site/simple
+          if [ -f simple/index.html ]; then cp simple/index.html _site/simple/index.html; fi
+          mkdir -p _site/icons
+          cp icons/icon-192.png _site/icons/icon-192.png
+          cp icons/icon-512.png _site/icons/icon-512.png
+          for d in data/latest data/geography data/climate data/stations data/hydro data/radar data/phenomena; do
+            if [ -d "$d" ]; then cp -R "$d" "_site/$d"; fi
+          done
+          if git fetch --depth 1 origin "+satellite-cache:refs/heads/satellite-cache-base" 2>/dev/null && git restore --source satellite-cache-base --worktree -- satellite 2>/dev/null; then
+            echo "[INFO] Finestra satellite/ ripristinata da satellite-cache per l'artifact."
+          fi
+          if [ -d satellite ]; then cp -R satellite _site/satellite; fi
+
+      - name: Upload Pages artifact
+        if: steps.run.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Nowcast frame (SRI, ogni frame 5 min)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- gate: needed=\`${{ steps.gate.outputs.needed }}\` reason=\`${{ steps.gate.outputs.reason }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- run: changed=\`${{ steps.run.outputs.changed }}\` slot=\`${{ steps.run.outputs.slot }}\` available=\`${{ steps.run.outputs.available }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- tempi: fetch=\`${{ steps.run.outputs.fetch_s }}\` s compute=\`${{ steps.run.outputs.compute_s }}\` s" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-pages:
+    needs: nowcast-frame
+    if: needs.nowcast-frame.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: pages-deploy-2
+      cancel-in-progress: false
+    steps:
+      - name: Deploy su GitHub Pages
+        id: deployment
+        timeout-minutes: 5
+        uses: actions/deploy-pages@v4
