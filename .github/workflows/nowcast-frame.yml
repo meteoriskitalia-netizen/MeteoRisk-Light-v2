@@ -29,11 +29,16 @@ name: Nowcast Frame (campo pioggia SRI, ogni frame 5 min)
 # checkout): se data/radar/nowcast.json su main e' available:true con
 # source_slot >= ultimo slot SRI DPC, esce senza ricalcolare. Cosi' i trigger
 # ridondanti (workflow_run + schedule + cron-job) non sprecano compute.
-# CONCURRENCY: gruppo PROPRIO `nowcast-frame` (NON radar-history, NON
-# pages-deploy-2 a livello di workflow), cancel-in-progress: false -> nessuna
-# cancellazione utile e nessuna sovrapposizione fra due run del nowcast.
-# Il solo job di deploy usa il gruppo `pages-deploy-2` (serializzato con
-# radar-engine e update-weather-data), come radar-engine.
+# CONCURRENCY: il JOB `nowcast-frame` ha il gruppo PROPRIO `nowcast-frame`
+# (NON radar-history, NON pages-deploy-2), cancel-in-progress: false ->
+# nessuna sovrapposizione fra due calcoli del nowcast e nessuna cancellazione
+# di run avviati (solo eventuali gate in coda vengono sostituiti dal piu'
+# recente). Il job `deploy-pages` usa il gruppo `pages-deploy-2` (condiviso
+# con radar-engine e update-weather-data): un deploy in coda su Pages NON
+# blocca il run di calcolo successivo (misurato il 2026-12-19: update-weather
+# tiene pages-deploy-2 11:01:20-11:05:23 e il deploy nowcast ha atteso 3'53";
+# con la concurrency a livello workflow quel tempo bloccava il calcolo
+# del frame successivo).
 on:
   workflow_dispatch:
   repository_dispatch:
@@ -60,14 +65,13 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: nowcast-frame
-  cancel-in-progress: false
-
 jobs:
   nowcast-frame:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: nowcast-frame
+      cancel-in-progress: false
     outputs:
       changed: ${{ steps.run.outputs.changed }}
       slot: ${{ steps.run.outputs.slot }}

@@ -3072,7 +3072,7 @@
       "workflow_dispatch / repository_dispatch: per cron-job.org (questo job)"
     ],
     "gate": "nowcast.json su main via Contents API + findLastProductByType SRI: needed=false se available:true e source_slot >= ultimo slot SRI",
-    "concurrency": "workflow group nowcast-frame (cancel-in-progress false); deploy job pages-deploy-2",
+    "concurrency": "job nowcast-frame: group nowcast-frame (cancel-in-progress false); job deploy-pages: group pages-deploy-2 (cancel-in-progress false): un deploy in coda non blocca il calcolo successivo",
     "how_to_apply": "export CRONJOB_API_KEY=... ; export GH_TOKEN=... ; node scripts/cronjobs/setup_cronjobs_api.js --dry-run ; node scripts/cronjobs/setup_cronjobs_api.js --diff ; node scripts/cronjobs/setup_cronjobs_api.js"
   }
 }

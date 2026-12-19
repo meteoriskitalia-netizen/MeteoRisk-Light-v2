@@ -43,10 +43,13 @@ cadenza 5 minuti) deve ripartire ad **ogni nuovo frame**, non solo al run di
   `--no-nowcast`: **unico scrittore** di `data/radar/nowcast*`, dell'archivio
   `nowcast-archive` e del proprio deploy Pages. Nessuna gara fra i due
   workflow su `nowcast.json`/archivio; il run radar perde ~154 s di motore.
-- Concurrency: `nowcast-frame` a livello workflow (serializza i run del
-  nowcast); il solo job `deploy-pages` usa `pages-deploy-2` (cancel-in-progress
-  false) come `radar-engine` e `update-weather-data`. `radar-history`
-  non e' toccato.
+- Concurrency: il job `nowcast-frame` usa il gruppo proprio `nowcast-frame`
+  (cancel-in-progress false) e serializza il calcolo; il job `deploy-pages`
+  usa `pages-deploy-2` (cancel-in-progress false, condiviso con `radar-engine`
+  e `update-weather-data`). Il deploy in coda su `pages-deploy-2` NON blocca
+  il calcolo del frame successivo (misura 2026-12-19: update-weather tiene
+  pages-deploy-2 11:01:20-11:05:23, il deploy nowcast attende 3'53" ma il
+  commit su main e' gia' avvenuto). `radar-history` non e' toccato.
 - Gate (stdlib, senza checkout): legge `data/radar/nowcast.json` da main (API
   Contents) e `findLastProductByType?type=SRI` da DPC. Se il nowcast
   pubblicato e' `available:true` e `source_slot` >= ultimo slot SRI, esce
