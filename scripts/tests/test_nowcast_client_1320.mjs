@@ -346,7 +346,7 @@ ok('sw.js: tile SRI DPC restano coperti da RE_DPC_TILE/FRAME_CACHE (nessuna cach
   /FRAME_TTL_MS = 30 \* 60 \* 1000/.test(swSrc) && /MAX_FRAMES_PER_FAMILY = 6/.test(swSrc));
 ok('VERSION: VERSION/BUILD/APP_FILE coerenti con il file attivo',
   read(path.join(REPO_ROOT, 'VERSION')).split(/\r?\n/).slice(0, 4).join('|') ===
-    'VERSION=' + APP_VER + '|BUILD=' + (read(path.join(REPO_ROOT, 'VERSION')).match(/^BUILD=(\d+)$/m) || [])[1] + '|DATE=2026-12-19|APP_FILE=mri-light-' + APP_VER + '.html' &&
+    'VERSION=' + APP_VER + '|BUILD=' + (read(path.join(REPO_ROOT, 'VERSION')).match(/^BUILD=(\d+)$/m) || [])[1] + '|DATE=2026-12-20|APP_FILE=mri-light-' + APP_VER + '.html' &&
   fs.existsSync(appPath()));
 
 console.log(`\nRESULT: ${failures === 0 ? 'PASS' : 'FAIL'} (${failures} errori)`);

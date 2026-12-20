@@ -1,7 +1,17 @@
-VERSION=1.3.2.2
-BUILD=265
-DATE=2026-12-19
-APP_FILE=mri-light-1.3.2.2.html
+VERSION=1.3.2.3
+BUILD=266
+DATE=2026-12-20
+APP_FILE=mri-light-1.3.2.3.html
+MeteoRisk Light - 1.3.2.3 - FIX TRACKING RADAR DPC: costo celle improved con predizione, overlap-kept con guardia d'area 0,5-2x, coasting solo su buchi di dato (max 1 frame, morte dissipated non coasting_expired), storm object con overlap-kept + re-ID, min_hits_publish configurabile con singleton dichiarati e track_id coerenti nei GeoJSON; client LIVE: osservato vs stimato dichiarati, default solo attive osservate all'ultimo frame. (BUILD=266, release)
+VERSION=1.3.2.3
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=266
+RELEASE_TYPE=release
+DATE=2026-12-20
+NOTE=Release 1.3.2.3 BUILD=266 (bump dalla 1.3.2.2 BUILD=265). FIX DEL TRACKING RADAR DPC (audit 2026-12-17 su payload 2026-12-17T17:55Z: 140 track cella, 35 attive; 408/1674 punti coasted 24,4%; 87/105 morti cella e 48/56 morti storm per coasting_expired; 40 salti di centroide >110 km/h su 18 track cella nascosti da kept_by_overlap; 11+7 track_id inesistenti nei GeoJSON dell'ultimo frame; 77+74 singleton scartati in silenzio). MOTORE: tracking.cost_formula=improved (costo normalizzato con errore di predizione; prima legacy ignorava w_prediction); max_storm_speed_kmh=110 esplicito in config per le celle; overlap-kept tenuto solo con area 0,5-2x (guardia d'area) e passo dichiarato centroid_jump sul punto; coasting SOLO su buchi di dato (frame non valido / copertura insufficiente; stale e contesto assente vietati con null_reason), massimo 1 frame; frame valido senza match -> morte dissipated (lost se gated o buco di dato), mai coasting_expired di default; punto stimato sempre observed=false + position_source=coasted, escluso da fit moto e forecast; storm tracker allineato al layer cella: overlap-kept con la stessa guardia, re-ID in-run (15 min / 20 km / 110 km/h / area <=8x / dBZ <=15), min_hits_publish configurabile (default 2) con conteggi singleton e _tracking_publish in latest.json; track_id nei GeoJSON null con motivo se la track non e' pubblicata; tracking_metrics pubblicato in latest.json; forecast e descrittori struttura usano l'ultima OSSERVAZIONE (punto coasted escluso). CLIENT: layer Celle tracciate disegna di default SOLO le track attive osservate all'ultimo frame; toggle 'Mostra anche stimate/terminate' (cerchio tratteggiato = punto stimato, grigio = terminata); lista Top-10 sulle sole attive osservate con stato, osservati/stimati e ultima osservazione; popup/hover/legenda dichiarano osservato vs stimato; tassonomia system_type invariata. File: scripts/radar_engine/{tracking,storm_tracking,config,models,output,main,forecast,convective_structure}.py, mri-light-1.3.2.3.html (rimosso mri-light-1.3.2.2.html), VERSION BUILD=266, sw.js CACHE_NAME=mri-1.3.2.3; nuovi test scripts/tests/radar_engine/test_tracking_fix_1323.py e scripts/tests/test_cells_tracking_live_1323.mjs; aggiornati test_coasting, test_coast2_replay_acceptance, test_tracking_metrics, test_tracker_jumps_overlap_reid, test_storm_continuity.
+APP_FILE=mri-light-1.3.2.3.html
 MeteoRisk Light - 1.3.2.2 - NOWCAST CLIENT PIU' RAPIDO: fetch tile SRI su pool unico multi-frame (concurrency 24), 4 origin S3 con sharding deterministico, tile 403 fuori copertura non richiesti (72 richieste invece di 96), preconnect/preload, worker creato prima della fetch API; config N1 B_FAST (4/3 iter, 2 coppie); SW FRAME_CACHE estesa ai 4 host DPC. (BUILD=265, release)
 VERSION=1.3.2.2
 MAJOR=1

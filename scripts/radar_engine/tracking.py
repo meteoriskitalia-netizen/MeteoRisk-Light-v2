@@ -82,6 +82,14 @@ _LINEAGE_IOU = 0.2
 # NON entra nel fit del moto: il vettore pubblicato resta nullo con motivo
 # esplicito `centroid_jump_overlapped`. Sotto la soglia il gate resta invariato.
 MOTION_NULL_CENTROID_JUMP_OVERLAPPED = "centroid_jump_overlapped"
+# 1.3.2.3 — GUARDIA AL RIPARO DEI SALTI (overlap-kept): l'associazione tenuta
+# per sovrapposizione dei dischi e' lo STESSO corpo solo se l'area resta dello
+# stesso ordine di grandezza. Senza questa guardia un blob che passa da 800 a
+# 4.000 km2 in 5 minuti restava lo stesso ID con un salto di centroide da
+# centinaia di km/h (misurato: 40 segmenti >110 km/h su 18 track nel run
+# 2026-12-17T17:55Z). SCELTA INGEGNERISTICA, non tarata su etichette.
+_OVERLAP_KEPT_MIN_AREA_RATIO = 0.5
+_OVERLAP_KEPT_MAX_AREA_RATIO = 2.0
 # Re-ID DENTRO il run (2026-11-24): stessa regola del seed fra run
 # (`_seed_matches`), applicata a una traccia MORTA da non piu' di 15 minuti e
 # una NATTA nel frame corrente. I due valori sono gli stessi default di
@@ -109,12 +117,18 @@ EVENT_REID_CONTINUATION = "lineage_continuation_in_run"
 CONTINUITY_REJECTIONS_BASIS = "final_associations_after_hungarian_v2"
 
 # ---------------------------------------------------------------------------
-# COASTING DI 1 FRAME (2026-11-21) — posizione STIMATA, mai un'osservazione
+# COASTING — posizione STIMATA, mai un'osservazione (1.3.2.3: solo buchi dato)
 # ---------------------------------------------------------------------------
 # Un punto coasted propaga l'ULTIMO MOTO OSSERVATO di un passo di frame. Non
 # e' una misura: non entra nel fit del moto, non allunga `duration_observed_min`,
-# non conta come frame osservato. Soprattutto NON viene creato quando il frame
-# e' un buco di dato: in quel caso la traccia muore con un null_reason esplicito.
+# non conta come frame osservato e non puo' essere pubblicato come osservato
+# (`position_source="coasted"`, `observed=false`).
+# 1.3.2.3 — il coasting e' ammesso SOLO su un BUCO DI DATO (frame non valido o
+# copertura insufficiente). Su un frame VALIDO la mancata associazione e' una
+# dissipazione (la cella non c'e' piu'), non un buco: nessun punto stimato e
+# morte `dissipated` (non `coasting_expired`). Dato stale: coasting vietato
+# (non si maschera un dato fermo). Contesto assente: vietato (nessuna evidenza
+# di buco).
 COAST_POSITION_SOURCE = "coasted"
 COAST_NULL_NO_VALID_FRAME = "no_valid_frame"
 COAST_NULL_INSUFFICIENT_COVERAGE = "insufficient_coverage"
@@ -122,33 +136,51 @@ COAST_NULL_STALE_DATA = "stale_data"
 COAST_NULL_NO_TIMESTAMP = "frame_timestamp_missing"
 COAST_NULL_INSUFFICIENT_OBS = "insufficient_observed_points"
 COAST_NULL_NON_POSITIVE = "non_positive_coast_interval"
+COAST_NULL_FRAME_CONTEXT_MISSING = "frame_context_missing"
+COAST_NULL_VALID_FRAME = "frame_valid_no_coasting"
 
 
-def coast_frame_context(frame_context):
-    """Verdetto (allowed, null_reason) per il coasting su questo frame.
+def frame_gap_status(frame_context):
+    """(is_gap, reason, veto) del frame per il coasting.
 
-    Un contesto assente (libreria/test storici) equivale a frame valido, quindi
-    il comportamento di chi non passa il contesto resta invariato. Qualsiasi
-    segnale esplicito di buco di dato VIETA il coasting e restituisce il motivo.
+    - is_gap True  : buco di dato (frame non valido o copertura insufficiente)
+                     -> coasting ammesso fino a `max_coast_frames`;
+    - veto True    : coasting VIETATO (dato stale / contesto assente);
+    - is_gap False e veto True con motivo `frame_valid_no_coasting`: frame
+                     valido -> nessun coasting (dissipazione, non stima).
     """
-    ctx = frame_context or {}
-    reason = ctx.get("null_reason")
-    if reason:
-        return False, str(reason)
-    if ctx.get("valid") is False:
-        return False, COAST_NULL_NO_VALID_FRAME
+    ctx = frame_context
+    if not isinstance(ctx, dict) or not ctx:
+        return False, COAST_NULL_FRAME_CONTEXT_MISSING, True
     if ctx.get("stale"):
-        return False, COAST_NULL_STALE_DATA
+        return False, COAST_NULL_STALE_DATA, True
+    reason = ctx.get("null_reason")
+    if ctx.get("valid") is False:
+        return True, str(reason or COAST_NULL_NO_VALID_FRAME), False
     if ctx.get("coverage_ok") is False:
-        return False, COAST_NULL_INSUFFICIENT_COVERAGE
+        return True, COAST_NULL_INSUFFICIENT_COVERAGE, False
     cov, min_cov = ctx.get("coverage_fraction"), ctx.get("min_coverage_fraction")
     if cov is not None and min_cov is not None:
         try:
             if float(cov) < float(min_cov):
-                return False, COAST_NULL_INSUFFICIENT_COVERAGE
+                return True, COAST_NULL_INSUFFICIENT_COVERAGE, False
         except (TypeError, ValueError):
             pass
-    return True, None
+    if reason:
+        return True, str(reason), False
+    return False, COAST_NULL_VALID_FRAME, True
+
+
+def coast_frame_context(frame_context):
+    """Verdetto (allowed, reason) per il coasting su questo frame.
+
+    Ammesso SOLO su un buco di dato non vetato (`frame_gap_status`): un frame
+    valido NON produce punti stimati (dissipazione), un dato stale nemmeno.
+    """
+    is_gap, reason, veto = frame_gap_status(frame_context)
+    if is_gap and not veto:
+        return True, reason
+    return False, reason
 
 
 def coasting_counters():
@@ -587,11 +619,23 @@ def finalize_lifecycle_fields(track):
 
 
 
+def _current_frames(track):
+    """Frame del CICLO corrente (frame_index >= 0): l'ancora di archivio -1
+    non conta come frame pubblicato (stessa regola di output._n_frames_current)."""
+    return sum(1 for p in (getattr(track, "points", None) or [])
+               if getattr(p, "frame_index", 0) >= 0)
+
+
 def tracking_metrics(tracks, track_type="cell", max_speed_kmh=None,
                      reid_window_min=_REID_WINDOW_MIN,
                      reid_radius_km=_REID_RADIUS_KM,
-                     lineage_iou=_LINEAGE_IOU):
-    """Metriche per-layer, calcolate sui record PUBBLICATI (n_frames >= 2).
+                     lineage_iou=_LINEAGE_IOU, min_hits=None):
+    """Metriche per-layer, calcolate sui record PUBBLICATI.
+
+    `min_hits` (1.3.2.3, default 2 = `min_frames_track` storico): una track e'
+    "pubblicata" se ha almeno `min_hits` punti. Con `min_hits=1` (config
+    `min_hits_publish=1`, singleton pubblicati) entrano anche le track da 1
+    punto, cosi' le metriche restano coerenti con tracks.json/storm_tracks.json.
 
     Definizioni (dichiarate perche' non sono standard):
     - `pct_reliable`: % di track con `motion_quality == "reliable"`.
@@ -602,14 +646,16 @@ def tracking_metrics(tracks, track_type="cell", max_speed_kmh=None,
       lineage. I salti sono segmenti consecutivi OSSERVATI con velocita'
       implicita sopra `max_speed_kmh` (default: la soglia unica di forecast.py),
       ESCLUSI i segmenti dichiarati `centroid_jump_overlapped`: li' l'ID non e'
-      cambiato e i due dischi si sovrappongono almeno per `lineage_iou`, quindi
-      non e' un ID switch ma un cambio di forma del corpo. Quei segmenti sono
-      contati a parte in `centroid_jump_segments` (nessun numero nascosto).
+      cambiato e i due dischi si sovrappongono almeno per `lineage_iou` (e area
+      compatibile, 1.3.2.3), quindi non e' un ID switch ma un cambio di forma
+      del corpo. Quei segmenti sono contati a parte in `centroid_jump_segments`
+      (nessun numero nascosto).
     - `lineage_split` / `lineage_merge`: track con quel `lineage`.
     """
     tracks = list(tracks or [])
+    min_hits = max(1, int(min_hits if min_hits is not None else 2))
     published = [t for t in tracks
-                 if len(getattr(t, "points", None) or []) >= 2]
+                 if _current_frames(t) >= min_hits]
     n = len(published)
     reliable = 0
     for t in published:
@@ -737,6 +783,7 @@ def build_tracking_metrics(cell_tracks, storm_tracks,
                             cell_coasting=None, storm_coasting=None,
                             cell_kept_by_overlap=0, storm_kept_by_overlap=0,
                             cell_reids_stitched=0, storm_reids_stitched=0,
+                            cell_min_hits=2, storm_min_hits=2,
                             **kwargs):
     """Blocco `tracking_metrics` per latest.json: per-layer + aggregato.
 
@@ -756,10 +803,16 @@ def build_tracking_metrics(cell_tracks, storm_tracks,
     gia' scritti con la v1 vanno rigenerati con il prossimo run: non confrontare
     il valore tra versioni diverse senza leggere `continuity_rejections_basis`.
     """
-    cell = tracking_metrics(cell_tracks, "cell", **kwargs)
-    storm = tracking_metrics(storm_tracks, "storm_object", **kwargs)
-    combined = tracking_metrics(list(cell_tracks or []) + list(storm_tracks or []),
-                                "combined", **kwargs)
+    cell = tracking_metrics(cell_tracks, "cell", min_hits=cell_min_hits,
+                            **kwargs)
+    storm = tracking_metrics(storm_tracks, "storm_object",
+                             min_hits=storm_min_hits, **kwargs)
+    cell_pub = [t for t in (cell_tracks or [])
+                if _current_frames(t) >= max(1, int(cell_min_hits))]
+    storm_pub = [t for t in (storm_tracks or [])
+                 if _current_frames(t) >= max(1, int(storm_min_hits))]
+    combined = tracking_metrics(cell_pub + storm_pub, "combined",
+                                min_hits=1, **kwargs)
     n_cell_rej = int(cell_continuity_rejections or 0)
     n_storm_rej = int(storm_continuity_rejections or 0)
     # 2026-11-24 — contatori della riparazione dei salti: associazioni TENUTE
@@ -1127,21 +1180,36 @@ class Tracker:
                 return True
         return False
 
-    def _death_kind_for(self, track, cells_present, gated_row, max_coast):
+    def _death_kind_for(self, track, cells_present, gated_row, max_coast,
+                        frame_context=None):
         """Motivo della morte, deciso con l'evidenza disponibile in quel punto.
 
+        1.3.2.3 — con il contesto di frame (main.py):
         - merged_into: la track e' assorbita da un'altra (merge child reale)
-        - coasting_expired: il grace di coasting e' esaurito
-        - lost: nessuna osservazione utile (frame vuoto o gate 110 km/h)
-        - dissipated: celle presenti ma nessuna associazione: l'eco non c'e' piu'
+        - lost: associazione rifiutata dal gate 110 km/h (candidato incompatibile)
+        - dissipated: frame valido senza associazione / senza eco -> la cella non
+          c'e' piu'. `coasting_expired` NON e' piu' il motivo di morte di default.
+        - lost su buco di dato (frame non valido / copertura insufficiente): non
+          c'e' evidenza fisica di dissipazione.
+        Senza contesto di frame (firma storica, libreria/test) resta la semantica
+        Fase 1 (grace M1, coasting_expired compreso).
         """
         if self._merged_into(track):
             return models.DEATH_KIND_MERGED_INTO
-        if max_coast > 0 and getattr(track, "_coast_frames", 0) >= max_coast:
-            return models.DEATH_KIND_COASTING_EXPIRED
-        if not cells_present:
-            return models.DEATH_KIND_LOST
+        if frame_context is None:
+            if max_coast > 0 and getattr(track, "_coast_frames", 0) >= max_coast:
+                return models.DEATH_KIND_COASTING_EXPIRED
+            if not cells_present:
+                return models.DEATH_KIND_LOST
+            if gated_row:
+                return models.DEATH_KIND_LOST
+            return models.DEATH_KIND_DISSIPATED
         if gated_row:
+            return models.DEATH_KIND_LOST
+        if cells_present:
+            return models.DEATH_KIND_DISSIPATED
+        is_gap, _reason, veto = frame_gap_status(frame_context)
+        if is_gap and not veto:
             return models.DEATH_KIND_LOST
         return models.DEATH_KIND_DISSIPATED
 
@@ -1334,7 +1402,14 @@ class Tracker:
 
     def _try_coast(self, track, frame_index, frame_ts_ms, frame_context,
                    max_coast, rows):
-        """Aggiunge UN punto stimato se il frame e' valido. False = far morire."""
+        """Aggiunge UN punto stimato solo su un buco di dato. False = morire.
+
+        1.3.2.3: su un frame VALIDO (`coast_frame_context` -> False,
+        `frame_valid_no_coasting`) nessun punto stimato: la mancata associazione
+        e' una dissipazione e la track muore `dissipated`. Un buco di dato
+        (frame non valido / copertura insufficiente) ammette il punto stimato
+        fino a `max_coast_frames`; stale/contesto assente restano veti espliciti.
+        """
         if max_coast <= 0 or getattr(track, "_coast_frames", 0) >= max_coast:
             return False
         if frame_ts_ms is None and self.coasting_cfg is None:
@@ -1349,7 +1424,11 @@ class Tracker:
             return True
         allowed, reason = coast_frame_context(frame_context)
         if not allowed:
-            self._note_coast_reason(track, reason)
+            if reason not in (None, COAST_NULL_VALID_FRAME):
+                self._note_coast_reason(track, reason)
+            return False
+        if frame_ts_ms is None:
+            self._note_coast_reason(track, COAST_NULL_NO_TIMESTAMP)
             return False
         pt, err = _coasted_point(track, frame_index, frame_ts_ms,
                                  models.TrackPoint, "cell_id")
@@ -1380,7 +1459,11 @@ class Tracker:
         max_speed = cfg.get("max_storm_speed_kmh")
         if not max_speed:
             return None, None
-        dt_h = max((cell.timestamp_ms - features["last_ts_ms"]) / 3600000.0, _EPS)
+        dt_h = (cell.timestamp_ms - features["last_ts_ms"]) / 3600000.0
+        if dt_h <= 0:
+            # dt nullo: la velocita' non e' definita (gate non applicabile,
+            # come lo speed_gate delle celle che richiede dt_h > 0).
+            return None, None
         step_gate = float(max_speed) * dt_h
         pred_gate = cfg.get("prediction_gate_km")
         pred_gate = float(pred_gate) if pred_gate else step_gate
@@ -1437,7 +1520,7 @@ class Tracker:
                     continue
                 self._mark_death(t, self._death_kind_for(
                     t, cells_present=False, gated_row=False,
-                    max_coast=max_coast))
+                    max_coast=max_coast, frame_context=frame_context))
                 rows.append({"track_id": t.track_id, "prev_cell_id":
                              t.points[-1].cell_id, "current_cell_id": None,
                              "assignment_status": "terminated"})
@@ -1450,6 +1533,10 @@ class Tracker:
             return
 
         _, max_cont_kmh = _speed_range_kmh()   # fonte unica: forecast.py
+        oc_min = float(self.cfg.get("overlap_kept_min_area_ratio",
+                                    _OVERLAP_KEPT_MIN_AREA_RATIO))
+        oc_max = float(self.cfg.get("overlap_kept_max_area_ratio",
+                                    _OVERLAP_KEPT_MAX_AREA_RATIO))
         features_list = [self._features(t, self.cfg) for t in active]
         n_r, n_c = len(active), len(cells)
         max_cost = float(self.cfg["max_assignment_cost"])
@@ -1473,8 +1560,15 @@ class Tracker:
                 # moto: non entra nel fit, il vettore pubblicato resta nullo.
                 iou = _circle_iou(feats["last_lonlat"], feats["area_avg_km2"],
                                   cell.centroid_lonlat, cell.area_km2)
+                # 1.3.2.3 — overlap-kept SOLO se i dischi si sovrappongono E
+                # l'area e' dello stesso ordine di grandezza (0,5-2x): un salto
+                # di centroide su un corpo che cambia taglia di 3-10x NON e' lo
+                # stesso ID (il gate 110 km/h resta e apre una nuova traccia).
+                cur_area_ratio = cell.area_km2 / max(feats["area_avg_km2"], _EPS)
+                area_compatible = (oc_min <= cur_area_ratio <= oc_max)
                 overlap_kept = bool(speed_gate
-                                    and iou >= float(_LINEAGE_IOU))
+                                    and iou >= float(_LINEAGE_IOU)
+                                    and area_compatible)
                 if speed_gate and not overlap_kept:
                     gated_pairs.add((i, j))
                 pred_target = None
@@ -1490,13 +1584,18 @@ class Tracker:
                 if c <= max_cost:
                     cost_ungated[i, j] = c
                 # Matrice "gated": comportamento storico (INF sui rigetti).
+                # overlap-kept (dischi sovrapposti + area compatibile) e'
+                # l'eccezione dichiarata al gate di continuita' (il passo resta
+                # fuori dal fit del moto, v. sotto).
                 if speed_gate and not overlap_kept:
                     continue
-                if sg is not None and d > sg:
-                    continue  # fuori gate -> INF (rejected)
-                if (pg is not None and pred_target is not None
-                        and haversine_km(pred_target, cell.centroid_lonlat) > pg):
-                    continue
+                if not overlap_kept:
+                    if sg is not None and d > sg:
+                        continue  # fuori gate -> INF (rejected)
+                    if (pg is not None and pred_target is not None
+                            and haversine_km(pred_target,
+                                             cell.centroid_lonlat) > pg):
+                        continue
                 cost[i, j] = c
                 if overlap_kept:
                     overlap_kept_pairs.add((i, j))
@@ -1637,7 +1736,7 @@ class Tracker:
                     continue
                 self._mark_death(track, self._death_kind_for(
                     track, cells_present=True, gated_row=(ti in gated_rows),
-                    max_coast=max_coast))
+                    max_coast=max_coast, frame_context=frame_context))
                 rows.append({"track_id": track.track_id,
                              "prev_cell_id": track.points[-1].cell_id,
                              "current_cell_id": None,
@@ -1822,19 +1921,12 @@ class Tracker:
                 continue                      # osservata sull'ultimo frame
             track.status = models.STATUS_DEAD
             track.death_ms = obs[-1].timestamp_ms if obs else None
-            # 2026-11-24 — chiusura amministrativa a fine run: nessuna prova
-            # fisica di dissipazione. Se l'ultimo punto e' coasted il grace si
-            # e' esaurito col termine del run; altrimenti l'identita' non e'
-            # piu' stata osservata.
+            # 1.3.2.3 — chiusura amministrativa a fine run: nessuna prova fisica
+            # di dissipazione e NESSUN `coasting_expired` di default. La traccia
+            # non era osservata sull'ultimo frame -> `lost` con motivo esplicito.
             if getattr(track, "death_kind", None) is None:
-                last_pt = track.points[-1] if track.points else None
-                track.death_kind = (
-                    models.DEATH_KIND_COASTING_EXPIRED
-                    if (last_pt is not None
-                        and getattr(last_pt, "position_source", None)
-                        == COAST_POSITION_SOURCE)
-                    else models.DEATH_KIND_LOST)
-                track.death_null_reason = None
+                track.death_kind = models.DEATH_KIND_LOST
+                track.death_null_reason = "run_ended_without_recent_observation"
         return self.tracks
 
 

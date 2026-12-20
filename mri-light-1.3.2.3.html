@@ -2372,7 +2372,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
              Disegna TUTTI i track di cella di data/radar/tracks.json, non solo
              le strutture organizzate. Spento di default, indipendente da
              Struttura convettiva, Top-N, coni e Area Doppler. -->
-        <button type="button" id="live-toggle-cells" class="sc-toggle" onclick="toggleLiveCells()" title="Tutti i track di cella di data/radar/tracks.json: marcatori piccoli colorati per riflettività massima del track. Indipendente da Struttura convettiva, Top-N, coni e area Doppler. Spento di default.">Celle tracciate</button>
+        <button type="button" id="live-toggle-cells" class="sc-toggle" onclick="toggleLiveCells()" title="Track di cella di data/radar/tracks.json: di default SOLO track attive osservate all'ultimo frame (marcatori pieni colorati per riflettività massima). Col toggle nella legenda si mostrano anche le stimate (ultimo punto coasted, cerchio tratteggiato) e le terminate (cerchio grigio). Indipendente da Struttura convettiva, Top-N, coni e area Doppler. Spento di default.">Celle tracciate</button>
         <!-- 1.3.0.43/45 - ATTIVITÀ ELETTRICA (AFA): overlay con frame statici (1.3.0.45)
              dell'area con emissione ottica MTG-I LI. Mostra l'AREA coperta, NON i fulmini
              puntuali e NON un conteggio di scariche. Spento di default; lo slot
@@ -2553,14 +2553,18 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
     <!-- 1.2.4.85 - LEGENDA DEDICATA delle CELLE TRACCIATE, separata dalla legenda
          delle strutture organizzate. Visibile solo col toggle #live-toggle-cells ON. -->
     <div class="live-legend" id="live-cells-box" style="display:none;">
-        <div class="legend-title" id="live-cells-title">Celle tracciate — tutti i track di cella del radar (osservati, non modello)</div>
+        <div class="legend-title" id="live-cells-title">Celle tracciate — track di cella del radar: attive osservate all'ultimo frame (non modello)</div>
         <div class="legend-row" style="font-size:11px;">
             <span class="cells-legend-dot" style="background:#38bdf8;"></span><span>&lt;30 dBZ</span>
             <span class="cells-legend-dot" style="background:#22c55e;"></span><span>30-40 dBZ</span>
             <span class="cells-legend-dot" style="background:#f59e0b;"></span><span>40-50 dBZ</span>
             <span class="cells-legend-dot" style="background:#ef4444;"></span><span>≥50 dBZ</span>
         </div>
-        <div class="legend-row" style="font-size:10px;color:#94a3b8;">celle tracciate dal radar, non strutture organizzate — colore = riflettività massima del track, non una probabilità e non una severità</div>
+        <div class="legend-row" style="font-size:10px;gap:6px;flex-wrap:wrap;">
+            <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:#cbd5e1;" title="Mostra anche le track con ultimo punto stimato (coasted) o terminate: cerchio tratteggiato = ultimo punto stimato, cerchio grigio = terminata"><input type="checkbox" id="live-cells-show-all" onchange="toggleLiveCellsAll(this.checked)"> Mostra anche stimate/terminate</label>
+            <span id="live-cells-counts" style="color:#94a3b8;"></span>
+        </div>
+        <div class="legend-row" style="font-size:10px;color:#94a3b8;">marcatore pieno = osservata all'ultimo frame · cerchio tratteggiato = punto STIMATO (coasted, non osservato) · cerchio grigio = track terminata. Colore = riflettività massima del track: non una probabilità e non una severità</div>
         <div class="legend-row" id="live-cells-status" style="font-size:10px;color:#e2e8f0;">Layer spento.</div>
         <!-- 1.2.4.87 - marcatura VISIBILE dell'eta': 15-30 min -> celle disegnate
              con questo badge; oltre 30 min -> nessun disegno e motivo in
@@ -4667,9 +4671,13 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.2';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
-    const APP_RELEASE_DATE = '2026-12-19';
+    const APP_VERSION = '1.3.2.3';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_RELEASE_DATE = '2026-12-20';
     const APP_CHANGELOG = [
+{ version: '1.3.2.3', date: '2026-12-20', changes: [
+  "FIX TRACKING RADAR DPC (motore tracking + client LIVE, nessun cambio di detection): costo celle da legacy a improved (normalizzato, include la predizione del moto); gate 110 km/h esplicito in config e guardia d'area 0,5-2x su overlap-kept (niente salti di centroide tenuti come stesso ID); coasting SOLO su buchi di dato, max 1 frame, morte dissipated (non piu' coasting_expired di default), punti stimati marcati observed=false/position_source=coasted; storm object con overlap-kept e re-ID come le celle; min_hits_publish configurabile (2) e singleton dichiarati in latest.json; track_id nei GeoJSON null se la track non e' pubblicata (niente id inesistenti).",
+  "File: scripts/radar_engine/tracking.py, storm_tracking.py, config.py, models.py, output.py, main.py, forecast.py, convective_structure.py; mri-light-1.3.2.3.html (Celle tracciate: di default solo track attive osservate all'ultimo frame; toggle 'Mostra anche stimate/terminate'; popup/lista con stato osservato/stimato e ultima osservazione), VERSION BUILD=266, sw.js CACHE_NAME=mri-1.3.2.3; rimosso mri-light-1.3.2.2.html; test scripts/tests/radar_engine/test_tracking_fix_1323.py e scripts/tests/test_cells_tracking_live_1323.mjs."
+] },
 { version: '1.3.2.2', date: '2026-12-19', changes: [
   "NOWCAST CLIENT PIU' RAPIDO (SOLO LATENZA/FETCH, NESSUN CAMBIO DI FORMULA): il fetch dei tile SRI DPC era il collo di bottiglia (misurato 9-15 s su 96 richieste, con timeout 30 s raggiunto su 2 prove su 4 in produzione). Ora: (1) pool unico su tutti i 6 frame con concorrenza 24 invece di un frame alla volta con pool 8; (2) stessi tile SRI su 4 origin S3 equivalenti (tutti CORS *: virtual-hosted, path-style, dualstack) con sharding deterministico per (x,y), per superare il limite di 6 connessioni HTTP/1.1 per host; (3) i 4 tile fuori copertura su 16 (403 costanti) non vengono piu' richiesti: 72 richieste invece di 96, con apprendimento dinamico dei 403; (4) preconnect verso API DPC e i 4 origin S3 (head + all'apertura del pannello), preload di worker/core e worker creato prima della fetch API; (5) SW: FRAME_CACHE estesa ai 4 host DPC e CACHE_NAME aggiornato. Inoltre la config N1 passa da B_LIVE (8/5 iterazioni, 3 coppie) a B_FAST (4/3 iterazioni, 2 coppie, stessi altri parametri): numeri VAL 30 0,4438/0,3137/0,2431/0,1555 (contro 0,4374/0,3109/0,2368/0,1523) e compute circa meta'. Nessuna modifica a nowcast-core.js: a parita' di config/input il campo N1 e' identico byte a byte (sha256 dei 12 RGBA verificato). File: html mri-light-1.3.2.2.html (rimosso mri-light-1.3.2.1.html), VERSION BUILD=265, sw.js CACHE_NAME=mri-1.3.2.2, client/nowcast-worker.js; nuovo test scripts/tests/test_nowcast_client_1322.mjs; test_nowcast_client_1320 aggiornato alla config B_FAST. Fallback server, timeline, badge, probabilita'/ensemble e nuvole invariati.",
   "File: client/nowcast-worker.js (fetchSlots, tileBaseUrls, skipTiles, tileUrlFor, learnedMissing), sw.js (DPC_HOSTS/dpcTilePath), mri-light-1.3.2.2.html (preconnect/preload, config worker B_FAST + tileBaseUrls + skipTiles + concurrency 24), VERSION BUILD=265. Test: node --check, test_html_js_syntax, test_nowcast_client_1320/1321/1322, browser Edge headless locale/live (desktop e mobile emulato)."
@@ -15938,6 +15946,10 @@ removeLightningTile();
     // payload gia' scaricato per la lista, non solo le strutture organizzate.
     // Canvas unico (stesso pattern delle centraline): 100+ celle = 1 nodo DOM.
     var liveShowCells = false;
+    // 1.3.2.3 - il layer disegna di DEFAULT solo le track ATTIVE OSSERVATE
+    // all'ultimo frame. Stimate (ultimo punto coasted) o terminate restano
+    // accessibili col toggle 'Mostra anche stimate/terminate'.
+    var liveShowCellsAll = false;
     var cellsLayerObj = null;
     var cellsCanvasEl = null;
     var cellsDrawn = [];          // [{x,y,track,lonlat,dbz,onscreen}] in coordinate container
@@ -17405,6 +17417,10 @@ removeLightningTile();
 
     // Lista separata e collassabile "Celle tracciate": prima 10 per organization
     // score, senza forecast e senza colori di allerta. Fonte tracks.json.
+    // Lista separata e collassabile "Celle tracciate" (1.3.2.3): Top-10 sulle
+    // SOLE track ATTIVE e OSSERVATE all'ultimo frame; stimate/terminate sono
+    // contate e dichiarate nel footer (non piu' mescolate alle attive). Fonte
+    // tracks.json. `system_type` resta la tassonomia del track.
     function renderScTrackedCells(payload) {
         var box = document.getElementById('sc-tracked-list');
         var sum = document.getElementById('sc-tracked-summary');
@@ -17415,17 +17431,28 @@ removeLightningTile();
             if (sum) sum.textContent = 'Celle tracciate';
             return;
         }
-        var cells = [];
+        var all = [];
         for (var i = 0; i < raw.length; i++) {
             var t = raw[i];
             if (!t) continue;
             if (t.track_type && t.track_type !== 'cell') continue;
-            cells.push(t);
+            all.push(t);
         }
-        var total = cells.length;
+        var active = [], other = 0, est = 0, dead = 0;
+        for (var j = 0; j < all.length; j++) {
+            var stt = cellsTrackStatus(all[j]);
+            if (stt.activeObserved) active.push(all[j]);
+            else {
+                other++;
+                if (stt.lastCoasted) est++;
+                if (!stt.active) dead++;
+            }
+        }
+        var cells = active;
+        var total = all.length;
         var count50 = 0;
-        for (var j = 0; j < cells.length; j++) {
-            var o = scTrackedOrg(cells[j]);
+        for (var j2 = 0; j2 < cells.length; j2++) {
+            var o = scTrackedOrg(cells[j2]);
             if (o !== null && o >= 50) count50++;
         }
         cells.sort(function(a, b) {
@@ -17443,14 +17470,17 @@ removeLightningTile();
                         SC_SYSTEM_TYPE_LABELS[stk.value])
                 ? ' · Tipo: ' + SC_SYSTEM_TYPE_LABELS[stk.value] : '';
             html += '<div class="sc-tracked-row"><span>' + scTrackedCellName(cells[k]) +
+                ' · ' + cellsTrackStatusText(cells[k]) +
                 ' · org. ' + (org === null ? 'n/d' : scFmtInt(org) + '/100') + tipo + '</span><span>' +
                 scTrackedCellPos(cells[k]) + '</span></div>';
         }
-        if (!html) html = '<div class="sc-tracked-row"><span>Nessuna cella tracciata nello scan corrente.</span></div>';
-        var below = total - count50;
-        box.innerHTML = html + '<div class="sc-tracked-foot" title="org. = punteggio di organizzazione del tracking (0-100) pubblicato in tracks.json; il SOI del motore esiste solo per le strutture candidate.">' +
-            scFmtInt(total) + ' celle tracciate · ' + scFmtInt(count50) + ' con org. ≥50 · ' + scFmtInt(below) + ' sotto</div>';
-        if (sum) sum.textContent = 'Celle tracciate (' + scFmtInt(total) + ')';
+        if (!html) html = '<div class="sc-tracked-row"><span>Nessuna cella attiva osservata all\'ultimo frame nel payload corrente.</span></div>';
+        box.innerHTML = html + '<div class="sc-tracked-foot" title="org. = punteggio di organizzazione del tracking (0-100) pubblicato in tracks.json; il SOI del motore esiste solo per le strutture candidate. Top-10 = sole track attive osservate all\'ultimo frame; stimate e terminate sono contate a parte.">' +
+            scFmtInt(active.length) + ' attive osservate all\'ultimo frame · ' +
+            scFmtInt(other) + ' stimate/terminate (' + scFmtInt(est) + ' con ultimo punto stimato, ' +
+            scFmtInt(dead) + ' terminate) · ' + scFmtInt(total) + ' track cella totali · ' +
+            scFmtInt(count50) + ' con org. ≥50</div>';
+        if (sum) sum.textContent = 'Celle tracciate (' + scFmtInt(active.length) + ' attive · ' + scFmtInt(total) + ')';
     }
 
     // ============ CELLE TRACCIATE: layer mappa di TUTTI i track di cella ============
@@ -17468,6 +17498,51 @@ removeLightningTile();
         var raw = (payload && Array.isArray(payload.tracks)) ? payload.tracks : [];
         for (var i = 0; i < raw.length; i++) if (cellsIsCellTrack(raw[i])) out.push(raw[i]);
         return out;
+    }
+
+    // 1.3.2.3 - OSSERVATO vs STIMATO. Un punto e' osservato se observed !== false
+    // e position_source !== 'coasted' (il coasting scrive observed=false,
+    // position_source='coasted'). Payload vecchi senza i campi: observed=true.
+    function cellsPointObserved(p) {
+        return !!p && p.observed !== false && p.position_source !== 'coasted';
+    }
+    function cellsTrackLastObservedPoint(t) {
+        if (!t || !Array.isArray(t.points) || !t.points.length) return null;
+        for (var i = t.points.length - 1; i >= 0; i--) {
+            var p = t.points[i];
+            if (p && cellsPointObserved(p) && Array.isArray(p.lonlat) && p.lonlat.length === 2 &&
+                isFinite(p.lonlat[0]) && isFinite(p.lonlat[1])) return p;
+        }
+        return null;
+    }
+    function cellsTrackStatus(t) {
+        var last = cellsTrackLastPoint(t);
+        var lastObs = cellsTrackLastObservedPoint(t);
+        var active = !!t && t.status === 'active';
+        var lastCoasted = !!last && !cellsPointObserved(last);
+        var nObs = 0, nCoast = 0;
+        if (t && Array.isArray(t.points)) {
+            for (var i = 0; i < t.points.length; i++) {
+                var pp = t.points[i];
+                if (!pp || Number(pp.frame_index) < 0) continue;
+                if (cellsPointObserved(pp)) nObs++; else nCoast++;
+            }
+        }
+        if (t && isFinite(Number(t.n_observed))) nObs = Math.round(Number(t.n_observed));
+        if (t && isFinite(Number(t.n_coasted))) nCoast = Math.round(Number(t.n_coasted));
+        // Attiva osservata all'ultimo frame: status active E ultimo punto OSSERVATO.
+        var observedOnLatest = active && !!last && cellsPointObserved(last) && t.last_point_observed !== false;
+        return { active: active, activeObserved: observedOnLatest, lastCoasted: lastCoasted,
+                 lastObserved: lastObs, lastPoint: last, nObserved: nObs, nCoasted: nCoast };
+    }
+    function cellsTrackStatusText(t) {
+        var st = cellsTrackStatus(t);
+        if (st.activeObserved) return 'attiva · osservata all\'ultimo frame';
+        if (st.active && st.lastCoasted) return 'attiva · ultimo punto STIMATO (coasted)';
+        if (st.lastCoasted) return 'terminata · ultimo punto STIMATO (coasted)';
+        if (st.active) return 'attiva';
+        var kind = t && t.death_kind ? (' (' + String(t.death_kind) + ')') : '';
+        return 'terminata' + kind;
     }
 
     // Ultimo punto VALIDO del track (lonlat finite). Non si inventa la posizione.
@@ -17535,13 +17610,17 @@ removeLightningTile();
 
     function cellsTrackShortText(t) {
         var last = cellsTrackLastPoint(t);
+        var st = cellsTrackStatus(t);
         var area = cellsTrackAreaKm2(t);
         var age = cellsTrackAgeMin(t, last);
         var nf = (t && isFinite(Number(t.n_frames))) ? Math.round(Number(t.n_frames))
             : (t && Array.isArray(t.points) ? t.points.length : 0);
-        return 'cella #' + String(t && t.track_id) + ' · ' + cellsDbzText(cellsTrackMaxDbz(t)) +
+        return 'cella #' + String(t && t.track_id) + ' · ' + cellsTrackStatusText(t) +
+            ' · ' + cellsDbzText(cellsTrackMaxDbz(t)) +
             ' · ' + (area === null ? 'area n/d' : (scFmtInt(area) + ' km²')) +
-            ' · ' + cellsMotionText(t) + ' · ' + scFmtInt(nf) + ' frame · ' + cellsDurationText(age);
+            ' · ' + cellsMotionText(t) + ' · ' + scFmtInt(nf) + ' frame (' +
+            scFmtInt(st.nObserved) + ' oss. / ' + scFmtInt(st.nCoasted) + ' stim.) · ' +
+            cellsDurationText(age);
     }
 
     // Freschezza del file: manca / senza data / piu' vecchio di 30 min -> il layer
@@ -17721,6 +17800,15 @@ removeLightningTile();
         var tracks = cellsTracksAll(scTracksData);
         var haveTracks = !!(scTracksData && Array.isArray(scTracksData.tracks));
         var n = haveTracks ? tracks.length : null;
+        var nActiveObs = 0, nEst = 0, nDead = 0;
+        for (var q = 0; q < tracks.length; q++) {
+            var stq = cellsTrackStatus(tracks[q]);
+            if (stq.activeObserved) nActiveObs++;
+            else {
+                if (stq.lastCoasted) nEst++;
+                if (!stq.active) nDead++;
+            }
+        }
         var m = (typeof structuresCount === 'number' && isFinite(structuresCount)) ? structuresCount : cellsStructureCount();
         var k = null, kReason = '';
         if (n === null) kReason = 'tracks.json non disponibile';
@@ -17730,13 +17818,16 @@ removeLightningTile();
             k = kres.value;
             if (k === null) kReason = kres.reason;
         }
-        // 1.2.4.87: il conteggio riflette lo stato del file. Fra 15 e 30 minuti
-        // aggiunge "· dato di N minuti fa" (stessa frase del badge visibile).
-        var line = (n === null ? 'n/d' : scFmtInt(n)) + ' celle tracciate · ' +
+        // 1.3.2.3 - conteggio ONESTO: attive osservate all'ultimo frame vs
+        // stimate/terminate (prima tutte le track erano presentate come
+        // 'celle tracciate').
+        var line = (n === null ? 'n/d' : (scFmtInt(nActiveObs) + ' attive osservate all\'ultimo frame · ' +
+                scFmtInt(nEst) + ' ultimo punto stimato · ' + scFmtInt(nDead) + ' terminate · ' +
+                scFmtInt(n) + ' track cella')) + ' · ' +
             scFmtInt(m) + ' strutture organizzate' +
             (k === null ? '' : (' · ' + scFmtInt(k) + ' fuori dalle aree previste')) +
             (stale.warn ? (' · ' + stale.badgeText) : '');
-        var sentence = "una cella fuori dalle aree previste non è meno importante: è quella che il modello non ha visto";
+        var sentence = "una traccia e' osservata solo se l'ultimo punto e' osservato all'ultimo frame; i punti stimati (coasted) sono dichiarati";
         var note = '';
         if (k === null) {
             note = 'Campo K omesso: ' + kReason + '.';
@@ -17756,6 +17847,11 @@ removeLightningTile();
             liveEl.innerHTML = '<b>' + line + '</b><br>' + sentence +
                 '<br><span style="color:' + (k === null || !stale.ok ? '#fca5a5' : '#94a3b8') + ';">' + escapeHtml(note) + '</span>';
         }
+        var cntEl = document.getElementById('live-cells-counts');
+        if (cntEl) {
+            cntEl.textContent = (n === null ? '' : ('attive osservate ' + scFmtInt(nActiveObs) +
+                ' · stimate ' + scFmtInt(nEst) + ' · terminate ' + scFmtInt(nDead)));
+        }
     }
 
     function cellsUpdateDrawStatus() {
@@ -17773,10 +17869,14 @@ removeLightningTile();
         if (!liveShowCells) { el.textContent = 'Layer spento.'; return; }
         if (!cellsStats) { el.textContent = 'Nessun disegno.'; return; }
         if (cellsStats.stale) { el.textContent = 'Layer non disegnato: ' + cellsStats.reason + '.'; return; }
-        el.textContent = 'Marcatori celle: ' + scFmtInt(cellsStats.markers) + ' su ' + scFmtInt(cellsStats.total) +
-            ' track · ' + scFmtInt(cellsStats.visible) + ' nel riquadro visibile · disegno ' +
-            String(cellsStats.drawMs) + ' ms · zoom ' + cellsStats.zoom +
-            (cellsStats.warn ? ' · ' + cellsStats.badgeText : '');
+        var cs = cellsStats;
+        el.textContent = 'Marcatori celle: ' + scFmtInt(cs.markers) + ' su ' + scFmtInt(cs.total) +
+            ' track (' + scFmtInt(cs.activeObserved || 0) + ' attive osservate · ' +
+            scFmtInt(cs.estimated || 0) + ' con ultimo punto stimato · ' + scFmtInt(cs.dead || 0) + ' terminate; ' +
+            (cs.showAll ? ('mostrate anche stimate/terminate: ' + scFmtInt(cs.drawnOther || 0)) : 'mostrate solo le attive osservate') +
+            ') · ' + scFmtInt(cs.visible) + ' nel riquadro visibile · disegno ' +
+            String(cs.drawMs) + ' ms · zoom ' + cs.zoom +
+            (cs.warn ? ' · ' + cs.badgeText : '');
     }
 
     function cellsSortForDraw(tracks) {
@@ -17868,28 +17968,60 @@ removeLightningTile();
         var st = cellsPayloadStatus(scTracksData);
         var tracks = cellsTracksAll(scTracksData);
         cellsDrawn = [];
-        var markers = 0, visible = 0;
+        var markers = 0, visible = 0, drawnActive = 0, drawnOther = 0;
+        var nActiveObs = 0, nEstimated = 0, nDead = 0;
         if (st.ok) {
             var ordered = cellsSortForDraw(tracks);
-            for (var i = 0; i < ordered.length; i++) {
-                var t = ordered[i];
-                var last = cellsTrackLastPoint(t);
+            var others = [], actives = [];
+            for (var q = 0; q < ordered.length; q++) {
+                var stq = cellsTrackStatus(ordered[q]);
+                if (stq.activeObserved) { actives.push(ordered[q]); nActiveObs++; }
+                else {
+                    others.push(ordered[q]);
+                    if (stq.lastCoasted) nEstimated++;
+                    if (!stq.active) nDead++;
+                }
+            }
+            // 1.3.2.3 - default: SOLO attive osservate all'ultimo frame.
+            // Con liveShowCellsAll: prima stimate/terminate (cerchio cavo),
+            // poi sopra le attive osservate (marcatore pieno).
+            var list = liveShowCellsAll ? others.concat(actives) : actives;
+            for (var i = 0; i < list.length; i++) {
+                var t = list[i];
+                var stt = cellsTrackStatus(t);
+                var isOther = !stt.activeObserved;
+                if (isOther && !liveShowCellsAll) continue;
+                var last = stt.activeObserved ? cellsTrackLastPoint(t)
+                    : (stt.lastObserved || cellsTrackLastPoint(t));
                 if (!last) continue;
                 var p = map.latLngToContainerPoint([last.lonlat[1], last.lonlat[0]]);
                 var dbz = cellsTrackMaxDbz(t);
                 var onscreen = (p.x >= -CELLS_HIT_PX && p.y >= -CELLS_HIT_PX && p.x <= w + CELLS_HIT_PX && p.y <= h + CELLS_HIT_PX);
                 markers++;
                 if (onscreen) {
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, CELLS_RADIUS_PX, 0, Math.PI * 2);
-                    ctx.fillStyle = cellsDbzColor(dbz);
-                    ctx.fill();
-                    ctx.lineWidth = 1;
-                    ctx.strokeStyle = 'rgba(15,23,42,0.9)';
-                    ctx.stroke();
+                    if (isOther) {
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, CELLS_RADIUS_PX, 0, Math.PI * 2);
+                        ctx.lineWidth = 1.6;
+                        ctx.setLineDash(stt.lastCoasted ? [2.2, 2.2] : []);
+                        ctx.strokeStyle = stt.lastCoasted ? 'rgba(226,232,240,0.85)' : 'rgba(148,163,184,0.75)';
+                        ctx.globalAlpha = 0.85;
+                        ctx.stroke();
+                        ctx.restore();
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, CELLS_RADIUS_PX, 0, Math.PI * 2);
+                        ctx.fillStyle = cellsDbzColor(dbz);
+                        ctx.fill();
+                        ctx.lineWidth = 1;
+                        ctx.strokeStyle = 'rgba(15,23,42,0.9)';
+                        ctx.stroke();
+                    }
                     visible++;
+                    if (isOther) drawnOther++; else drawnActive++;
                 }
-                cellsDrawn.push({ x: p.x, y: p.y, track: t, lonlat: last.lonlat, dbz: dbz, onscreen: onscreen });
+                cellsDrawn.push({ x: p.x, y: p.y, track: t, lonlat: last.lonlat, dbz: dbz, onscreen: onscreen, observed: stt.activeObserved });
             }
         }
         var t1 = (window.performance && performance.now) ? performance.now() : Date.now();
@@ -17897,6 +18029,8 @@ removeLightningTile();
         cellsStats = {
             total: tracks.length, markers: markers, visible: visible,
             drawMs: cellsLastDrawMs, zoom: map.getZoom(),
+            activeObserved: nActiveObs, estimated: nEstimated, dead: nDead,
+            drawnActive: drawnActive, drawnOther: drawnOther, showAll: !!liveShowCellsAll,
             stale: !st.ok, warn: !!st.warn, badgeText: st.badgeText || '',
             reason: st.reason, generatedAt: st.generatedAt, ageMin: st.ageMin
         };
@@ -17910,7 +18044,7 @@ removeLightningTile();
         var st = cellsPayloadStatus(scTracksData);
         if (!st.ok) {
             cellsRemoveLayer();
-            cellsStats = { total: cellsTracksAll(scTracksData).length, markers: 0, visible: 0, drawMs: 0, zoom: map.getZoom(), stale: true, warn: false, badgeText: '', reason: st.reason, generatedAt: st.generatedAt, ageMin: st.ageMin };
+            cellsStats = { total: cellsTracksAll(scTracksData).length, markers: 0, visible: 0, drawMs: 0, zoom: map.getZoom(), activeObserved: 0, estimated: 0, dead: 0, drawnActive: 0, drawnOther: 0, showAll: !!liveShowCellsAll, stale: true, warn: false, badgeText: '', reason: st.reason, generatedAt: st.generatedAt, ageMin: st.ageMin };
             cellsUpdateDrawStatus();
             return;
         }
@@ -17966,18 +18100,27 @@ removeLightningTile();
 
     function cellsPopupHtml(t) {
         var last = cellsTrackLastPoint(t);
+        var st = cellsTrackStatus(t);
         var area = cellsTrackAreaKm2(t);
         var age = cellsTrackAgeMin(t, last);
         var nf = (t && isFinite(Number(t.n_frames))) ? Math.round(Number(t.n_frames))
             : (t && Array.isArray(t.points) ? t.points.length : 0);
-        var h = '<div style="font-size:12px;line-height:1.5;min-width:220px;">';
+        var col = st.activeObserved ? '#86efac' : (st.lastCoasted ? '#fbbf24' : '#94a3b8');
+        var h = '<div style="font-size:12px;line-height:1.5;min-width:230px;">';
         h += '<div style="font-weight:700;color:#e2e8f0;">cella #' + escapeHtml(String(t && t.track_id)) + '</div>';
+        h += '<div style="color:' + col + ';font-weight:600;">' + escapeHtml(cellsTrackStatusText(t)) + '</div>';
+        if (st.lastCoasted) {
+            h += '<div style="color:#fca5a5;font-size:11px;">ultimo punto STIMATO (coasted): posizione propagata, NON osservata</div>';
+        }
         h += '<div>' + cellsDbzText(cellsTrackMaxDbz(t)) + ' · ' + (area === null ? 'area n/d' : (scFmtInt(area) + ' km²')) + '</div>';
         h += '<div>' + escapeHtml(cellsMotionText(t)) + '</div>';
-        h += '<div>' + scFmtInt(nf) + ' frame · ' + cellsDurationText(age) + '</div>';
+        h += '<div>' + scFmtInt(nf) + ' frame · ' + scFmtInt(st.nObserved) + ' osservati · ' +
+            scFmtInt(st.nCoasted) + ' stimati · ' + cellsDurationText(age) + '</div>';
+        h += '<div style="font-size:10px;color:#94a3b8;">ultima osservazione: ' +
+            escapeHtml(String(t.last_observed_time || (st.lastObserved && st.lastObserved.timestamp) || 'n/d')) + '</div>';
         h += '<div style="margin-top:4px;font-size:11px;color:#cbd5e1;">' +
-            escapeHtml(cellsNwpContext(last ? last.lonlat : null)) + '</div>';
-        h += '<div style="font-size:9px;color:#64748b;margin-top:3px;">track radar osservato · data/radar/tracks.json · generato ' +
+            escapeHtml(cellsNwpContext((st.lastObserved || last) ? (st.lastObserved || last).lonlat : null)) + '</div>';
+        h += '<div style="font-size:9px;color:#64748b;margin-top:3px;">track radar (osservato/stimato dichiarati) · data/radar/tracks.json · generato ' +
             escapeHtml(String(scTracksData && scTracksData.generated_at || 'n/d')) + '</div>';
         return h + '</div>';
     }
@@ -18043,6 +18186,14 @@ removeLightningTile();
 
     function toggleLiveCells() {
         cellsSetActive(!liveShowCells);
+    }
+
+    function toggleLiveCellsAll(on) {
+        liveShowCellsAll = !!on;
+        var cb = document.getElementById('live-cells-show-all');
+        if (cb) cb.checked = liveShowCellsAll;
+        if (liveShowCells && cellsCanvasEl) cellsDrawCanvas(cellsCanvasEl);
+        cellsUpdateDrawStatus();
     }
 
     function renderScRadar(payload, latest) {

@@ -284,16 +284,29 @@ CONFIG = {
         "max_assignment_cost": 400.0,      # EXPERIMENTAL (sopra soglia -> birth)
         "min_frames_track": 2,             # track minima (2+ frame)
         "full_confidence_frames": 5,       # >=5 frame -> tracking_confidence=full
-        # ---- Fase 1.6 (STABILIZATION) — EXPERIMENTAL ----
-        "cost_formula": "legacy",          # 'legacy' (Fase 1) | 'improved' (1.6)
-        "w_prediction": 1.0,               # peso errore predizione (solo improved)
+        # ---- Fase 1.6 (STABILIZATION) — 1.3.2.3: PRODUZIONE = improved ----
+        # Il costo legacy ignorava la predizione (`w_prediction`) e usava solo
+        # l'ultimo punto; ora il costo normalizzato include l'errore di
+        # predizione del moto (match_cost_improved).
+        "cost_formula": "improved",        # 'improved' (1.6, produzione) | 'legacy' (Fase 1)
+        "w_prediction": 1.0,               # peso errore predizione (improved)
         "distance_ref_km": 100.0,          # normalizzazione distanza (0-1)
         "prediction_ref_km": 50.0,         # normalizzazione errore predizione
         "intensity_ref_dbz_cost": 35.0,    # normalizzazione ΔdBZ (0-1)
         "memory_frames": 3,                # media recente area/intensità (matching)
-        "max_storm_speed_kmh": None,       # GATE fisico (NON hardcodato; None=off
-                                           #  = default di produzione, vedi Fase1.6)
+        # 1.3.2.3 — GATE FISICO ESPLICITO (prima None ma il gate 110 km/h era
+        # comunque applicato in update(): ora e' dichiarato con la stessa fonte
+        # unica di forecast.py / storm.tracking).
+        "max_storm_speed_kmh": _SPEED_RANGE_KMH[1],
         "prediction_gate_km": None,        # None -> = step gate da max_storm_speed
+        # 1.3.2.3 — guardia overlap-kept: l'ID resta su un salto di centroide
+        # tenuto per sovrapposizione dei dischi SOLO se l'area resta nello
+        # stesso ordine di grandezza (0,5-2x). Stessa regola storm object.
+        "overlap_kept_min_area_ratio": 0.5,
+        "overlap_kept_max_area_ratio": 2.0,
+        # Punti minimi per pubblicare una track (2 = storico; 1 = pubblica i
+        # singleton da 1 frame, dichiarati con `singleton: true`).
+        "min_hits_publish": 2,
         "diagnostics": False,              # per-match diag (Mai nel dataset pubbl.)
         # ---- Fase 1.8 (M1) — GRACE/COASTING — EXPERIMENTAL ----
         # VALORE STORICO 0, INVARIATO per retrocompatibilita' delle firme
@@ -327,27 +340,29 @@ CONFIG = {
     # Il gate di continuita' 110 km/h e' INVARIATO e si misura sempre
     # dall'ultima osservazione: i punti stimati non lo alterano.
     "coasting": {
-        "max_coast_frames": 2,
+        # 1.3.2.3 — COASTING SOLO SU BUCHI DI DATO. Su un frame valido la
+        # mancata associazione e' una dissipazione (nessun punto stimato; morte
+        # `dissipated`, non `coasting_expired`). Max 1 frame di stima.
+        "max_coast_frames": 1,
+        "policy": "gap_only",
+        "allow_on_valid_frame": False,
         "legacy_max_coast_frames": 0,      # valore vecchio, solo dichiarazione
-        "min_coverage_fraction": 0.05,     # sotto -> nessun coasting
+        "min_coverage_fraction": 0.05,     # sotto -> buco di dato (coverage)
         "max_data_latency_min": 30.0,      # oltre -> nessun coasting (stale)
         "reference": (
-            "SCELTA INGEGNERISTICA: 2 frame di coasting (A/B su replay reale: "
-            "re-ID 5->1, id_switch_rate 0.071->0.014, punti coasted 57->95, "
-            "salti >110 km/h 0). Non e' una taratura su etichette: nessun "
-            "guadagno di accuratezza spaziale e' dimostrato. I punti "
-            "propagati usano l'ultimo moto osservato, sono marcati "
-            "position_source=coasted / observed=false, NON entrano nel fit "
-            "del moto e NON allungano duration_observed_min (misurato: 10 min "
-            "invariato fra 1 e 2 frame). La durata mediana calcolata su TUTTI "
-            "i punti sale da 10 a 15 min SOLO per i punti STIMATI: non e' "
-            "nuova evidenza osservativa. Se il frame e' no_valid_frame / "
-            "copertura < min_coverage_fraction / latenza > "
-            "max_data_latency_min il coasting e' VIETATO e viene pubblicato un "
-            "null_reason esplicito: il buco di dato resta visibile. Il gate "
-            "di continuita' 110 km/h e' INVARIATO e si misura sempre "
-            "dall'ultima osservazione. Il valore storico 0 resta nelle chiavi "
-            "legacy per retrocompatibilita'."),
+            "SCELTA INGEGNERISTICA (1.3.2.3): coasting SOLO su un buco di dato "
+            "(frame non valido o copertura < min_coverage_fraction), massimo 1 "
+            "frame; su un frame valido senza associazione la track muore "
+            "`dissipated` (prima 2 frame di stima su qualunque frame senza "
+            "match: 408/1674 punti stimati, 24,4%, e 87/105 morti "
+            "`coasting_expired` nel run 2026-12-17T17:55Z). Il punto stimato "
+            "propaga l'ultimo moto osservato ed e' marcato position_source="
+            "coasted / observed=false: NON entra nel fit del moto, NON allunga "
+            "duration_observed_min, NON e' pubblicato come osservato. Dato "
+            "stale o contesto assente: coasting vietato con null_reason "
+            "esplicito. Il gate di continuita' 110 km/h resta invariato e si "
+            "misura sempre dall'ultima osservazione. Il valore storico 0 resta "
+            "nelle chiavi legacy per retrocompatibilita'."),
     },
     "storm": {
         # Fase 1.7 — LAYER MULTISCALA (CELL -> STORM OBJECT -> STORM SYSTEM).
@@ -399,6 +414,10 @@ CONFIG = {
             # pubblicate costruite su quei salti.
             "max_storm_speed_kmh": _SPEED_RANGE_KMH[1],
             "prediction_gate_km": None,
+            # 1.3.2.3 — stessa guardia overlap-kept e min_hits del layer cella.
+            "overlap_kept_min_area_ratio": 0.5,
+            "overlap_kept_max_area_ratio": 2.0,
+            "min_hits_publish": 2,
             "diagnostics": False,
             "max_coast_frames": 0,          # 0=OFF, storico (v. blocco `coasting`)
         },

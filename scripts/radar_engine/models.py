@@ -386,6 +386,12 @@ class TrackPoint:
         if getattr(self, "position_source", None):
             out["position_source"] = self.position_source
             out["observed"] = bool(getattr(self, "observed", True))
+        # 1.3.2.3 — passo tenuto per sovrapposizione dei dischi (salto di
+        # centroide): dichiarato sul punto, non e' un moto osservato.
+        if getattr(self, "centroid_jump", False):
+            out["centroid_jump"] = True
+            if getattr(self, "overlap_iou", None) is not None:
+                out["overlap_iou"] = round(float(self.overlap_iou), 4)
         return out
 
 
@@ -431,12 +437,32 @@ class Track:
         # non e' un frame osservato in questo run (2026-11-11).
         n_frames = sum(1 for p in self.points
                        if getattr(p, "frame_index", 0) >= 0)
+        # 1.3.2.3 — conteggi osservato/stimato per il client (nessun punto
+        # coasted puo' essere scambiato per un'osservazione).
+        cur_points = [p for p in self.points
+                      if getattr(p, "frame_index", 0) >= 0]
+        obs_points = [p for p in cur_points
+                      if getattr(p, "observed", True)
+                      and getattr(p, "position_source", None) != COAST_POSITION_SOURCE]
         out = {
             "track_id": self.track_id,
             "status": self.status,
             "events": self.events,
             "lifecycle": lifecycle_summary(self),
             "n_frames": n_frames,
+            "singleton": n_frames == 1,
+            "n_observed": len(obs_points),
+            "n_coasted": n_frames - len(obs_points),
+            "last_observed_time": (obs_points[-1].timestamp_iso
+                                   if obs_points else None),
+            "last_point_observed": bool(
+                cur_points and getattr(cur_points[-1], "observed", True)
+                and getattr(cur_points[-1], "position_source", None)
+                != COAST_POSITION_SOURCE),
+            "last_point_coasted": bool(
+                cur_points and not (getattr(cur_points[-1], "observed", True)
+                                    and getattr(cur_points[-1], "position_source", None)
+                                    != COAST_POSITION_SOURCE)),
             "birth_time": birth,
             "death_time": death,
             "tracking_confidence": self.tracking_confidence,
@@ -608,6 +634,10 @@ class StormTrackPoint:
         if getattr(self, "position_source", None):
             out["position_source"] = self.position_source
             out["observed"] = bool(getattr(self, "observed", True))
+        if getattr(self, "centroid_jump", False):
+            out["centroid_jump"] = True
+            if getattr(self, "overlap_iou", None) is not None:
+                out["overlap_iou"] = round(float(self.overlap_iou), 4)
         return out
 
 
@@ -656,6 +686,11 @@ class StormTrack:
         # come frame del ciclo corrente.
         n_frames = sum(1 for p in self.points
                        if getattr(p, "frame_index", 0) >= 0)
+        cur_points = [p for p in self.points
+                      if getattr(p, "frame_index", 0) >= 0]
+        obs_points = [p for p in cur_points
+                      if getattr(p, "observed", True)
+                      and getattr(p, "position_source", None) != COAST_POSITION_SOURCE]
         return {
             "track_id": self.track_id,
             "type": "storm_object",
@@ -663,6 +698,19 @@ class StormTrack:
             "events": self.events,
             "lifecycle": lifecycle_summary(self),
             "n_frames": n_frames,
+            "singleton": n_frames == 1,
+            "n_observed": len(obs_points),
+            "n_coasted": n_frames - len(obs_points),
+            "last_observed_time": (obs_points[-1].timestamp_iso
+                                   if obs_points else None),
+            "last_point_observed": bool(
+                cur_points and getattr(cur_points[-1], "observed", True)
+                and getattr(cur_points[-1], "position_source", None)
+                != COAST_POSITION_SOURCE),
+            "last_point_coasted": bool(
+                cur_points and not (getattr(cur_points[-1], "observed", True)
+                                    and getattr(cur_points[-1], "position_source", None)
+                                    != COAST_POSITION_SOURCE)),
             "birth_time": birth,
             "death_time": death,
             "tracking_confidence": self.tracking_confidence,

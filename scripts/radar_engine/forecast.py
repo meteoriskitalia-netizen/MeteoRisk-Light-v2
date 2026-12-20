@@ -1050,7 +1050,11 @@ def _on_latest_frame(candidate_ctx, track, bundle):
     if isinstance(candidate_ctx, dict) and "on_latest_frame" in candidate_ctx:
         return bool(candidate_ctx["on_latest_frame"])
     cells_by_frame = getattr(bundle, "cells_by_frame", None) or []
-    return is_latest_frame(track.points[-1].frame_index, cells_by_frame)
+    obs = [p for p in track.points
+           if getattr(p, "observed", True)
+           and getattr(p, "position_source", None)
+           != models.COAST_POSITION_SOURCE] or track.points
+    return is_latest_frame(obs[-1].frame_index, cells_by_frame)
 
 
 def _anchor_ms(bundle, last):
@@ -1081,7 +1085,15 @@ def _build_with_reason(candidate_ctx, bundle):
     if not _on_latest_frame(candidate_ctx, track, bundle):
         return None, "not_on_latest_frame"
 
-    points = sorted(track.points, key=lambda p: p.timestamp_ms)
+    # 1.3.2.3 — un punto stimato (coasted) non e' un'osservazione: fuori dal
+    # fit del moto e dall'ancora del cono (stessa regola di tracking.finalize).
+    points = sorted([p for p in track.points
+                     if getattr(p, "observed", True)
+                     and getattr(p, "position_source", None)
+                     != models.COAST_POSITION_SOURCE],
+                    key=lambda p: p.timestamp_ms)
+    if len(points) < 2:
+        return None, "insufficient_points"
     fit = fit_motion(points)
     if fit["basis_frames"] < 2:
         return None, "insufficient_points"

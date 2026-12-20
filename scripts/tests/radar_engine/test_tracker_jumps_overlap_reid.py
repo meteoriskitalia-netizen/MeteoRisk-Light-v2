@@ -116,6 +116,44 @@ def test_overlap_kept_association_is_published_as_counter():
     assert out["reids_stitched"] == 0
 
 
+def test_overlap_kept_refused_when_area_ratio_is_out_of_bounds():
+    """1.3.2.3 — guardia d'area 0,5-2x: un blob che cambia taglia di 3x NON
+    resta lo stesso ID, anche se i dischi si sovrappongono (IoU >= 0,2) e il
+    salto e' sopra il gate 110 km/h -> nuova track + continuity_rejection."""
+    t = _tracker()
+    prev = _cell(0, 12.0, area=400.0)
+    curr = _cell(1, 12.0 + _deg(12.0), area=1200.0, cid="tripled")
+    iou = trk._circle_iou(prev.centroid_lonlat, prev.area_km2,
+                          curr.centroid_lonlat, curr.area_km2)
+    speed = _km(prev.centroid_lonlat, curr.centroid_lonlat) / (STEP / 3600000.0)
+    assert iou >= trk._LINEAGE_IOU, iou
+    assert speed > 110.0, speed
+    assert curr.area_km2 / prev.area_km2 == 3.0
+    t.update([prev], 0)
+    t.update([curr], 1)
+    assert len(t.tracks) == 2
+    assert t.kept_by_overlap == 0
+    assert t.continuity_rejections == 1
+    assert getattr(t.tracks[1].points[0], "centroid_jump", False) is False
+
+
+def test_overlap_kept_allowed_at_compatible_area_and_published_on_point():
+    t = _tracker()
+    prev = _cell(0, 12.0, area=800.0)
+    curr = _cell(1, 12.0 + _deg(12.0), area=1600.0, cid="double")
+    iou = trk._circle_iou(prev.centroid_lonlat, prev.area_km2,
+                          curr.centroid_lonlat, curr.area_km2)
+    assert iou >= trk._LINEAGE_IOU, iou
+    t.update([prev], 0)
+    t.update([curr], 1)
+    assert len(t.tracks) == 1
+    assert t.kept_by_overlap == 1
+    pt = t.tracks[0].points[-1]
+    assert pt.centroid_jump is True
+    d = pt.to_dict()
+    assert d["centroid_jump"] is True and "overlap_iou" in d
+
+
 # ---------------------------------------------------------------------------
 # (B) sotto la soglia: gate invariato, traccia nuova
 # ---------------------------------------------------------------------------

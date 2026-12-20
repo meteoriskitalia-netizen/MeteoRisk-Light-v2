@@ -48,7 +48,16 @@ from .tracking import (haversine_km, bearing_deg, dest_from, _circle_iou,
                        lineage_plan, apply_lineage, _speed_range_kmh,
                        COAST_POSITION_SOURCE, coast_frame_context,
                        coasting_counters, _coasted_point,
-                       finalize_lifecycle_fields)
+                       finalize_lifecycle_fields,
+                       EVENT_REID_CONTINUATION,
+                       MOTION_NULL_CENTROID_JUMP_OVERLAPPED,
+                       COAST_NULL_VALID_FRAME, COAST_NULL_NO_TIMESTAMP,
+                       frame_gap_status,
+                       _REID_RADIUS_KM, _REID_WINDOW_MIN,
+                       _REID_MAX_AREA_RATIO, _REID_MAX_DBZ_JUMP,
+                       _LINEAGE_IOU,
+                       _OVERLAP_KEPT_MIN_AREA_RATIO,
+                       _OVERLAP_KEPT_MAX_AREA_RATIO)
 
 _EPS = 1e-12
 
@@ -192,6 +201,13 @@ class StormObjectTracker:
         # gate di continuita' (stessa semantica del layer cella: uno per legame
         # uno-a-uno post-Hungarian, NON per coppia (i,j) della matrice di costo).
         self.continuity_rejections = 0
+        # 1.3.2.3 — stessi contatori del layer cella: associazioni tenute per
+        # sovrapposizione dei dischi (con guardia area 0,5-2x) e re-ID cuciti
+        # dentro il run. Prima lo storm tracker non aveva ne' overlap-kept ne'
+        # re-ID (asimmetria misurata: 40 kept / 11 re-ID solo celle, 0 storm).
+        self.kept_by_overlap = 0
+        self.reids_stitched = 0
+        self.reid_stitches = []
         self._diagnostics = bool(
             diagnostics if diagnostics is not None
             else self.tracking_cfg.get("diagnostics", False))
@@ -220,10 +236,19 @@ class StormObjectTracker:
         if not pts:
             pts = [p for p in track.points if getattr(p, "observed", True)] \
                 or track.points
-        last = pts[-1]
+        # 1.3.2.3 — come nel layer cella: dopo una cucitura di re-ID la memoria
+        # riparte dal punto cucito; un passo `centroid_jump` (overlap-kept) non
+        # e' un'osservazione di moto e non entra nella predizione.
+        reset = getattr(track, "reid_reset_frame", None)
+        mem_src = pts
+        if reset is not None:
+            mem_src = [p for p in pts if p.frame_index >= int(reset)] or pts
+        last = mem_src[-1]
         predicted = None
-        if len(pts) >= 2:
-            a, b = pts[-2], pts[-1]
+        motion_pts = [p for p in mem_src
+                      if not getattr(p, "centroid_jump", False)]
+        if len(motion_pts) >= 2:
+            a, b = motion_pts[-2], motion_pts[-1]
             dt_h = (b.timestamp_ms - a.timestamp_ms) / 3600000.0
             if dt_h > 0:
                 d = haversine_km(a.lonlat, b.lonlat)
@@ -310,15 +335,30 @@ class StormObjectTracker:
                 return True
         return False
 
-    def _death_kind_for(self, track, cells_present, gated_row, max_coast):
-        """Stessa semantica del layer cella (v. Tracker._death_kind_for)."""
+    def _death_kind_for(self, track, cells_present, gated_row, max_coast,
+                        frame_context=None):
+        """Stessa semantica del layer cella (v. Tracker._death_kind_for).
+
+        1.3.2.3: con il contesto di frame `coasting_expired` NON e' il motivo di
+        morte di default: frame valido senza associazione -> `dissipated`.
+        Senza contesto (firma storica) resta la semantica Fase 1.
+        """
         if self._merged_into(track):
             return models.DEATH_KIND_MERGED_INTO
-        if max_coast > 0 and getattr(track, "_coast_frames", 0) >= max_coast:
-            return models.DEATH_KIND_COASTING_EXPIRED
-        if not cells_present:
-            return models.DEATH_KIND_LOST
+        if frame_context is None:
+            if max_coast > 0 and getattr(track, "_coast_frames", 0) >= max_coast:
+                return models.DEATH_KIND_COASTING_EXPIRED
+            if not cells_present:
+                return models.DEATH_KIND_LOST
+            if gated_row:
+                return models.DEATH_KIND_LOST
+            return models.DEATH_KIND_DISSIPATED
         if gated_row:
+            return models.DEATH_KIND_LOST
+        if cells_present:
+            return models.DEATH_KIND_DISSIPATED
+        is_gap, _reason, veto = frame_gap_status(frame_context)
+        if is_gap and not veto:
             return models.DEATH_KIND_LOST
         return models.DEATH_KIND_DISSIPATED
 
@@ -379,7 +419,7 @@ class StormObjectTracker:
 
     def _try_coast(self, track, frame_index, frame_ts_ms, frame_context,
                    max_coast, rows):
-        """Aggiunge UN punto stimato se il frame e' valido. False = far morire."""
+        """Aggiunge UN punto stimato solo su un buco di dato (v. Tracker)."""
         if max_coast <= 0 or getattr(track, "_coast_frames", 0) >= max_coast:
             return False
         if frame_ts_ms is None and self.coasting_cfg is None:
@@ -392,7 +432,11 @@ class StormObjectTracker:
             return True
         allowed, reason = coast_frame_context(frame_context)
         if not allowed:
-            self._note_coast_reason(track, reason)
+            if reason not in (None, COAST_NULL_VALID_FRAME):
+                self._note_coast_reason(track, reason)
+            return False
+        if frame_ts_ms is None:
+            self._note_coast_reason(track, COAST_NULL_NO_TIMESTAMP)
             return False
         pt, err = _coasted_point(track, frame_index, frame_ts_ms,
                                  models.StormTrackPoint, "storm_object_id")
@@ -425,11 +469,114 @@ class StormObjectTracker:
         max_speed = self.tracking_cfg.get("max_storm_speed_kmh")
         if not max_speed:
             return None, None
-        dt_h = max((obj.timestamp_ms - feats["last_ts_ms"]) / 3600000.0, _EPS)
+        dt_h = (obj.timestamp_ms - feats["last_ts_ms"]) / 3600000.0
+        if dt_h <= 0:
+            return None, None            # dt nullo: gate non applicabile
         step_gate = float(max_speed) * dt_h
         pred_gate = self.tracking_cfg.get("prediction_gate_km")
         pred_gate = float(pred_gate) if pred_gate else step_gate
         return step_gate, pred_gate
+
+    def _stitch_reids_in_run(self, born, rows=None):
+        """Ricuce i re-ID dentro il run per gli storm object (1.3.2.3).
+
+        Stessa regola del layer cella (`Tracker._stitch_reids_in_run`): una
+        traccia MORTA da non piu' di `_REID_WINDOW_MIN` (15 min), entro
+        `_REID_RADIUS_KM` (20 km), velocita' implicita <= 110 km/h (e gate
+        configurato), area <=8x e |delta dBZ| <=15 viene ripresa dalla traccia
+        NATA nel frame corrente; l'identita' che sopravvive e' il parent (ID
+        piu' vecchio), con evento esplicito `EVENT_REID_CONTINUATION`. Nessuna
+        fusione fra tracce vive e nessun doppio legame di lineage.
+        """
+        born = [c for c in (born or [])
+                if c.status == models.STATUS_ACTIVE
+                and len(c.points) == 1
+                and not getattr(c, "continued_from_history", False)
+                and not getattr(c, "parent_ids", None)
+                and not getattr(c, "child_ids", None)]
+        if not born:
+            return {}
+        max_speed = float(_speed_range_kmh()[1])
+        gate = self.tracking_cfg.get("max_storm_speed_kmh")
+        if gate:
+            max_speed = min(max_speed, float(gate))
+        candidates = []
+        for parent in self.tracks:
+            if parent.status != models.STATUS_DEAD or not parent.points:
+                continue
+            if getattr(parent, "child_ids", None):
+                continue
+            observed = [p for p in parent.points
+                        if getattr(p, "observed", True)]
+            if not observed:
+                continue
+            first_ts = observed[-1].timestamp_ms
+            for child in born:
+                pt = child.points[0]
+                gap_min = (pt.timestamp_ms - first_ts) / 60000.0
+                if gap_min <= 0 or gap_min > _REID_WINDOW_MIN:
+                    continue
+                dist = haversine_km(observed[-1].lonlat, pt.lonlat)
+                if dist > _REID_RADIUS_KM:
+                    continue
+                if dist / (gap_min / 60.0) > max_speed:
+                    continue
+                prev = observed[-1]
+                big = max(pt.area_km2, prev.area_km2)
+                small = min(pt.area_km2, prev.area_km2)
+                if big / max(small, _EPS) > _REID_MAX_AREA_RATIO:
+                    continue
+                if abs(pt.max_dbz - prev.max_dbz) > _REID_MAX_DBZ_JUMP:
+                    continue
+                candidates.append((dist, gap_min, parent, child))
+        candidates.sort(key=lambda item: (item[0], item[1],
+                                          item[2].track_id, item[3].track_id))
+        used_parents, used_children, stitched = set(), set(), {}
+        for dist, gap_min, parent, child in candidates:
+            if parent.track_id in used_parents or \
+                    child.track_id in used_children:
+                continue
+            if parent.status != models.STATUS_DEAD or not parent.points:
+                continue
+            pt = child.points[0]
+            prev = parent.points[-1]
+            prev_obj_id = prev.storm_object_id
+            pt.track_id = parent.track_id
+            if getattr(pt, "_obj", None) is not None:
+                pt._obj.track_id = parent.track_id
+            parent.points.append(pt)
+            parent.events.append(EVENT_REID_CONTINUATION)
+            parent.lineage = "continuation"
+            parent.status = models.STATUS_ACTIVE
+            parent.death_ms = None
+            parent.death_kind = None
+            parent.death_null_reason = None
+            parent._coast_frames = 0
+            parent.reid_reset_frame = pt.frame_index
+            self._note_coast_recovery(parent)
+            if child in self.tracks:
+                self.tracks.remove(child)
+            if parent in self.tracks:
+                self.tracks.remove(parent)
+            self.tracks.append(parent)
+            used_parents.add(parent.track_id)
+            used_children.add(child.track_id)
+            stitched[child.track_id] = parent.track_id
+            self.reids_stitched += 1
+            self.reid_stitches.append({
+                "parent_id": parent.track_id, "child_id": child.track_id,
+                "gap_min": round(gap_min, 2),
+                "distance_km": round(dist, 3),
+                "speed_kmh": round(dist / (gap_min / 60.0), 1),
+            })
+            if rows is not None:
+                rows.append({"track_id": parent.track_id,
+                             "prev_storm_object_id": prev_obj_id,
+                             "current_storm_object_id": pt.storm_object_id,
+                             "status": "reid_continuation",
+                             "distance_km": round(dist, 3),
+                             "gap_min": round(gap_min, 2)})
+        return stitched
 
     # ------------------------------------------------------------------
     def update(self, objs, frame_index, frame_ts_ms=None, frame_context=None):
@@ -440,9 +587,11 @@ class StormObjectTracker:
         seed_map = self._seed_matches(objs) if not active else {}
         if not active or not objs:
             rows = []
+            born = []
             for ci, obj in enumerate(objs):
                 track = self._new_track(obj, frame_index, seed=seed_map.get(ci))
                 self.tracks.append(track)
+                born.append(track)
                 rows.append({"track_id": track.track_id,
                              "prev_storm_object_id": None,
                              "current_storm_object_id": obj.storm_object_id,
@@ -454,29 +603,51 @@ class StormObjectTracker:
                     continue
                 self._mark_death(t, self._death_kind_for(
                     t, cells_present=False, gated_row=False,
-                    max_coast=max_coast))
+                    max_coast=max_coast, frame_context=frame_context))
                 rows.append({"track_id": t.track_id,
                              "prev_storm_object_id": t.points[-1].storm_object_id,
                              "current_storm_object_id": None,
                              "status": "terminated"})
+            self._stitch_reids_in_run(born, rows)
             self._record(frame_index, rows)
             return
 
         feats_list = [self._features(t) for t in active]
         n_r, n_c = len(active), len(objs)
         max_cost = float(self.tracking_cfg["max_assignment_cost"])
+        max_cont_kmh = float(_speed_range_kmh()[1])   # 110 km/h, fonte unica
+        oc_min = float(self.tracking_cfg.get(
+            "overlap_kept_min_area_ratio", _OVERLAP_KEPT_MIN_AREA_RATIO))
+        oc_max = float(self.tracking_cfg.get(
+            "overlap_kept_max_area_ratio", _OVERLAP_KEPT_MAX_AREA_RATIO))
         cost = np.full((n_r, n_c), np.inf, dtype=float)
         # 1.3.0.38: matrice SENZA gate (solo tetto di costo) + insieme delle
         # coppie rifiutate dal gate, per contare le associazioni FINALI perse.
         cost_ungated = np.full((n_r, n_c), np.inf, dtype=float)
         gated_pairs = set()
+        overlap_kept_pairs = set()
         meta = {}
         for i, (t, feats) in enumerate(zip(active, feats_list)):
             for j, obj in enumerate(objs):
                 sg, pg = self._gate_limits(feats, obj)
                 d = haversine_km(feats["last_lonlat"], obj.centroid_lonlat)
+                dt_h = (obj.timestamp_ms - feats["last_ts_ms"]) / 3600000.0
+                # Gate fisico configurato (`max_storm_speed_kmh`): con la
+                # produzione (110 km/h) e' lo stesso gate delle celle; un test
+                # che lo mette None lo disabilita esplicitamente (contratto
+                # storico di test_phase19: matching senza gate). Lo storm
+                # tracker NON ha un gate hard-coded separato.
                 speed_gate = sg is not None and d > sg
-                if speed_gate:
+                iou = _circle_iou(feats["last_lonlat"], feats["area"],
+                                  obj.centroid_lonlat, obj.area_km2)
+                # 1.3.2.3 — overlap-kept come nel layer cella, con la stessa
+                # guardia d'area (0,5-2x): il salto di centroide non diventa un
+                # moto e l'ID resta solo se il corpo ha taglia compatibile.
+                cur_area_ratio = obj.area_km2 / max(feats["area"], _EPS)
+                area_compatible = (oc_min <= cur_area_ratio <= oc_max)
+                overlap_kept = bool(speed_gate and iou >= float(_LINEAGE_IOU)
+                                    and area_compatible)
+                if speed_gate and not overlap_kept:
                     gated_pairs.add((i, j))
                 pred_target = self._target_prediction(feats, obj.timestamp_ms)
                 prev = _PtAdapter(
@@ -487,17 +658,19 @@ class StormObjectTracker:
                 c = storm_cost(prev, obj, self.tracking_cfg)
                 if c <= max_cost:
                     cost_ungated[i, j] = c
-                # Matrice gated: comportamento storico (INF sui rigetti).
-                if speed_gate:
+                # Matrice gated: INF sui rigetti (tranne overlap-kept).
+                if speed_gate and not overlap_kept:
                     continue
-                if (pg is not None and pred_target is not None
+                if (not overlap_kept and pg is not None
+                        and pred_target is not None
                         and haversine_km(pred_target, obj.centroid_lonlat) > pg):
                     continue
                 cost[i, j] = c
+                if overlap_kept:
+                    overlap_kept_pairs.add((i, j))
                 meta[(i, j)] = {
                     "distance_km": round(d, 3),
-                    "iou": round(_circle_iou(feats["last_lonlat"], feats["area"],
-                                             obj.centroid_lonlat, obj.area_km2), 4),
+                    "iou": round(iou, 4),
                     "area_ratio": round(obj.area_km2 / max(feats["area"], _EPS), 3),
                     "intensity_difference": round(abs(feats["max_dbz"] - obj.max_dbz), 2),
                     "cell_count_diff": abs(feats["cell_count"] - obj.cell_count),
@@ -540,6 +713,11 @@ class StormObjectTracker:
         # min(N,M), non N*M.
         self.continuity_rejections += sum(
             1 for i, j in ungated_assignment.items() if (i, j) in gated_pairs)
+        # 1.3.2.3 — associazioni tenute SOLO per sovrapposizione (con guardia
+        # d'area): stesso contatore `kept_by_overlap` del layer cella.
+        kept_pairs = {(i, j) for (i, j) in overlap_kept_pairs
+                      if assignment.get(i) == j}
+        self.kept_by_overlap += len(kept_pairs)
         # 2026-11-24 — classificazione della nascita/morte: il candidato
         # UNGATED scelto dall'Hungarian che il gate elimina (stessa base del
         # contatore qui sopra). Non qualsiasi coppia sotto il tetto di costo.
@@ -565,6 +743,15 @@ class StormObjectTracker:
             pt.iou_to_prev = iou
             pt.speed_to_prev_kmh = d / dt_h
             pt.bearing_to_prev_deg = bearing_deg(prev_last.lonlat, obj.centroid_lonlat)
+            if (ti, ci) in kept_pairs:
+                # Stesso corpo che cambia forma (area compatibile): l'ID resta
+                # ma il passo NON e' un moto (fuori dal fit, vettore nullo).
+                pt.centroid_jump = True
+                pt.overlap_iou = round(iou, 4)
+                track.centroid_jump_points = \
+                    getattr(track, "centroid_jump_points", 0) + 1
+                if MOTION_NULL_CENTROID_JUMP_OVERLAPPED not in track.events:
+                    track.events.append(MOTION_NULL_CENTROID_JUMP_OVERLAPPED)
             track.points.append(pt)
             track._coast_frames = 0
             self._note_coast_recovery(track)
@@ -635,11 +822,15 @@ class StormObjectTracker:
                     continue
                 self._mark_death(t, self._death_kind_for(
                     t, cells_present=True, gated_row=(ti in gated_rows),
-                    max_coast=max_coast))
+                    max_coast=max_coast, frame_context=frame_context))
                 rows.append({"track_id": t.track_id,
                              "prev_storm_object_id": t.points[-1].storm_object_id,
                              "current_storm_object_id": None,
                              "status": "terminated"})
+        # 1.3.2.3 — re-ID dentro il run anche per gli storm object (stessa
+        # regola del layer cella: parent morto <=15 min, <=20 km, <=110 km/h,
+        # area <=8x, |delta dBZ| <=15; nessuna fusione fra tracce vive).
+        self._stitch_reids_in_run(list(new_tracks_by_col.values()), rows)
         self._record(frame_index, rows)
 
     def _record(self, frame_index, rows):
@@ -661,16 +852,12 @@ class StormObjectTracker:
                 continue
             track.status = models.STATUS_DEAD
             track.death_ms = obs[-1].timestamp_ms if obs else None
-            # 2026-11-24 — chiusura amministrativa a fine run (v. Tracker).
+            # 1.3.2.3 — chiusura amministrativa a fine run (v. Tracker): nessun
+            # `coasting_expired` di default, la traccia non era osservata
+            # sull'ultimo frame -> `lost` con motivo esplicito.
             if getattr(track, "death_kind", None) is None:
-                last_pt = track.points[-1] if track.points else None
-                track.death_kind = (
-                    models.DEATH_KIND_COASTING_EXPIRED
-                    if (last_pt is not None
-                        and getattr(last_pt, "position_source", None)
-                        == COAST_POSITION_SOURCE)
-                    else models.DEATH_KIND_LOST)
-                track.death_null_reason = None
+                track.death_kind = models.DEATH_KIND_LOST
+                track.death_null_reason = "run_ended_without_recent_observation"
         return self.tracks
 
     # ------------------------------------------------------------------
@@ -744,13 +931,27 @@ class StormObjectTracker:
                     "duration_observed_min": round(duration_observed_min, 1),
                 }
                 continue
-            kin = robust_track_velocity(pts)
+            # 1.3.2.3 — un passo `centroid_jump` (overlap-kept) e' un'osservazione
+            # ma NON un passo di moto: fuori dal fit cinematico, vettore nullo
+            # con motivo esplicito (stessa regola del layer cella).
+            jump_pts = [p for p in pts if getattr(p, "centroid_jump", False)]
+            kin_pts = [p for p in pts if not getattr(p, "centroid_jump", False)]
+            if len(kin_pts) < 2:
+                kin_pts = pts
+            kin = robust_track_velocity(kin_pts)
             # GATE DI VALIDAZIONE (Fase 1.9, Parte B): legge da storm.motion,
             # disaccoppiato dal matching. default None (calibrazione).
             gate = self.motion_cfg.get("max_validated_velocity_kmh")
             gate = float(gate) if gate else None
-            amb_seg = ambiguous_segments(pts)
+            amb_seg = ambiguous_segments(kin_pts)
             assess = assess_motion(kin, gate, amb_seg)
+            if jump_pts:
+                assess = dict(assess)
+                assess["velocity_kmh"] = None
+                assess["velocity_valid"] = False
+                assess["motion_status"] = MOTION_STATUS_AMBIGUOUS_GEOMETRY
+                assess["motion_rejection_reason"] = \
+                    MOTION_NULL_CENTROID_JUMP_OVERLAPPED
             # Parte E: penalty motion_confidence se merge/split coinvolti
             penalty, penalized = apply_ambiguity_penalty(
                 track.motion_confidence, amb_seg)
@@ -807,6 +1008,8 @@ class StormObjectTracker:
                 "_avg_solidity": round(sum(p.solidity for p in pts) / n, 4),
                 "_avg_compactness": round(sum(p.compactness for p in pts) / n, 4),
             }
+            if jump_pts:
+                track.motion["centroid_jump_points"] = len(jump_pts)
             score, label, probs, _c = scoring.organization_score(track, scfg)
             track.motion["organization_score"] = score
             track.motion["classification"] = label

@@ -428,8 +428,86 @@ def _births_latest_frame(bundle):
     return out
 
 
+def _published_min_hits(bundle, kind):
+    """Punti minimi per pubblicare una track (config, default 2 storico).
+
+    1.3.2.3 — `min_hits_publish` (config tracking / storm.tracking) e'
+    configurabile: 2 = solo track con >=2 punti (comportamento storico), 1 =
+    pubblica anche i singleton da 1 frame (dichiarati `singleton: true`).
+    Il valore arriva a main.py -> bundle.publish_min_hits = {"cell": ..,
+    "storm_object": ..}. Chiamanti/test senza attributo -> 2 (storico).
+    """
+    conf = getattr(bundle, "publish_min_hits", None)
+    if isinstance(conf, dict):
+        try:
+            v = conf.get(kind)
+            if v is not None:
+                return max(1, int(v))
+        except (TypeError, ValueError):
+            pass
+    return 2
+
+
+def _n_frames_current(track):
+    return sum(1 for p in (getattr(track, "points", None) or [])
+               if getattr(p, "frame_index", 0) >= 0)
+
+
+def _tracking_publish_summary(bundle):
+    """Riepilogo ADDITIVO pubblicazione track (1.3.2.3): singleton dichiarati.
+
+    `singleton` = track con 1 solo frame corrente. I singleton sotto
+    `min_hits_publish` non entrano in tracks.json/storm_tracks.json: qui il
+    conteggio e' pubblicato (nessun scarto silenzioso) e gli id dangling nei
+    GeoJSON vengono azzerati (v. build_storms_geojson/build_storm_objects_geojson).
+    """
+    out = {}
+    for kind, attr in (("cell", "tracks"), ("storm_object", "storm_tracks")):
+        pool = list(getattr(bundle, attr, None) or [])
+        min_hits = _published_min_hits(bundle, kind)
+        singletons = [t for t in pool if _n_frames_current(t) == 1]
+        published = [t for t in pool if _n_frames_current(t) >= min_hits]
+        active = [t for t in published if getattr(t, "status", None) == "active"]
+        active_obs = [t for t in active
+                      if getattr(t, "points", None)
+                      and getattr(t.points[-1], "observed", True)
+                      and getattr(t.points[-1], "position_source", None)
+                      != models.COAST_POSITION_SOURCE]
+        with_coast = sum(
+            1 for t in published
+            if any(getattr(p, "position_source", None) == models.COAST_POSITION_SOURCE
+                   or getattr(p, "observed", True) is False
+                   for p in (getattr(t, "points", None) or [])))
+        last_coast = sum(
+            1 for t in published
+            if getattr(t, "points", None)
+            and (getattr(t.points[-1], "observed", True) is False
+                 or getattr(t.points[-1], "position_source", None)
+                 == models.COAST_POSITION_SOURCE))
+        out[kind] = {
+            "min_hits_publish": min_hits,
+            "tracks_total": len(pool),
+            "tracks_published": len(published),
+            "singletons_total": len(singletons),
+            "singletons_published": sum(1 for t in singletons
+                                        if 1 >= min_hits),
+            "singletons_excluded": sum(1 for t in singletons
+                                       if 1 < min_hits),
+            "active_published": len(active),
+            "active_observed_on_latest": len(active_obs),
+            "tracks_with_coasted_points": with_coast,
+            "tracks_last_point_coasted": last_coast,
+        }
+    return out
+
+
 def build_latest(bundle, engine_meta=None, previous=None):
     """latest.json (stato del run, mai dati raw)."""
+    cell_pub = [t for t in bundle.tracks
+                if _n_frames_current(t) >= _published_min_hits(bundle, "cell")]
+    storm_pub = [t for t in (getattr(bundle, "storm_tracks", None) or [])
+                 if _n_frames_current(t) >= _published_min_hits(
+                     bundle, "storm_object")]
     payload = {
         "status": bundle.status,                 # ok | degraded | error
         "generated_at": bundle.generated_at_iso,
@@ -441,12 +519,10 @@ def build_latest(bundle, engine_meta=None, previous=None):
         "frames_count": len(getattr(bundle, "frame_slots_iso", None)
                             or bundle.frames),
         "cells_count": sum(len(c) for c in bundle.cells_by_frame),
-        "tracks_count": len([t for t in bundle.tracks if len(t.points) >= 2]),
+        "tracks_count": len(cell_pub),
         "storm_objects_count": sum(len(o) for o in
                                    getattr(bundle, "storm_objects_by_frame", [])),
-        "storm_tracks_count": len([t for t in
-                                   getattr(bundle, "storm_tracks", [])
-                                   if len(t.points) >= 2]),
+        "storm_tracks_count": len(storm_pub),
         "tracking_confidence": _tracking_confidence(bundle.tracks),
         "structure_tracks_evaluated": getattr(
             bundle, "structure_tracks_evaluated", 0),
@@ -461,8 +537,16 @@ def build_latest(bundle, engine_meta=None, previous=None):
         # rende visibili le nascite da 1 punto che i file track filtrano.
         "lifecycle_stats": _lifecycle_stats_block(bundle),
         "births_latest_frame": _births_latest_frame(bundle),
+        # 1.3.2.3 — dichiarazione esplicita di singleton/min_hits/stato
+        # osservato vs stimato (nessuno scarto silenzioso).
+        "tracking_publish": _tracking_publish_summary(bundle),
         "warnings": bundle.warnings[-50:],
     }
+    # 1.3.2.3 — blocco metriche tracking (prima calcolato e non pubblicato):
+    # per-layer cella/storm + combinato, con base e soglie dichiarate.
+    tm_out = getattr(bundle, "tracking_metrics", None)
+    if isinstance(tm_out, dict) and tm_out:
+        payload["tracking_metrics"] = tm_out
     # 1.3.1.17 — ADDITIVO: riepilogo del system_type per TRACK (stessi
     # conteggi che tracks.json / storm_tracks.json portano per record).
     tst = _track_system_type_summary(bundle)
@@ -969,7 +1053,9 @@ def _track_system_type_summary(bundle):
         pool = (getattr(bundle, "storm_tracks", None)
                 if kind == "storm_object" else getattr(bundle, "tracks", None))
         pool = list(pool or [])
-        tracks = [t for t in pool if len(t.points) >= 2]
+        min_hits = _published_min_hits(bundle, kind)
+        tracks = [t for t in pool
+                  if _n_frames_current(t) >= min_hits]
         counts = {k: 0 for k in _taxonomy.SYSTEM_TYPES}
         null_reasons = {}
         for t in tracks:
@@ -1120,14 +1206,27 @@ def _phase2_summary(bundle):
 
 
 def build_storms_geojson(bundle):
-    """FeatureCollection: celle dell'ultimo frame valido + tracciati track."""
+    """FeatureCollection: celle dell'ultimo frame valido + tracciati track.
+
+    1.3.2.3 — `track_id` coerente col pubblicato: se la cella appartiene solo a
+    una track non pubblicata (singleton sotto `min_hits_publish`), `track_id`
+    e' null con `track_id_null_reason` dichiarato (niente id inesistenti).
+    """
+    cell_min = _published_min_hits(bundle, "cell")
+    pub_cell = {t.track_id: t for t in (getattr(bundle, "tracks", None) or [])
+                if _n_frames_current(t) >= cell_min}
     features = []
     if bundle.cells_by_frame:
         for cell in bundle.cells_by_frame[-1]:
             track_id = None
+            track_id_null_reason = "no_track_for_cell"
             for trk in bundle.tracks:
                 if any(p.cell_id == cell.cell_id for p in trk.points):
-                    track_id = trk.track_id
+                    if trk.track_id in pub_cell:
+                        track_id = trk.track_id
+                        track_id_null_reason = None
+                    else:
+                        track_id_null_reason = "singleton_below_min_hits"
                     break
             features.append({
                 "type": "Feature",
@@ -1138,11 +1237,12 @@ def build_storms_geojson(bundle):
                 "properties": {
                     **cell.to_dict(),
                     "track_id": track_id,
+                    "track_id_null_reason": track_id_null_reason,
                     "source": SOURCE_LABEL,
                 },
             })
-    for trk in bundle.tracks:
-        if len(trk.points) < 2:
+    for trk in (getattr(bundle, "tracks", None) or []):
+        if trk.track_id not in pub_cell:
             continue
         coords = [[p.lonlat[0], p.lonlat[1]] for p in trk.points]
         features.append({
@@ -1151,6 +1251,7 @@ def build_storms_geojson(bundle):
             "properties": {
                 "feature_type": "track_path",
                 "track_id": trk.track_id,
+                "status": getattr(trk, "status", None),
                 "organization_score": trk.motion.get("organization_score"),
                 "classification": trk.motion.get("classification"),
                 "source": SOURCE_LABEL,
@@ -1348,11 +1449,11 @@ def _track_structure_index(bundle):
 def _track_payloads(bundle, kind):
     """Track dict + blocco compatto `system_type` (tracks/storm_tracks)."""
     if kind == "storm_object":
-        tracks = [t for t in (getattr(bundle, "storm_tracks", None) or [])
-                  if len(t.points) >= 2]
+        pool = getattr(bundle, "storm_tracks", None) or []
     else:
-        tracks = [t for t in (getattr(bundle, "tracks", None) or [])
-                  if len(t.points) >= 2]
+        pool = getattr(bundle, "tracks", None) or []
+    min_hits = _published_min_hits(bundle, kind)
+    tracks = [t for t in pool if _n_frames_current(t) >= min_hits]
     idx = _track_structure_index(bundle)
     out = []
     for t in tracks:
@@ -1380,8 +1481,33 @@ def build_storm_objects_geojson(bundle):
     tracking_ambiguity. storms.geojson (cell-level) NON viene modificato."""
     features = []
     objs_by_frame = getattr(bundle, "storm_objects_by_frame", [])
+    storm_min = _published_min_hits(bundle, "storm_object")
+    pub_storm = {t.track_id for t in (getattr(bundle, "storm_tracks", None) or [])
+                 if _n_frames_current(t) >= storm_min}
     if objs_by_frame:
         for obj in objs_by_frame[-1]:
+            props = {
+                **obj.to_dict(),
+                "envelope": {
+                    "west": obj.bbox_lonlat[0],
+                    "south": obj.bbox_lonlat[1],
+                    "east": obj.bbox_lonlat[2],
+                    "north": obj.bbox_lonlat[3],
+                },
+                "source": SOURCE_LABEL,
+            }
+            # 1.3.2.3 — nessun track_id che punta a una track non pubblicata.
+            tid = props.get("track_id")
+            if tid is not None and tid not in pub_storm:
+                props["track_id"] = None
+                props["track_id_null_reason"] = (
+                    "singleton_below_min_hits"
+                    if any(getattr(t, "track_id", None) == tid
+                           and _n_frames_current(t) < storm_min
+                           for t in (getattr(bundle, "storm_tracks", None) or []))
+                    else "track_not_published")
+            elif tid is not None:
+                props["track_id_null_reason"] = None
             features.append({
                 "type": "Feature",
                 "geometry": {
@@ -1389,19 +1515,10 @@ def build_storm_objects_geojson(bundle):
                     "coordinates": [obj.centroid_lonlat[0],
                                     obj.centroid_lonlat[1]],
                 },
-                "properties": {
-                    **obj.to_dict(),
-                    "envelope": {
-                        "west": obj.bbox_lonlat[0],
-                        "south": obj.bbox_lonlat[1],
-                        "east": obj.bbox_lonlat[2],
-                        "north": obj.bbox_lonlat[3],
-                    },
-                    "source": SOURCE_LABEL,
-                },
+                "properties": props,
             })
     for trk in getattr(bundle, "storm_tracks", []):
-        if len(trk.points) < 2:
+        if getattr(trk, "track_id", None) not in pub_storm:
             continue
         coords = [[p.lonlat[0], p.lonlat[1]] for p in trk.points]
         features.append({

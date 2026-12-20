@@ -1,11 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Coasting di 2 frame (2026-11-21) — TEST UNITARI SINTETICI DICHIARATI.
+"""Coasting 1.3.2.3 — SOLO su buchi di dato, max 1 frame (test sintetici).
 
-Tutti i casi qui sotto usano celle/oggetti e timestamp SINTETICI: servono a
-verificare la MECCANICA (sopravvivenza, morte, null_reason, invarianza del
-fit), NON a dimostrare un guadagno meteorologico. L'accettazione su dati REALI
-e' descritta in REPORT.md e usa i JSON pubblicati in data/radar/.
+Regola (audit 2026-12-17 -> 1.3.2.3):
+  - su un frame VALIDO senza associazione NON si crea nessun punto stimato:
+    la track muore `dissipated` (prima: 2 frame di coasting su qualunque frame
+    senza match -> 408/1674 punti stimati e 87/105 morti coasting_expired);
+  - un punto stimato si crea SOLO su un buco di dato (frame non valido o
+    copertura insufficiente), al massimo 1 frame; stale e contesto assente
+    vietano il coasting con null_reason esplicito;
+  - il punto stimato e' observed=False / position_source='coasted', non entra
+    nel fit del moto, non allunga duration_observed_min e non e' un frame
+    osservato (duration_observed_min invariato).
+
+Tutti i casi usano celle/oggetti e timestamp SINTETICI: verificano la
+MECCANICA, non un guadagno meteorologico. Il replay reale e' in
+scripts/validation/coast_acceptance.py e in scripts/tests/radar_engine/
+test_coast2_replay_acceptance.py.
 """
 
 import math
@@ -22,20 +33,16 @@ T0 = 1_777_027_200_000
 STEP = 300_000
 COAST_CFG = dict(CONFIG.get("coasting") or {})
 VALID = {"valid": True, "coverage_ok": True}
+GAP = {"valid": False, "null_reason": "no_valid_frame"}
+STALE = {"valid": True, "stale": True}
 
 
 def _tracker():
-    try:
-        return trk.Tracker(dict(CONFIG["tracking"]), coasting_cfg=COAST_CFG)
-    except TypeError:                      # pristino: firma senza coasting_cfg
-        return trk.Tracker(dict(CONFIG["tracking"]))
+    return trk.Tracker(dict(CONFIG["tracking"]), coasting_cfg=COAST_CFG)
 
 
 def _storm_tracker():
-    try:
-        return st.StormObjectTracker(CONFIG["storm"], coasting_cfg=COAST_CFG)
-    except TypeError:                      # pristino
-        return st.StormObjectTracker(CONFIG["storm"])
+    return st.StormObjectTracker(CONFIG["storm"], coasting_cfg=COAST_CFG)
 
 
 def _cell(i, lon, ts=None):
@@ -59,12 +66,40 @@ def _obj(i, lon):
     return o
 
 
-# (a) -----------------------------------------------------------------
-def test_one_missing_frame_keeps_track_with_coasted_point():
+# (a) VALID frame without match -> NO coasting, death dissipated --------------
+def test_valid_frame_without_match_does_not_coast_and_dissipates():
     t = _tracker()
     t.update([_cell(0, 12.00)], 0, frame_ts_ms=T0, frame_context=VALID)
     t.update([_cell(1, 12.10)], 1, frame_ts_ms=T0 + STEP, frame_context=VALID)
     t.update([], 2, frame_ts_ms=T0 + 2 * STEP, frame_context=VALID)
+    track = t.tracks[0]
+    assert track.status == models.STATUS_DEAD
+    assert track.death_kind == models.DEATH_KIND_DISSIPATED
+    assert track.death_kind != models.DEATH_KIND_COASTING_EXPIRED
+    assert len(track.points) == 2
+    assert t.coasting["coasted_points"] == 0
+    assert all(p.observed is True for p in track.points)
+
+
+def test_valid_frame_with_cells_but_no_match_dissipates_not_coasting():
+    t = _tracker()
+    t.update([_cell(0, 12.00)], 0, frame_ts_ms=T0, frame_context=VALID)
+    # cella lontanissima: il gate 110 km/h rifiuta l'associazione
+    t.update([_cell(1, 20.00)], 1, frame_ts_ms=T0 + STEP,
+             frame_context=VALID)
+    track = t.tracks[0]
+    assert track.status == models.STATUS_DEAD
+    assert track.death_kind == models.DEATH_KIND_LOST   # gated -> lost
+    assert t.coasting["coasted_points"] == 0
+    assert len(t.tracks) == 2
+
+
+# (b) GAP frame -> one coasted point, marked observed=False -------------------
+def test_gap_frame_creates_one_coasted_point_and_is_never_observed():
+    t = _tracker()
+    t.update([_cell(0, 12.00)], 0, frame_ts_ms=T0, frame_context=VALID)
+    t.update([_cell(1, 12.10)], 1, frame_ts_ms=T0 + STEP, frame_context=VALID)
+    t.update([], 2, frame_ts_ms=T0 + 2 * STEP, frame_context=GAP)
     track = t.tracks[0]
     assert track.status == models.STATUS_ACTIVE
     assert len(track.points) == 3
@@ -80,13 +115,19 @@ def test_one_missing_frame_keeps_track_with_coasted_point():
     assert track.status == models.STATUS_ACTIVE
     assert t.coasting["coasted_tracks_recovered"] == 1
     assert track.points[-1].observed is True
+    # il punto stimato serializzato dichiara observed=false/position_source
+    d = track.to_dict()
+    coasted = [p for p in d["points"] if p.get("position_source") == "coasted"]
+    assert len(coasted) == 1 and coasted[0]["observed"] is False
+    assert d["n_observed"] == 3 and d["n_coasted"] == 1
+    assert d["last_point_observed"] is True and d["last_point_coasted"] is False
 
 
-def test_one_missing_frame_storm_layer():
+def test_gap_frame_storm_layer():
     s = _storm_tracker()
     s.update([_obj(0, 12.00)], 0, frame_ts_ms=T0, frame_context=VALID)
     s.update([_obj(1, 12.10)], 1, frame_ts_ms=T0 + STEP, frame_context=VALID)
-    s.update([], 2, frame_ts_ms=T0 + 2 * STEP, frame_context=VALID)
+    s.update([], 2, frame_ts_ms=T0 + 2 * STEP, frame_context=GAP)
     track = s.tracks[0]
     assert track.status == models.STATUS_ACTIVE
     assert track.points[-1].position_source == "coasted"
@@ -94,56 +135,62 @@ def test_one_missing_frame_storm_layer():
     assert s.coasting["coasted_points"] == 1
 
 
-# (b) -----------------------------------------------------------------
-def test_two_missing_frames_coast_twice_and_third_kills_track():
+# (c) max 1 frame: second consecutive gap kills; never coasting_expired ------
+def test_second_gap_frame_kills_track_without_coasting_expired():
     t = _tracker()
     t.update([_cell(0, 12.00)], 0, frame_ts_ms=T0, frame_context=VALID)
     t.update([_cell(1, 12.10)], 1, frame_ts_ms=T0 + STEP, frame_context=VALID)
-    t.update([], 2, frame_ts_ms=T0 + 2 * STEP, frame_context=VALID)
-    # con max_coast_frames=2 la track sopravvive al SECONDO frame vuoto
-    t.update([], 3, frame_ts_ms=T0 + 3 * STEP, frame_context=VALID)
+    t.update([], 2, frame_ts_ms=T0 + 2 * STEP, frame_context=GAP)
+    assert t.tracks[0].status == models.STATUS_ACTIVE
+    t.update([], 3, frame_ts_ms=T0 + 3 * STEP, frame_context=GAP)
     track = t.tracks[0]
-    assert track.status == models.STATUS_ACTIVE
-    assert len(track.points) == 4          # 2 osservati + 2 stimati
-    assert [p.position_source for p in track.points[2:]] == ["coasted", "coasted"]
-    assert all(p.observed is False for p in track.points[2:])
-    assert t.coasting["coasted_points"] == 2
-    # il terzo frame vuoto esaurisce il grace: morte
-    t.update([], 4, frame_ts_ms=T0 + 4 * STEP, frame_context=VALID)
     assert track.status == models.STATUS_DEAD
     assert models.EVENT_DEATH in track.events
-    assert len(track.points) == 4
-    assert t.coasting["coasted_points"] == 2
+    assert track.death_kind != models.DEATH_KIND_COASTING_EXPIRED
+    assert track.death_kind == models.DEATH_KIND_LOST   # buco di dato
+    assert len(track.points) == 3                        # 2 obs + 1 stima
+    assert t.coasting["coasted_points"] == 1
     assert t.coasting["coasted_tracks_recovered"] == 0
 
 
-# (c) -----------------------------------------------------------------
-def test_insufficient_coverage_forbids_coasting_with_null_reason():
-    bad = {"valid": True, "coverage_ok": False, "coverage_fraction": 0.01}
+def test_insufficient_coverage_is_a_data_gap_stale_is_a_veto():
+    bad = {"valid": True, "coverage_ok": False, "coverage_fraction": 0.01,
+           "min_coverage_fraction": 0.05}
+    allowed, reason = trk.coast_frame_context(bad)
+    assert allowed is True and reason == "insufficient_coverage"
+    # stale: vietato con motivo esplicito, nessun punto stimato
     t = _tracker()
     t.update([_cell(0, 12.00)], 0, frame_ts_ms=T0, frame_context=VALID)
     t.update([_cell(1, 12.10)], 1, frame_ts_ms=T0 + STEP, frame_context=VALID)
-    t.update([], 2, frame_ts_ms=T0 + 2 * STEP, frame_context=bad)
+    t.update([], 2, frame_ts_ms=T0 + 2 * STEP, frame_context=STALE)
     track = t.tracks[0]
     assert track.status == models.STATUS_DEAD
-    assert track.coasting_null_reason == "insufficient_coverage"
+    assert track.coasting_null_reason == "stale_data"
     assert t.coasting["coasted_points"] == 0
-    assert t.coasting["null_reasons"]["insufficient_coverage"] == 1
+    assert t.coasting["null_reasons"]["stale_data"] == 1
+    # frame valido: il coasting non e' applicabile (dissipazione, non un veto)
+    allowed, reason = trk.coast_frame_context(VALID)
+    assert allowed is False and reason == "frame_valid_no_coasting"
+    # contesto assente: vietato
+    allowed, reason = trk.coast_frame_context(None)
+    assert allowed is False and reason == "frame_context_missing"
 
 
-def test_no_valid_frame_and_stale_forbid_coasting():
-    for ctx, reason in (
-            ({"valid": False, "null_reason": "no_valid_frame"}, "no_valid_frame"),
-            ({"valid": True, "stale": True}, "stale_data"),
-            ({"valid": True, "coverage_fraction": 0.0,
-              "min_coverage_fraction": 0.05}, "insufficient_coverage")):
-        allowed, got = trk.coast_frame_context(ctx)
-        assert allowed is False and got == reason
+def test_gap_without_timestamp_does_not_invent_a_position():
+    t = _tracker()
+    t.update([_cell(0, 12.00)], 0, frame_ts_ms=T0, frame_context=VALID)
+    t.update([_cell(1, 12.10)], 1, frame_ts_ms=T0 + STEP, frame_context=VALID)
+    t.update([], 2, frame_ts_ms=None, frame_context=GAP)
+    track = t.tracks[0]
+    assert track.status == models.STATUS_DEAD
+    assert len(track.points) == 2
+    assert t.coasting["coasted_points"] == 0
+    assert t.coasting["null_reasons"]["frame_timestamp_missing"] == 1
 
 
-# (d) -----------------------------------------------------------------
+# (d) motion fit identical with and without coasted point ---------------------
 def test_motion_fit_identical_with_and_without_coasted_point():
-    # 5 osservazioni su 6 frame; il frame 2 e' vuoto in `with_coast`.
+    # 5 osservazioni su 6 frame; il frame 2 e' un buco (coasted) in `with_coast`.
     frames = [(0, 12.00), (1, 12.10), (3, 12.30), (4, 12.40), (5, 12.50)]
     base = models.Track(1, T0)
     coasted = models.Track(1, T0)
@@ -154,7 +201,6 @@ def test_motion_fit_identical_with_and_without_coasted_point():
     gap = models.TrackPoint(1, 2, _cell(2, 12.20))
     gap.position_source, gap.observed = "coasted", False
     coasted.points.insert(2, gap)
-    trk.Tracker(dict(CONFIG["tracking"])).finalize()  # no-op (tracks vuote)
     t1 = trk.Tracker(dict(CONFIG["tracking"]))
     t2 = trk.Tracker(dict(CONFIG["tracking"]))
     t1.tracks, t2.tracks = [base], [coasted]
@@ -170,11 +216,15 @@ def test_motion_fit_identical_with_and_without_coasted_point():
 
 
 # config / output ------------------------------------------------------
-def test_config_enables_only_new_block_and_keeps_110kmh_gate():
-    assert CONFIG["coasting"]["max_coast_frames"] == 2
+def test_config_new_coasting_policy_and_110kmh_gate():
+    assert CONFIG["coasting"]["max_coast_frames"] == 1
+    assert CONFIG["coasting"]["policy"] == "gap_only"
+    assert CONFIG["coasting"]["allow_on_valid_frame"] is False
     assert CONFIG["tracking"]["max_coast_frames"] == 0
     assert CONFIG["storm"]["tracking"]["max_coast_frames"] == 0
+    assert CONFIG["tracking"]["max_storm_speed_kmh"] == 110.0
     assert CONFIG["storm"]["tracking"]["max_storm_speed_kmh"] == 110.0
+    assert CONFIG["tracking"]["cost_formula"] == "improved"
     assert "SCELTA INGEGNERISTICA" in CONFIG["coasting"]["reference"]
 
 

@@ -2737,6 +2737,16 @@ def _run_pipeline(config, out_dir, product, max_frames, dry_run,
         tracker.complete_cycles()
         bundle.tracks = tracker.finalize(cfg_scoring=config.get("scoring"))
 
+    # 1.3.2.3 — punti minimi di pubblicazione per layer (config, default 2):
+    # output.py lo legge per tracks.json/storm_tracks.json e per la coerenza
+    # dei track_id nei GeoJSON (v. _published_min_hits).
+    bundle.publish_min_hits = {
+        "cell": int((config.get("tracking") or {}).get(
+            "min_hits_publish", 2) or 2),
+        "storm_object": int(((config.get("storm") or {}).get(
+            "tracking") or {}).get("min_hits_publish", 2) or 2),
+    }
+
     # ---- MULTI-SCALE: STORM OBJECT LAYER (Fase 1.7, additivo) ---------------
     # Il layer cella resta intatto; l'aggregazione e lo storm tracking sono
     # un layer di identità aggiuntivo. Errori -> warning (non fa fallire il run).
@@ -2745,6 +2755,7 @@ def _run_pipeline(config, out_dir, product, max_frames, dry_run,
     # anche se il layer storm e' disabilitato o fallisce).
     storm_continuity_rejections = 0
     storm_coasting = None
+    storm_tracker = None
     if storm_cfg.get("enabled"):
         try:
             from radar_engine import aggregation as agg_mod
@@ -2785,9 +2796,11 @@ def _run_pipeline(config, out_dir, product, max_frames, dry_run,
             cell_coasting=getattr(tracker, "coasting", None),
             storm_coasting=storm_coasting,
             cell_kept_by_overlap=getattr(tracker, "kept_by_overlap", 0),
-            storm_kept_by_overlap=0,
+            storm_kept_by_overlap=getattr(storm_tracker, "kept_by_overlap", 0),
             cell_reids_stitched=getattr(tracker, "reids_stitched", 0),
-            storm_reids_stitched=0)
+            storm_reids_stitched=getattr(storm_tracker, "reids_stitched", 0),
+            cell_min_hits=bundle.publish_min_hits["cell"],
+            storm_min_hits=bundle.publish_min_hits["storm_object"])
 
     # ---- CONVECTIVE STRUCTURE (descrittore SOI, additivo) ------------------
     # SOI su celle + storm object tracciati (stessi dati Fase 1, zero richieste
@@ -3567,7 +3580,11 @@ def main(argv=None):
         "frames": len(getattr(bundle, "frame_slots_iso", None)
                       or bundle.frames),
         "cells": sum(len(c) for c in bundle.cells_by_frame),
-        "tracks": len([t for t in bundle.tracks if len(t.points) >= 2]),
+        "tracks": len([t for t in bundle.tracks
+                       if sum(1 for p in t.points
+                              if getattr(p, "frame_index", 0) >= 0)
+                       >= int((getattr(bundle, "publish_min_hits", None)
+                               or {}).get("cell", 2))]),
         # 2026-11-11: `structures` = PUBBLICATE in convective_structures.json
         # (track_coherent=True). `skipped_incoherent` = scartate per track non
         # coerente, dichiarate qui e in latest.json.

@@ -104,7 +104,7 @@ const swSrc = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
 ok('sw.js CACHE_NAME = mri-' + APP_VER, swSrc.indexOf("var CACHE_NAME = 'mri-" + APP_VER + "';") >= 0);
 ok('VERSION head coerente con APP_FILE attivo',
   fs.readFileSync(path.join(REPO_ROOT, 'VERSION'), 'utf8').split(/\r?\n/).slice(0, 4).join('|') ===
-  'VERSION=' + APP_VER + '|BUILD=' + (fs.readFileSync(path.join(REPO_ROOT, 'VERSION'), 'utf8').match(/^BUILD=(\d+)$/m) || [])[1] + '|DATE=2026-12-19|APP_FILE=mri-light-' + APP_VER + '.html');
+  'VERSION=' + APP_VER + '|BUILD=' + (fs.readFileSync(path.join(REPO_ROOT, 'VERSION'), 'utf8').match(/^BUILD=(\d+)$/m) || [])[1] + '|DATE=2026-12-20|APP_FILE=mri-light-' + APP_VER + '.html');
 
 // ===========================================================================
 // 2) CASO REALE: payload server 20:10, risultato client 20:20 (2 slot avanti)

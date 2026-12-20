@@ -317,7 +317,11 @@ def _system_key(bundle, track, track_type, cfg):
     Una cella e lo storm object che la contiene finiscono cosi' sulla STESSA
     chiave e producono UN solo record, con `merged_from` che dichiara le due
     sorgenti (docs/STUDIO_SUPERCELLE_RADAR.md, difetto 7)."""
-    last = track.points[-1]
+    obs_src = [p for p in track.points
+               if getattr(p, "observed", True)
+               and getattr(p, "position_source", None)
+               != "coasted"] or track.points
+    last = obs_src[-1]
     window = (last.timestamp_iso or "")[:13]        # YYYY-MM-DDTHH
     if track_type == "storm_object":
         return ("storm_object:{}".format(track.track_id), "storm_object", window)
@@ -502,8 +506,11 @@ def _candidate_dict(bundle, track, track_type, cfg, soi,
     else:
         _life = "mature"
     return {
+        # 1.3.2.3 — stessa ancora di `_system_key`/`last_seen` (ultima
+        # OSSERVAZIONE; un punto stimato non sposta l'ora del record).
         "structure_id": "CS-{}-{}{:03d}".format(
-            (last.timestamp_iso or "")[:13], track_type[:3], int(track.track_id)),
+            (last_obs.timestamp_iso or "")[:13], track_type[:3],
+            int(track.track_id)),
         "system_key": key,
         "time_window": window,
         "track_id": track.track_id,
@@ -517,8 +524,8 @@ def _candidate_dict(bundle, track, track_type, cfg, soi,
         "n_points": n,
         # Composizione della struttura (2026-11-11): celle della maschera,
         # area e percorso dell'ultimo frame, punti usati, utilizzabilita'.
-        "cell_count": int(getattr(last, "cell_count", 1) or 1),
-        "area_km2": round(float(last.area_km2), 2),
+        "cell_count": int(getattr(last_obs, "cell_count", 1) or 1),
+        "area_km2": round(float(last_obs.area_km2), 2),
         "distance_km": round(float(dist), 2) if dist is not None else None,
         "track_points": n,
         "track_coherent": coherent,
