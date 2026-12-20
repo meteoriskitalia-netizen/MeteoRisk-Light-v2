@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // 1.3.1.22 (BUILD 260) - EVENTI LIVE C+D:
-//  C) «Grandine (stima)» — STIMA — proxy MESH (Witt 1998), non osservato:
+//  C) «Grandine (stima)» — da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo:
 //     soglia MESH >= 19,05 mm, dato convective_structures.json, lista+marker,
 //     click centra la mappa, 0 eventi -> testo esplicito;
-//  D) «Pioggia intensa (stima)» — STIMA — da radar SRI, non osservato:
+//  D) «Pioggia intensa (radar DPC)» — OSSERVATO dal radar DPC (SRI), intensità istantanea:
 //     soglia SRI >= 30 mm/h da rain_intense.json, lista+marker, click centra,
 //     0 eventi -> testo esplicito;
 //  E) due toggle separati nel pannello LIVE, spenti alla chiusura, refresh 5 min;
@@ -37,14 +37,14 @@ check('A1: toggle live-toggle-hailest con handler',
   /id="live-toggle-hailest"[^>]*onclick="toggleLiveHailEst\(\)"/.test(html));
 check('A2: toggle live-toggle-rainest con handler',
   /id="live-toggle-rainest"[^>]*onclick="toggleLiveRainEst\(\)"/.test(html));
-check('A3: box Grandine con titolo e etichetta STIMA esplicita',
-  /id="live-hailest-title">Grandine \(stima\) — STIMA, proxy MESH \(Witt 1998\), non osservato</.test(html));
-check('A4: box Pioggia intensa con titolo e etichetta STIMA esplicita',
-  /id="live-rainest-title">Pioggia intensa \(stima\) — STIMA, da radar SRI, non osservato</.test(html));
-check('A5: nota Grandine cita soglia 19,05 mm, SCELTA INGEGNERISTICA, Witt e non osservato',
-  /id="live-hailest-note"[\s\S]{0,1400}STIMA — proxy MESH \(Witt 1998\), non osservato[\s\S]{0,500}19,05 mm[\s\S]{0,500}SCELTA INGEGNERISTICA[\s\S]{0,800}non grandine osservata/.test(html));
-check('A6: nota Pioggia intensa cita soglia 30 mm/h, SCELTA INGEGNERISTICA, rampa SRI e non osservato',
-  /id="live-rainest-note"[\s\S]{0,1200}STIMA — da radar SRI, non osservato[\s\S]{0,400}30 mm\/h[\s\S]{0,400}SCELTA INGEGNERISTICA[\s\S]{0,600}rampa SRI[\s\S]{0,400}non un['’]alluvione osservata/.test(html));
+check('A3: box Grandine con titolo da radar DPC (CAPPI), stima MESH non segnalazione al suolo',
+  /id="live-hailest-title">Grandine \(stima\) — da radar DPC \(CAPPI\) — stima MESH \(Witt 1998\), non segnalazione al suolo</.test(html));
+check('A4: box Pioggia intensa (radar DPC) con titolo OSSERVATO dal radar DPC (SRI), intensità istantanea',
+  /id="live-rainest-title">Pioggia intensa \(radar DPC\) — OSSERVATO dal radar DPC \(SRI\) — intensità istantanea</.test(html));
+check('A5: nota Grandine cita radar DPC (CAPPI), soglia 19,05 mm, SCELTA INGEGNERISTICA, Witt e non segnalazione al suolo',
+  /id="live-hailest-note"[\s\S]{0,1400}da radar DPC \(CAPPI\) — stima MESH \(Witt 1998\), non segnalazione al suolo[\s\S]{0,500}19,05 mm[\s\S]{0,500}SCELTA INGEGNERISTICA[\s\S]{0,900}non una grandine segnalata al suolo/.test(html));
+check('A6: nota Pioggia intensa cita OSSERVATO dal radar DPC (SRI), soglia 30 mm/h, SCELTA INGEGNERISTICA, rampa SRI e osservazione istantanea (non previsione/alluvione al suolo)',
+  /id="live-rainest-note"[\s\S]{0,1400}OSSERVATO dal radar DPC \(SRI\) — intensità istantanea[\s\S]{0,400}30 mm\/h[\s\S]{0,400}SCELTA INGEGNERISTICA[\s\S]{0,600}rampa SRI[\s\S]{0,500}osservazione istantanea del radar DPC[\s\S]{0,300}non una segnalazione di alluvione al suolo/.test(html));
 check('A7: legenda Grandine con 3 classi di colore (19,05–31,75 / 31,75–50,8 / ≥ 50,8)',
   /id="live-hailest-scale"[\s\S]{0,1200}19,05–31,75 mm[\s\S]{0,500}31,75–50,8 mm[\s\S]{0,500}≥ 50,8 mm/.test(html));
 check('A8: legenda Pioggia intensa con 2 classi (30–100 / ≥ 100 mm/h)',
@@ -195,12 +195,12 @@ t('C2: hailEstStatusText 0 eventi -> testo esplicito con soglia, conteggi e STIM
   return s.includes('Nessuna struttura con MESH ≥ soglia (19,05 mm) in questo slot') &&
     s.includes('3 strutture') && s.includes('2 con MESH calcolabile') &&
     s.includes('max 0,00 mm') && s.includes('1 senza MESH (thermal_levels_missing: 1)') &&
-    s.includes('slot 11:10Z') && s.includes('STIMA — proxy MESH (Witt 1998), non osservato');
+    s.includes('slot 11:10Z') && s.includes('da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo');
 });
 t('C3: hailEstStatusText con eventi -> N strutture e etichetta STIMA', (sb) => {
   const s = sb.hailEstStatusText(hailPayload);
   return s.includes('1 struttura con MESH ≥ 19,05 mm in questo slot') &&
-    s.includes('2 con MESH calcolabile su 3') && s.includes('STIMA — proxy MESH (Witt 1998), non osservato');
+    s.includes('2 con MESH calcolabile su 3') && s.includes('da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo');
 });
 t('C4: hailEstStatusText payload assente -> non disponibile dichiarato', (sb) => {
   return sb.hailEstStatusText(null).includes('non disponibile');
@@ -215,13 +215,15 @@ t('C5: hailEstRefresh con 1 evento crea marker, popup, tooltip, riga e lastRende
     lr.structureCount === 3 && lr.withMesh === 2 && lr.missing === 1 &&
     sb.__layers.markers.length === 1 &&
     mk.opts.fillColor === '#7dd3fc' && mk.opts.radius === 9 &&
-    mk.popup.includes('STIMA — proxy MESH (Witt 1998), non osservato') &&
+    mk.popup.includes('da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo') &&
+    mk.popup.includes('diametro massimo ATTESO stimato dal radar (MESH), non segnalazione al suolo') &&
     mk.popup.includes('25,40 mm') && mk.popup.includes('Cella #243') &&
-    mk.tooltip.includes('STIMA — proxy MESH (Witt 1998), non osservato') &&
+    mk.tooltip.includes('da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo') &&
     mk.tooltip.includes('MESH 25,40 mm') &&
     sb.__els['live-hailest-list'].innerHTML.includes('sc-hailest-row') &&
     sb.__els['live-hailest-list'].innerHTML.includes('data-he-pos="7.63559,42.68815"') &&
-    sb.__els['live-hailest-list'].innerHTML.includes('STIMA — proxy MESH (Witt 1998), non osservato') &&
+    sb.__els['live-hailest-list'].innerHTML.includes('da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo') &&
+    !mk.popup.includes('non osservato') && !mk.tooltip.includes('non osservato');
     sb.__els['live-hailest-status'].innerText.includes('Nessuna struttura') === false &&
     sb.__els['live-hailest-meta'].innerText.includes('Witt et al. 1998') &&
     sb.__els['live-hailest-meta'].innerText.includes('SCELTA INGEGNERISTICA');
@@ -253,17 +255,18 @@ t('D2: rainEstStatusText 0 eventi -> testo esplicito con max SRI e soglia', (sb)
   const s = sb.rainEstStatusText(rainZero);
   return s.includes('Nessuna area con SRI ≥ soglia (30,0 mm/h) in questo slot') &&
     s.includes('max SRI 12,50 mm/h su 945255 pixel validi') && s.includes('slot 11:10Z') &&
-    s.includes('SCELTA INGEGNERISTICA') && s.includes('STIMA — da radar SRI, non osservato');
+    s.includes('SCELTA INGEGNERISTICA') && s.includes('OSSERVATO dal radar DPC (SRI) — intensità istantanea') &&
+    !s.includes('STIMA') && !s.includes('non osservato');
 });
 t('D3: rainEstStatusText con eventi -> conteggio e etichetta', (sb) => {
   const s = sb.rainEstStatusText(rainPayload);
   return s.includes('2 aree con SRI ≥ 30,0 mm/h in questo slot') &&
-    s.includes('max 42,38 mm/h') && s.includes('STIMA — da radar SRI, non osservato');
+    s.includes('max 42,38 mm/h') && s.includes('OSSERVATO dal radar DPC (SRI) — intensità istantanea');
 });
 t('D4: rainEstStatusText unavailable -> motivo dichiarato', (sb) => {
   const s = sb.rainEstStatusText(rainUnavailable);
   return s.includes('non disponibile') && s.includes('sri_stale_for_frame:skew_s=300') &&
-    s.includes('STIMA — da radar SRI, non osservato');
+    s.includes('OSSERVATO dal radar DPC (SRI) — intensità istantanea');
 });
 t('D5: rainEstRefresh con 2 eventi crea 2 marker, righe e lastRender', async (sb) => {
   sb.rainEstActive = true;
@@ -273,14 +276,19 @@ t('D5: rainEstRefresh con 2 eventi crea 2 marker, righe e lastRender', async (sb
   return lr && lr.ok === true && lr.available === true && lr.eventCount === 2 &&
     lr.layerCount === 2 && sb.__layers.markers.length === 2 &&
     sb.__layers.markers[0].opts.fillColor === '#f97316' &&
-    sb.__layers.markers[0].popup.includes('STIMA — da radar SRI, non osservato') &&
+    sb.__layers.markers[0].popup.includes('OSSERVATO dal radar DPC (SRI) — intensità istantanea') &&
     sb.__layers.markers[0].popup.includes('42,38 mm/h') &&
     sb.__layers.markers[0].popup.includes('19,00 km²') &&
-    sb.__layers.markers[0].tooltip.includes('STIMA — da radar SRI, non osservato') &&
+    sb.__layers.markers[0].popup.includes('SRI istantaneo osservato dal radar DPC') &&
+    !sb.__layers.markers[0].popup.includes('STIMA') &&
+    sb.__layers.markers[0].tooltip.includes('OSSERVATO dal radar DPC (SRI) — intensità istantanea') &&
+    sb.__layers.markers[0].tooltip.includes('Pioggia intensa (radar DPC)') &&
     sb.__els['live-rainest-list'].innerHTML.includes('sc-rainest-row') &&
     sb.__els['live-rainest-list'].innerHTML.includes('data-re-pos="10.56003,43.77557"') &&
-    sb.__els['live-rainest-list'].innerHTML.includes('STIMA — da radar SRI, non osservato') &&
+    sb.__els['live-rainest-list'].innerHTML.includes('<b>Pioggia intensa (radar DPC)</b>') &&
+    sb.__els['live-rainest-list'].innerHTML.includes('OSSERVATO dal radar DPC (SRI) — intensità istantanea') &&
     sb.__els['live-rainest-meta'].innerText.includes('SCELTA INGEGNERISTICA') &&
+    sb.__els['live-rainest-meta'].innerText.includes('osservata dal radar DPC (SRI)') &&
     sb.__els['live-rainest-status'].innerText.includes('2 aree con SRI');
 });
 t('D6: rainEstRefresh con 0 eventi -> nessun marker MA testo esplicito', async (sb) => {

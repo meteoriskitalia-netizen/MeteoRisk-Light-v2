@@ -1,7 +1,17 @@
-VERSION=1.3.2.5
-BUILD=268
+VERSION=1.3.2.6
+BUILD=269
 DATE=2026-12-20
-APP_FILE=mri-light-1.3.2.5.html
+APP_FILE=mri-light-1.3.2.6.html
+MeteoRisk Light - 1.3.2.6 - PANNELLO LIVE: RAFFICHE FORTI (centraline) OSSERVATE: sostituisce il box «Vento forte (stima)» con le raffiche OSSERVATE al suolo da data/stations/index.json (fallback latest.json) via stationsLoad(), campo wind_gust_10m in m/s convertito in km/h, obs_time entro 90 minuti (STATIONS_MAX_OBS_AGE_MIN), soglie condivise >25/40/60/80 km/h (WIND_GUST_LEVEL_THRESHOLDS / riskLevelWindValue), marker per ogni stazione, lista top 20, click centra, ultima lettura e eta', 0 oltre soglia esplicito con conteggi (valide/osservate/oltre 25), nessun dato se assenti; nessuna previsione best_match. PIOGGIA INTENSA (radar DPC): OSSERVATO dal radar DPC (SRI) - intensita' istantanea (rimossi stima/non osservato da titolo, nota, righe, tooltip e popup). GRANDINE: da radar DPC (CAPPI) - stima MESH (Witt 1998), non segnalazione al suolo. (BUILD=269, release)
+VERSION=1.3.2.6
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=269
+RELEASE_TYPE=release
+DATE=2026-12-20
+NOTE=Release 1.3.2.6 BUILD=269 (bump dalla 1.3.2.5 BUILD=268). FEEDBACK UTENTE SULLA 1.3.2.5: (1) RAFFICHE FORTI (centraline) OSSERVATE al posto di «Vento forte (stima)» previsto da best_match. Il toggle #live-toggle-windprev e' «Raffiche forti (centraline)», titolo «Raffiche forti (centraline) — OSSERVATO — raffiche dalle centraline (ultima lettura HH:MMZ · N min fa)», box OSSERVATO — raffiche dalle centraline (osservazione al suolo). Fonte: data/stations/index.json (Pages) -> fallback latest.json (raw GitHub) via stationsLoad(); campo wind_gust_10m (m/s -> km/h) e obs_time, filtrati a 90 min (STATIONS_MAX_OBS_AGE_MIN, stesso filtro Centraline). Rimossi da questo layer best_match, windgusts_10m, rawPointStores, provinceSamplePoints e la selezione giorno/ora. Soglie >25/40/60/80 km/h = WIND_GUST_LEVEL_THRESHOLDS / riskLevelWindValue; marker per ogni stazione oltre soglia, lista top 20, click centra la mappa; testo esplicito a 0 stazioni oltre soglia con conteggi (valide/osservate/senza raffica/oltre 25: 0/max); «non disponibile — nessun dato» se centraline assenti; «Nessun dato di raffica osservata» se nessuna centralina ha la raffica; copertura parziale dichiarata. (2) PIOGGIA INTENSA (radar DPC): il radar e' un'osservazione -> titolo «Pioggia intensa (radar DPC) — OSSERVATO dal radar DPC (SRI) — intensità istantanea», etichetta «OSSERVATO dal radar DPC (SRI) — intensità istantanea» in nota, stato, righe, tooltip e popup al posto di «STIMA — da radar SRI, non osservato»; resta intensita' istantanea dal radar (non accumulo nel tempo, non segnalazione di alluvione al suolo); soglie e scripts/radar_engine/rain_intense.py non toccati. (3) GRANDINE: «da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo» al posto di «STIMA — proxy MESH (Witt 1998), non osservato» (radar = osservazione, MESH = stima di dimensione, non segnalazione al suolo); soglie invariate. File: mri-light-1.3.2.6.html (rimosso mri-light-1.3.2.5.html), VERSION BUILD=269, sw.js CACHE_NAME=mri-1.3.2.6; test aggiornati scripts/tests/test_live_wind_dpc_1325.mjs e test_eventi_live_cd_13122.mjs; nuovo scripts/tests/test_live_wind_obs_1326.mjs.
+APP_FILE=mri-light-1.3.2.6.html
 MeteoRisk Light - 1.3.2.5 - PANNELLO LIVE: VENTO FORTE (previsione, STIMA da meteorisk-points.json best_match, 306 punti, raffiche orarie windgusts_10m, soglie condivise >25/40/60/80 km/h, segue giorno/ora), CRITICITA' DPC (bollettino ufficiale, box compatto sempre visibile con conteggi per tipo e livello, zone colpite, zone DPC in mappa riusando il layer esistente) e ALLAGAMENTI dichiarati (nessun dato osservato ne' layer allagamenti; unico riferimento Criticita' DPC idrogeologica ufficiale). (BUILD=268, release)
 VERSION=1.3.2.5
 MAJOR=1

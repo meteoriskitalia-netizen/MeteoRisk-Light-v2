@@ -2386,14 +2386,14 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
          punti della provincia (reali + virtuali), stessa ora e stesso modello; il
          punto convettivo resta per i valori di display e i campi convettivi.
          Soglie/gate SnowIceBadge e composito ECMWF invariati; selected_point uguale. -->
-    <!-- 1.3.1.22 - EVENTI LIVE C+D: due toggle SEPARATI, spenti di default.
-             C) Grandine (stima): STIMA — proxy MESH (Witt 1998), non osservato.
+    <!-- 1.3.1.22 (testi riallineati nella 1.3.2.6) - EVENTI LIVE C+D: due toggle SEPARATI, spenti di default.
+             C) Grandine (stima): da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo.
                 Strutture con MESH >= 19,05 mm da data/radar/convective_structures.json.
-             D) Pioggia intensa (stima): STIMA — da radar SRI, non osservato.
+             D) Pioggia intensa (radar DPC): OSSERVATO dal radar DPC (SRI) — intensità istantanea.
                 Aree connesse con SRI >= 30 mm/h da data/radar/rain_intense.json. -->
-        <button type="button" id="live-toggle-hailest" class="sc-toggle" onclick="toggleLiveHailEst()" title="STIMA — proxy MESH (Witt 1998), non osservato: strutture convettive con MESH ≥ 19,05 mm da data/radar/convective_structures.json. Soglia 19,05 mm = 3 passi da 6,35 mm (0,75 in), SCELTA INGEGNERISTICA non calibrata sull'Italia; diametro massimo ATTESO, non grandine osservata. Spento di default.">Grandine (stima)</button>
-        <button type="button" id="live-toggle-windprev" class="sc-toggle" onclick="toggleLiveWindPrev()" title="STIMA — raffiche previste (best_match), non osservato: raffiche orarie windgusts_10m dei 306 punti reali di data/latest/meteorisk-points.json (Open-Meteo best_match). Soglie >25/40/60/80 km/h = stesse soglie WIND_GUST_LEVEL_THRESHOLDS di badge e fill della mappa dei rischi (Lieve/Moderato/Forte/Estremo), non una nuova taratura. Segue il giorno e l'ora selezionati (Tutto il giorno (Max) = massimo per punto nelle 24 h). La raffica osservata delle centraline resta un layer separato. Spento di default.">Vento forte (stima)</button>
-        <button type="button" id="live-toggle-rainest" class="sc-toggle" onclick="toggleLiveRainEst()" title="STIMA — da radar SRI, non osservato: aree connesse con SRI ≥ 30 mm/h da data/radar/rain_intense.json (radar-engine). Soglia 30 mm/h = SCELTA INGEGNERISTICA (fascia 20-50 della rampa SRI 1/5/10/20/50/100 mm/h, non tarata); intensità istantanea stimata dal radar, non accumulo né alluvione osservata. Spento di default.">Pioggia intensa (stima)</button>
+        <button type="button" id="live-toggle-hailest" class="sc-toggle" onclick="toggleLiveHailEst()" title="da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo: strutture convettive con MESH ≥ 19,05 mm da data/radar/convective_structures.json. Soglia 19,05 mm = 3 passi da 6,35 mm (0,75 in), SCELTA INGEGNERISTICA non calibrata sull'Italia; diametro massimo ATTESO stimato dal radar (MESH), non grandine segnalata al suolo. Spento di default.">Grandine (stima)</button>
+        <button type="button" id="live-toggle-windprev" class="sc-toggle" onclick="toggleLiveWindPrev()" title="OSSERVATO — raffiche dalle centraline (osservazione al suolo): raffica massima vento 10 m (wind_gust_10m, m/s convertita in km/h) dalle stazioni di data/stations/latest.json (MeteoHub / Agenzia ItaliaMeteo, CC BY 4.0), osservazioni entro 90 minuti (STATIONS_MAX_OBS_AGE_MIN). Soglie >25/40/60/80 km/h = stesse soglie WIND_GUST_LEVEL_THRESHOLDS di badge e fill della mappa dei rischi (Lieve/Moderato/Forte/Estremo), non una nuova taratura. Marker per ogni stazione oltre soglia, lista top 20 e click che centra la mappa. Nessuna previsione, nessun modello. Spento di default.">Raffiche forti (centraline)</button>
+        <button type="button" id="live-toggle-rainest" class="sc-toggle" onclick="toggleLiveRainEst()" title="OSSERVATO dal radar DPC (SRI) — intensità istantanea: aree connesse con SRI ≥ 30 mm/h da data/radar/rain_intense.json (radar-engine). SRI = Surface Rainfall Intensity (mm/h, Z-R di pioggia DPC): riflettività radar, non una previsione. Soglia 30 mm/h = SCELTA INGEGNERISTICA (fascia 20-50 della rampa SRI 1/5/10/20/50/100 mm/h, non tarata); intensità istantanea osservata dal radar, non un accumulo nel tempo né un'alluvione osservata al suolo; nessuna validazione italiana. Spento di default.">Pioggia intensa (radar DPC)</button>
         <!-- 1.3.0.58 - QUINTO toggle del pannello LIVE: CAMPO OSSERVATO DALLE CENTRALINE.
              Superficie IDW (k=8, raggio 25 km) della variabile e della finestra scelte
              nella sua legenda: temperatura, pioggia cumulata, vento medio o raffica.
@@ -2512,11 +2512,11 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
         <div class="legend-row" id="live-snowmetar-note" style="font-size:10px;color:#94a3b8;"><b>OSSERVATO diretto</b> (bollettini METAR/SPECI, tempo presente WMO). «0 stazioni» significa che nessuna stazione della rete segnala neve in questo momento, <b>non</b> che non nevica: rete rada (~70 stazioni, poche in quota) e bollettini routine 30–60 min. QC wet-bulb (Stull 2011) ≤ 2,5 °C: scarta i falsi positivi in pianura (es. LIRQ −SN a 10–12 °C).</div>
         <div class="legend-row" id="live-snowmetar-credit" style="font-size:10px;color:#94a3b8;">Dati: Iowa Environmental Mesonet / NOAA (METAR/SPECI, rete IT__ASOS) — snapshot server-side data/latest/snow_metar.json.</div>
     </div>
-    <!-- 1.3.1.22 - EVENTI LIVE C: GRANDINE (stima) — STIMA, proxy MESH (Witt 1998), non osservato.
+    <!-- 1.3.1.22 (testi riallineati nella 1.3.2.6) - EVENTI LIVE C: GRANDINE (stima) — da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo.
          Lista + marker dalle strutture di data/radar/convective_structures.json con
          MESH >= 19,05 mm; click centra la mappa; 0 strutture -> testo esplicito. -->
     <div class="live-legend" id="live-hailest-box" style="display:none;">
-        <div class="legend-title" id="live-hailest-title">Grandine (stima) — STIMA, proxy MESH (Witt 1998), non osservato</div>
+        <div class="legend-title" id="live-hailest-title">Grandine (stima) — da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo</div>
         <div class="legend-row" id="live-hailest-status" style="font-size:11px;">Layer spento.</div>
         <div class="legend-row" id="live-hailest-scale" style="font-size:10px;flex-wrap:wrap;gap:8px;margin-top:4px;">
             <span style="display:inline-flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#7dd3fc;border:1px solid #0f172a;"></span><span>19,05–31,75 mm</span></span>
@@ -2525,13 +2525,14 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
         </div>
         <div class="legend-row" id="live-hailest-list" style="max-height:160px;overflow-y:auto;"></div>
         <div class="legend-row" id="live-hailest-meta" style="font-size:10px;color:#94a3b8;"></div>
-        <div class="legend-row" id="live-hailest-note" style="font-size:10px;color:#94a3b8;"><b>STIMA — proxy MESH (Witt 1998), non osservato</b>: MESH = Maximum Expected Severe Hail Size (MEHS = 2,54·√SHI, Witt et al. 1998 eq. 6 p.293; E(Z) eq. 1-3 p.288) da 10 CAPPI DPC + zero termico Open-Meteo. Soglia <b>19,05 mm</b> (3 × 6,35 mm = 0,75 in, soglia US di grandine severa) = <b>SCELTA INGEGNERISTICA</b>, non calibrata sull'Italia; è il diametro massimo ATTESO (sovrastima nota, nessuna validazione italiana), non grandine osservata al suolo.</div>
+        <div class="legend-row" id="live-hailest-note" style="font-size:10px;color:#94a3b8;"><b>da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo</b>: MESH = Maximum Expected Severe Hail Size (MEHS = 2,54·√SHI, Witt et al. 1998 eq. 6 p.293; E(Z) eq. 1-3 p.288) da 10 CAPPI DPC (osservazione radar) + zero termico Open-Meteo. Soglia <b>19,05 mm</b> (3 × 6,35 mm = 0,75 in, soglia US di grandine severa) = <b>SCELTA INGEGNERISTICA</b>, non calibrata sull'Italia; è il diametro massimo ATTESO stimato dal radar (sovrastima nota, nessuna validazione italiana), non una grandine segnalata al suolo.</div>
         <div class="legend-row" id="live-hailest-credit" style="font-size:10px;color:#94a3b8;">Dati: Radar-DPC VIL/ETM + 10 CAPPI (Dipartimento della Protezione Civile) · zero termico Open-Meteo best_match (CC BY 4.0) · data/radar/convective_structures.json.</div>
     </div>
-    <!-- 1.3.1.22 - EVENTI LIVE D: PIOGGIA INTENSA (stima) — STIMA, da radar SRI, non osservato.
+    <!-- 1.3.2.6 - EVENTI LIVE D: PIOGGIA INTENSA (radar DPC) — OSSERVATO dal radar DPC (SRI),
+         intensità istantanea (il radar è un'osservazione: rimossa l'etichetta «stima/non osservato»).
          Lista + marker da data/radar/rain_intense.json (aree connesse SRI >= 30 mm/h). -->
     <div class="live-legend" id="live-rainest-box" style="display:none;">
-        <div class="legend-title" id="live-rainest-title">Pioggia intensa (stima) — STIMA, da radar SRI, non osservato</div>
+        <div class="legend-title" id="live-rainest-title">Pioggia intensa (radar DPC) — OSSERVATO dal radar DPC (SRI) — intensità istantanea</div>
         <div class="legend-row" id="live-rainest-status" style="font-size:11px;">Layer spento.</div>
         <div class="legend-row" id="live-rainest-scale" style="font-size:10px;flex-wrap:wrap;gap:8px;margin-top:4px;">
             <span style="display:inline-flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f97316;border:1px solid #0f172a;"></span><span>30–100 mm/h</span></span>
@@ -2539,16 +2540,21 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
         </div>
         <div class="legend-row" id="live-rainest-list" style="max-height:160px;overflow-y:auto;"></div>
         <div class="legend-row" id="live-rainest-meta" style="font-size:10px;color:#94a3b8;"></div>
-        <div class="legend-row" id="live-rainest-note" style="font-size:10px;color:#94a3b8;"><b>STIMA — da radar SRI, non osservato</b>: SRI = Surface Rainfall Intensity (mm/h, Z-R di pioggia DPC), aree connesse (8-conn) con SRI ≥ <b>30 mm/h</b> sul frame più recente; soglia 30 mm/h = <b>SCELTA INGEGNERISTICA</b> (fascia 20–50 mm/h della rampa SRI DPC 1/5/10/20/50/100 mm/h, non tarata), non calibrata sull'Italia. È intensità istantanea stimata dal radar, non un accumulo misurato e non un'alluvione osservata; nessuna validazione italiana.</div>
+        <div class="legend-row" id="live-rainest-note" style="font-size:10px;color:#94a3b8;"><b>OSSERVATO dal radar DPC (SRI) — intensità istantanea</b>: SRI = Surface Rainfall Intensity (mm/h, Z-R di pioggia DPC), riflettività del radar DPC; aree connesse (8-conn) con SRI ≥ <b>30 mm/h</b> sul frame più recente; soglia 30 mm/h = <b>SCELTA INGEGNERISTICA</b> (fascia 20–50 mm/h della rampa SRI DPC 1/5/10/20/50/100 mm/h, non tarata), non calibrata sull'Italia. È un'osservazione istantanea del radar DPC: non una previsione, non un accumulo nel tempo e non una segnalazione di alluvione al suolo; nessuna validazione italiana.</div>
         <div class="legend-row" id="live-rainest-credit" style="font-size:10px;color:#94a3b8;">Dati: Radar-DPC SRI (Dipartimento della Protezione Civile) · data/radar/rain_intense.json.</div>
     </div>
-    <!-- 1.3.2.5 - VENTO FORTE (previsione) - STIMA - raffiche previste (best_match), non osservato.
-         Fonte: meteorisk-points.json, 306 punti reali, best_match, windgusts_10m orarie.
-         Segue giorno/ora selezionati (Tutto il giorno (Max) = massimo per punto sulle 24 h).
-         Soglie >25/40/60/80 km/h condivise con badge/fill mappa rischi (WIND_GUST_LEVEL_THRESHOLDS).
-         Lista top 20 + marker per tutti i punti oltre soglia; click centra la mappa. -->
+    <!-- 1.3.2.6 - RAFFICHE FORTI (OSSERVATO DALLE CENTRALINE) nel pannello LIVE.
+         Sostituisce il box della 1.3.2.5 (raffiche PREVISTE best_match):
+         qui la fonte e' OSSERVATA al suolo, nessuna previsione.
+         Fonte: data/stations/index.json (Pages) -> fallback data/stations/latest.json (raw
+         GitHub), campo wind_gust_10m (m/s -> km/h), obs_time entro 90 minuti
+         (STATIONS_MAX_OBS_AGE_MIN, stesso filtro delle etichette Centraline), letto da
+         stationsLoad(). Soglie >25/40/60/80 km/h = WIND_GUST_LEVEL_THRESHOLDS condivise con
+         badge/fill mappa rischi (riskLevelWindValue). Lista top 20 + marker per ogni stazione
+         oltre soglia; click centra la mappa; 0 oltre soglia -> testo esplicito con conteggi;
+         dati centraline assenti -> «non disponibile / nessun dato». -->
     <div class="live-legend" id="live-windprev-box" style="display:none;">
-        <div class="legend-title" id="live-windprev-title">Vento forte (stima) — STIMA — raffiche previste (best_match), non osservato</div>
+        <div class="legend-title" id="live-windprev-title">Raffiche forti (centraline) — OSSERVATO — raffiche dalle centraline (osservazione al suolo)</div>
         <div class="legend-row" id="live-windprev-status" style="font-size:11px;">Layer spento.</div>
         <div class="legend-row" id="live-windprev-scale" style="font-size:10px;flex-wrap:wrap;gap:8px;margin-top:4px;">
             <span style="display:inline-flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#a3e635;border:1px solid #0f172a;"></span><span>&gt;25–40 km/h (Lieve)</span></span>
@@ -2558,8 +2564,8 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
         </div>
         <div class="legend-row" id="live-windprev-list" style="max-height:160px;overflow-y:auto;"></div>
         <div class="legend-row" id="live-windprev-meta" style="font-size:10px;color:#94a3b8;"></div>
-        <div class="legend-row" id="live-windprev-note" style="font-size:10px;color:#94a3b8;"><span><b>STIMA — raffiche previste (best_match), non osservato</b>: massimo delle raffiche orarie previste a 10 m (windgusts_10m) dal modello Open-Meteo best_match sul punto, nelle 24 h del giorno selezionato oppure nell'ora selezionata. Soglie &gt;25/40/60/80 km/h = <b>WIND_GUST_LEVEL_THRESHOLDS</b> già usate da badge e fill della mappa dei rischi (Lieve/Moderato/Forte/Estremo): nessuna nuova taratura. La raffica <b>osservata</b> delle centraline resta un layer separato e NON viene unita a questa stima.</span></div>
-        <div class="legend-row" id="live-windprev-credit" style="font-size:10px;color:#94a3b8;"><span>Dati: Open-Meteo best_match (CC BY 4.0) · data/latest/meteorisk-points.json (306 punti reali, raffiche orarie).</span></div>
+        <div class="legend-row" id="live-windprev-note" style="font-size:10px;color:#94a3b8;"><span><b>OSSERVATO — raffiche dalle centraline (osservazione al suolo)</b>: raffica massima vento 10 m (<b>wind_gust_10m</b>, m/s convertita in km/h) osservata dalle centraline di <b>data/stations/latest.json</b> (MeteoHub / Agenzia ItaliaMeteo, CC BY 4.0), filtrate a <b>90 minuti</b> dall'osservazione (<b>STATIONS_MAX_OBS_AGE_MIN</b>, stesso filtro delle etichette Centraline). Soglie &gt;25/40/60/80 km/h = <b>WIND_GUST_LEVEL_THRESHOLDS</b> già usate da badge e fill della mappa dei rischi (Lieve/Moderato/Forte/Estremo): nessuna nuova taratura. Nessuna previsione di modello e nessuna raffica best_match in questo layer. La copertura del campo raffica è parziale: «0 stazioni oltre soglia» non significa assenza di vento forte.</span></div>
+        <div class="legend-row" id="live-windprev-credit" style="font-size:10px;color:#94a3b8;"><span>Dati: centraline MeteoHub / Agenzia ItaliaMeteo (CC BY 4.0) · data/stations/latest.json (wind_gust_10m, obs_time) — osservazione al suolo.</span></div>
     </div>
     <!-- 1.3.0.58 - CAMPO OSSERVATO DALLE CENTRALINE: comandi e legenda del nuovo layer.
          Compare SOLO col toggle #live-toggle-stationfield (stessa logica di
@@ -4751,9 +4757,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.5';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.6';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-20';
     const APP_CHANGELOG = [
+{ version: '1.3.2.6', date: '2026-12-20', changes: [
+"RAFFICHE FORTI (CENTRALINE, OSSERVATO) E TESTI RADAR CORRETTI — FEEDBACK UTENTE SULLA 1.3.2.5. (1) RAFFICHE FORTI (centraline): il toggle #live-toggle-windprev e' stato RICOSTRUITO come OSSERVATO — raffiche dalle centraline (osservazione al suolo), etichetta 'Raffiche forti (centraline)'; fonte data/stations/index.json (fallback latest.json) via stationsLoad(), campo wind_gust_10m (m/s convertito in km/h) e obs_time, filtrate a 90 minuti (STATIONS_MAX_OBS_AGE_MIN, stesso filtro Centraline). Nessuna previsione: rimossi best_match, windgusts_10m, rawPointStores e provinceSamplePoints da questo layer. Soglie >25/40/60/80 km/h = WIND_GUST_LEVEL_THRESHOLDS / riskLevelWindValue (stesse di badge e fill mappa rischi); marker per ogni stazione oltre soglia, lista top 20, click centra la mappa; titolo con ultima lettura HH:MMZ e eta' in minuti; 0 stazioni oltre soglia -> testo esplicito con conteggi (valide, osservate con raffica, senza raffica, oltre 25: 0, max); dati centraline assenti -> 'non disponibile / nessun dato'; 'Nessun dato di raffica osservata' se nessuna stazione ha la raffica. Copertura raffica dichiarata: il campo e' presente su una minoranza di centraline, '0 oltre soglia' non significa assenza di vento forte. (2) PIOGGIA INTENSA: il radar e' un'osservazione -> toggle 'Pioggia intensa (radar DPC)', titolo 'OSSERVATO dal radar DPC (SRI) — intensità istantanea', etichetta 'OSSERVATO dal radar DPC (SRI) — intensità istantanea' al posto di 'STIMA — da radar SRI, non osservato' in titolo, nota, stato, righe, tooltip e popup; resta intensita' istantanea dal radar SRI, non accumulo nel tempo ne' segnalazione di alluvione al suolo; soglie e modulo rain_intense.py non toccati. (3) GRANDINE: 'da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo' al posto di 'STIMA — proxy MESH (Witt 1998), non osservato': riconosce il radar come osservazione e la MESH come stima di dimensione, non chiamandola osservazione al suolo; soglie invariate. File: mri-light-1.3.2.6.html (rimosso mri-light-1.3.2.5.html); VERSION BUILD=269; sw.js CACHE_NAME=mri-1.3.2.6; test aggiornati scripts/tests/test_live_wind_dpc_1325.mjs e test_eventi_live_cd_13122.mjs; nuovo scripts/tests/test_live_wind_obs_1326.mjs."
+] },
 { version: '1.3.2.5', date: '2026-12-20', changes: [
   "PANNELLO LIVE: VENTO FORTE (previsione, STIMA) + CRITICITA' DPC (bollettino ufficiale) + ALLAGAMENTI DICHIARATI. (1) VENTO FORTE (stima): nuovo toggle 'Vento forte (stima)' spento di default, box con etichetta 'STIMA \u2014 raffiche previste (best_match), non osservato', lista top 20 punti e marker sulla mappa per tutti i punti oltre soglia (click centra la mappa). Fonte: data/latest/meteorisk-points.json, 306 punti reali, modello best_match, raffiche orarie windgusts_10m (km/h), dati gia' in memoria (rawPointStores), nessuna fetch nuova. Segue il giorno e l'ora selezionati: 'Tutto il giorno (Max)' = massimo per punto nelle 24 h del giorno, altrimenti la singola ora. Soglie >25/40/60/80 km/h = WIND_GUST_LEVEL_THRESHOLDS / riskLevelWindValue, le STESSE di badge e fill della mappa dei rischi (Lieve/Moderato/Forte/Estremo), nessuna nuova taratura. A 0 eventi testo esplicito con conteggi (0 punti su 306, max, soglia); se i dati punti non sono caricati dice 'non disponibile' e non mostra uno zero falso. La raffica OSSERVATA delle centraline resta un layer separato e NON viene unita alla stima. (2) CRITICITA' DPC (ufficiale) nel LIVE: box compatto SEMPRE VISIBILE nel pannello LIVE (scelta: non un toggle; riga con data e conteggi per tipo Idrogeol./Idraulico/Temporali e livello gialla/arancione/rossa, dettaglio apribile al click con conteggi estesi, zone colpite per rischio e livello, fonte DPC CC BY 4.0 e disclaimer 'Bollettino ufficiale DPC \u2014 non \u00e8 una stima MeteoRisk'). I 3 rischi restano separati, nessuna somma in un indice unico. Pulsante 'Mostra zone DPC in mappa' che riusa il layer Criticita' DPC esistente (toggleHydroLayer, stessi poligoni/colori/pattern). Stesso documento data/hydro/criticality.json del layer mappa, un solo fetch; aggiornato da selectDay (via hydroRefreshForDay) e a giorno non coperto dice 'non disponibile'. (3) ALLAGAMENTI: dichiarato nel box che NON esistono osservazioni ne' layer 'allagamenti' in MeteoRisk; l'unico riferimento e' la Criticita' DPC idrogeologica ufficiale (nessun dato inventato). Restano invariati gli eventi LIVE Grandine (stima) e Pioggia intensa (stima), il pannello Criticita' DPC compatto della mappa rischi, nebbia/rischi, nowcast client e nuvole IR. File: mri-light-1.3.2.5.html (rimosso mri-light-1.3.2.4.html); VERSION BUILD=268; sw.js CACHE_NAME=mri-1.3.2.5; nuovo test scripts/tests/test_live_wind_dpc_1325.mjs."
 ] },
@@ -15019,22 +15028,22 @@ removeLightningTile();
     var snowMetarData = null;
 
     // ============ EVENTI LIVE C+D (1.3.1.22) ============
-    // C) «Grandine (stima)» — STIMA — proxy MESH (Witt 1998), non osservato.
+    // C) «Grandine (stima)» — da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo.
     //    Fonte: data/radar/convective_structures.json (structures[*].hail.mesh_mm).
     //    Evento = struttura pubblicata con MESH >= 19,05 mm (SCELTA INGEGNERISTICA:
     //    3 passi da 6,35 mm = 0,75 in; non calibrata sull'Italia). 0 strutture ->
     //    testo esplicito nel box (non nascosto).
-    // D) «Pioggia intensa (stima)» — STIMA — da radar SRI, non osservato.
+    // D) «Pioggia intensa (radar DPC)» — OSSERVATO dal radar DPC (SRI), intensità istantanea.
     //    Fonte: data/radar/rain_intense.json (radar-engine: aree connesse con
     //    SRI >= 30 mm/h sul frame più recente; soglia = SCELTA INGEGNERISTICA
     //    30 mm/h, fascia 20-50 della rampa SRI 1/5/10/20/50/100 mm/h non tarata).
     //#liveevents13122# BEGIN
     var HAILEST_JSON_URL = 'data/radar/convective_structures.json';
     var HAILEST_MESH_THRESHOLD_MM = 19.05;
-    var HAILEST_LABEL = 'STIMA — proxy MESH (Witt 1998), non osservato';
+    var HAILEST_LABEL = 'da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo';
     var RAINEST_JSON_URL = 'data/radar/rain_intense.json';
     var RAINEST_THRESHOLD_FALLBACK_MMH = 30.0;
-    var RAINEST_LABEL = 'STIMA — da radar SRI, non osservato';
+    var RAINEST_LABEL = 'OSSERVATO dal radar DPC (SRI) — intensità istantanea';
     var HAILEST_COLORS = { low: '#7dd3fc', mid: '#f59e0b', high: '#ef4444' };
     var RAINEST_COLORS = { base: '#f97316', high: '#ef4444' };
     var liveShowHailEst = false;
@@ -15185,8 +15194,8 @@ removeLightningTile();
     }
     function hailEstMetaText(d) {
         if (!d) return '';
-        return 'MESH = Maximum Expected Severe Hail Size (MEHS = 2,54·√SHI, Witt et al. 1998 eq. 6 p.293; E(Z) eq. 1-3 p.288) da 10 CAPPI DPC + zero termico Open-Meteo. ' +
-            'Soglia ' + liveEvNum(HAILEST_MESH_THRESHOLD_MM, 2) + ' mm = 3 passi da 6,35 mm (0,75 in) = SCELTA INGEGNERISTICA, non calibrata sull’Italia; diametro massimo ATTESO, sovrastima nota, nessuna validazione italiana. ' +
+        return 'MESH = Maximum Expected Severe Hail Size (MEHS = 2,54·√SHI, Witt et al. 1998 eq. 6 p.293; E(Z) eq. 1-3 p.288) da 10 CAPPI DPC (osservazione radar) + zero termico Open-Meteo. ' +
+            'Soglia ' + liveEvNum(HAILEST_MESH_THRESHOLD_MM, 2) + ' mm = 3 passi da 6,35 mm (0,75 in) = SCELTA INGEGNERISTICA, non calibrata sull’Italia; diametro massimo ATTESO stimato dal radar (MESH), non segnalazione al suolo, sovrastima nota, nessuna validazione italiana. ' +
             'Slot radar ' + liveEvClock(d.radar_timestamp) + ' · generato ' + liveEvClock(d.generated_at) + '.';
     }
     function hailEstRowHtml(ev) {
@@ -15206,7 +15215,7 @@ removeLightningTile();
         return '<div style="max-width:300px;font:11px/1.4 system-ui,sans-serif;">' +
             '<div style="font-weight:700;color:#e2e8f0;">Grandine (stima) · ' + liveEvEscapeHtml(ev.name) + '</div>' +
             '<div style="color:#7dd3fc;font-weight:700;">' + liveEvEscapeHtml(HAILEST_LABEL) + '</div>' +
-            '<div style="color:#e2e8f0;">MESH <b>' + liveEvNum(ev.mesh_mm, 2) + ' mm</b> · diametro massimo ATTESO (non osservato)</div>' +
+            '<div style="color:#e2e8f0;">MESH <b>' + liveEvNum(ev.mesh_mm, 2) + ' mm</b> · diametro massimo ATTESO stimato dal radar (MESH), non segnalazione al suolo</div>' +
             '<div style="color:#94a3b8;">struttura ' + liveEvEscapeHtml(ev.structure_id || 'n/d') + ' · ' + liveEvEscapeHtml(ev.status || 'n/d') +
             ' · SOI ' + (ev.soi !== null ? liveEvNum(ev.soi, 0) : 'n/d') + '</div>' +
             '<div style="color:#94a3b8;">Soglia ' + liveEvNum(HAILEST_MESH_THRESHOLD_MM, 2) + ' mm = SCELTA INGEGNERISTICA (0,75 in), Witt et al. 1998 eq. 1-6; non validato sull’Italia.</div>' +
@@ -15303,7 +15312,7 @@ removeLightningTile();
         hailEstRefresh();
     }
 
-    // --- Pioggia intensa (stima da radar SRI) ---
+    // --- Pioggia intensa (radar DPC: OSSERVATO dal radar SRI) ---
     function rainEstEventsFromPayload(d) {
         var out = { available: false, null_reason: null, threshold: RAINEST_THRESHOLD_FALLBACK_MMH,
                     slot: (d && (d.radar_timestamp || d.slot_iso)) || null,
@@ -15337,11 +15346,11 @@ removeLightningTile();
         return (mm >= 100) ? RAINEST_COLORS.high : RAINEST_COLORS.base;
     }
     function rainEstStatusText(d) {
-        if (!d) return 'Pioggia intensa (stima) non disponibile: payload rain_intense.json assente.';
+        if (!d) return 'Pioggia intensa (radar DPC) non disponibile: payload rain_intense.json assente.';
         var r = rainEstEventsFromPayload(d);
         var thrTxt = liveEvNum(r.threshold, 1) + ' mm/h';
         if (!r.available) {
-            return 'Pioggia intensa (stima) non disponibile (' + (r.null_reason || 'motivo non dichiarato') + '). ' + RAINEST_LABEL + '.';
+            return 'Pioggia intensa (radar DPC) non disponibile (' + (r.null_reason || 'motivo non dichiarato') + '). ' + RAINEST_LABEL + '.';
         }
         var slot = liveEvClock(r.slot);
         var cov = r.coverage || {};
@@ -15361,7 +15370,7 @@ removeLightningTile();
         return 'SRI = Surface Rainfall Intensity (mm/h, Z-R di pioggia DPC): aree connesse 8-conn ≥ ' +
             liveEvNum(r.threshold, 1) + ' mm/h sul frame più recente. Soglia ' + liveEvNum(r.threshold, 1) +
             ' mm/h = SCELTA INGEGNERISTICA non tarata (fascia 20-50 mm/h della rampa SRI DPC 1/5/10/20/50/100 mm/h). ' +
-            'Intensità istantanea stimata dal radar: non un accumulo, non un’alluvione osservata, nessuna validazione italiana. ' +
+            'Intensità istantanea osservata dal radar DPC (SRI): non un accumulo nel tempo, non una segnalazione di alluvione al suolo, nessuna validazione italiana. ' +
             'Slot ' + liveEvClock(r.slot) + ' · generato ' + liveEvClock(d.generated_at) + '.';
     }
     function rainEstRowHtml(ev) {
@@ -15373,7 +15382,7 @@ removeLightningTile();
             ' mm/h · ' + areaTxt + ' · clic per centrare la mappa';
         return '<div class="sc-phenomena-row sc-rainest-row" data-re-key="' + liveEvEscapeHtml(ev.event_id || '') + '"' + posAttr +
             ' title="' + liveEvEscapeHtml(tip) + '">' +
-            '<span class="sc-phenomena-head"><b>Pioggia intensa (stima)</b> · area #' + ev.rank +
+            '<span class="sc-phenomena-head"><b>Pioggia intensa (radar DPC)</b> · area #' + ev.rank +
             ' · max <b>' + liveEvNum(ev.max_mmh, 2) + ' mm/h</b> · ' + areaTxt +
             ' · ' + posTxt + ' · ' + liveEvEscapeHtml(RAINEST_LABEL) + '</span></div>';
     }
@@ -15382,12 +15391,12 @@ removeLightningTile();
         var areaTxt = (ev.area_km2 !== null) ? liveEvNum(ev.area_km2, 2) + ' km²' : 'n/d';
         var pxTxt = (ev.pixels !== null) ? String(ev.pixels) : 'n/d';
         return '<div style="max-width:300px;font:11px/1.4 system-ui,sans-serif;">' +
-            '<div style="font-weight:700;color:#e2e8f0;">Pioggia intensa (stima) · area #' + ev.rank + '</div>' +
+            '<div style="font-weight:700;color:#e2e8f0;">Pioggia intensa (radar DPC) · area #' + ev.rank + '</div>' +
             '<div style="color:#fb923c;font-weight:700;">' + liveEvEscapeHtml(RAINEST_LABEL) + '</div>' +
             '<div style="color:#e2e8f0;">max <b>' + liveEvNum(ev.max_mmh, 2) + ' mm/h</b> · media ' + meanTxt + '</div>' +
             '<div style="color:#94a3b8;">area ' + areaTxt + ' (' + pxTxt + ' pixel) · ' +
             liveEvNum(ev.centroid[1], 2) + '°N ' + liveEvNum(ev.centroid[0], 2) + '°E</div>' +
-            '<div style="color:#94a3b8;">SRI istantaneo stimato dal radar (mm/h), non accumulo e non alluvione osservata; soglia = SCELTA INGEGNERISTICA, nessuna validazione italiana.</div>' +
+            '<div style="color:#94a3b8;">SRI istantaneo osservato dal radar DPC (mm/h): non una previsione, non un accumulo nel tempo e non una segnalazione di alluvione al suolo; soglia = SCELTA INGEGNERISTICA, nessuna validazione italiana.</div>' +
             '</div>';
     }
     function rainEstRemoveLayer() {
@@ -15414,7 +15423,7 @@ removeLightningTile();
         rainEstRemoveLayer();
         if (!d) {
             rainEstLastRender = { ok: false, reason: 'fetch_failed', error: err, available: false, eventCount: 0, layerCount: 0 };
-            if (statusEl) statusEl.innerText = 'Pioggia intensa (stima) non disponibile: ' + (err || 'errore di rete') + ' (nessun evento mostrato, non significa 0 aree).';
+            if (statusEl) statusEl.innerText = 'Pioggia intensa (radar DPC) non disponibile: ' + (err || 'errore di rete') + ' (nessun evento mostrato, non significa 0 aree).';
             if (listEl) listEl.innerHTML = '';
             if (metaEl) metaEl.innerText = '';
             return;
@@ -15438,7 +15447,7 @@ removeLightningTile();
                     fillColor: color, fillOpacity: 0.9
                 });
                 mk.bindPopup(rainEstPopupHtml(ev));
-                mk.bindTooltip('Pioggia intensa (stima) · max ' + liveEvNum(ev.max_mmh, 1) + ' mm/h · area #' + ev.rank + ' · ' + RAINEST_LABEL, { sticky: true });
+                mk.bindTooltip('Pioggia intensa (radar DPC) · max ' + liveEvNum(ev.max_mmh, 1) + ' mm/h · area #' + ev.rank + ' · ' + RAINEST_LABEL, { sticky: true });
                 if (mk.on) mk.on('click', function(p) { return function() { liveEvCenterOn(p); }; }(ev.centroid));
                 markers.push(mk);
             }
@@ -15480,26 +15489,32 @@ removeLightningTile();
     }
     //#liveevents13122# END
 
-    // ============ 1.3.2.5 - VENTO FORTE (previsione) NEL PANNELLO LIVE ============
-    // STIMA - raffiche previste (best_match), non osservato.
-    // Fonte: data/latest/meteorisk-points.json -> rawPointStores['best_match'] (306 punti
-    // reali, hourly.windgusts_10m, km/h). Nessuna fetch: il dataset e' gia' in memoria.
-    // Segue currentDay / currentHour come gli altri layer (Tutto il giorno (Max) = max
-    // per punto nelle 24 h del giorno selezionato; ora selezionata = singola ora).
+    // ============ 1.3.2.6 - RAFFICHE FORTI (OSSERVATO DALLE CENTRALINE) NEL PANNELLO LIVE ============
+    // OSSERVATO al suolo: raffiche osservate dalle centraline, NON una previsione.
+    // Fonte: data/stations/index.json (Pages) -> fallback data/stations/latest.json (raw GitHub),
+    // letti dal loader esistente stationsLoad() (lo stesso delle etichette Centraline):
+    //   stationsData.stations[].gust = wind_gust_10m (m/s, convertito in km/h)
+    //   stationsData.stations[].time = obs_time (ms epoch)
+    // Filtro freschezza: STATIONS_MAX_OBS_AGE_MIN (90 min), lo stesso di Centraline.
+    // Nessun uso di best_match / rawPointStores / windgusts_10m / provinceSamplePoints.
     // Soglie >25/40/60/80 km/h = WIND_GUST_LEVEL_THRESHOLDS / riskLevelWindValue,
-    // le STESSE di badge e fill della mappa dei rischi (nessuna nuova taratura).
-    //#livewindprev1325# BEGIN
-    var WINDPREV_MODEL = 'best_match';
-    var WINDPREV_LABEL = 'STIMA \u2014 raffiche previste (best_match), non osservato';
+    // le stesse di badge e fill della mappa dei rischi.
+    //#livewindobs1326# BEGIN
+    var WINDPREV_LABEL = 'OSSERVATO \u2014 raffiche dalle centraline (osservazione al suolo)';
+    var WINDPREV_TITLE_BASE = 'Raffiche forti (centraline) \u2014 OSSERVATO \u2014 raffiche dalle centraline';
+    var WINDPREV_TITLE_OFF = WINDPREV_TITLE_BASE + ' (osservazione al suolo)';
     var WINDPREV_THRESHOLDS_FALLBACK = [25, 40, 60, 80];
     var WINDPREV_COLORS = { 1: '#a3e635', 2: '#eab308', 3: '#f97316', 4: '#ef4444' };
     var WINDPREV_LEVEL_WORD = { 1: 'Lieve', 2: 'Moderato', 3: 'Forte', 4: 'Estremo' };
     var WINDPREV_RADII = { 1: 6, 2: 7, 3: 9, 4: 11 };
     var WINDPREV_LIST_MAX = 20;
+    var WINDPREV_MS_TO_KMH = 3.6;
+    var WINDPREV_MAX_AGE_FALLBACK_MIN = 90;
     var liveShowWindPrev = false;
     var windPrevActive = false;
     var windPrevLayer = null;
     var windPrevLastRender = null;
+    var windPrevLoadSeq = 0;
 
     function windPrevEsc(s) {
         return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(ch) {
@@ -15516,15 +15531,41 @@ removeLightningTile();
         }
         return WINDPREV_THRESHOLDS_FALLBACK;
     }
-    function windPrevLevel(gust) {
-        if (typeof riskLevelWindValue === 'function') return riskLevelWindValue(gust);
+    function windPrevLevel(gustKmh) {
+        if (typeof riskLevelWindValue === 'function') return riskLevelWindValue(gustKmh);
         var t = windPrevThresholds();
-        var g = (gust === null || gust === undefined || !isFinite(Number(gust))) ? 0 : Number(gust);
+        var g = (gustKmh === null || gustKmh === undefined || !isFinite(Number(gustKmh))) ? 0 : Number(gustKmh);
         if (g > t[3]) return 4;
         if (g > t[2]) return 3;
         if (g > t[1]) return 2;
         if (g > t[0]) return 1;
         return 0;
+    }
+    function windPrevMaxAgeMin() {
+        if (typeof STATIONS_MAX_OBS_AGE_MIN !== 'undefined' && isFinite(Number(STATIONS_MAX_OBS_AGE_MIN)) && Number(STATIONS_MAX_OBS_AGE_MIN) > 0) {
+            return Number(STATIONS_MAX_OBS_AGE_MIN);
+        }
+        return WINDPREV_MAX_AGE_FALLBACK_MIN;
+    }
+    function windPrevClockUtc(ms) {
+        var n = Number(ms);
+        if (!isFinite(n)) return 'n/d';
+        var d = new Date(n);
+        if (isNaN(d.getTime())) return 'n/d';
+        var hh = d.getUTCHours(), mm = d.getUTCMinutes();
+        return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm + 'Z';
+    }
+    function windPrevAgeMinText(min) {
+        var m = Math.round(Number(min));
+        if (!isFinite(m) || m < 1) return 'adesso';
+        if (m < 60) return m + ' min fa';
+        var h = Math.floor(m / 60);
+        var r = m % 60;
+        return h + ' h' + (r ? ' ' + r + ' min' : '') + ' fa';
+    }
+    function windPrevAgeText(t, nowMs) {
+        var n = (nowMs !== undefined && nowMs !== null && isFinite(Number(nowMs))) ? Number(nowMs) : Date.now();
+        return windPrevAgeMinText((n - Number(t)) / 60000);
     }
     function windPrevCenterOn(pos) {
         if (!pos || pos.length !== 2) return false;
@@ -15552,179 +15593,145 @@ removeLightningTile();
             windPrevCenterOn([parseFloat(parts[0]), parseFloat(parts[1])]);
         });
     }
-    function windPrevSelection() {
-        var dayN = (typeof currentDay !== 'undefined' && currentDay !== null && isFinite(Number(currentDay))) ? parseInt(currentDay, 10) : 0;
-        if (!isFinite(dayN) || dayN < 0) dayN = 0;
-        var hourRaw = (typeof currentHour !== 'undefined') ? currentHour : 'all';
-        var single = !(hourRaw === 'all' || hourRaw === null || hourRaw === undefined || hourRaw === '');
-        var hIdx = single ? parseInt(hourRaw, 10) : -1;
-        if (single && (!isFinite(hIdx) || hIdx < 0 || hIdx > 23)) { single = false; hIdx = -1; }
-        var d0 = (typeof datasetState !== 'undefined' && datasetState && datasetState.day0) ? String(datasetState.day0) : '';
-        var dateIso = '';
-        if (d0) {
-            var ms = Date.parse(d0 + 'T00:00:00Z');
-            if (isFinite(ms)) dateIso = new Date(ms + dayN * 86400000).toISOString().slice(0, 10);
-        }
-        var dateShort = dateIso ? (dateIso.slice(8, 10) + '/' + dateIso.slice(5, 7)) : '';
-        var hourLabel = single ? ('Ore ' + (hIdx < 10 ? '0' : '') + hIdx + ':00') : 'Tutto il giorno (Max)';
-        return {
-            day: dayN, hour: single ? hIdx : 'all', single: single,
-            dateIso: dateIso, dateShort: dateShort, hourLabel: hourLabel,
-            label: (dateShort ? dateShort + ' \u00b7 ' : '') + hourLabel
-        };
+    function windPrevStations() {
+        if (typeof stationsData === 'undefined' || !stationsData || !Array.isArray(stationsData.stations) || !stationsData.stations.length) return null;
+        return stationsData.stations;
     }
-    function windPrevPointsData() {
-        var list = [];
-        var store = null;
-        if (typeof rawPointStores !== 'undefined' && rawPointStores && rawPointStores[WINDPREV_MODEL]) {
-            store = rawPointStores[WINDPREV_MODEL];
-        }
-        var storeLoaded = !!(store && Object.keys(store).length > 0);
-        if (!storeLoaded || typeof provinceSamplePoints === 'undefined' || !Array.isArray(provinceSamplePoints)) {
-            return { points: list, storeLoaded: storeLoaded };
-        }
-        for (var i = 0; i < provinceSamplePoints.length; i++) {
-            var p = provinceSamplePoints[i];
-            if (!p || p.is_virtual) continue;
-            var key = (p.index !== undefined && p.index !== null) ? p.index : p.id;
-            var rec = store[key] || null;
-            var g = rec && rec.hourly ? rec.hourly.windgusts_10m : null;
-            var pr = (typeof regionsData !== 'undefined' && Array.isArray(regionsData)) ? regionsData[p.provinceIdx] : null;
-            list.push({
-                index: key,
-                lat: Number(p.lat), lon: Number(p.lon),
-                sigla: p.sigla || (pr && pr.sigla) || '',
-                prov: (pr && pr.prov) || '',
-                gusts: Array.isArray(g) ? g : null
-            });
-        }
-        return { points: list, storeLoaded: true };
+    function windPrevStationsMeta() {
+        if (typeof stationsData === 'undefined' || !stationsData || !stationsData.meta) return null;
+        return stationsData.meta;
     }
-    function windPrevEventsFromPoints(points, day, hour) {
+    function windPrevEventsFromStations(stations, nowMs, maxAgeMin) {
         var thr = windPrevThresholds();
+        var maxAge = (maxAgeMin !== undefined && maxAgeMin !== null && isFinite(Number(maxAgeMin))) ? Number(maxAgeMin) : windPrevMaxAgeMin();
+        var now = (nowMs !== undefined && nowMs !== null && isFinite(Number(nowMs))) ? Number(nowMs) : Date.now();
         var out = {
-            available: false, null_reason: null, thresholds: thr,
-            total: 0, withData: 0, missing: 0, maxGust: null,
+            available: false, null_reason: null, thresholds: thr, maxAgeMin: maxAge, now: now,
+            total: 0, fresh: 0, stale: 0, withGust: 0, missing: 0, coveragePct: null,
+            maxGust: null, latestObs: null, generatedAt: null,
             counts: { above25: 0, above40: 0, above60: 0, above80: 0, l1: 0, l2: 0, l3: 0, l4: 0 },
-            events: [], day: 0, hour: 'all'
+            events: []
         };
-        var dayN = (day !== null && day !== undefined && isFinite(Number(day))) ? parseInt(day, 10) : 0;
-        if (!isFinite(dayN) || dayN < 0) dayN = 0;
-        var hourIsAll = (hour === 'all' || hour === undefined || hour === null || hour === '');
-        var hh = hourIsAll ? -1 : parseInt(hour, 10);
-        if (!hourIsAll && (!isFinite(hh) || hh < 0 || hh > 23)) { hourIsAll = true; hh = -1; }
-        out.day = dayN;
-        out.hour = hourIsAll ? 'all' : hh;
-        if (!Array.isArray(points) || !points.length) {
-            out.null_reason = 'dati_punti_non_caricati';
+        if (!Array.isArray(stations) || !stations.length) {
+            out.null_reason = 'dati_centraline_non_caricati';
             return out;
         }
         out.available = true;
-        var from = dayN * 24 + (hourIsAll ? 0 : hh);
-        var to = hourIsAll ? (from + 24) : (from + 1);
-        for (var i = 0; i < points.length; i++) {
-            var p = points[i];
-            if (!p) continue;
+        for (var i = 0; i < stations.length; i++) {
+            var st = stations[i];
+            if (!st) continue;
             out.total++;
-            var arr = p.gusts;
-            var best = null, bestIx = -1;
-            if (Array.isArray(arr)) {
-                for (var k = from; k < to; k++) {
-                    var raw = (k >= 0 && k < arr.length) ? arr[k] : null;
-                    if (raw === null || raw === undefined || raw === '') continue;
-                    var v = Number(raw);
-                    if (!isFinite(v)) continue;
-                    if (best === null || v > best) { best = v; bestIx = k; }
-                }
-            }
-            if (best === null) { out.missing++; continue; }
-            out.withData++;
-            if (out.maxGust === null || best > out.maxGust) out.maxGust = best;
-            if (best > thr[0]) out.counts.above25++;
-            if (best > thr[1]) out.counts.above40++;
-            if (best > thr[2]) out.counts.above60++;
-            if (best > thr[3]) out.counts.above80++;
-            var lvl = windPrevLevel(best);
+            var t = Number(st.time);
+            var ageMin = (now - t) / 60000;
+            if (!isFinite(t) || !isFinite(ageMin) || ageMin > maxAge) { out.stale++; continue; }
+            out.fresh++;
+            var raw = st.gust;
+            if (raw === null || raw === undefined || raw === '' || !isFinite(Number(raw))) { out.missing++; continue; }
+            var kmh = Number(raw) * WINDPREV_MS_TO_KMH;
+            if (!isFinite(kmh)) { out.missing++; continue; }
+            out.withGust++;
+            if (out.latestObs === null || t > out.latestObs) out.latestObs = t;
+            if (out.maxGust === null || kmh > out.maxGust) out.maxGust = kmh;
+            if (kmh > thr[0]) out.counts.above25++;
+            if (kmh > thr[1]) out.counts.above40++;
+            if (kmh > thr[2]) out.counts.above60++;
+            if (kmh > thr[3]) out.counts.above80++;
+            var lvl = windPrevLevel(kmh);
             if (lvl >= 1 && lvl <= 4) out.counts['l' + lvl]++;
             if (lvl >= 1) {
                 out.events.push({
-                    index: p.index, lat: p.lat, lon: p.lon,
-                    sigla: p.sigla || '', prov: p.prov || '',
-                    gust: best, level: lvl, levelWord: WINDPREV_LEVEL_WORD[lvl] || '',
-                    hour: (bestIx >= 0) ? (bestIx % 24) : null
+                    id: st.id || '', name: st.name || '', network: st.network || '',
+                    lat: Number(st.lat), lon: Number(st.lon),
+                    gust_ms: Number(raw), gust: kmh, time: t,
+                    ageMin: Math.round(ageMin), level: lvl, levelWord: WINDPREV_LEVEL_WORD[lvl] || ''
                 });
             }
         }
-        out.events.sort(function(a, b) { return (b.gust - a.gust) || (Number(a.index) - Number(b.index)); });
+        out.coveragePct = out.fresh > 0 ? Math.round(1000 * out.withGust / out.fresh) / 10 : null;
+        out.events.sort(function(a, b) { return (b.gust - a.gust) || (a.time - b.time) || String(a.id).localeCompare(String(b.id)); });
         for (var r = 0; r < out.events.length; r++) {
             out.events[r].rank = r + 1;
-            out.events[r].event_id = 'WP-' + (r < 9 ? '0' : '') + (r + 1);
+            out.events[r].event_id = 'WG-' + (r < 9 ? '0' : '') + (r + 1);
         }
         return out;
     }
-    function windPrevPointLabel(ev) {
-        if (ev.prov && ev.sigla) return ev.prov + ' (' + ev.sigla + ')';
-        if (ev.prov) return ev.prov;
-        if (ev.sigla) return ev.sigla;
-        return 'punto #' + ev.index;
+    function windPrevStationLabel(ev) {
+        var n = ev && ev.name ? String(ev.name) : '';
+        var net = ev && ev.network ? String(ev.network) : '';
+        if (n && net) return n + ' (' + net + ')';
+        if (n) return n;
+        if (net) return net;
+        return (ev && ev.id) ? String(ev.id) : 'centralina';
     }
-    function windPrevSelectionLabel(res) {
-        if (res && res.selection && res.selection.label) return res.selection.label;
-        var sel = windPrevSelection();
-        return sel.label;
+    function windPrevTitleText(res) {
+        if (!res || !res.available) return WINDPREV_TITLE_BASE + ' (ultima lettura: nessun dato)';
+        if (res.latestObs === null || res.latestObs === undefined) return WINDPREV_TITLE_BASE + ' (ultima lettura: nessun dato di raffica)';
+        return WINDPREV_TITLE_BASE + ' (ultima lettura ' + windPrevClockUtc(res.latestObs) + ' \u00b7 ' + windPrevAgeMinText((res.now - res.latestObs) / 60000) + ')';
+    }
+    function windPrevCountsText(res) {
+        return res.fresh + ' valide (\u2264 ' + res.maxAgeMin + ' min) su ' + res.total +
+            ' \u00b7 ' + res.withGust + ' osservate con raffica \u00b7 ' + res.missing + ' senza raffica' +
+            (res.stale ? ' \u00b7 ' + res.stale + ' oltre ' + res.maxAgeMin + ' min' : '') +
+            ' \u00b7 copertura raffica ' + windPrevNum(res.coveragePct, 1) + '% delle valide';
     }
     function windPrevStatusText(res) {
-        if (!res) return 'Vento forte (stima) non disponibile: dati punti assenti (nessun punto mostrato, non significa 0 eventi). ' + WINDPREV_LABEL + '.';
+        if (!res) return 'Raffiche forti (centraline) non disponibile: nessun dato (dati centraline non caricati). ' + WINDPREV_LABEL + '.';
         if (!res.available) {
-            var why = res.null_reason === 'dati_best_match_non_caricati' ? 'dati punti best_match non ancora caricati'
-                : (res.null_reason || 'motivo non dichiarato');
-            return 'Vento forte (stima) non disponibile: ' + why + ' (nessun punto mostrato, non significa 0 eventi). ' + WINDPREV_LABEL + '.';
+            var why = res.null_reason === 'dati_centraline_non_caricati' ? 'dati centraline non caricati' : (res.null_reason || 'motivo non dichiarato');
+            return 'Raffiche forti (centraline) non disponibile: nessun dato (' + why + '; non significa 0 stazioni oltre soglia). ' + WINDPREV_LABEL + '.';
         }
         var thr = res.thresholds || windPrevThresholds();
-        var sel = windPrevSelectionLabel(res);
-        var maxTxt = (res.maxGust !== null && res.maxGust !== undefined) ? ('max ' + windPrevNum(res.maxGust, 1) + ' km/h') : 'max n/d';
-        if (!res.events.length) {
-            return 'Nessun punto con raffica >' + thr[0] + ' km/h nella selezione (' + sel + '): 0 punti su ' + res.total +
-                ' (' + res.withData + ' con dato, ' + res.missing + ' senza dato; ' + maxTxt + '). ' + WINDPREV_LABEL + '.';
+        var latestTxt = (res.latestObs !== null && res.latestObs !== undefined)
+            ? ('ultima lettura ' + windPrevClockUtc(res.latestObs) + ' \u00b7 ' + windPrevAgeMinText((res.now - res.latestObs) / 60000))
+            : 'nessuna lettura di raffica';
+        var countsTxt = windPrevCountsText(res);
+        if (!res.withGust) {
+            return 'Nessun dato di raffica osservata nelle centraline (' + countsTxt + '; ' + latestTxt + '). ' + WINDPREV_LABEL + '.';
         }
-        return res.events.length + ' ' + (res.events.length === 1 ? 'punto' : 'punti') + ' con raffica >' + thr[0] + ' km/h su ' + res.total +
-            ' punti reali (' + res.withData + ' con dato, ' + res.missing + ' senza dato) \u00b7 >' + thr[1] + ': ' + res.counts.above40 +
-            ' \u00b7 >' + thr[2] + ': ' + res.counts.above60 + ' \u00b7 >' + thr[3] + ': ' + res.counts.above80 +
-            ' \u00b7 ' + maxTxt + ' \u00b7 ' + sel + ' \u00b7 ' + WINDPREV_LABEL + '.';
+        var maxTxt = 'max ' + windPrevNum(res.maxGust, 1) + ' km/h';
+        if (!res.events.length) {
+            return 'Nessuna stazione con raffica >' + thr[0] + ' km/h tra le ' + countsTxt + ' (oltre ' + thr[0] + ': 0 \u00b7 ' + maxTxt + ' \u00b7 ' + latestTxt + '). ' + WINDPREV_LABEL + '.';
+        }
+        return res.events.length + ' ' + (res.events.length === 1 ? 'stazione' : 'stazioni') + ' con raffica >' + thr[0] + ' km/h tra le ' + countsTxt +
+            ' \u00b7 >' + thr[1] + ': ' + res.counts.above40 + ' \u00b7 >' + thr[2] + ': ' + res.counts.above60 + ' \u00b7 >' + thr[3] + ': ' + res.counts.above80 +
+            ' \u00b7 ' + maxTxt + ' \u00b7 ' + latestTxt + ' \u00b7 ' + WINDPREV_LABEL + '.';
     }
     function windPrevMetaText(res) {
         if (!res || !res.available) return '';
         var thr = res.thresholds || windPrevThresholds();
-        var d0 = (typeof datasetState !== 'undefined' && datasetState && datasetState.day0) ? datasetState.day0 : 'n/d';
-        var gen = (typeof datasetState !== 'undefined' && datasetState && datasetState.generatedAt) ? datasetState.generatedAt : 'n/d';
-        return 'Punti reali: ' + res.total + ' (Open-Meteo best_match, meteorisk-points.json, dataset ' + d0 + ' \u00b7 generato ' + gen + '). ' +
-            'Raffiche orarie windgusts_10m (km/h) = massimo per punto nelle 24 h del giorno selezionato oppure nell\'ora selezionata. ' +
+        var meta = windPrevStationsMeta();
+        var gen = (meta && meta.generatedAt) ? Number(meta.generatedAt) : null;
+        return 'Centraline: ' + res.total + ' nel file (' + res.fresh + ' valide entro ' + res.maxAgeMin + ' min = STATIONS_MAX_OBS_AGE_MIN, stesso filtro delle etichette Centraline; ' + res.stale + ' oltre). ' +
+            'Raffica osservata: wind_gust_10m (m/s -> km/h), presente su ' + res.withGust + '/' + res.fresh + ' valide (' + windPrevNum(res.coveragePct, 1) + '%). ' +
             'Soglie >' + thr[0] + '/' + thr[1] + '/' + thr[2] + '/' + thr[3] + ' km/h = WIND_GUST_LEVEL_THRESHOLDS condivise con badge e fill della mappa dei rischi (R2). ' +
-            'Lista: primi ' + WINDPREV_LIST_MAX + ' punti per raffica; marker sulla mappa per tutti i punti oltre soglia.';
+            'Lista: primi ' + WINDPREV_LIST_MAX + ' stazioni per raffica; marker sulla mappa per tutte le stazioni oltre soglia. ' +
+            'Ultima lettura ' + (res.latestObs !== null ? windPrevClockUtc(res.latestObs) + ' (' + windPrevAgeMinText((res.now - res.latestObs) / 60000) + ')' : 'n/d') +
+            ' \u00b7 file generato ' + (gen ? windPrevClockUtc(gen) + ' (' + windPrevAgeMinText((res.now - gen) / 60000) + ')' : 'n/d') + '.';
     }
-    function windPrevRowHtml(ev, selLabel) {
+    function windPrevRowHtml(ev) {
         var posAttr = ' data-wp-pos="' + ev.lon + ',' + ev.lat + '"';
         var thr = windPrevThresholds();
         var lo = ev.level === 1 ? thr[0] : thr[ev.level - 1];
-        var tip = WINDPREV_LABEL + ' \u00b7 ' + windPrevPointLabel(ev) + ' \u00b7 raffica ' + windPrevNum(ev.gust, 1) +
-            ' km/h (' + ev.levelWord + ', >' + lo + ' km/h) \u00b7 clic per centrare la mappa';
+        var obsTxt = windPrevClockUtc(ev.time) + ' (' + windPrevAgeMinText(ev.ageMin) + ')';
+        var tip = WINDPREV_LABEL + ' \u00b7 ' + windPrevStationLabel(ev) + ' \u00b7 raffica ' + windPrevNum(ev.gust, 1) +
+            ' km/h (' + ev.levelWord + ', >' + lo + ' km/h) \u00b7 lettura ' + obsTxt + ' \u00b7 clic per centrare la mappa';
         return '<div class="sc-phenomena-row sc-windprev-row" data-wp-key="' + windPrevEsc(ev.event_id || '') + '"' + posAttr +
             ' title="' + windPrevEsc(tip) + '">' +
-            '<span class="sc-phenomena-head"><b>Vento forte (stima)</b> \u00b7 #' + ev.rank + ' ' + windPrevEsc(windPrevPointLabel(ev)) +
+            '<span class="sc-phenomena-head"><b>Raffiche forti (centraline)</b> \u00b7 #' + ev.rank + ' ' + windPrevEsc(windPrevStationLabel(ev)) +
             ' \u00b7 raffica <b>' + windPrevNum(ev.gust, 1) + ' km/h</b> \u00b7 ' + windPrevEsc(ev.levelWord) +
-            ' (L' + ev.level + ') \u00b7 ' + windPrevEsc(selLabel || '') + ' \u00b7 ' + windPrevEsc(WINDPREV_LABEL) + '</span></div>';
+            ' (L' + ev.level + ') \u00b7 lettura ' + windPrevEsc(obsTxt) + ' \u00b7 ' + windPrevEsc(WINDPREV_LABEL) + '</span></div>';
     }
-    function windPrevPopupHtml(ev, selLabel) {
+    function windPrevPopupHtml(ev) {
         var thr = windPrevThresholds();
         var lo = ev.level === 1 ? thr[0] : thr[ev.level - 1];
         var hi = ev.level < 4 ? (' \u2013 ' + thr[ev.level] + ' km/h') : '';
         return '<div style="max-width:300px;font:11px/1.4 system-ui,sans-serif;">' +
-            '<div style="font-weight:700;color:#e2e8f0;">Vento forte (stima) \u00b7 ' + windPrevEsc(windPrevPointLabel(ev)) + '</div>' +
+            '<div style="font-weight:700;color:#e2e8f0;">Raffiche forti (centraline) \u00b7 ' + windPrevEsc(windPrevStationLabel(ev)) + '</div>' +
             '<div style="color:#2dd4bf;font-weight:700;">' + windPrevEsc(WINDPREV_LABEL) + '</div>' +
-            '<div style="color:#e2e8f0;">raffica prevista <b>' + windPrevNum(ev.gust, 1) + ' km/h</b> \u00b7 ' + windPrevEsc(ev.levelWord) +
+            '<div style="color:#e2e8f0;">raffica osservata <b>' + windPrevNum(ev.gust, 1) + ' km/h</b> (' + windPrevNum(ev.gust_ms, 1) + ' m/s) \u00b7 ' + windPrevEsc(ev.levelWord) +
             ' (>' + lo + hi + ', L' + ev.level + ')</div>' +
-            '<div style="color:#94a3b8;">' + windPrevEsc(selLabel || '') + ' \u00b7 ' + windPrevNum(ev.lat, 2) + '\u00b0N ' + windPrevNum(ev.lon, 2) + '\u00b0E</div>' +
-            '<div style="color:#94a3b8;">Raffica prevista dal modello (best_match), non osservata: le centraline restano un layer separato. Soglie = stesse soglie di badge/fill della mappa dei rischi.</div>' +
+            '<div style="color:#94a3b8;">lettura ' + windPrevClockUtc(ev.time) + ' \u00b7 ' + windPrevAgeMinText(ev.ageMin) + ' \u00b7 ' + windPrevNum(ev.lat, 2) + '\u00b0N ' + windPrevNum(ev.lon, 2) + '\u00b0E</div>' +
+            '<div style="color:#94a3b8;">Centralina al suolo: wind_gust_10m osservato (MeteoHub / Agenzia ItaliaMeteo, CC BY 4.0). Nessuna previsione: soglie = stesse soglie di badge/fill della mappa dei rischi.</div>' +
             '</div>';
     }
     function windPrevRemoveLayer() {
@@ -15733,33 +15740,45 @@ removeLightningTile();
             windPrevLayer = null;
         }
     }
-    function windPrevRefresh() {
+    async function windPrevRefresh() {
         if (!windPrevActive) return null;
         var box = document.getElementById('live-windprev-box');
         if (box) box.style.display = '';
-        var sel = windPrevSelection();
-        var raw = windPrevPointsData();
-        var res = windPrevEventsFromPoints(raw.points, sel.day, sel.hour);
-        res.selection = sel;
-        if (!raw.storeLoaded || !raw.points.length) {
-            res.available = false;
-            res.null_reason = raw.storeLoaded ? 'nessun_punto_reale' : 'dati_best_match_non_caricati';
-            res.events = [];
+        var seq = ++windPrevLoadSeq;
+        var loadErr = null;
+        try {
+            if (typeof stationsLoad === 'function') await stationsLoad(false);
+        } catch (e) { loadErr = e && e.message ? e.message : String(e); }
+        if (!windPrevActive || seq !== windPrevLoadSeq) return windPrevLastRender;
+        var stations = windPrevStations();
+        var res;
+        if (!stations) {
+            res = windPrevEventsFromStations(null, Date.now(), windPrevMaxAgeMin());
+            var reason = loadErr;
+            if (!reason && typeof stationsError !== 'undefined' && stationsError) reason = String(stationsError);
+            if (!reason && typeof stationsError !== 'undefined' && stationsError === null && typeof stationsLoading !== 'undefined' && stationsLoading) reason = 'caricamento centraline in corso';
+            res.null_reason = reason || 'dati_centraline_non_caricati';
+        } else {
+            res = windPrevEventsFromStations(stations, Date.now(), windPrevMaxAgeMin());
+            var meta = windPrevStationsMeta();
+            if (meta && meta.generatedAt) res.generatedAt = Number(meta.generatedAt);
         }
         windPrevRemoveLayer();
+        var titleEl = document.getElementById('live-windprev-title');
         var statusEl = document.getElementById('live-windprev-status');
         var listEl = document.getElementById('live-windprev-list');
         var metaEl = document.getElementById('live-windprev-meta');
+        if (titleEl) titleEl.innerText = windPrevTitleText(res);
         if (statusEl) statusEl.innerText = windPrevStatusText(res);
         if (metaEl) metaEl.innerText = windPrevMetaText(res);
         if (listEl) {
             var html = '';
             if (res.available) {
                 var lim = Math.min(res.events.length, WINDPREV_LIST_MAX);
-                for (var i = 0; i < lim; i++) html += windPrevRowHtml(res.events[i], sel.label);
+                for (var i = 0; i < lim; i++) html += windPrevRowHtml(res.events[i]);
                 if (res.events.length > lim) {
                     html += '<div class="sc-phenomena-row" style="cursor:default;color:#94a3b8;"><span class="sc-phenomena-head">\u2026 primi ' +
-                        lim + ' di ' + res.events.length + ' punti: gli altri ' + (res.events.length - lim) + ' sono marker sulla mappa.</span></div>';
+                        lim + ' di ' + res.events.length + ' stazioni: le altre ' + (res.events.length - lim) + ' sono marker sulla mappa.</span></div>';
                 }
             }
             listEl.innerHTML = html;
@@ -15775,8 +15794,8 @@ removeLightningTile();
                     pane: 'markerPane', radius: WINDPREV_RADII[ev.level] || 6, weight: 1.5, color: '#0f172a', opacity: 1,
                     fillColor: color, fillOpacity: 0.9
                 });
-                mk.bindPopup(windPrevPopupHtml(ev, sel.label));
-                mk.bindTooltip('Vento forte (stima) \u00b7 raffica ' + windPrevNum(ev.gust, 1) + ' km/h \u00b7 ' + windPrevPointLabel(ev) + ' \u00b7 ' + WINDPREV_LABEL, { sticky: true });
+                mk.bindPopup(windPrevPopupHtml(ev));
+                mk.bindTooltip('Raffiche forti (centraline) \u00b7 raffica ' + windPrevNum(ev.gust, 1) + ' km/h \u00b7 ' + windPrevStationLabel(ev) + ' \u00b7 lettura ' + windPrevClockUtc(ev.time) + ' \u00b7 ' + WINDPREV_LABEL, { sticky: true });
                 if (mk.on) mk.on('click', function(p) { return function() { windPrevCenterOn(p); }; }([ev.lon, ev.lat]));
                 markers.push(mk);
             }
@@ -15784,17 +15803,15 @@ removeLightningTile();
         }
         windPrevLastRender = {
             ok: !!res.available, available: !!res.available, null_reason: res.null_reason || null,
-            selection: sel, total: res.total, withData: res.withData, missing: res.missing,
-            counts: res.counts, maxGust: res.maxGust, thresholds: res.thresholds,
+            thresholds: res.thresholds, maxAgeMin: res.maxAgeMin,
+            total: res.total, fresh: res.fresh, stale: res.stale, withGust: res.withGust, missing: res.missing,
+            coveragePct: res.coveragePct, counts: res.counts, maxGust: res.maxGust,
+            latestObs: res.latestObs, generatedAt: res.generatedAt || null, now: res.now,
             eventCount: res.events.length,
             layerCount: windPrevLayer ? windPrevLayer.getLayers().length : 0,
             events: res.events.slice(0, WINDPREV_LIST_MAX), label: WINDPREV_LABEL
         };
         return windPrevLastRender;
-    }
-    function windPrevRefreshForSelection() {
-        if (!windPrevActive) return null;
-        return windPrevRefresh();
     }
     function toggleLiveWindPrev() {
         liveShowWindPrev = !liveShowWindPrev;
@@ -15809,8 +15826,11 @@ removeLightningTile();
         var box = document.getElementById('live-windprev-box');
         if (box) box.style.display = on ? '' : 'none';
         if (!on) {
+            windPrevLoadSeq++;
             windPrevRemoveLayer();
             windPrevLastRender = null;
+            var titleOff = document.getElementById('live-windprev-title');
+            if (titleOff) titleOff.innerText = WINDPREV_TITLE_OFF;
             var listOff = document.getElementById('live-windprev-list');
             if (listOff) listOff.innerHTML = '';
             var stOff = document.getElementById('live-windprev-status');
@@ -15821,7 +15841,7 @@ removeLightningTile();
         }
         windPrevRefresh();
     }
-    //#livewindprev1325# END
+    //#livewindobs1326# END
 
 
     async function toggleLivePanel() {
@@ -15902,7 +15922,7 @@ removeLightningTile();
             var liveRainEstBtn = document.getElementById('live-toggle-rainest');
             if (liveRainEstBtn) liveRainEstBtn.classList.remove('on');
             if (typeof rainEstSetActive === 'function') rainEstSetActive(false);
-            // 1.3.2.5 - vento forte (previsione): si spegne con il pannello LIVE.
+            // 1.3.2.6 - raffiche forti (centraline, osservate): si spengono con il pannello LIVE.
             if (typeof liveShowWindPrev !== 'undefined') liveShowWindPrev = false;
             var liveWindPrevBtn = document.getElementById('live-toggle-windprev');
             if (liveWindPrevBtn) liveWindPrevBtn.classList.remove('on');
@@ -16077,7 +16097,7 @@ removeLightningTile();
         // 1.3.1.22 - eventi LIVE C+D seguono il refresh del LIVE (5 min).
         if (liveShowHailEst) hailEstRefresh();
         if (liveShowRainEst) rainEstRefresh();
-        // 1.3.2.5 - vento forte (previsione) segue il refresh del LIVE (5 min).
+        // 1.3.2.6 - raffiche forti (centraline, osservate) seguono il refresh del LIVE (5 min).
         if (liveShowWindPrev) windPrevRefresh();
     }
 
@@ -45854,8 +45874,6 @@ function renderContinuousOverlay() {
         // 1.3.1.11 - il layer/pannello Criticita' DPC segue il giorno anche quando
         // selectDay() viene chiamata senza un click sul .day-selector.
         if (typeof window.hydroRefreshForDay === 'function') window.hydroRefreshForDay();
-        // 1.3.2.5 - vento forte (previsione): segue il giorno selezionato.
-        if (typeof windPrevRefreshForSelection === 'function') windPrevRefreshForSelection();
     }
 
     //#pure# BEGIN dayMapping
@@ -45996,8 +46014,6 @@ function renderContinuousOverlay() {
         updateUI();
         refreshRiskSummary();
         syncHourSlider();
-        // 1.3.2.5 - vento forte (previsione): segue l'ora selezionata.
-        if (typeof windPrevRefreshForSelection === 'function') windPrevRefreshForSelection();
     }
 
     // --- Selettore orario a SLIDER sotto la mappa (sostituisce la tendina) ---
@@ -46028,8 +46044,6 @@ function renderContinuousOverlay() {
         currentHour = h;
         updateUI();
         refreshRiskSummary();
-        // 1.3.2.5 - vento forte (previsione): segue l'ora scelta con lo slider.
-        if (typeof windPrevRefreshForSelection === 'function') windPrevRefreshForSelection();
     }
     function hourSliderCommit(value) {
         if (hourSliderDebounceTimer) { clearTimeout(hourSliderDebounceTimer); hourSliderDebounceTimer = null; }
