@@ -132,7 +132,10 @@ function makeSandbox(fetchImpl) {
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  vm.runInContext(block, sandbox);
+  // 1.3.2.7 - helper aria-pressed usato dai toggle LIVE.
+  const setToggleMatch = html.match(/function mriSetToggleButton\(btn, on\) \{[\s\S]*?\n    \}/);
+  if (!setToggleMatch) throw new Error('mriSetToggleButton non trovata');
+  vm.runInContext(setToggleMatch[0] + '\n' + block, sandbox);
   return sandbox;
 }
 

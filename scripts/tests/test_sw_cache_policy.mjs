@@ -207,11 +207,11 @@ ok('A13: cache separate per tile e frame (la potatura non tocca i WebP prevision
   /var APP_CACHES = \[CACHE_NAME, TILE_CACHE, FRAME_CACHE\];/.test(swSrc),
   'tile=' + TILE_CACHE_SW + ' frame=' + FRAME_CACHE_SW);
 ok('A14: satellite/manifest.json usa il network-first degli indici',
-  /RE_SAT_MANIFEST\.test\(path\)\) \{ event\.respondWith\(networkFirstIndex\(request\)\); return; \}/.test(swSrc));
+  /RE_SAT_MANIFEST\.test\(path\)\) \{ event\.respondWith\(networkFirstIndex\(request, event\)\); return; \}/.test(swSrc));
 ok('A15: WebP run-scoped: regex /runs/<run_id>/ e cacheFirstPure dichiarati',
-  /var RE_RENDERED_WEBP_RUNSCOPED = /.test(swSrc) && /function cacheFirstPure\(request\)/.test(swSrc));
+  /var RE_RENDERED_WEBP_RUNSCOPED = /.test(swSrc) && /function cacheFirstPure\(request, event\)/.test(swSrc));
 ok('A16: il dispatcher usa cacheFirstPure SOLO per i run-scoped, cacheFirst per il legacy',
-  /RE_RENDERED_WEBP_RUNSCOPED\.test\(path\) \? cacheFirstPure\(request\) : cacheFirst\(request\)/.test(swSrc));
+  /RE_RENDERED_WEBP_RUNSCOPED\.test\(path\) \? cacheFirstPure\(request, event\) : cacheFirst\(request, event\)/.test(swSrc));
 ok('A17: il commento dichiara cache-first puro e 0 B di rete per i run-scoped',
   /CACHE-FIRST PURO/.test(swSrc) && /0 B di rete/.test(swSrc));
 
@@ -224,10 +224,17 @@ ok('A17: il commento dichiara cache-first puro e 0 B di rete per i run-scoped',
   await installEvent.pending;
   const appStore = h.caches._map(CACHE_NAME_SW);
   const installKeys = Array.from(appStore.keys());
-  ok('B2: install precache SOLO i 3 asset dichiarati (html, manifest, offline.html)',
-    h.flags.skipWaiting === true && appStore.size === 3 && h.caches._stores.size === 1 &&
-    installKeys.every((k) => /(index\.html|manifest\.webmanifest|offline\.html)$/.test(k)) &&
-    h.fetchCalls.length === 3, JSON.stringify(installKeys));
+  // 1.3.2.7 - il precache aggiunge Leaflet locale (css/js) e i 4 URL CDN di fallback.
+  ok('B2: install precache shell + Leaflet locale + CDN fallback (3 + 2 + 4 = 9 URL)',
+    h.flags.skipWaiting === true && appStore.size === 9 && h.caches._stores.size === 1 &&
+    installKeys.some((k) => /index\.html$/.test(k)) &&
+    installKeys.some((k) => /manifest\.webmanifest$/.test(k)) &&
+    installKeys.some((k) => /offline\.html$/.test(k)) &&
+    installKeys.some((k) => /data\/geography\/leaflet\/leaflet\.css$/.test(k)) &&
+    installKeys.some((k) => /data\/geography\/leaflet\/leaflet\.js$/.test(k)) &&
+    installKeys.some((k) => /unpkg\.com\/leaflet@1\.9\.4\/dist\/leaflet\.js$/.test(k)) &&
+    installKeys.some((k) => /cdn\.jsdelivr\.net\/npm\/leaflet@1\.9\.4\/dist\/leaflet\.css$/.test(k)) &&
+    h.fetchCalls.length === 9, JSON.stringify(installKeys));
 
   h.caches._map(CACHE_NAME_SW).set('https://x/y', new Response('cur', { status: 200 }));
   h.caches._map(TILE_CACHE_SW).set('https://x/t', new Response('tile', { status: 200 }));
@@ -861,6 +868,53 @@ for (const wf of ['deploy-pages.yml', 'radar-engine.yml', 'update-weather-data.y
   const p = path.join(wfDir, wf);
   const body = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
   ok(`J: ${wf} copia sw.js in _site/sw.js`, /cp sw\.js _site\/sw\.js/.test(body));
+}
+
+// ---------- R. 1.3.2.7: Leaflet locale/CDN in cache e waitUntil sui rami cache ----------
+{
+  const h = buildContext();
+  h.ctx._respond = async (u) => new Response(/leaflet/.test(u) ? ('LEAFLET-' + (/\.css/.test(u) ? 'css' : 'js')) : 'SHELL', { status: 200 });
+  const installEvent = { waitUntil: (p) => { installEvent.pending = p; } };
+  h.fire('install', installEvent);
+  await installEvent.pending;
+  h.ctx._respond = async () => { throw new Error('offline'); };
+  const callsBefore = h.fetchCalls.length;
+  const localJs = 'https://meteoriskitalia-netizen.github.io/MeteoRisk-Light-v2/data/geography/leaflet/leaflet.js';
+  const cdnCss = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+  const rLocal = await (await h.dispatchFetch(new Request(localJs))).responded;
+  const rCdn = await (await h.dispatchFetch(new Request(cdnCss))).responded;
+  const bLocal = await rLocal.text();
+  const bCdn = await rCdn.text();
+  ok('R1: offline con CDN bloccati Leaflet locale e CSS CDN arrivano dal precache (cache-first, 0 rete)',
+    bLocal === 'LEAFLET-js' && bCdn === 'LEAFLET-css' && h.fetchCalls.length === callsBefore,
+    `local=${bLocal} cdn=${bCdn} calls=${h.fetchCalls.length - callsBefore}`);
+  const h2 = buildContext();
+  h2.ctx._respond = async () => new Response('{"v":1}', { status: 200, headers: IDX_JSON });
+  const eIdx = await h2.dispatchFetch(new Request(IDX));
+  await eIdx.responded;
+  const eSwr = await h2.dispatchFetch(new Request('https://raw.githubusercontent.com/meteoriskitalia-netizen/MeteoRisk-Light-v2/refs/heads/fm2-rendered/data/fm2-rendered/north/ncep_gfs025/runs/x/manifest.json'));
+  await eSwr.responded;
+  const eCf = await h2.dispatchFetch(new Request('https://raw.githubusercontent.com/meteoriskitalia-netizen/MeteoRisk-Light-v2/refs/heads/fm2-rendered/data/fm2-rendered/north/ncep_gfs025/temperature_2m/2026102300.webp'));
+  await eCf.responded;
+  const ePure = await h2.dispatchFetch(new Request('https://raw.githubusercontent.com/meteoriskitalia-netizen/MeteoRisk-Light-v2/refs/heads/fm2-rendered/data/fm2-rendered/europa/ecmwf_ifs025/runs/20261217T180000Z/geopotential_height_500hPa/2026-12-17T1800.webp'));
+  await ePure.responded;
+  ok('R2: waitUntil passato a networkFirstIndex, staleWhileRevalidate, cacheFirst e cacheFirstPure',
+    eIdx.waits.length >= 1 && eSwr.waits.length >= 1 && eCf.waits.length >= 1 && ePure.waits.length >= 1,
+    `waits=${[eIdx.waits.length, eSwr.waits.length, eCf.waits.length, ePure.waits.length]}`);
+  await Promise.all([...eIdx.waits, ...eSwr.waits, ...eCf.waits, ...ePure.waits]);
+  // R3: con cache piena e rete lenta (timeout indici) il ramo timeout passa comunque waitUntil.
+  const h3 = buildContext();
+  h3.ctx._respond = async () => new Response('{"t":1}', { status: 200, headers: IDX_JSON });
+  await (await h3.dispatchFetch(new Request(IDX))).responded;
+  await new Promise((r) => setTimeout(r, 10));
+  vm.runInContext('INDEX_TIMEOUT_MS = 25;', h3.ctx);
+  h3.ctx._respond = () => new Promise((res) => setTimeout(() => res(new Response('{"t":2}', { status: 200, headers: IDX_JSON })), 90));
+  const eT = await h3.dispatchFetch(new Request(IDX));
+  const bodyT = await (await eT.responded).text();
+  await new Promise((r) => setTimeout(r, 110));
+  ok('R3: timeout networkFirstIndex serve cache stale ma la fetch tardiva resta viva (waitUntil) e aggiorna la cache',
+    bodyT === '{"t":1}' && eT.waits.length >= 1 && (await bodyOfCache(h3, IDX)) === '{"t":2}',
+    `body=${bodyT} waits=${eT.waits.length} cache=${await bodyOfCache(h3, IDX)}`);
 }
 
 console.log(failures === 0 ? '\nRESULT: PASS' : `\nRESULT: FAIL (${failures})`);

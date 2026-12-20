@@ -138,9 +138,11 @@ ok('la nota DOM viene aggiornata con la frase misurata',
 ok('senza reliability_by_lead la frase resta quella statica',
   ctx.nowcastReliabilityText({ available: true, leads: leads }) === null);
 const htmlNote = src.match(/id="nowcast-legend-note"[^>]*>([^<]*)</);
-ok('il markup ha una frase statica MISURATA (non «dopo 30 minuti cala»)',
-  !!htmlNote && /misurato su 24 casi/.test(htmlNote[1]) &&
-  /CSI 0,16 contro 0,17/.test(htmlNote[1]) && !/dopo 30 minuti/.test(htmlNote[1]),
+// 1.3.2.7 - assert stale riallineato al testo statico reale del markup (la frase
+// numerica sui 24 casi e' quella dinamica di nowcastReliabilityText, verificata sopra).
+ok('il markup ha una frase statica coerente col troncamento a +90 (non «dopo 30 minuti cala»)',
+  !!htmlNote && /nowcast si ferma a \+90 minuti/.test(htmlNote[1]) &&
+  /1,65x a \+120/.test(htmlNote[1]) && !/dopo 30 minuti/.test(htmlNote[1]),
   htmlNote ? htmlNote[1] : 'mancante');
 
 // ---------- 4. nessun limite a +60 nel client ----------

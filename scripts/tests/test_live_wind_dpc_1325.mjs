@@ -211,8 +211,8 @@ check('D1: selectDay/selectHour/applyHourSelection NON richiamano piu\' un refre
   !/windPrev/.test(html.slice(html.indexOf('function selectDay('), html.indexOf('function selectDay(') + 3500)) &&
   !/windPrev/.test(html.slice(html.indexOf('function selectHour('), html.indexOf('function selectHour(') + 700)) &&
   !/windPrev/.test(html.slice(html.indexOf('function applyHourSelection('), html.indexOf('function applyHourSelection(') + 700)));
-check('D2: refreshLivePanel aggiorna le raffiche; la chiusura del LIVE spegne le raffiche e il box DPC; l\'apertura attiva il box DPC',
-  /if \(liveShowWindPrev\) windPrevRefresh\(\);/.test(html) &&
+check('D2: refreshLivePanel aggiorna le centraline/raffiche via stationsLiveRefreshTick; la chiusura del LIVE spegne le raffiche e il box DPC; l\'apertura attiva il box DPC',
+  /if \(typeof stationsLiveRefreshTick === 'function'\) stationsLiveRefreshTick\(\);/.test(html) &&
   /if \(typeof liveShowWindPrev !== 'undefined'\) liveShowWindPrev = false;[\s\S]{0,500}windPrevSetActive\(false\);[\s\S]{0,300}window\.hydroLiveBoxSetActive\(false\)/.test(html) &&
   /if \(livePanelEl\) livePanelEl\.classList\.add\('active'\);\n\s*\/\/ 1\.3\.2\.5[\s\S]{0,400}window\.hydroLiveBoxSetActive\(true\);/.test(html));
 check('D3: hydroRefreshForDay aggiorna renderLiveBox e carica se il box LIVE e\' attivo; load/toggleHydroLayer aggiornano il box',

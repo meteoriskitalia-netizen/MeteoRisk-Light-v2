@@ -6,6 +6,7 @@
     <title>MeteoRisk Italia – Light v1.2 - Educational / Public Edition</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
     <!-- 1.3.2.2 - preconnect verso API DPC e origin S3 dei tile SRI (riduce DNS/TLS al primo uso) -->
     <link rel="preconnect" href="https://radar-api.protezionecivile.it" crossorigin="anonymous">
     <link rel="preconnect" href="https://s3-prod-dpc-radar-webp-cache.s3.eu-south-1.amazonaws.com" crossorigin="anonymous">
@@ -85,16 +86,25 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         // fallback jsdelivr; se fallisce anche lui, impostata window.__leafletFailed.
         // Con leafletCdn=false viene impostato window.__leafletDisabled e NON viene
         // scritto alcun tag (nessuna richiesta verso unpkg/jsdelivr).
+        // 1.3.2.7 - Leaflet LOCALE (stessa origine, precached dal SW) e non piu' il CDN
+        // parser-blocking: con CDN bloccati/offline la pagina non resta in loading.
+        // Fallback CDN solo se il file locale manca (unpkg -> jsdelivr).
         if (isFeatureEnabled('leafletCdn')) {
             var __leafletCss = document.getElementById('leaflet-css');
             if (__leafletCss) {
-                __leafletCss.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+                __leafletCss.href = 'data/geography/leaflet/leaflet.css';
                 __leafletCss.addEventListener('error', function() {
-                    this.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+                    if (this.getAttribute('data-cdn-fallback') === '1') {
+                        this.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+                        this.setAttribute('data-cdn-fallback', '2');
+                    } else {
+                        this.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+                        this.setAttribute('data-cdn-fallback', '1');
+                    }
                 });
             }
-            document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>');
-            document.write('<script>if (!window.L) { var __lsx = document.createElement("script"); __lsx.src = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"; __lsx.onerror = function() { window.__leafletFailed = true; }; document.head.appendChild(__lsx); }<\/script>');
+            document.write('<script src="data/geography/leaflet/leaflet.js"><\/script>');
+            document.write('<script>if (!window.L) { var __lcdn = document.createElement("script"); __lcdn.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; __lcdn.onerror = function() { var __ljs = document.createElement("script"); __ljs.src = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"; __ljs.onerror = function() { window.__leafletFailed = true; }; document.head.appendChild(__ljs); }; document.head.appendChild(__lcdn); }<\/script>');
         } else {
             window.__leafletDisabled = true;
         }
@@ -109,7 +119,7 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
 
         .time-controls { max-width: 1200px; margin: 0 auto 14px auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
         .day-selector { display: flex; background: #1e293b; padding: 4px; border-radius: 8px; border: 1px solid #334155; }
-        .day-btn { background: transparent; border: none; color: #94a3b8; padding: 7px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 12px; }
+        .day-btn { background: transparent; border: none; color: #94a3b8; padding: 7px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 12px; min-height: 32px; }
         .day-btn.active { background: #0284c7; color: #ffffff; }
 
         /* 1.3.0.59 - Selettore modalita' (Pro / Semplice / Sviluppo) nell'HEADER. */
@@ -1492,7 +1502,7 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
             .app-title p { font-size: 11px; line-height: 1.45; }
             .time-controls { width: 100%; }
             .day-selector { flex: 1; }
-            .day-btn { flex: 1; text-align: center; min-height: 0; padding: 6px 10px; font-size: 11px; }
+            .day-btn { flex: 1; text-align: center; min-height: 32px; padding: 6px 10px; font-size: 11px; }
             /* 1.0.0.14 — TOGGLE A DIMENSIONE COSTANTE: la riga dei toggle è una CSS grid
                "repeat(auto-fill, minmax(140px,1fr))": ogni toggle ha larghezza fissa e
                identica, che NON cambia mai quando si apre/chiude il player o quando
@@ -2145,6 +2155,10 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                  overflow-x: auto; overflow-y: hidden; gap: 8px;
                  align-items: center; width: 100%; padding-bottom: 2px;
                  scrollbar-width: thin; }
+  /* 1.3.2.7 - la riga prodotto va a capo e #product-status ha una riga propria:
+     prima finiva fuori viewport (x 400-436 su 390) dentro il contenitore scrollabile. */
+  #product-select-row { flex-wrap: wrap !important; overflow-x: visible !important; row-gap: 6px; }
+  #product-status { flex: 1 0 100%; order: 99; white-space: normal; overflow-wrap: anywhere; }
   .mp-switch, .mp-select { min-height: 32px; height: 32px; width: auto;
                            padding: 2px 6px; gap: 4px; font-size: 11px; }
   .mp-switch .mp-label, .mp-select .mp-label { font-size: 11px; }
@@ -2336,11 +2350,11 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
 <div class="panel-live" id="live-panel">
     <div class="live-header">
         <span class="live-dot"></span> <strong>LIVE · TEMPO REALE</strong>
-        <span id="live-subtitle" style="font-size:10px;color:#94a3b8;">Satellite + radar live · Struttura convettiva, centraline e area Doppler (toggle)</span>
+        <span id="live-subtitle" style="font-size:10px;color:#94a3b8;">Satellite + radar live · toggle: Struttura convettiva, celle tracciate, centraline, campo centraline, raffiche forti, pioggia intensa, grandine, neve stimata/METAR, AFA, area Doppler</span>
     </div>
     <div class="sc-toggles">
-        <button type="button" id="live-toggle-supercells" class="sc-toggle" onclick="toggleLiveSupercells()" title="Record di struttura convettiva (data/radar/convective_structures.json) e fenomeni osservati, riusati dal pannello Struttura convettiva e mostrati qui nel pannello LIVE">Struttura convettiva</button>
-        <button type="button" id="live-toggle-stations" class="sc-toggle" onclick="toggleLiveStations()" title="Strato delle centraline osservate (data/stations/, MeteoHub/ItaliaMeteo, CC BY 4.0): etichette con la temperatura a 2 m. Indipendente dalla sorgente METAR/Modelli/Centraline del pannello.">Centraline</button>
+        <button type="button" id="live-toggle-supercells" class="sc-toggle" aria-pressed="false" onclick="toggleLiveSupercells()" title="Record di struttura convettiva (data/radar/convective_structures.json) e fenomeni osservati, riusati dal pannello Struttura convettiva e mostrati qui nel pannello LIVE">Struttura convettiva</button>
+        <button type="button" id="live-toggle-stations" class="sc-toggle" aria-pressed="false" onclick="toggleLiveStations()" title="Strato delle centraline osservate (data/stations/, MeteoHub/ItaliaMeteo, CC BY 4.0): etichette con la temperatura a 2 m. Indipendente dalla sorgente METAR/Modelli/Centraline del pannello.">Centraline</button>
         <!-- 1.3.1.16 - NEVE ATTUALE nel pannello LIVE, due layer DISTINTI e dichiarati
              (sostituiscono il vecchio layer «Neve prevista (punti 306)», rimosso:
              la neve prevista e' la mappa «Piogge previste» ECMWF della 1.3.1.15).
@@ -2352,8 +2366,8 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 data/latest/snow_metar.json (snapshot server-side IEM IT__ASOS,
                 parsing WMO, QC wet-bulb <= 2,5 C); se 0 stazioni lo dichiara.
              Entrambi indipendenti dalla sorgente del pannello; default OFF. -->
-        <button type="button" id="live-toggle-snowest" class="sc-toggle" onclick="toggleLiveSnowEst()" title="STIMA, non osservazione: overlay raster da SRI DPC (> 0,1 mm/h) e Tw = Stull 2011 da TEMP DPC (~2 km) + umidita' Open-Meteo; neve Tw <= 0,5 C (tratteggio ciano), mista 0,5 < Tw <= 1,5 C (tratteggio ambra). Dati data/radar/snow_est.json + snow_est.webp. Spento di default.">Neve stimata radar+T</button>
-        <button type="button" id="live-toggle-snowmetar" class="sc-toggle" onclick="toggleLiveSnowMetar()" title="OSSERVATO diretto (METAR/SPECI): stazioni che riportano neve in atto, con quota, Tw, visibilita' ed eta'. Snapshot server-side IEM IT__ASOS con QC wet-bulb <= 2,5 C. Se 0 stazioni lo dichiara. Spento di default.">Neve in atto (METAR)</button>
+        <button type="button" id="live-toggle-snowest" class="sc-toggle" aria-pressed="false" onclick="toggleLiveSnowEst()" title="STIMA, non osservazione: overlay raster da SRI DPC (> 0,1 mm/h) e Tw = Stull 2011 da TEMP DPC (~2 km) + umidita' Open-Meteo; neve Tw <= 0,5 C (tratteggio ciano), mista 0,5 < Tw <= 1,5 C (tratteggio ambra). Dati data/radar/snow_est.json + snow_est.webp. Spento di default.">Neve stimata radar+T</button>
+        <button type="button" id="live-toggle-snowmetar" class="sc-toggle" aria-pressed="false" onclick="toggleLiveSnowMetar()" title="OSSERVATO diretto (METAR/SPECI): stazioni che riportano neve in atto, con quota, Tw, visibilita' ed eta'. Snapshot server-side IEM IT__ASOS con QC wet-bulb <= 2,5 C. Se 0 stazioni lo dichiara. Spento di default.">Neve in atto (METAR)</button>
         <!-- 1.3.2.2 - NOWCAST CLIENT PIU' RAPIDO: fetch tile SRI su pool unico
          multi-frame (concurrency 24), 4 origin S3 con sharding deterministico,
          tile 403 fuori copertura non richiesti, preconnect/preload, worker
@@ -2391,33 +2405,33 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 Strutture con MESH >= 19,05 mm da data/radar/convective_structures.json.
              D) Pioggia intensa (radar DPC): OSSERVATO dal radar DPC (SRI) — intensità istantanea.
                 Aree connesse con SRI >= 30 mm/h da data/radar/rain_intense.json. -->
-        <button type="button" id="live-toggle-hailest" class="sc-toggle" onclick="toggleLiveHailEst()" title="da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo: strutture convettive con MESH ≥ 19,05 mm da data/radar/convective_structures.json. Soglia 19,05 mm = 3 passi da 6,35 mm (0,75 in), SCELTA INGEGNERISTICA non calibrata sull'Italia; diametro massimo ATTESO stimato dal radar (MESH), non grandine segnalata al suolo. Spento di default.">Grandine (stima)</button>
-        <button type="button" id="live-toggle-windprev" class="sc-toggle" onclick="toggleLiveWindPrev()" title="OSSERVATO — raffiche dalle centraline (osservazione al suolo): raffica massima vento 10 m (wind_gust_10m, m/s convertita in km/h) dalle stazioni di data/stations/latest.json (MeteoHub / Agenzia ItaliaMeteo, CC BY 4.0), osservazioni entro 90 minuti (STATIONS_MAX_OBS_AGE_MIN). Soglie >25/40/60/80 km/h = stesse soglie WIND_GUST_LEVEL_THRESHOLDS di badge e fill della mappa dei rischi (Lieve/Moderato/Forte/Estremo), non una nuova taratura. Marker per ogni stazione oltre soglia, lista top 20 e click che centra la mappa. Nessuna previsione, nessun modello. Spento di default.">Raffiche forti (centraline)</button>
-        <button type="button" id="live-toggle-rainest" class="sc-toggle" onclick="toggleLiveRainEst()" title="OSSERVATO dal radar DPC (SRI) — intensità istantanea: aree connesse con SRI ≥ 30 mm/h da data/radar/rain_intense.json (radar-engine). SRI = Surface Rainfall Intensity (mm/h, Z-R di pioggia DPC): riflettività radar, non una previsione. Soglia 30 mm/h = SCELTA INGEGNERISTICA (fascia 20-50 della rampa SRI 1/5/10/20/50/100 mm/h, non tarata); intensità istantanea osservata dal radar, non un accumulo nel tempo né un'alluvione osservata al suolo; nessuna validazione italiana. Spento di default.">Pioggia intensa (radar DPC)</button>
+        <button type="button" id="live-toggle-hailest" class="sc-toggle" aria-pressed="false" onclick="toggleLiveHailEst()" title="da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo: strutture convettive con MESH ≥ 19,05 mm da data/radar/convective_structures.json. Soglia 19,05 mm = 3 passi da 6,35 mm (0,75 in), SCELTA INGEGNERISTICA non calibrata sull'Italia; diametro massimo ATTESO stimato dal radar (MESH), non grandine segnalata al suolo. Spento di default.">Grandine (stima)</button>
+        <button type="button" id="live-toggle-windprev" class="sc-toggle" aria-pressed="false" onclick="toggleLiveWindPrev()" title="OSSERVATO — raffiche dalle centraline (osservazione al suolo): raffica massima vento 10 m (wind_gust_10m, m/s convertita in km/h) dalle stazioni di data/stations/index.json (fallback data/stations/latest.json) (MeteoHub / Agenzia ItaliaMeteo, CC BY 4.0), osservazioni entro 90 minuti (STATIONS_MAX_OBS_AGE_MIN). Soglie >25/40/60/80 km/h = stesse soglie WIND_GUST_LEVEL_THRESHOLDS di badge e fill della mappa dei rischi (Lieve/Moderato/Forte/Estremo), non una nuova taratura. Marker per ogni stazione oltre soglia, lista top 20 e click che centra la mappa. Nessuna previsione, nessun modello. Spento di default.">Raffiche forti (centraline)</button>
+        <button type="button" id="live-toggle-rainest" class="sc-toggle" aria-pressed="false" onclick="toggleLiveRainEst()" title="OSSERVATO dal radar DPC (SRI) — intensità istantanea: aree connesse con SRI ≥ 30 mm/h da data/radar/rain_intense.json (radar-engine). SRI = Surface Rainfall Intensity (mm/h, Z-R di pioggia DPC): riflettività radar, non una previsione. Soglia 30 mm/h = SCELTA INGEGNERISTICA (fascia 20-50 della rampa SRI 1/5/10/20/50/100 mm/h, non tarata); intensità istantanea osservata dal radar, non un accumulo nel tempo né un'alluvione osservata al suolo; nessuna validazione italiana. Spento di default.">Pioggia intensa (radar DPC)</button>
         <!-- 1.3.0.58 - QUINTO toggle del pannello LIVE: CAMPO OSSERVATO DALLE CENTRALINE.
              Superficie IDW (k=8, raggio 25 km) della variabile e della finestra scelte
              nella sua legenda: temperatura, pioggia cumulata, vento medio o raffica.
              Non e' un campo radar e non e' un modello: e' l'interpolazione dei valori
              osservati dove esistono centraline che possono misurare. Indipendente da
              Centraline (etichette), dal prodotto e dalla sorgente del pannello. -->
-        <button type="button" id="live-toggle-stationfield" class="sc-toggle" onclick="toggleLiveStationField()" title="Campo osservato dalle centraline: temperatura, pioggia cumulata, vento medio o raffica, interpolati sulla mappa. Non è un campo radar né un modello.">Campo centraline</button>
+        <button type="button" id="live-toggle-stationfield" class="sc-toggle" aria-pressed="false" onclick="toggleLiveStationField()" title="Campo osservato dalle centraline: temperatura, pioggia cumulata, vento medio o raffica, interpolati sulla mappa. Non è un campo radar né un modello.">Campo centraline</button>
         <!-- 1.2.4.75 - Terzo toggle del pannello LIVE: AREA DOPPLER. Prima era il
              pulsante #btn-doppler nella toolbar e si disegnava all'apertura della
              mappa; ora si accende SOLO da qui, con qualunque sorgente del selettore
              LIVE, e non tocca #mnw-source-select. Default OFF. -->
-        <button type="button" id="live-toggle-doppler" class="sc-toggle" onclick="toggleDopplerCoverage()" title="Area in cui esiste un radar con velocità radiale (Doppler): superficie azzurra continua, senza bordi per sito. Fuori, solo riflettività. Indipendente dalla sorgente del pannello LIVE.">Area Doppler</button>
+        <button type="button" id="live-toggle-doppler" class="sc-toggle" aria-pressed="false" onclick="toggleDopplerCoverage()" title="Area in cui esiste un radar con velocità radiale (Doppler): superficie azzurra continua, senza bordi per sito. Fuori, solo riflettività. Indipendente dalla sorgente del pannello LIVE.">Area Doppler</button>
         <!-- 1.2.4.85 - QUARTO toggle del pannello LIVE: CELLE TRACCIATE.
              Disegna TUTTI i track di cella di data/radar/tracks.json, non solo
              le strutture organizzate. Spento di default, indipendente da
              Struttura convettiva, Top-N, coni e Area Doppler. -->
-        <button type="button" id="live-toggle-cells" class="sc-toggle" onclick="toggleLiveCells()" title="Track di cella di data/radar/tracks.json: di default SOLO track attive osservate all'ultimo frame (marcatori pieni colorati per riflettività massima). Col toggle nella legenda si mostrano anche le stimate (ultimo punto coasted, cerchio tratteggiato) e le terminate (cerchio grigio). Indipendente da Struttura convettiva, Top-N, coni e area Doppler. Spento di default.">Celle tracciate</button>
+        <button type="button" id="live-toggle-cells" class="sc-toggle" aria-pressed="false" onclick="toggleLiveCells()" title="Track di cella di data/radar/tracks.json: di default SOLO track attive osservate all'ultimo frame (marcatori pieni colorati per riflettività massima). Col toggle nella legenda si mostrano anche le stimate (ultimo punto coasted, cerchio tratteggiato) e le terminate (cerchio grigio). Indipendente da Struttura convettiva, Top-N, coni e area Doppler. Spento di default.">Celle tracciate</button>
         <!-- 1.3.0.43/45 - ATTIVITÀ ELETTRICA (AFA): overlay con frame statici (1.3.0.45)
              dell'area con emissione ottica MTG-I LI. Mostra l'AREA coperta, NON i fulmini
              puntuali e NON un conteggio di scariche. Spento di default; lo slot
              temporale e' quello reale dei dati radar (slot_iso/radar_timestamp).
              1.3.0.53 - slot da afaSlotIsoForUi() (timeline del player -> ultimo frame
              radar -> slot SC), non piu' dal solo scRadarData. -->
-        <button type="button" id="live-toggle-afa" class="sc-toggle" data-label="Attività elettrica (AFA)" onclick="afaToggleAfa()" title="Area con emissione ottica rilevata da MTG-I LI (AFA): non e' un conteggio di scariche e non distingue fulmini intra-nube da terra. Copertura: Italia 6,6-18,8°E · 36,5-47,2°N · 12,2° su 1024 px = 1,33 km/px in EPSG:3857 (≈1,0 km/px al suolo a 42°N). Fonte: EUMETSAT CC BY 4.0. Spento di default.">Attività elettrica (AFA) · OFF</button>
+        <button type="button" id="live-toggle-afa" class="sc-toggle" aria-pressed="false" data-label="Attività elettrica (AFA)" onclick="afaToggleAfa()" title="Area con emissione ottica rilevata da MTG-I LI (AFA): non e' un conteggio di scariche e non distingue fulmini intra-nube da terra. Copertura: Italia 6,6-18,8°E · 36,5-47,2°N · 12,2° su 1024 px = 1,33 km/px in EPSG:3857 (≈1,0 km/px al suolo a 42°N). Fonte: EUMETSAT CC BY 4.0. Spento di default.">Attività elettrica (AFA) · OFF</button>
         <!-- 1.3.0.72 - A3: due inquadrature dello stesso strumento. Default Italia;
              il pulsante dell'AFA resta UNO: cambia solo la sorgente del frame. -->
         <span id="afa-region-switch" style="display:none; gap:4px; margin-left:4px;" title="Inquadratura del layer AFA: Italia (serie statica del motore) o Europa (serie statica se pubblicata, altrimenti richiesta diretta al servizio EUMETSAT)">
@@ -2426,10 +2440,10 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
         </span>
         <!-- Sub-toggle spostati dal pannello #sc-radar-panel: stessa logica, stessi handler,
              id dedicati (live-toggle-*), visibili SOLO con celle organizzate attive (come #live-sc-*). -->
-        <button type="button" id="live-toggle-trails" class="sc-toggle" onclick="toggleScTrails()" title="Traccia 2h dei candidati attivi (archivio rolling radar-history)" style="display:none;">Traccia 2h</button>
-        <button type="button" id="live-toggle-forecast" class="sc-toggle" onclick="toggleScForecast()" title="Cono di forecast cinematico ≤2h per candidato (opacità per confidence)" style="display:none;">Forecast ≤2h</button>
-        <button type="button" id="live-toggle-phenomena" class="sc-toggle" onclick="toggleScPhenomena()" title="Badge grandine/struttura asimmetrica (proxy riflettività, senza Doppler)" style="display:none;">Fenomeni</button>
-        <button type="button" id="live-toggle-hail" class="sc-toggle" onclick="toggleScHail()" title="Badge grandine (proxy riflettività, senza Doppler)" style="display:none;">Grandine</button>
+        <button type="button" id="live-toggle-trails" class="sc-toggle" aria-pressed="false" onclick="toggleScTrails()" title="Traccia 2h dei candidati attivi (archivio rolling radar-history)" style="display:none;">Traccia 2h</button>
+        <button type="button" id="live-toggle-forecast" class="sc-toggle" aria-pressed="false" onclick="toggleScForecast()" title="Cono di forecast cinematico ≤2h per candidato (opacità per confidence)" style="display:none;">Forecast ≤2h</button>
+        <button type="button" id="live-toggle-phenomena" class="sc-toggle" aria-pressed="false" onclick="toggleScPhenomena()" title="Badge grandine/struttura asimmetrica (proxy riflettività, senza Doppler)" style="display:none;">Fenomeni</button>
+        <button type="button" id="live-toggle-hail" class="sc-toggle" aria-pressed="false" onclick="toggleScHail()" title="Badge grandine (proxy riflettività, senza Doppler)" style="display:none;">Grandine</button>
         <!-- 1.3.0.86-r6 - I controlli del NOWCAST (Vista, Soglia, Nuvole) vivono
              DENTRO il pannello del prodotto #nowcast-panel, non nel pannello LIVE. -->
     </div>
@@ -2564,8 +2578,8 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
         </div>
         <div class="legend-row" id="live-windprev-list" style="max-height:160px;overflow-y:auto;"></div>
         <div class="legend-row" id="live-windprev-meta" style="font-size:10px;color:#94a3b8;"></div>
-        <div class="legend-row" id="live-windprev-note" style="font-size:10px;color:#94a3b8;"><span><b>OSSERVATO — raffiche dalle centraline (osservazione al suolo)</b>: raffica massima vento 10 m (<b>wind_gust_10m</b>, m/s convertita in km/h) osservata dalle centraline di <b>data/stations/latest.json</b> (MeteoHub / Agenzia ItaliaMeteo, CC BY 4.0), filtrate a <b>90 minuti</b> dall'osservazione (<b>STATIONS_MAX_OBS_AGE_MIN</b>, stesso filtro delle etichette Centraline). Soglie &gt;25/40/60/80 km/h = <b>WIND_GUST_LEVEL_THRESHOLDS</b> già usate da badge e fill della mappa dei rischi (Lieve/Moderato/Forte/Estremo): nessuna nuova taratura. Nessuna previsione di modello e nessuna raffica best_match in questo layer. La copertura del campo raffica è parziale: «0 stazioni oltre soglia» non significa assenza di vento forte.</span></div>
-        <div class="legend-row" id="live-windprev-credit" style="font-size:10px;color:#94a3b8;"><span>Dati: centraline MeteoHub / Agenzia ItaliaMeteo (CC BY 4.0) · data/stations/latest.json (wind_gust_10m, obs_time) — osservazione al suolo.</span></div>
+        <div class="legend-row" id="live-windprev-note" style="font-size:10px;color:#94a3b8;"><span><b>OSSERVATO — raffiche dalle centraline (osservazione al suolo)</b>: raffica massima vento 10 m (<b>wind_gust_10m</b>, m/s convertita in km/h) osservata dalle centraline di <b>data/stations/index.json</b> (fallback <b>data/stations/latest.json</b>) (MeteoHub / Agenzia ItaliaMeteo, CC BY 4.0), filtrate a <b>90 minuti</b> dall'osservazione (<b>STATIONS_MAX_OBS_AGE_MIN</b>, stesso filtro delle etichette Centraline). Soglie &gt;25/40/60/80 km/h = <b>WIND_GUST_LEVEL_THRESHOLDS</b> già usate da badge e fill della mappa dei rischi (Lieve/Moderato/Forte/Estremo): nessuna nuova taratura. Nessuna previsione di modello e nessuna raffica best_match in questo layer. La copertura del campo raffica è parziale: «0 stazioni oltre soglia» non significa assenza di vento forte.</span></div>
+        <div class="legend-row" id="live-windprev-credit" style="font-size:10px;color:#94a3b8;"><span>Dati: centraline MeteoHub / Agenzia ItaliaMeteo (CC BY 4.0) · data/stations/index.json (fallback latest.json) (wind_gust_10m, obs_time) — osservazione al suolo.</span></div>
     </div>
     <!-- 1.3.0.58 - CAMPO OSSERVATO DALLE CENTRALINE: comandi e legenda del nuovo layer.
          Compare SOLO col toggle #live-toggle-stationfield (stessa logica di
@@ -3112,7 +3126,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                     IR 10.8 continuo: <b>bianco/grigio · tutte le nuvole</b>
                     · <b>tutte le nuvole, giorno e notte · contesto estrapolato, non previsione di pioggia né della nuvola</b>
                 </div>
-                <div class="legend-row" id="nowcast-bg-note" style="font-size:10px; color:#94a3b8;">base: satellite (colori naturali di giorno, IR di notte) — confini sopra, pioggia sopra</div>
+                <div class="legend-row" id="nowcast-bg-note" style="display:none; font-size:10px; color:#94a3b8;"></div>
                 <div class="legend-row" id="nowcast-snow-legend" style="display:none; font-size:10px; color:#cbd5e1;">
                     <span style="display:inline-block;width:10px;height:10px;background:rgb(145,60,190);margin-right:4px;vertical-align:middle"></span>neve <b>stima</b> da T 2 m &lt; 1,5 °C
                     <span style="display:inline-block;width:10px;height:10px;background:rgb(205,120,205);margin:0 4px 0 8px;vertical-align:middle"></span>neve bagnata/mista 0–1,5 °C
@@ -3387,7 +3401,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                     <div class="src-item sviluppo-only-item" hidden title="WMAXSHEAR 0-3 km = sqrt(2*CAPE)*DLS03 — calcolato ma non consumato; solo Sviluppo finché non validato."><b>WMAXSHEAR 0-3 km — solo Sviluppo, NON validato</b> = √(2·CAPE)·DLS03: corretto dalla forma errata che usava SRH3 al posto dello shear 0-3 km. Calcolato, non consumato; resta in Sviluppo finché non validato.</div>
                     <div class="src-item"><b>SHIP</b> — Significant Hail Parameter (formula operativa USA con caps su umidità/shear/T500 e correzioni per CAPE&lt;1300, lapse rate&lt;5.8, freezing level). <span class="src-ref">&lt;1 marginale · 1-2 significativa · &gt;2 marcato rischio grandine &gt;2 cm.</span></div>
                     <div class="src-item sviluppo-only-item" hidden><b>Mesociclone</b> (badge NWP, livello 5, solo in modalità Sviluppo): temporale attivo E <b>CAPE≥500 oppure ≥150 con HSLC</b> (DLS≥18 m/s e SRH3≥80) E DLS≥18 m/s E SRH3≥80 E (SCP≥1.0 oppure EHI≥0.5). Valori allineati a <code>mesocycloneEnvironment()</code>/<code>detectMesocyclone()</code> (il vecchio testo citava CAPE≥1000). È una stima ambientale del modello, non un rilevamento radar e non un'osservazione diretta della cella.</div>
-                    <div class="src-item"><b>Convezione organizzata: potenziale o evento</b> (logica aggiornata in 1.2.4.95). La classe <b>EVENTO</b> usa il codice WMO 95-99 nell'ora valida oppure una cella radar osservata, nel pannello &laquo;Struttura convettiva&raquo;. Il codice WMO descrive il fenomeno istantaneo; la pioggia &gt; 0,1 mm/h e' un accumulo orario separato, non un secondo gate. Senza innesco la stessa configurazione &egrave; <b>NESSUNA CRITICIT&Agrave; ATTIVA</b>: la provincia resta verde/Basso come nelle giornate senza rischi; l'ambiente favorevole resta descritto nei dettagli, non &egrave; uno stato della mappa dei rischi. Il gate ambientale ha due sole gambe con fonte: <b>WMAXSHEAR 0-6 km &ge; 800 m&sup2;/s&sup2;</b> (<span class="src-ref">soglia in uso CONV_WMS_MIN = 800; Taszarek et al. 2017 e Gr&uuml;nwald &amp; Brooks 2011 citano 1000 m&sup2;/s&sup2; per i regimi severi</span>) <b>oppure SRH 0-3 km &ge; 80 m&sup2;/s&sup2; con CAPE &ge; 150 J/kg</b> (<span class="src-ref">valori in uso in assessConvOrg; Ingrosso et al. 2020 cita 100/500</span>). <b>WMAXSHEAR 0-3 km &ge; 500 &egrave; stato rimosso</b> (nessuna fonte verificabile). <b>EHI 0-3 km resta solo display</b>: &ge; 1,0 &egrave; una convenzione delle US Plains (<span class="src-ref">Rasmussen &amp; Blanchard 1998</span>) e la soglia europea pubblicata &egrave; 0,065 con SRH 0-1 km, quindi non confrontabile. <b>CAPE saturato a 800 J/kg</b> e <b>veto di umidit&agrave;</b>: con RH 850-700 &lt; 50% la classe scende di un livello con il motivo nel tooltip (<span class="src-ref">Westermayer et al. 2017, Meteorol. Z. 26:59</span>: sopra 800 J/kg la frequenza di fulmini resta al ~20%; RH &lt; 50% &rarr; frequenza &lt; 0,15). Le etichette &laquo;organizzati&raquo;/&laquo;celle organizzate&raquo; compaiono solo se il gate di coerenza passa; altrimenti &laquo;temporali possibili&raquo;. Il livello di rischio si calcola <b>per modello e per ora</b> e poi si prende il massimo: CAPE, shear, SRH, SCP e innesco non vengono mai presi da ore o modelli diversi. <b>Classificazione dell'organizzazione in TRE livelli (1.2.4.94)</b>: il testo del temporale non dipende pi&ugrave; dal solo innesco. <b>Con organizzazione</b> (la classe pi&ugrave; forte<span class="sviluppo-only-item" hidden>: &laquo;mesociclone possibile&raquo;</span>) se i gate di detectMesocyclone sono soddisfatti (CAPE/DLS/SRH/SCP); altrimenti <b>con possibile organizzazione (ambiente favorevole)</b> se almeno una fra <b>WMAXSHEAR 0-6 km &ge; 800 m&sup2;/s&sup2;</b> (Taszarek et al. 2017/2020: 800-1200 &egrave; la fascia favorevole a celle organizzate), <b>shear 0-6 km &ge; 18 m/s</b> (15-18 m/s &egrave; convezione organizzata), <b>SRH 0-3 km &ge; 100 m&sup2;/s&sup2;</b>; altrimenti <b>senza organizzazione prevista</b>. Con la modalit&agrave; Sviluppo spenta la categoria del livello 5 non si nomina: la stessa classe si legge &laquo;cella organizzata possibile&raquo;. Il calcolo di CAPE, shear, SRH e SCP non cambia: cambia solo la classificazione del testo. Se i due modelli non concordano, il testo mostra la classe pi&ugrave; forte (meso &gt; ambiente favorevole &gt; senza organizzazione): ogni classe &egrave; calcolata con i campi del suo modello, nessun campo viene mescolato fra i due.</div>
+                    <div class="src-item"><b>Convezione organizzata: potenziale o evento</b> (logica aggiornata nella 1.3.2.7). La classe <b>EVENTO</b> usa il codice WMO 95-99 nell'ora valida oppure una cella radar osservata, nel pannello &laquo;Struttura convettiva&raquo;. Il codice WMO descrive il fenomeno istantaneo; la pioggia &gt; 0,1 mm/h e' un accumulo orario separato, non un secondo gate. Senza innesco la stessa configurazione &egrave; <b>NESSUNA CRITICIT&Agrave; ATTIVA</b>: la provincia resta verde/Basso come nelle giornate senza rischi; l'ambiente favorevole resta descritto nei dettagli, non &egrave; uno stato della mappa dei rischi. Il gate ambientale ha due sole gambe con fonte: <b>WMAXSHEAR 0-6 km &ge; 800 m&sup2;/s&sup2;</b> (<span class="src-ref">soglia in uso CONV_WMS_MIN = 800; Taszarek et al. 2017 e Gr&uuml;nwald &amp; Brooks 2011 citano 1000 m&sup2;/s&sup2; per i regimi severi</span>) <b>oppure SRH 0-3 km &ge; 80 m&sup2;/s&sup2; con CAPE &ge; 150 J/kg</b> (<span class="src-ref">valori in uso in assessConvOrg; Ingrosso et al. 2020 cita 100/500</span>). <b>WMAXSHEAR 0-3 km &ge; 500 &egrave; stato rimosso</b> (nessuna fonte verificabile). <b>EHI 0-3 km resta solo display</b>: &ge; 1,0 &egrave; una convenzione delle US Plains (<span class="src-ref">Rasmussen &amp; Blanchard 1998</span>) e la soglia europea pubblicata &egrave; 0,065 con SRH 0-1 km, quindi non confrontabile. <b>CAPE saturato a 800 J/kg</b> e <b>veto di umidit&agrave;</b>: con RH 850-700 &lt; 50% la classe scende di un livello con il motivo nel tooltip (<span class="src-ref">Westermayer et al. 2017, Meteorol. Z. 26:59</span>: sopra 800 J/kg la frequenza di fulmini resta al ~20%; RH &lt; 50% &rarr; frequenza &lt; 0,15). Le etichette &laquo;organizzati&raquo;/&laquo;celle organizzate&raquo; compaiono solo se il gate di coerenza passa; altrimenti &laquo;temporali possibili&raquo;. Il livello di rischio si calcola <b>per modello e per ora</b> e poi si prende il massimo: CAPE, shear, SRH, SCP e innesco non vengono mai presi da ore o modelli diversi. <b>Classificazione dell'organizzazione in TRE livelli (1.3.2.7)</b>: il testo del temporale non dipende pi&ugrave; dal solo innesco. <b>Con organizzazione</b> (la classe pi&ugrave; forte<span class="sviluppo-only-item" hidden>: &laquo;mesociclone possibile&raquo;</span>) se i gate di detectMesocyclone sono soddisfatti (CAPE/DLS/SRH/SCP); altrimenti <b>con possibile organizzazione (ambiente favorevole)</b> se almeno una fra <b>WMAXSHEAR 0-6 km &ge; 800 m&sup2;/s&sup2;</b> (Taszarek et al. 2017/2020: 800-1200 &egrave; la fascia favorevole a celle organizzate), <b>shear 0-6 km &ge; 18 m/s</b> (15-18 m/s &egrave; convezione organizzata), <b>SRH 0-3 km &ge; 100 m&sup2;/s&sup2;</b>; altrimenti <b>senza organizzazione prevista</b>. Con la modalit&agrave; Sviluppo spenta la categoria del livello 5 non si nomina: la stessa classe si legge &laquo;cella organizzata possibile&raquo;. Il calcolo di CAPE, shear, SRH e SCP non cambia: cambia solo la classificazione del testo. Se i due modelli non concordano, il testo mostra la classe pi&ugrave; forte (meso &gt; ambiente favorevole &gt; senza organizzazione): ogni classe &egrave; calcolata con i campi del suo modello, nessun campo viene mescolato fra i due.</div>
                 </div>
             </div>
             <div class="fl-section">
@@ -4757,9 +4771,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.6';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.7';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-20';
     const APP_CHANGELOG = [
+{ version: '1.3.2.7', date: '2026-12-20', changes: [
+"FIX CLIENT (AUDIT A 2026-12-20): refresh reale centraline/raffiche/campo (TTL 4 min in stationsLoad, timer 60s e ciclo LIVE 5 min; stationsLoad(false) rifetcha dopo il TTL e ridisegna layer/pannelli); Area Doppler con motivo visibile quando coverage_status=unavailable; slot nowcast in UTC coerente col badge; lead client N1 senza etichetta ufficiale (mostra N1 browser); chiusura LIVE che resetta Struttura convettiva e checkbox Celle tracciate e ferma scRefreshTimer; AFA con frame del LIVE; neve stimata che dichiara pixel senza Tw non classificati e percentuale sui valutati; Leaflet locale in data/geography/leaflet con fallback CDN, precache SW locale+CDN e cache-first; event.waitUntil su SWR/cache-first/cache-first puro/timeout indici; nota background nowcast solo se disponibile; product-status mobile su riga propria; DPC ora HH:MM UTC; favicon; HYDRO_URL e STATIONS_INDEX_URL relativi; rimosso toggleLightning morto; aria-pressed e day-btn 32px; guardie race Radar Player/LIVE/nowcast. File: mri-light-1.3.2.7.html (rimosso mri-light-1.3.2.6.html), VERSION BUILD=270, sw.js CACHE_NAME=mri-1.3.2.7; nuovo test scripts/tests/test_client_audit_1327.mjs; aggiornati test_sw_cache_policy.mjs, test_nowcast_client_1321.mjs, test_nowcast_lead_steps.mjs."
+] },
 { version: '1.3.2.6', date: '2026-12-20', changes: [
 "RAFFICHE FORTI (CENTRALINE, OSSERVATO) E TESTI RADAR CORRETTI — FEEDBACK UTENTE SULLA 1.3.2.5. (1) RAFFICHE FORTI (centraline): il toggle #live-toggle-windprev e' stato RICOSTRUITO come OSSERVATO — raffiche dalle centraline (osservazione al suolo), etichetta 'Raffiche forti (centraline)'; fonte data/stations/index.json (fallback latest.json) via stationsLoad(), campo wind_gust_10m (m/s convertito in km/h) e obs_time, filtrate a 90 minuti (STATIONS_MAX_OBS_AGE_MIN, stesso filtro Centraline). Nessuna previsione: rimossi best_match, windgusts_10m, rawPointStores e provinceSamplePoints da questo layer. Soglie >25/40/60/80 km/h = WIND_GUST_LEVEL_THRESHOLDS / riskLevelWindValue (stesse di badge e fill mappa rischi); marker per ogni stazione oltre soglia, lista top 20, click centra la mappa; titolo con ultima lettura HH:MMZ e eta' in minuti; 0 stazioni oltre soglia -> testo esplicito con conteggi (valide, osservate con raffica, senza raffica, oltre 25: 0, max); dati centraline assenti -> 'non disponibile / nessun dato'; 'Nessun dato di raffica osservata' se nessuna stazione ha la raffica. Copertura raffica dichiarata: il campo e' presente su una minoranza di centraline, '0 oltre soglia' non significa assenza di vento forte. (2) PIOGGIA INTENSA: il radar e' un'osservazione -> toggle 'Pioggia intensa (radar DPC)', titolo 'OSSERVATO dal radar DPC (SRI) — intensità istantanea', etichetta 'OSSERVATO dal radar DPC (SRI) — intensità istantanea' al posto di 'STIMA — da radar SRI, non osservato' in titolo, nota, stato, righe, tooltip e popup; resta intensita' istantanea dal radar SRI, non accumulo nel tempo ne' segnalazione di alluvione al suolo; soglie e modulo rain_intense.py non toccati. (3) GRANDINE: 'da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo' al posto di 'STIMA — proxy MESH (Witt 1998), non osservato': riconosce il radar come osservazione e la MESH come stima di dimensione, non chiamandola osservazione al suolo; soglie invariate. File: mri-light-1.3.2.6.html (rimosso mri-light-1.3.2.5.html); VERSION BUILD=269; sw.js CACHE_NAME=mri-1.3.2.6; test aggiornati scripts/tests/test_live_wind_dpc_1325.mjs e test_eventi_live_cd_13122.mjs; nuovo scripts/tests/test_live_wind_obs_1326.mjs."
 ] },
@@ -11382,6 +11399,14 @@ var liLabel;
         if (typeof radarFrames !== 'undefined' && radarFrames && radarFrames.length) {
             return new Date(radarFrames[radarFrames.length - 1].time * 1000).toISOString().replace(/\.\d{3}Z$/, '.000Z');
         }
+        // 1.3.2.7 - anche i frame del pannello LIVE (liveRadarFrames): con il solo
+        // LIVE aperto, senza Radar Player, il toggle AFA deve trovare lo slot.
+        if (typeof liveRadarFrames !== 'undefined' && liveRadarFrames && liveRadarFrames.length) {
+            var _lfr = liveRadarFrames[liveRadarFrames.length - 1];
+            if (_lfr && _lfr.iso) return _lfr.iso;
+            var _lft = _lfr ? Number(_lfr.time) : NaN;
+            if (isFinite(_lft)) return new Date(_lft * 1000).toISOString().replace(/\.\d{3}Z$/, '.000Z');
+        }
         return liveAfaSlotIso();
     }
 
@@ -11526,7 +11551,7 @@ var liLabel;
         liveAfaSyncButtons(true);
         afaSyncTitles();
         if (!slot) {
-            afaFail('AFA: nessuno slot temporale disponibile (apri il Radar Player o il pannello LIVE)');
+            afaFail('AFA: nessuno slot temporale disponibile (nessun frame radar caricato: apri il Radar Player o il pannello LIVE)');
             return;
         }
         afaShowLoading(slot);
@@ -12174,6 +12199,7 @@ satSource = (_sOk.indexOf('eumetsat_italy') !== -1) ? 'eumetsat_italy'
             try {
                 const p = getRadarProvider();
                 const result = await p.fetchFrames();
+                if (!isRadarPlayerActive) return;   // 1.3.2.7: chiuso/cambiato durante l'await
                 if (result && result.frames.length > 0) {
                     radarHost = result.host || '';
                     radarFrames = result.frames;
@@ -12295,7 +12321,9 @@ removeLightningTile();
 
             showSyncPanelIfNeeded();
             updateSyncCaption();
-            document.getElementById('status-msg').innerText = 'Radar Player chiuso';
+            if (activeProductId === 'radar-player' && !productSwitchInProgress) {
+                document.getElementById('status-msg').innerText = 'Radar Player chiuso';
+            }
         }
     }
 
@@ -12826,6 +12854,11 @@ satSource = enabledSatSourceIds()[0] || 'eumetsat';
             }
             removeDopplerCoverageLayer();
             dopplerSetToggleState(false);
+            // 1.3.2.7 - removeDopplerCoverageLayer() nasconde il box: il motivo deve
+            // essere VISIBILE, non scritto in un box display:none (click muto).
+            dopplerSetLegendVisible(true);
+            var modeEl3 = document.getElementById("live-doppler-area-mode");
+            if (modeEl3) modeEl3.innerText = "Nessuna geometria di copertura Doppler disponibile.";
             var st3 = document.getElementById("live-doppler-status");
             if (st3) { st3.innerText = "Area Doppler non disponibile: " + why3; st3.style.display = ""; }
             console.warn("[Doppler] copertura non disponibile: " + why3);
@@ -14609,63 +14642,6 @@ if (lightningFilterLayer && map.hasLayer(lightningFilterLayer)) { map.removeLaye
         updateSyncCaption();
     }
 
-    function toggleLightning() {
-        // Se nessuna sorgente fulmini e' abilitata in questa edizione, nessuna rete.
-        if (!isLightningActive && enabledLightningSourceIds().length === 0) {
-            const btnNo = document.getElementById('btn-lightning');
-            if (btnNo) { btnNo.innerText = '⚡ Fulmini (non disponibile)'; btnNo.style.borderColor = '#ef4444'; }
-            document.getElementById('status-msg').innerText = '⚡ Fulmini disattivati in questa edizione (nessuna sorgente abilitata).';
-            return;
-        }
-        // Chiudi l'embed radar se attivo
-        closeRadarEmbedIfActive();
-        const btn = document.getElementById('btn-lightning');
-        isLightningActive = !isLightningActive;
-        btn.classList.toggle('active', isLightningActive);
-        if (isLightningActive) {
-            btn.innerText = '⚡ Fulmini (ON)';
-            btn.style.borderColor = '#22c55e';
-            // Mostra dropdown sorgente fulmini
-            var lsSel = document.getElementById('lightning-source-select');
-            if (lsSel) lsSel.style.display = '';
-            // Riattiva preload
-            syncPreloadActive = false;
-            var pBtn = document.getElementById('sync-preload-btn');
-            if (pBtn) { pBtn.innerText = '⏬ Preload'; pBtn.disabled = false; }
-            var pStat = document.getElementById('sync-preload-status');
-            if (pStat) pStat.innerText = '';
-            // Avvia WebSocket + timer Blitzortung SOLO se abilitato (la flag controlla
-            // l'inizializzazione, schema `if (flag) initBlitzortung();`).
-            if (lightningSource === 'blitzortung' && isFeatureEnabled('lightningBlitzortung')) {
-                initBlitzortung();
-                if (!lightningTileRefreshTimer) {
-                    lightningTileCacheTime = Date.now();
-                    lightningTileRefreshTimer = setInterval(refreshLightningTiles, 2 * 60 * 1000);
-                }
-            } else {
-// Mostra subito il frame corrente
-                if (syncTimeline.length) showLightningForFrame(syncTimeline[syncIndex].ms);
-            }
-        } else {
-            btn.innerText = '⚡ Fulmini (OFF)';
-            btn.style.borderColor = '#334155';
-            // Nascondi dropdown sorgente fulmini
-            var lsSel2 = document.getElementById('lightning-source-select');
-            if (lsSel2) lsSel2.style.display = 'none';
-removeLightningTile();
-            // Ferma il refresh dei tile
-            if (lightningTileRefreshTimer) { clearInterval(lightningTileRefreshTimer); lightningTileRefreshTimer = null; }
-            // Disconnetti WebSocket se anche il LIVE panel è spento
-            if (!isLivePanelActive) {
-                disconnectBlitzWs();
-                if (blitzWsPruneTimer) { clearInterval(blitzWsPruneTimer); blitzWsPruneTimer = null; }
-            }
-        }
-        if (isLivePanelActive) return;
-        showSyncPanelIfNeeded();
-        updateSyncCaption();
-    }
-
     // ================= LIVE PANEL (satellite + radar + fulmini in tempo reale) =================
     // Il LIVE panel ha una cache dedicata (liveStrikeCache) che viene svuotata
     // alla chiusura del toggle. I marker permanenti NON vengono aggiunti in tempo
@@ -14776,19 +14752,35 @@ removeLightningTile();
         var nSnow = Number(c.snow_pixels) || 0;
         var nMixed = Number(c.mixed_pixels) || 0;
         var nPrecip = Number(c.precip_pixels) || 0;
+        // 1.3.2.7 - il 69,6% dei pixel con precipitazione non ha Tw (TEMP): si dichiara
+        // il denominatore VALUTATO e i pixel non classificati; la % neve e' sui valutati.
+        var nWithTw = (c.precip_with_tw_pixels !== undefined && c.precip_with_tw_pixels !== null) ? Number(c.precip_with_tw_pixels) : null;
+        var nMissingTw = (c.precip_missing_aux_pixels !== undefined && c.precip_missing_aux_pixels !== null) ? Number(c.precip_missing_aux_pixels)
+            : (nWithTw !== null && isFinite(nWithTw) ? Math.max(0, nPrecip - nWithTw) : null);
+        var evalTxt = '';
+        if (nWithTw !== null && isFinite(nWithTw)) {
+            evalTxt = ' \u00b7 ' + nWithTw + ' valutati (Tw)' +
+                ((nMissingTw !== null && isFinite(nMissingTw)) ? ' \u00b7 ' + nMissingTw + ' senza Tw (non classificati)' : '');
+        }
+        var pctTxt = '';
+        if (nWithTw !== null && isFinite(nWithTw) && nWithTw > 0) {
+            pctTxt = ' (' + (100 * nSnow / nWithTw).toFixed(1).replace('.', ',') + '% neve dei valutati)';
+        } else if (c.snow_pct_of_precip !== undefined && c.snow_pct_of_precip !== null) {
+            pctTxt = ' (' + Number(c.snow_pct_of_precip || 0).toFixed(1).replace('.', ',') + '% neve)';
+        }
         var slotR = snowEstFmtTime(d.radar_slot_iso);
         var slotT = snowEstFmtTime(d.temp_slot_iso);
-        var head = 'Slot radar ' + slotR + ' · TEMP ' + slotT;
+        var head = 'Slot radar ' + slotR + ' \u00b7 TEMP ' + slotT;
+        var coverage = 'su ' + nPrecip + ' con precipitazione' + evalTxt;
         if (!nSnow && !nMixed) {
-            return 'STIMA — non osservazione · nessuna neve stimata in questo momento (0 pixel neve, 0 mista su ' +
-                nPrecip + ' con precipitazione) · ' + head + '.';
+            return 'STIMA \u2014 non osservazione \u00b7 nessuna neve stimata in questo momento (0 pixel neve, 0 mista ' +
+                coverage + ') \u00b7 ' + head + '.';
         }
-        var snowArea = (c.snow_area_km2 != null) ? String(c.snow_area_km2).replace('.', ',') + ' km²' : 'n/d';
-        var mixArea = (c.mixed_area_km2 != null) ? String(c.mixed_area_km2).replace('.', ',') + ' km²' : 'n/d';
-        return 'STIMA — non osservazione · ' + nSnow + ' pixel neve (' + snowArea + ') + ' +
-            nMixed + ' pixel mista (' + mixArea + ') su ' + nPrecip + ' con precipitazione (' +
-            Number(c.snow_pct_of_precip || 0).toFixed(1).replace('.', ',') + '% neve) · ' + head +
-            ' · griglia EPSG:3857 1,5 km.';
+        var snowArea = (c.snow_area_km2 != null) ? String(c.snow_area_km2).replace('.', ',') + ' km\u00b2' : 'n/d';
+        var mixArea = (c.mixed_area_km2 != null) ? String(c.mixed_area_km2).replace('.', ',') + ' km\u00b2' : 'n/d';
+        return 'STIMA \u2014 non osservazione \u00b7 ' + nSnow + ' pixel neve (' + snowArea + ') + ' +
+            nMixed + ' pixel mista (' + mixArea + ')' + pctTxt + ' \u00b7 ' + coverage + ' \u00b7 ' + head +
+            ' \u00b7 griglia EPSG:3857 1,5 km.';
     }
     async function snowEstRefresh() {
         if (!snowEstActive) return;
@@ -14843,7 +14835,7 @@ removeLightningTile();
     function toggleLiveSnowEst() {
         liveShowSnowEst = !liveShowSnowEst;
         var btn = document.getElementById('live-toggle-snowest');
-        if (btn) { if (liveShowSnowEst) btn.classList.add('on'); else btn.classList.remove('on'); }
+        mriSetToggleButton(btn, liveShowSnowEst);
         snowEstSetActive(liveShowSnowEst);
         if (liveShowSnowEst && typeof closeProvinceTip === 'function') closeProvinceTip();
     }
@@ -14995,7 +14987,7 @@ removeLightningTile();
     function toggleLiveSnowMetar() {
         liveShowSnowMetar = !liveShowSnowMetar;
         var btn = document.getElementById('live-toggle-snowmetar');
-        if (btn) { if (liveShowSnowMetar) btn.classList.add('on'); else btn.classList.remove('on'); }
+        mriSetToggleButton(btn, liveShowSnowMetar);
         snowMetarSetActive(liveShowSnowMetar);
         if (liveShowSnowMetar && typeof closeProvinceTip === 'function') closeProvinceTip();
     }
@@ -15288,7 +15280,7 @@ removeLightningTile();
     function toggleLiveHailEst() {
         liveShowHailEst = !liveShowHailEst;
         var btn = document.getElementById('live-toggle-hailest');
-        if (btn) { if (liveShowHailEst) btn.classList.add('on'); else btn.classList.remove('on'); }
+        mriSetToggleButton(btn, liveShowHailEst);
         hailEstSetActive(liveShowHailEst);
         if (liveShowHailEst && typeof closeProvinceTip === 'function') closeProvinceTip();
     }
@@ -15464,7 +15456,7 @@ removeLightningTile();
     function toggleLiveRainEst() {
         liveShowRainEst = !liveShowRainEst;
         var btn = document.getElementById('live-toggle-rainest');
-        if (btn) { if (liveShowRainEst) btn.classList.add('on'); else btn.classList.remove('on'); }
+        mriSetToggleButton(btn, liveShowRainEst);
         rainEstSetActive(liveShowRainEst);
         if (liveShowRainEst && typeof closeProvinceTip === 'function') closeProvinceTip();
     }
@@ -15816,7 +15808,7 @@ removeLightningTile();
     function toggleLiveWindPrev() {
         liveShowWindPrev = !liveShowWindPrev;
         var btn = document.getElementById('live-toggle-windprev');
-        if (btn) { if (liveShowWindPrev) btn.classList.add('on'); else btn.classList.remove('on'); }
+        mriSetToggleButton(btn, liveShowWindPrev);
         windPrevSetActive(liveShowWindPrev);
         if (liveShowWindPrev && typeof closeProvinceTip === 'function') closeProvinceTip();
     }
@@ -15876,6 +15868,7 @@ removeLightningTile();
             // lo switch mappa 'Criticita' DPC' e' spento (stesso fetch, un solo consumatore dati).
             if (typeof window.hydroLiveBoxSetActive === 'function') window.hydroLiveBoxSetActive(true);
             await startLivePanel();
+            if (!isLivePanelActive) return;   // 1.3.2.7: chiuso durante l'attesa
             scheduleInvalidate();
             // Handler zoom: aggiorna i marker quando cambia lo zoom (sistema proporzionale)
             liveZoomHandler = function() { refreshLiveLightningMarkers(); };
@@ -15891,6 +15884,15 @@ removeLightningTile();
             btn.style.background = '';
             btn.style.color = '';
             stopLivePanel();
+            // 1.3.2.7 - chiusura LIVE: reset anche di Struttura convettiva (flag,
+            // bottoni, sub-toggle) e del relativo polling 5' (audit A #5).
+            if (typeof liveShowSupercells !== 'undefined') liveShowSupercells = false;
+            scSetToggleBtn('live-toggle-supercells', false);
+            var liveSubIds = ['live-toggle-trails', 'live-toggle-forecast', 'live-toggle-phenomena', 'live-toggle-hail'];
+            for (var lsbi = 0; lsbi < liveSubIds.length; lsbi++) {
+                var lsbEl = document.getElementById(liveSubIds[lsbi]);
+                if (lsbEl) lsbEl.style.display = 'none';
+            }
             // 1.2.4.61 - DIFETTO 1: chiudendo il pannello lo strato delle centraline
             // restava acceso. Misura sulla 1.2.4.60 (390x844, DPR 2): dopo la chiusura
             // liveShowStations=true, stationsActive=true, stationsLayerObj presente,
@@ -15899,33 +15901,33 @@ removeLightningTile();
             // OFF (default di sessione). #mnw-source-select NON viene toccato.
             liveShowStations = false;
             var liveStationsBtn = document.getElementById('live-toggle-stations');
-            if (liveStationsBtn) liveStationsBtn.classList.remove('on');
+            if (liveStationsBtn) mriSetToggleButton(liveStationsBtn, false);
             stationsSetActive(false);
             // 1.3.1.16 - si spengono alla chiusura del pannello LIVE anche i due
             // layer neve attuale: «Neve stimata radar+T» e «Neve in atto (METAR)»
             // (default OFF alla riapertura, layer rimossi dalla mappa).
             if (typeof liveShowSnowEst !== 'undefined') liveShowSnowEst = false;
             var liveSnowEstBtn = document.getElementById('live-toggle-snowest');
-            if (liveSnowEstBtn) liveSnowEstBtn.classList.remove('on');
+            if (liveSnowEstBtn) mriSetToggleButton(liveSnowEstBtn, false);
             if (typeof snowEstSetActive === 'function') snowEstSetActive(false);
             if (typeof liveShowSnowMetar !== 'undefined') liveShowSnowMetar = false;
             var liveSnowMetarBtn = document.getElementById('live-toggle-snowmetar');
-            if (liveSnowMetarBtn) liveSnowMetarBtn.classList.remove('on');
+            if (liveSnowMetarBtn) mriSetToggleButton(liveSnowMetarBtn, false);
             if (typeof snowMetarSetActive === 'function') snowMetarSetActive(false);
             // 1.3.1.22 - eventi LIVE C+D (Grandine stima, Pioggia intensa
             // stima): si spengono con il pannello, come gli altri layer.
             if (typeof liveShowHailEst !== 'undefined') liveShowHailEst = false;
             var liveHailEstBtn = document.getElementById('live-toggle-hailest');
-            if (liveHailEstBtn) liveHailEstBtn.classList.remove('on');
+            if (liveHailEstBtn) mriSetToggleButton(liveHailEstBtn, false);
             if (typeof hailEstSetActive === 'function') hailEstSetActive(false);
             if (typeof liveShowRainEst !== 'undefined') liveShowRainEst = false;
             var liveRainEstBtn = document.getElementById('live-toggle-rainest');
-            if (liveRainEstBtn) liveRainEstBtn.classList.remove('on');
+            if (liveRainEstBtn) mriSetToggleButton(liveRainEstBtn, false);
             if (typeof rainEstSetActive === 'function') rainEstSetActive(false);
             // 1.3.2.6 - raffiche forti (centraline, osservate): si spengono con il pannello LIVE.
             if (typeof liveShowWindPrev !== 'undefined') liveShowWindPrev = false;
             var liveWindPrevBtn = document.getElementById('live-toggle-windprev');
-            if (liveWindPrevBtn) liveWindPrevBtn.classList.remove('on');
+            if (liveWindPrevBtn) mriSetToggleButton(liveWindPrevBtn, false);
             if (typeof windPrevSetActive === 'function') windPrevSetActive(false);
             // 1.3.2.5 - box Criticita' DPC del LIVE: chiuso il pannello smette di caricare da solo.
             if (typeof window.hydroLiveBoxSetActive === 'function') window.hydroLiveBoxSetActive(false);
@@ -15935,7 +15937,7 @@ removeLightningTile();
             // riapertura lo stato e' OFF (default di sessione).
             liveShowStationField = false;
             var liveSfBtn = document.getElementById('live-toggle-stationfield');
-            if (liveSfBtn) liveSfBtn.classList.remove('on');
+            if (liveSfBtn) mriSetToggleButton(liveSfBtn, false);
             stationFieldSetActive(false);
             // 1.2.4.75 - chiusura del pannello: anche l'AREA DOPPLER si spegne,
             // come le centraline. La preferenza salvata passa a "0": alla
@@ -15947,6 +15949,12 @@ removeLightningTile();
             // 1.2.4.85: come centraline e area Doppler, il layer "Celle tracciate"
             // si spegne alla chiusura del pannello LIVE (default OFF alla riapertura).
             if (liveShowCells) cellsSetActive(false);
+            // 1.3.2.7 - reset checkbox «Mostra anche stimate/terminate» e stop timer SC
+            // se nessun consumatore (SC panel o Celle tracciate) resta attivo.
+            liveShowCellsAll = false;
+            var liveCellsAllCb = document.getElementById('live-cells-show-all');
+            if (liveCellsAllCb) liveCellsAllCb.checked = false;
+            if (!scDataActive() && !liveShowCells) stopScRefreshTimer();
             var livePanelEl = document.getElementById('live-panel');
             if (livePanelEl) livePanelEl.classList.remove('active');
             // Se i livelli timeline sono ancora attivi, riapri il player
@@ -15971,6 +15979,7 @@ removeLightningTile();
             }
             if (p) {
                 const result = await p.fetchFrames();
+                if (!isLivePanelActive) return;   // 1.3.2.7: chiuso durante il fetch
                 liveRadarHost = result.host || '';
                 liveRadarFrames = result.frames;
             } else {
@@ -15978,8 +15987,10 @@ removeLightningTile();
                 liveRadarFrames = [];
             }
         } catch (e) {
+            if (!isLivePanelActive) return;
             document.getElementById('status-msg').innerText = '🔴 LIVE: errore caricamento radar';
         }
+        if (!isLivePanelActive) return;   // 1.3.2.7: niente timer dopo chiusura durante l'await
         refreshLivePanel();
         // Aggiorna satellite + radar ogni 5 minuti
         if (livePanelTimer) clearInterval(livePanelTimer);
@@ -16097,8 +16108,9 @@ removeLightningTile();
         // 1.3.1.22 - eventi LIVE C+D seguono il refresh del LIVE (5 min).
         if (liveShowHailEst) hailEstRefresh();
         if (liveShowRainEst) rainEstRefresh();
-        // 1.3.2.6 - raffiche forti (centraline, osservate) seguono il refresh del LIVE (5 min).
-        if (liveShowWindPrev) windPrevRefresh();
+        // 1.3.2.7 - centraline/raffiche/campo: refresh reale a ogni ciclo LIVE (TTL),
+        // non piu' un no-op su stationsData in memoria (audit A #1).
+        if (typeof stationsLiveRefreshTick === 'function') stationsLiveRefreshTick();
     }
 
     // Refresh del tile Blitzortung + marker (chiamato ogni 1.5 min)
@@ -20771,6 +20783,13 @@ removeLightningTile();
     // sc-toggle-* (pannello celle organizzate) e live-toggle-* (pannello LIVE).
     // Null-safe: ciascuno dei due puo' mancare (es. live-toggle-supercells non ha
     // gemello sc-*; test/vm senza DOM completo).
+    function mriSetToggleButton(btn, on) {
+        if (!btn) return;
+        if (on) btn.classList.add('on');
+        else btn.classList.remove('on');
+        try { btn.setAttribute('aria-pressed', on ? 'true' : 'false'); } catch (e) { }
+    }
+
     function scSetToggleBtn(id, on) {
         var P_SC = 'sc-toggle-', P_LIVE = 'live-toggle-';
         var ids = [id];
@@ -20779,8 +20798,7 @@ removeLightningTile();
         for (var i = 0; i < ids.length; i++) {
             var btn = scRadarEl(ids[i]);
             if (!btn) continue;
-            if (on) btn.classList.add('on');
-            else btn.classList.remove('on');
+            mriSetToggleButton(btn, on);
         }
     }
 
@@ -22587,7 +22605,7 @@ stopSyncPlay();
     // PERCHE' UN CANVAS: 4.000+ stazioni sono altrettanti nodi DOM se disegnate con
     // L.marker; qui si disegna su UN canvas e i punti sono decimati (stationsDecimate).
     // LICENZA: CC BY 4.0 con attribuzione per rete (campo `attribution` del file).
-    var STATIONS_INDEX_URL = 'https://meteoriskitalia-netizen.github.io/MeteoRisk-Light-v2/data/stations/index.json';
+    var STATIONS_INDEX_URL = 'data/stations/index.json';
     var STATIONS_FULL_URL = 'https://raw.githubusercontent.com/meteoriskitalia-netizen/MeteoRisk-Light-v2/main/data/stations/latest.json';
     // SERIE GIORNALIERA (1.3.0.8): fonte PRIMARIA e' il blob scritto lato server
     // dal workflow stations.yml (ogni 10 min): data/stations/daily_series.json.
@@ -22596,6 +22614,7 @@ stopSyncPlay();
     var STATIONS_DAILY_URL = 'https://meteoriskitalia-netizen.github.io/MeteoRisk-Light-v2/data/stations/daily_series.json';
     var STATIONS_DAILY_RAW_URL = 'https://raw.githubusercontent.com/meteoriskitalia-netizen/MeteoRisk-Light-v2/refs/heads/stations-daily/data/stations/daily_series.json';
     var STATIONS_MAX_OBS_AGE_MIN = 90;   // filtro: obs_time piu' vecchio di 90 min -> scartato
+var STATIONS_REFRESH_TTL_MS = 4 * 60 * 1000; // 1.3.2.7: dopo 4 min i dati in memoria si rifetchano
     var STATIONS_STALE_MIN = 120;        // file piu' vecchio di 2 h -> badge "dato fermo"
     var STATIONS_MAX_POINTS = 250;       // TETTO delle etichette disegnate (= STATIONS_LABEL_MAX)
     var STATIONS_GRID_STEPS = [12, 16, 24, 32, 48, 64];  // lato cella (px schermo)
@@ -23091,7 +23110,10 @@ stopSyncPlay();
                 }
             } catch (e) { }
         });
-        if (!force && stationsData) return Promise.resolve(stationsData);
+        // 1.3.2.7 - TTL: senza force i dati in memoria valgono STATIONS_REFRESH_TTL_MS;
+        // scaduti si rifetcha davvero (refresh LIVE 5', timer 60s e windPrevRefresh).
+        var cacheFresh = !!(stationsData && stationsLoadedAt && (Date.now() - stationsLoadedAt) < STATIONS_REFRESH_TTL_MS);
+        if (!force && cacheFresh) return Promise.resolve(stationsData);
         if (stationsLoading) return stationsLoading;
         var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
         var p = (async function () {
@@ -23108,6 +23130,7 @@ stopSyncPlay();
                     try { stationsRecordSeries(norm); } catch (e) { }
                     stationsError = null;
                     stationsLoadedAt = Date.now();
+                    try { if (typeof stationsFull !== 'undefined' && stationsFull) stationsMergeFull(); } catch (eMF) { }
                     var t1 = (window.performance && performance.now) ? performance.now() : Date.now();
                     stationsLastLoadMs = Math.round(t1 - t0);
                     return stationsData;
@@ -23125,6 +23148,36 @@ stopSyncPlay();
         p.then(function () { if (stationsLoading === p) stationsLoading = null; },
                function () { if (stationsLoading === p) stationsLoading = null; });
         return p;
+    }
+
+    // 1.3.2.7 - Refresh periodico reale delle centraline (audit A #1): il TTL in
+    // stationsLoad fa il fetch; qui si ridisegnano i consumatori attivi.
+    function stationsRefreshDue() {
+        return !stationsLoadedAt || (Date.now() - stationsLoadedAt) >= STATIONS_REFRESH_TTL_MS;
+    }
+    function stationsRedrawConsumers() {
+        if (typeof stationsActive !== 'undefined' && stationsActive) {
+            try { stationsEnsureLayer(); stationsRedraw(); stationsUpdateStatus(); } catch (e) { }
+        }
+        if (typeof stationFieldActive !== 'undefined' && stationFieldActive) {
+            try { stationFieldSyncControls(); renderStationFieldOverlay(false); stationFieldStatus(); } catch (e2) { }
+        }
+        if (typeof liveShowWindPrev !== 'undefined' && liveShowWindPrev && typeof windPrevRefresh === 'function') {
+            try { windPrevRefresh(); } catch (e3) { }
+        }
+    }
+    function stationsLiveRefreshTick() {
+        var need = (typeof liveShowWindPrev !== 'undefined' && liveShowWindPrev) ||
+                   (typeof liveShowStations !== 'undefined' && liveShowStations) ||
+                   (typeof liveShowStationField !== 'undefined' && liveShowStationField);
+        if (!need) return Promise.resolve(null);
+        return stationsLoad(false).then(function (d) {
+            stationsRedrawConsumers();
+            return d;
+        }, function () {
+            stationsRedrawConsumers();
+            return null;
+        });
     }
 
     // ================================================================
@@ -24299,10 +24352,7 @@ stopSyncPlay();
     function toggleLiveStations() {
         liveShowStations = !liveShowStations;
         var btn = document.getElementById('live-toggle-stations');
-        if (btn) {
-            if (liveShowStations) btn.classList.add('on');
-            else btn.classList.remove('on');
-        }
+        mriSetToggleButton(btn, liveShowStations);
         stationsSetActive(liveShowStations);
         // 1.3.0.20-FIX - chiude subito un tooltip gia' aperto prima di accendere
         // le centraline; ogni nuova apertura e' bloccata in openProvinceTip().
@@ -24329,7 +24379,18 @@ stopSyncPlay();
             stationsUpdateStatus();
         }).catch(function () { stationsUpdateStatus(); });
         if (stationsAgeTimer) clearInterval(stationsAgeTimer);
-        stationsAgeTimer = setInterval(function () { if (stationsActive) stationsUpdateStatus(); }, 60000);
+        stationsAgeTimer = setInterval(function () {
+            if (!stationsActive) return;
+            stationsUpdateStatus();
+            if (stationsRefreshDue()) {
+                stationsLoad(false).then(function () {
+                    if (!stationsActive) return;
+                    stationsEnsureLayer();
+                    stationsRedraw();
+                    stationsUpdateStatus();
+                });
+            }
+        }, 60000);
     }
 
     function stationsAttributionLine() {
@@ -27696,10 +27757,7 @@ stopSyncPlay();
     function toggleLiveStationField() {
         liveShowStationField = !liveShowStationField;
         var btn = document.getElementById('live-toggle-stationfield');
-        if (btn) {
-            if (liveShowStationField) btn.classList.add('on');
-            else btn.classList.remove('on');
-        }
+        mriSetToggleButton(btn, liveShowStationField);
         stationFieldSetActive(liveShowStationField);
         if (liveShowStationField && typeof closeProvinceTip === 'function') closeProvinceTip();
     }
@@ -27737,7 +27795,16 @@ stopSyncPlay();
         // Il refresh aggiorna l'eta' nella riga di stato; il disegno si ricalcola
         // solo quando cambiano variabile, finestra o dati (cache per chiave).
         stationFieldTimer = setInterval(function () {
-            if (stationFieldActive) stationFieldStatus();
+            if (!stationFieldActive) return;
+            stationFieldStatus();
+            if (stationsRefreshDue()) {
+                stationsLoad(false).then(function () {
+                    if (!stationFieldActive) return;
+                    stationFieldSyncControls();
+                    renderStationFieldOverlay(false);
+                    stationFieldStatus();
+                });
+            }
         }, 60000);
     }
 
@@ -31988,6 +32055,7 @@ function fmRestoreRiskOverlays() {
 // Radar Timeline, Satellite ed Evidenzia zone a rischio NON sono prodotti:
 // sono toggle indipendenti nella toolbar e restano richiamabili qui (map).
 var activeProductId = '';
+var productSwitchInProgress = false; // 1.3.2.7: spegnimento durante cambio prodotto
 var productSelectTemplate = null;
 // 1.3.0.33 - UNICA fonte di verita' per la visibilita' dei controlli
 // Radar/Satellite: sono contestuali a «Radar Player» E al «Pannello LIVE».
@@ -32233,7 +32301,10 @@ function selectProduct(v) {
         if (id === activeProductId) { toOff.push(id); continue; }
         try { if (defs[id].on()) toOff.push(id); } catch (e) { }
     }
-    for (var k = 0; k < toOff.length; k++) productOff(toOff[k]);
+    productSwitchInProgress = true;
+    try {
+        for (var k = 0; k < toOff.length; k++) productOff(toOff[k]);
+    } finally { productSwitchInProgress = false; }
     activeProductId = '';
     var alreadyOn = false;
     try { alreadyOn = p.on(); } catch (e) { }
@@ -32960,7 +33031,9 @@ function toggleForecastMaps() {
         var ms = new Date(slot).getTime();
         if (isNaN(ms)) return 'slot \u2014';
         var t;
-        try { t = new Date(ms).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); }
+        // 1.3.2.7 - UTC esplicito come il badge del client (prima era ora locale
+        // senza suffisso: «slot 19:15» accanto a «slot 18:15 UTC»).
+        try { t = new Date(ms).toISOString().slice(11, 16) + ' UTC'; }
         catch (e) { t = String(slot); }
         var age = Math.floor((Date.now() - ms) / 60000);
         var gaps = (d && d.gap_minutes) || [];
@@ -33012,6 +33085,7 @@ function toggleForecastMaps() {
         nowcastUpdateSlot();
         nowcastSyncProductOption();
         nowcastCloudsRefresh();
+        if (typeof nowcastBgNoteSync === 'function') nowcastBgNoteSync(d);
         // 1.3.2.0 - allinea il risultato N1 del browser allo slot del payload
         // (se lo slot coincide lo attiva) e prepara il calcolo dello slot nuovo.
         if (typeof nowcastClientOnServerData === 'function') nowcastClientOnServerData(d);
@@ -33097,6 +33171,7 @@ function toggleForecastMaps() {
             } catch (e) { }
         }
         if (item.official) txt += ' \u00b7 ufficiale';
+        else if (item.client) txt += ' \u00b7 N1 browser';
         // Oltre 90 minuti il frame e' dichiarato a BASSA affidabilita' (la
         // misura e' in nowcast.json -> reliability_by_lead; la soglia arriva
         // dal server, con 90 come default del contratto).
@@ -33666,6 +33741,29 @@ function toggleForecastMaps() {
         // lead: qui cambia insieme al frame, in modo esplicito.
         nowcastApplyView(leads[nowcastState.frame]);
     }
+    // 1.3.2.7 - nota base satellite/IR visibile SOLO se il payload dichiara
+    // background disponibile e non disabilitato; niente testo che descrive uno
+    // sfondo assente (audit A #10).
+    function nowcastBgNoteText(d) {
+        var bg = d && d.background;
+        if (!bg || bg.available !== true || bg.enabled === false || !bg.image) return null;
+        var modeTxt = (bg.mode === 'day')
+            ? 'colori naturali di giorno, IR di notte'
+            : 'grigi, opacit\u00e0 0,6';
+        return 'base satellite/IR (' + modeTxt + ') \u2014 contesto, non previsione';
+    }
+    function nowcastBgNoteSync(d) {
+        var el = document.getElementById('nowcast-bg-note');
+        if (!el) return;
+        var txt = nowcastBgNoteText(d);
+        if (!txt) {
+            el.style.display = 'none';
+            el.textContent = '';
+            return;
+        }
+        el.style.display = '';
+        el.textContent = txt;
+    }
     function nowcastShow(on) {
         on = !!on;
         // Al rientro nel Nowcast il toggle nuvole riparte OFF: non si
@@ -33709,12 +33807,7 @@ function toggleForecastMaps() {
         nowcastCoverageAdd(d);
         nowcastPreload();
         nowcastBuildLegend();
-        var _bl = document.getElementById('nowcast-bg-note');
-        if (_bl) {
-            _bl.textContent = (d.background && d.background.mode === 'day')
-                ? 'satellite/IR (grigi, opacità 0,6) — contesto, non previsione'
-                : 'satellite/IR (grigi, opacità 0,6) — contesto, non previsione';
-        }
+        if (typeof nowcastBgNoteSync === 'function') nowcastBgNoteSync(d);
         var _sl = document.getElementById('nowcast-snow-legend');
         if (_sl) _sl.style.display = (d.snow && d.snow.available) ? 'block' : 'none';
         if (!nowcastState.layer) {
@@ -33755,6 +33848,9 @@ function toggleForecastMaps() {
         nowcastState.timelineActive = true;
         nowcastSuppressOtherLayers();
         nowcastLoad(function (d) {
+            // 1.3.2.7 - guardia post-callback: il prodotto puo' essere stato spento o
+            // un altro prodotto attivato durante il fetch (audit A #19).
+            if (!nowcastState.timelineActive || (activeProductId && activeProductId !== 'nowcast')) return;
             if (!nowcastVisible(d)) {
                 nowcastState.timelineActive = false;
                 setProductStatus('Nowcast pioggia: dati non disponibili.');
@@ -34028,7 +34124,7 @@ function toggleForecastMaps() {
             var lead = NOWCAST_CLIENT_LEADS[i];
             if (!res.urls[String(lead)]) continue;
             out.push({ lead: lead, image: 'client:' + lead, valid: nowcastClientSlotIso(L + lead * 60000),
-                       official: [15, 30, 60].indexOf(lead) !== -1, client: true });
+                       official: false, client: true });
             seen[lead] = true;
         }
         for (var j = 0; j < baseLeads.length; j++) {
@@ -50095,7 +50191,7 @@ window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: 
    ufficiali separati, senza sommarli in un indice unico. */
 (function () {
     'use strict';
-    var HYDRO_URL = 'https://raw.githubusercontent.com/meteoriskitalia-netizen/MeteoRisk-Light-v2/main/data/hydro/criticality.json';
+    var HYDRO_URL = 'data/hydro/criticality.json';
     var HYDRO_SCHEMA = 'meteorisk.hydro.criticality/2';
     var HYDRO_SCHEMA_V1 = 'meteorisk.hydro.criticality/1';
     var HYDRO_COLORS = { none: '#90c985', yellow: '#f8f865', orange: '#f0bf01', red: '#fd6767', unknown: '#94a3b8' };
@@ -50499,6 +50595,13 @@ window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: 
         if (!p.length) return '<span style="color:' + HYDRO_COLORS.none + ';">nessuna</span>';
         return p.join(' ');
     }
+    function fmtHydroTimeUtc(v) {
+        if (!v) return 'n/d';
+        var ms = Date.parse(String(v));
+        if (!isFinite(ms)) return String(v).replace(/\s*UTC\s*$/i, '');
+        try { return new Date(ms).toISOString().slice(11, 16) + ' UTC'; }
+        catch (e) { return String(v); }
+    }
     function renderLiveBox() {
         var countsEl = byId('live-dpc-counts');
         var dateEl = byId('live-dpc-date');
@@ -50572,8 +50675,8 @@ window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: 
         if (statusEl) {
             var staleTxt = (st.doc.stale ? ' \u00b7 ATTENZIONE: ' + (st.doc.stale_reason || 'bollettino non aggiornato') : '');
             statusEl.className = 'live-dpc-status' + (st.doc.stale ? ' hydro-bad' : '');
-            statusEl.textContent = 'Valido per il ' + itDate(day.valid_date) + ' \u00b7 aggiornato ' + (st.doc.generated_at || 'n/d') +
-                ' UTC \u00b7 ' + zones.length + ' zone (' + nAny + ' con almeno una criticit\u00e0; conteggi per rischio, nessuna somma)' + staleTxt + '.';
+            statusEl.textContent = 'Valido per il ' + itDate(day.valid_date) + ' \u00b7 aggiornato ' + fmtHydroTimeUtc(st.doc.generated_at) +
+                ' \u00b7 ' + zones.length + ' zone (' + nAny + ' con almeno una criticit\u00e0; conteggi per rischio, nessuna somma)' + staleTxt + '.';
         }
         if (bulEl) bulEl.textContent = (day.source && day.source.index_label) ? ('Bollettino: ' + day.source.index_label + '.') : '';
     }
@@ -50634,8 +50737,8 @@ window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: 
             status.textContent = 'Bollettino non disponibile per il ' + itDate(t) + ': il DPC pubblica solo oggi e domani.';
         } else {
             status.className = 'hydro-status';
-            status.textContent = 'Valido per il ' + itDate(d.valid_date) + ' · aggiornato ' + st.doc.generated_at +
-                ' UTC · ' + d.n_zones + ' zone';
+            status.textContent = 'Valido per il ' + itDate(d.valid_date) + ' · aggiornato ' + fmtHydroTimeUtc(st.doc.generated_at) +
+                ' · ' + d.n_zones + ' zone';
         }
     }
 

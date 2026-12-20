@@ -190,14 +190,14 @@ ok('wiring: la corsa usa ancora state.done >= state.total e expected/lastValid',
 // ---------- 8) Service Worker: cache-first puro run-scoped, legacy invariato ----------
 ok('SW: RE_RENDERED_WEBP_RUNSCOPED richiede /runs/<run_id>/ e .webp',
   /var RE_RENDERED_WEBP_RUNSCOPED = \/.*runs.*\\\.webp\$\/i;/.test(swSrc));
-ok('SW: cacheFirstPure dichiarato e usato solo per i run-scoped',
-  /function cacheFirstPure\(request\)/.test(swSrc) &&
-  /RE_RENDERED_WEBP_RUNSCOPED\.test\(path\) \? cacheFirstPure\(request\) : cacheFirst\(request\)/.test(swSrc));
+ok('SW: cacheFirstPure dichiarato e usato solo per i run-scoped (1.3.2.7: + event)',
+  /function cacheFirstPure\(request, event\)/.test(swSrc) &&
+  /RE_RENDERED_WEBP_RUNSCOPED\.test\(path\) \? cacheFirstPure\(request, event\) : cacheFirst\(request, event\)/.test(swSrc));
 ok('SW: cacheFirstPure NON chiama fetch se la copia e\' in cache (return hit prima della fetch)',
-  /function cacheFirstPure\(request\) \{\s*return cacheMatch\(request\)\.then\(function \(hit\) \{\s*if \(hit\) return hit;\s*return fetch\(request\)/.test(swSrc));
+  /function cacheFirstPure\(request, event\) \{\s*return cacheMatch\(request\)\.then\(function \(hit\) \{\s*if \(hit\) return hit;\s*var network = fetch\(request\)/.test(swSrc));
 ok('SW: cacheFirst legacy mantiene il refresh in background',
-  /function cacheFirst\(request\) \{\s*return cacheMatch\(request\)\.then\(function \(hit\) \{\s*\/\/ Aggiornamento in background/.test(swSrc));
-ok('SW: indici/timeline restano network-first (unchanged)', /networkFirstIndex\(request\)/.test(swSrc) && /RE_INDEX_JSON\.test\(path\)/.test(swSrc));
+  /function cacheFirst\(request, event\) \{\s*return cacheMatch\(request\)\.then\(function \(hit\) \{\s*\/\/ Aggiornamento in background/.test(swSrc));
+ok('SW: indici/timeline restano network-first (unchanged)', /networkFirstIndex\(request, event\)/.test(swSrc) && /RE_INDEX_JSON\.test\(path\)/.test(swSrc));
 
 console.log(failures === 0 ? 'PASS (0 fallimenti)' : `FAIL (${failures} fallimenti)`);
 process.exit(failures === 0 ? 0 : 1);

@@ -197,7 +197,7 @@ ok('HTML: cancel client su nowcastProductOff e nowcastProductChanged',
   /function nowcastProductOff\(\) \{[\s\S]*?nowcastClientCancel\(\)/.test(src) &&
   /function nowcastProductChanged\(\) \{[\s\S]*?nowcastClientCancel\(\)/.test(src));
 ok('HTML: nowcastApplyFreshData allinea il client al payload server',
-  /nowcastCloudsRefresh\(\);\s*\n\s*\/\/ 1\.3\.2\.0 - allinea il risultato N1[\s\S]*?nowcastClientOnServerData\(d\);/.test(src));
+  /nowcastCloudsRefresh\(\);[\s\S]{0,400}nowcastClientOnServerData\(d\);/.test(src));
 ok('HTML: fallback copertura incompleta (framesUsati/saltati/errori) e lead incomplete',
   /framesUsed \|\| 0\) < 2/.test(src) && /framesSkipped \|\| 0\) > 0/.test(src) &&
   /errors \|\| 0\) > 0/.test(src) && /leads_incomplete/.test(src) && /coverage_incomplete/.test(src));

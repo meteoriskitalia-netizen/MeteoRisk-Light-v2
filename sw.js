@@ -1,4 +1,4 @@
-/* MeteoRisk-Light 1.2.4.77 - Service Worker (cache applicativa + offline parziale).
+/* MeteoRisk-Light 1.3.2.7 - Service Worker (cache applicativa + offline parziale).
  *
  * SCOPO: far partire l'app anche offline/su rete lenta e togliere dalla rete i
  * payload che non cambiano (WebP pre-renderizzati e indici delle mappe), senza
@@ -34,9 +34,9 @@
  *                                    (indici network-first, JSON stale-while-revalidate,
  *                                    navigazione network-first) NON cambia.
  *   - navigazione / index.html     -> network-first con timeout 10000 ms (1.2.4.56: era
- *                                    3000 ms; con 2.294.179 B di html un timeout a 3 s
+ *                                    3000 ms; con l'html da ~4,96 MB un timeout a 3 s
  *                                    serviva la build precedente a chi scarica sotto
- *                                    ~6,12 Mbit/s). Se la rete arriva DOPO aver servito
+ *                                    ~13 Mbit/s). Se la rete arriva DOPO aver servito
  *                                    la cache e la build e' diversa (ETag/Last-Modified/
  *                                    Content-Length), il SW manda un postMessage ai
  *                                    client: il banner #app-update compare senza
@@ -70,10 +70,13 @@
  * ===== FASE 4 (1.2.4.77): PWA INSTALLABILE E OFFLINE PARZIALE =====
  *
  * TRE cache separate (la potatura di una non tocca le altre):
- *   CACHE_NAME   'mri-1.3.0.95'          html, manifest, offline.html, indici e WebP
- *                                        previsionali, JSON di data/radar.
+ *   CACHE_NAME   'mri-1.3.2.7' (bump a ogni release del client) html, manifest,
+ *                                        offline.html, Leaflet, indici/WebP, JSON radar.
  *   TILE_CACHE   'mri-tiles-1.3.0.68'    tile della mappa base (OpenStreetMap)
  *   FRAME_CACHE  'mri-frames-1.3.0.68'   frame radar (DPC / RainViewer) e satellite
+ *                                        (TILE/FRAME restano stabili di proposito: i TTL
+ *                                        interni gestiscono la scadenza, il bump li
+ *                                        butterebbe via a ogni release).
  *
  *   - TILE DELLA MAPPA BASE: host tile.openstreetmap.org, path /z/x/y.png
  *                                -> CACHE-FIRST con scadenza 7 giorni, max 400 voci.
@@ -95,12 +98,18 @@
  *                                    (offline: ultima copia nota; online: vince la rete).
  *   - data/stations/** NON e' in cache per scelta: dato osservato che invecchia in
  *                                    minuti e fuori dalla promessa offline di fase 4.
+ *   - Leaflet locale (data/geography/leaflet/leaflet.js|.css, stessa origine) e CDN
+ *     di fallback (unpkg/jsdelivr, 1.9.4) -> CACHE-FIRST PURO (1.3.2.7): l'HTML
+ *     carica prima la copia locale, quindi con CDN bloccati/offline la pagina non
+ *     resta in loading. Gli asset locali e i 4 URL CDN sono nel precache all'install.
+ *   - tutti i rami cache passano la fetch in background a event.waitUntil (1.3.2.7):
+ *     SWR, cache-first, cache-first puro e il ramo timeout di networkFirstIndex.
  *
- * PRECACHE MINIMA (install): SOLO index.html + manifest.webmanifest + offline.html
- * (misurato: 2.611.826 B + ~1 KB + ~2 KB). Nessun WebP, nessun tile, nessun frame:
- * l'install non deve scaricare decine di MB. Il precache e' TOLLERANTE: se un URL
- * fallisce (offline al primo install) l'install prosegue e la cache si riempie al
- * primo uso.
+ * PRECACHE (install): index.html + manifest.webmanifest + offline.html + Leaflet
+ * locale (leaflet.css ~19 KB, leaflet.js ~148 KB) + 4 URL CDN di fallback. Nessun
+ * WebP, nessun tile, nessun frame: l'install non deve scaricare decine di MB. Il
+ * precache e' TOLLERANTE: se un URL fallisce (offline al primo install) l'install
+ * prosegue e la cache si riempie al primo uso.
  *
  * LIMITI DI SPAZIO (dichiarati; quota tipica browser ~50-100 MB per origine):
  *   CACHE_NAME   1200 voci (invariato)  - comportamento preesistente NON toccato
@@ -112,12 +121,14 @@
  *   di inserimento, una entry riletta non torna in fondo) e il limite e' sul
  *   NUMERO di voci, non sui byte.
  *
- * VERSIONE: cambiare CACHE_NAME, TILE_CACHE e FRAME_CACHE a ogni release dell'app;
- * `activate` elimina tutte le cache che non sono in APP_CACHES.
+ * VERSIONE: cambiare CACHE_NAME a ogni release dell'app; TILE_CACHE e FRAME_CACHE
+ * RESTANO quelli (scelta 1.3.2.7: il bump di CACHE_NAME svuota gia' l'app e i TTL
+ * interni fanno scadere tile/frame). `activate` elimina tutte le cache che non sono
+ * in APP_CACHES.
  */
 'use strict';
 
-var CACHE_NAME = 'mri-1.3.2.6';
+var CACHE_NAME = 'mri-1.3.2.7';
 var TILE_CACHE = 'mri-tiles-1.3.0.68';
 var FRAME_CACHE = 'mri-frames-1.3.0.68';
 var APP_CACHES = [CACHE_NAME, TILE_CACHE, FRAME_CACHE];
@@ -135,6 +146,30 @@ var CACHED_AT_HEADER = 'x-mri-cached-at';
 var BUILD_MESSAGE = 'mri-build-changed';
 var OFFLINE_PAGE = 'offline.html';
 var PRECACHE_PATHS = ['index.html', 'manifest.webmanifest', 'offline.html'];
+// 1.3.2.7 - Leaflet locale (stessa origine) + CDN di fallback, precached all'install.
+var LEAFLET_LOCAL_PATHS = ['data/geography/leaflet/leaflet.css', 'data/geography/leaflet/leaflet.js'];
+var LEAFLET_CDN_URLS = [
+    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css',
+    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'
+];
+var RE_LEAFLET_LOCAL = /\/data\/geography\/leaflet\/leaflet\.(?:js|css)$/i;
+function isLeafletAsset(url) {
+    if (RE_LEAFLET_LOCAL.test(pathOf(url))) return true;
+    var host = hostOf(url), p = pathOf(url);
+    if (host === 'unpkg.com' && /^\/leaflet@1\.9\.4\/dist\/leaflet\.(?:js|css)$/i.test(p)) return true;
+    if (host === 'cdn.jsdelivr.net' && /^\/npm\/leaflet@1\.9\.4\/dist\/leaflet\.(?:js|css)$/i.test(p)) return true;
+    return false;
+}
+function waitInBackground(event, promise) {
+    // 1.3.2.7 - dopo respondWith il SW puo' essere terminato: la fetch in background
+    // (aggiornamento cache / risposta tardiva) va tenuta viva con event.waitUntil.
+    if (event && typeof event.waitUntil === 'function') {
+        try { event.waitUntil(promise.then(function () { return null; }, function () { return null; })); } catch (e) { }
+    }
+    return promise;
+}
 
 // I WebP e gli index arrivano da raw.githubusercontent.com: si filtra sul PATH, non
 // sull'host (lo stesso SW serve sia Pages sia il fast-path raw).
@@ -260,12 +295,13 @@ function cacheMatch(request) {
     });
 }
 
-function staleWhileRevalidate(request) {
+function staleWhileRevalidate(request, event) {
     return cacheMatch(request).then(function (hit) {
         var network = fetch(request).then(function (res) {
             if (res && res.ok) putCache(request, res.clone());
             return res;
         }).catch(function () { return null; });
+        waitInBackground(event, network);
         // In cache: risposta immediata, aggiornamento in background.
         if (hit) return hit;
         return network.then(function (res) {
@@ -274,13 +310,14 @@ function staleWhileRevalidate(request) {
     });
 }
 
-function cacheFirst(request) {
+function cacheFirst(request, event) {
     return cacheMatch(request).then(function (hit) {
         // Aggiornamento in background anche quando si serve la copia in cache.
         var refresh = fetch(request).then(function (res) {
             if (res && res.ok) putCache(request, res.clone());
             return res;
         }).catch(function () { return null; });
+        waitInBackground(event, refresh);
         if (hit) return hit;
         return refresh.then(function (res) {
             return res || new Response('', { status: 504, statusText: 'Gateway Timeout' });
@@ -294,15 +331,16 @@ function cacheFirst(request) {
 // GitHub). Cache vuota -> rete, risposta ok salvata; errore senza copia -> 504 come
 // cacheFirst. NON tocca la policy degli altri asset (indici network-first, JSON
 // stale-while-revalidate, WebP legacy con refresh in background).
-function cacheFirstPure(request) {
+function cacheFirstPure(request, event) {
     return cacheMatch(request).then(function (hit) {
         if (hit) return hit;
-        return fetch(request).then(function (res) {
+        var network = fetch(request).then(function (res) {
             if (res && res.ok) putCache(request, res.clone());
             return res;
         }).catch(function () {
             return new Response('', { status: 504, statusText: 'Gateway Timeout' });
         });
+        return waitInBackground(event, network);
     });
 }
 
@@ -376,13 +414,16 @@ function notifyBuildChanged() {
 // - rete fallita                 -> cache, marcata stale;
 // - niente rete e niente cache   -> la promise RIFIUTA (errore di rete vero, nessuna
 //                                   risposta vuota inventata).
-function networkFirstIndex(request) {
+function networkFirstIndex(request, event) {
     return new Promise(function (resolve, reject) {
         var settled = false;
         var network = fetch(request).then(function (res) {
             if (res && res.ok) putCache(request, res.clone());
             return { res: res };
         }, function (err) { return { err: err }; });
+        // 1.3.2.7 - anche se il timeout serve la cache, la fetch in volo aggiorna la
+        // cache per la richiesta successiva: va tenuta viva con waitUntil.
+        waitInBackground(event, network);
         function serveCache(error) {
             cacheMatch(request).then(function (hit) {
                 if (hit) resolve(markStale(hit));
@@ -707,13 +748,14 @@ function frameCacheFirst(request) {
 
 function precacheUrls() {
     var scope = self.registration.scope;
-    return PRECACHE_PATHS.map(function (p) {
+    var local = PRECACHE_PATHS.concat(LEAFLET_LOCAL_PATHS).map(function (p) {
         try { return new URL(p, scope).href; } catch (e) { return p; }
     });
+    return local.concat(LEAFLET_CDN_URLS.slice());
 }
 
-// Precache MINIMA e TOLLERANTE: 3 URL, nessun addAll (un solo 404 non deve far
-// fallire l'install), nessun WebP/tile/frame.
+// Precache shell + Leaflet locale/CDN, TOLLERANTE: nessun addAll (un solo 404/CDN
+// bloccato non deve far fallire l'install), nessun WebP/tile/frame.
 function precacheShell() {
     return caches.open(CACHE_NAME).then(function (cache) {
         return Promise.all(precacheUrls().map(function (u) {
@@ -760,14 +802,16 @@ self.addEventListener('fetch', function (event) {
     // applicargli il rispetto di request.cache toglierebbe il fallback, cioe' la ragione
     // per cui esiste il timeout della navigazione (CAUSA 3).
     if (forcesNetwork(request) && !nav) { event.respondWith(networkRespectingCacheMode(request)); return; }
+    // 1.3.2.7 - Leaflet locale (stessa origine) e CDN di fallback: cache-first puro.
+    if (isLeafletAsset(url)) { event.respondWith(cacheFirstPure(request, event)); return; }
     // 1.2.4.56: PRIMA gli indici aggregati (network-first con timeout), poi il resto dei
     // JSON del branch (stale-while-revalidate), poi i WebP (1.3.1.20: cache-first PURO
     // se run-scoped, cache-first con refresh in background se legacy senza /runs/).
-    if (RE_INDEX_JSON.test(path) || RE_COLOR_SCALES_JSON.test(path)) { event.respondWith(networkFirstIndex(request)); return; }
-    if (RE_RENDERED_JSON.test(path)) { event.respondWith(staleWhileRevalidate(request)); return; }
-    if (RE_LATEST_JSON.test(path)) { event.respondWith(staleWhileRevalidate(request)); return; }
+    if (RE_INDEX_JSON.test(path) || RE_COLOR_SCALES_JSON.test(path)) { event.respondWith(networkFirstIndex(request, event)); return; }
+    if (RE_RENDERED_JSON.test(path)) { event.respondWith(staleWhileRevalidate(request, event)); return; }
+    if (RE_LATEST_JSON.test(path)) { event.respondWith(staleWhileRevalidate(request, event)); return; }
     if (RE_RENDERED_WEBP.test(path)) {
-        event.respondWith(RE_RENDERED_WEBP_RUNSCOPED.test(path) ? cacheFirstPure(request) : cacheFirst(request));
+        event.respondWith(RE_RENDERED_WEBP_RUNSCOPED.test(path) ? cacheFirstPure(request, event) : cacheFirst(request, event));
         return;
     }
     // FASE 4 - tile della mappa base: cache-first 7 giorni.
@@ -778,8 +822,8 @@ self.addEventListener('fetch', function (event) {
     if (RAINVIEWER_HOST_RE.test(hostOf(url)) && RE_RAINVIEWER_TILE.test(path)) { event.respondWith(frameCacheFirst(request)); return; }
     if (RE_SAT_FRAME.test(path)) { event.respondWith(frameCacheFirst(request)); return; }
     // FASE 4 - manifest satellite (piccolo, come un indice) e JSON/GeoJSON del radar.
-    if (RE_SAT_MANIFEST.test(path)) { event.respondWith(networkFirstIndex(request)); return; }
-    if (RE_RADAR_DATA.test(path)) { event.respondWith(staleWhileRevalidate(request)); return; }
+    if (RE_SAT_MANIFEST.test(path)) { event.respondWith(networkFirstIndex(request, event)); return; }
+    if (RE_RADAR_DATA.test(path)) { event.respondWith(staleWhileRevalidate(request, event)); return; }
     if (nav) { event.respondWith(networkFirst(request, event)); return; }
     // Tutto il resto (stations, phenomena, dati meteo locali, CDN JS): network.
 });

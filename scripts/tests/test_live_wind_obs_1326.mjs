@@ -45,8 +45,8 @@ check('A3: scala 4 classi >25-40 / >40-60 / >60-80 / >80 (Lieve/Moderato/Forte/E
   /id="live-windprev-scale"[\s\S]{0,1400}#a3e635[\s\S]{0,500}#eab308[\s\S]{0,500}#f97316[\s\S]{0,500}#ef4444/.test(html));
 check('A4: nota Raffiche forti dichiara OSSERVATO, centraline, wind_gust_10m, 90 min, soglie condivise, copertura parziale e nessuna previsione',
   /id="live-windprev-note"[\s\S]{0,1800}OSSERVATO \u2014 raffiche dalle centraline \(osservazione al suolo\)[\s\S]{0,900}wind_gust_10m[\s\S]{0,700}data\/stations\/latest\.json[\s\S]{0,700}90 minuti[\s\S]{0,700}STATIONS_MAX_OBS_AGE_MIN[\s\S]{0,700}WIND_GUST_LEVEL_THRESHOLDS[\s\S]{0,600}Nessuna previsione[\s\S]{0,400}best_match[\s\S]{0,700}parziale[\s\S]{0,200}0 stazioni oltre soglia/.test(html));
-check('A5: credit Raffiche forti: centraline MeteoHub / Agenzia ItaliaMeteo (CC BY 4.0) e data/stations/latest.json',
-  /id="live-windprev-credit"[\s\S]{0,300}MeteoHub \/ Agenzia ItaliaMeteo \(CC BY 4\.0\)[\s\S]{0,200}data\/stations\/latest\.json[\s\S]{0,200}osservazione al suolo/.test(html));
+check('A5: credit Raffiche forti: centraline MeteoHub / Agenzia ItaliaMeteo (CC BY 4.0) e data/stations/index.json (fallback latest.json)',
+  /id="live-windprev-credit"[\s\S]{0,300}MeteoHub \/ Agenzia ItaliaMeteo \(CC BY 4\.0\)[\s\S]{0,200}data\/stations\/index\.json \(fallback latest\.json\)[\s\S]{0,200}osservazione al suolo/.test(html));
 check('A6: blocco //#livewindobs1326# presente una volta; blocco e funzioni previsionali rimossi',
   (html.match(/\/\/#livewindobs1326# BEGIN/g) || []).length === 1 &&
   (html.match(/\/\/#livewindobs1326# END/g) || []).length === 1 &&
@@ -55,8 +55,8 @@ check('A6: blocco //#livewindobs1326# presente una volta; blocco e funzioni prev
   !html.includes('windPrevPointsData') &&
   !html.includes('windPrevRefreshForSelection') &&
   !html.includes('WINDPREV_MODEL ='));
-check('A7: wiring: refreshLivePanel aggiorna le raffiche; chiusura LIVE spegne il layer; niente refresh su giorno/ora',
-  /if \(liveShowWindPrev\) windPrevRefresh\(\);/.test(html) &&
+check('A7: wiring: refreshLivePanel aggiorna le centraline/raffiche via stationsLiveRefreshTick; chiusura LIVE spegne il layer; niente refresh su giorno/ora',
+  /if \(typeof stationsLiveRefreshTick === 'function'\) stationsLiveRefreshTick\(\);/.test(html) &&
   /if \(typeof liveShowWindPrev !== 'undefined'\) liveShowWindPrev = false;[\s\S]{0,300}windPrevSetActive\(false\);/.test(html) &&
   !/windPrevRefreshForSelection/.test(html) &&
   !/windPrev/.test(html.slice(html.indexOf('function selectDay('), html.indexOf('function selectDay(') + 3500)) &&
@@ -88,8 +88,7 @@ check('A11: versione APP_VERSION coerente con VERSION/APP_FILE/BUILD e sw.js CAC
   new RegExp('^VERSION=' + appVersion().replace(/\./g, '\\.') + '$', 'm').test(versionTxt) &&
   new RegExp('^APP_FILE=mri-light-' + appVersion().replace(/\./g, '\\.') + '\\.html$', 'm').test(versionTxt) &&
   /^BUILD=\d+$/m.test(versionTxt) &&
-  swSrc.includes("var CACHE_NAME = 'mri-" + appVersion() + "';") &&
-  appVersion() === '1.3.2.6');
+  swSrc.includes("var CACHE_NAME = 'mri-" + appVersion() + "';"));
 check('A12: changelog 1.3.2.6 presente (raffiche centraline osservate, pioggia radar, grandine)',
   /\{ version: '1\.3\.2\.6', date: '2026-12-20', changes: \[[\s\S]{0,4500}RAFFICHE FORTI \(CENTRALINE, OSSERVATO\)[\s\S]{0,4500}PIOGGIA INTENSA[\s\S]{0,900}GRANDINE[\s\S]{0,600}non segnalazione al suolo/.test(html));
 
@@ -97,6 +96,9 @@ check('A12: changelog 1.3.2.6 presente (raffiche centraline osservate, pioggia r
 const thDecl = html.match(/var WIND_GUST_LEVEL_THRESHOLDS = \[[^\]]*\];/)[0];
 const rlwMatch = html.match(/function riskLevelWindValue\(gusts\) \{[\s\S]*?\n    \}/);
 if (!rlwMatch) throw new Error('riskLevelWindValue non trovata');
+// 1.3.2.7 - helper aria-pressed usato dai toggle LIVE.
+const setToggleMatch = html.match(/function mriSetToggleButton\(btn, on\) \{[\s\S]*?\n    \}/);
+if (!setToggleMatch) throw new Error('mriSetToggleButton non trovata');
 
 function makeBox(id) {
   const attrs = {};
@@ -170,7 +172,7 @@ function makeWindSandbox(opts) {
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  vm.runInContext(thDecl + '\n' + rlwMatch[0] + '\n' + windBlock, sandbox);
+  vm.runInContext(thDecl + '\n' + rlwMatch[0] + '\n' + setToggleMatch[0] + '\n' + windBlock, sandbox);
   return sandbox;
 }
 const NOW = Date.now();

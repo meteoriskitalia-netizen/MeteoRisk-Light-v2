@@ -119,10 +119,10 @@ ok('combinata (S=L-10): 16 frame = 12 client (5..60) + 4 server rimappati (65..8
   comb.length === 16 && comb[0].lead === 5 && comb[15].lead === 80 &&
   comb.map(x => x.lead).join(',') === '5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80',
   comb.map(x => x.lead).join(','));
-ok('lead client 5..60: marcati client, valid = L+lead, official 15/30/60',
-  [5, 15, 30, 45, 60].every(l => cl[l] && cl[l].client === true) &&
+// 1.3.2.7 - i lead calcolati nel browser NON sono ufficiali (official:false), anche 15/30/60.
+ok('lead client 5..60: marcati client, valid = L+lead, official:false (1.3.2.7)',
+  [5, 15, 30, 45, 60].every(l => cl[l] && cl[l].client === true && cl[l].official === false) &&
   cl[5].valid.startsWith('2026-12-19T20:25:00') && cl[60].valid.startsWith('2026-12-19T21:20:00') &&
-  cl[15].official === true && cl[30].official === true && cl[60].official === true &&
   cl[5].image === 'client:5' && cl[60].image === 'client:60');
 ok('lead server rimappati 65..80: immagine del lead server con lo stesso valid_time',
   cl[65].image === 'nowcast_lead075.webp' && cl[65].valid.startsWith('2026-12-19T21:25:00') &&

@@ -1,7 +1,17 @@
-VERSION=1.3.2.6
-BUILD=269
+VERSION=1.3.2.7
+BUILD=270
 DATE=2026-12-20
-APP_FILE=mri-light-1.3.2.6.html
+APP_FILE=mri-light-1.3.2.7.html
+MeteoRisk Light - 1.3.2.7 - FIX CLIENT (AUDIT A 20/12): refresh reale centraline e raffiche (TTL 4 min, timer 60s, ciclo LIVE 5 min), Doppler con motivo visibile, slot nowcast UTC, lead client senza etichetta ufficiale, chiusura LIVE che resetta Struttura convettiva e Celle tracciate e ferma il timer, AFA anche con frame LIVE, neve stimata con pixel senza Tw dichiarati, Leaflet locale precached con SW cache-first e waitUntil, nota background nowcast solo se attivo, fix mobile/DPC/favicon/URL relativi/aria, rimosse race async. (BUILD=270, release)
+VERSION=1.3.2.7
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=270
+RELEASE_TYPE=release
+DATE=2026-12-20
+NOTE=Release 1.3.2.7 BUILD=270 (bump dalla 1.3.2.6 BUILD=269). FIX CLIENT DAL FRONTE A DELL'AUDIT DEL 20/12: (1) centraline/raffiche/campo rifrescati davvero in sessione (STATIONS_REFRESH_TTL_MS 4 min, stationsLoad(false) forza oltre il TTL, timer 60s e ciclo LIVE 5 min con stationsLiveRefreshTick; ridisegno canvas/etichette, raffiche, campo e pannelli); (2) Area Doppler: con coverage_status unavailable il motivo resta visibile nel box; (3) #nowcast-slot in UTC come il badge; (4) lead client N1 senza etichetta ufficiale (mostra N1 browser); (5) chiusura LIVE: reset Struttura convettiva, sub-toggle, checkbox Celle tracciate e stop scRefreshTimer; (6) AFA usa anche liveRadarFrames; (7) neve stimata: pixel con precipitazione, valutati (Tw) e senza Tw non classificati con percentuale sui valutati; (8) Leaflet 1.9.4 locale in data/geography/leaflet/leaflet.js|leaflet.css (fallback CDN), precache SW locale+CDN e cache-first puro; (9) event.waitUntil su SWR/cache-first/cache-first puro/timeout networkFirstIndex; (10) nota satellite/IR del nowcast solo se background disponibile; (11) fix minori: race Radar Player chiuso/Previsioni, product-status su riga propria mobile, DPC ora HH:MM UTC, favicon, HYDRO_URL e STATIONS_INDEX_URL relativi, rimosso toggleLightning morto, aria-pressed e day-btn 32px, commenti sw.js, guardie race LIVE/nowcast. File: mri-light-1.3.2.7.html (rimosso mri-light-1.3.2.6.html), VERSION BUILD=270, sw.js CACHE_NAME=mri-1.3.2.7; nuovo test scripts/tests/test_client_audit_1327.mjs; aggiornati test_sw_cache_policy.mjs, test_nowcast_client_1321.mjs, test_nowcast_lead_steps.mjs.
+APP_FILE=mri-light-1.3.2.7.html
 MeteoRisk Light - 1.3.2.6 - PANNELLO LIVE: RAFFICHE FORTI (centraline) OSSERVATE: sostituisce il box «Vento forte (stima)» con le raffiche OSSERVATE al suolo da data/stations/index.json (fallback latest.json) via stationsLoad(), campo wind_gust_10m in m/s convertito in km/h, obs_time entro 90 minuti (STATIONS_MAX_OBS_AGE_MIN), soglie condivise >25/40/60/80 km/h (WIND_GUST_LEVEL_THRESHOLDS / riskLevelWindValue), marker per ogni stazione, lista top 20, click centra, ultima lettura e eta', 0 oltre soglia esplicito con conteggi (valide/osservate/oltre 25), nessun dato se assenti; nessuna previsione best_match. PIOGGIA INTENSA (radar DPC): OSSERVATO dal radar DPC (SRI) - intensita' istantanea (rimossi stima/non osservato da titolo, nota, righe, tooltip e popup). GRANDINE: da radar DPC (CAPPI) - stima MESH (Witt 1998), non segnalazione al suolo. (BUILD=269, release)
 VERSION=1.3.2.6
 MAJOR=1
