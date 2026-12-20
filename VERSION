@@ -1,7 +1,17 @@
-VERSION=1.3.2.4
-BUILD=267
+VERSION=1.3.2.5
+BUILD=268
 DATE=2026-12-20
-APP_FILE=mri-light-1.3.2.4.html
+APP_FILE=mri-light-1.3.2.5.html
+MeteoRisk Light - 1.3.2.5 - PANNELLO LIVE: VENTO FORTE (previsione, STIMA da meteorisk-points.json best_match, 306 punti, raffiche orarie windgusts_10m, soglie condivise >25/40/60/80 km/h, segue giorno/ora), CRITICITA' DPC (bollettino ufficiale, box compatto sempre visibile con conteggi per tipo e livello, zone colpite, zone DPC in mappa riusando il layer esistente) e ALLAGAMENTI dichiarati (nessun dato osservato ne' layer allagamenti; unico riferimento Criticita' DPC idrogeologica ufficiale). (BUILD=268, release)
+VERSION=1.3.2.5
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=268
+RELEASE_TYPE=release
+DATE=2026-12-20
+NOTE=Release 1.3.2.5 BUILD=268 (bump dalla 1.3.2.4 BUILD=267). PANNELLO LIVE - VENTO FORTE (previsione, STIMA) e CRITICITA' DPC (ufficiale), chiusura della voce APERTA 'Pannello LIVE: vento forte / allagamenti' di TODO_1.3.md. VENTO FORTE (stima): nuovo toggle 'live-toggle-windprev' spento di default; box con etichetta 'STIMA - raffiche previste (best_match), non osservato', scala 4 classi (>25-40 Lieve, >40-60 Moderato, >60-80 Forte, >80 Estremo), lista top 20 punti e marker sulla mappa per tutti i punti oltre soglia (click centra la mappa). Fonte: rawPointStores['best_match'] di data/latest/meteorisk-points.json (306 punti reali, hourly.windgusts_10m gia' in memoria, nessuna fetch nuova). Segue currentDay/currentHour (Tutto il giorno (Max) = massimo per punto nelle 24 h; ora selezionata = singola ora), aggiornato da selectDay, selectHour, applyHourSelection (slider) e refreshLivePanel (5 min). Soglie >25/40/60/80 = WIND_GUST_LEVEL_THRESHOLDS / riskLevelWindValue, le stesse di badge e fill mappa rischi (R2), nessuna nuova taratura. A 0 eventi testo esplicito con conteggi e max; dati punti non caricati -> 'non disponibile' (non zero falso). La raffica osservata delle centraline resta un layer separato e non viene unita alla stima. CRITICITA' DPC (ufficiale) nel LIVE: box compatto SEMPRE VISIBILE (scelta dichiarata: non un toggle) con data e conteggi per tipo (Idrogeol./Idraulico/Temporali) e livello (G/A/R), dettaglio apribile al click con conteggi estesi, zone colpite per rischio e livello, fonte DPC CC BY 4.0 e frase 'Bollettino ufficiale DPC - non e' una stima MeteoRisk'; i 3 rischi restano separati (nessuna somma); pulsante 'Mostra zone DPC in mappa' che riusa toggleHydroLayer (stessi poligoni/colori/pattern del layer Criticita' DPC). Stesso documento data/hydro/criticality.json del layer mappa (un solo fetch, hydroLiveBoxSetActive al toggleLivePanel); aggiornato da selectDay via hydroRefreshForDay; giorno non coperto -> 'non disponibile'. ALLAGAMENTI: dichiarato nel box che non esistono osservazioni ne' layer 'allagamenti' in MeteoRisk; unico riferimento = Criticita' DPC idrogeologica ufficiale; nessun dato inventato. Non toccati: eventi LIVE Grandine (stima) e Pioggia intensa (stima), pannello Criticita' DPC compatto mappa rischi, nebbia/rischi, nowcast client, nuvole IR. File: mri-light-1.3.2.5.html (rimosso mri-light-1.3.2.4.html), VERSION BUILD=268, sw.js CACHE_NAME=mri-1.3.2.5; nuovo test scripts/tests/test_live_wind_dpc_1325.mjs.
+APP_FILE=mri-light-1.3.2.5.html
 MeteoRisk Light - 1.3.2.4 - FIX QUOTA NEVE NEL RIEPILOGO RISCHI: quota neve = freezing_level_height - 500 m (±300 m) SOLO nelle ore con snowfall_water_equivalent > 0, arrotondata a 100 m, minimo fra punti/modelli; niente quota se SWE o FL mancano (mai il FL grezzo); mappa Quota dello zero e SnowIceBadge 3.1.0 invariati. (BUILD=267, release)
 VERSION=1.3.2.4
 MAJOR=1

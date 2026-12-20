@@ -249,9 +249,10 @@ function hourlyFixture(sweIdx, flIdx) {
   ok('E4: changelog 1.3.2.4 presente (quota neve FL-500, ±300, solo SWE>0)',
     /\{ version: '1\.3\.2\.4', date: '2026-12-20', changes: \[/.test(src) &&
     /snowfall_water_equivalent > 0/.test(src) && /Quota neve attorno ai 1500 m/.test(src));
-  ok('E5: release 1.3.2.4 / BUILD 267 / APP_FILE mri-light-1.3.2.4.html',
-    vl[0] === 'VERSION=1.3.2.4' && vl[1] === 'BUILD=267' &&
-    vl[3] === 'APP_FILE=mri-light-1.3.2.4.html' && v === '1.3.2.4');
+  ok('E5: release 1.3.2.4 / BUILD 267 / APP_FILE mri-light-1.3.2.4.html (storico in VERSION) + release corrente coerente',
+    versionSrc.includes('VERSION=1.3.2.4\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=267') &&
+    versionSrc.includes('APP_FILE=mri-light-1.3.2.4.html') &&
+    vl[0] === 'VERSION=' + v && vl[3] === 'APP_FILE=mri-light-' + v + '.html');
 }
 
 console.log(`\nRESULT: ${failures === 0 ? 'PASS' : 'FAIL'} (${failures} errori)`);
