@@ -54,11 +54,19 @@ const API_BASE = CONFIG.base_url;
 // Config -> job. Un errore di schema ferma lo script PRIMA di toccare l'API
 // (meglio nessun aggiornamento che un job con orari sbagliati).
 // ---------------------------------------------------------------------------
+const SKIPPED_APPLY_FALSE = [];
 function buildJobs(config) {
   const jobs = [];
   const seen = new Set();
   for (const job of (config.jobs || [])) {
     const where = `job "${job.id || job.cronjob_title || '(senza id)'}"`;
+    // 2026-12-20: le voci con apply:false (es. nowcast_frame_5min, NON applicato
+    // su cron-job.org) restano nel config come documentazione ma lo script NON
+    // le crea/modifica: evita un PUT accidentale di un job da 288 dispatch/g.
+    if (job.apply === false) {
+      SKIPPED_APPLY_FALSE.push(job.cronjob_title || job.id || '(senza titolo)');
+      continue;
+    }
     if (!job.cronjob_title) throw new Error(`${where}: manca cronjob_title`);
     if (!job.workflow_file) throw new Error(`${where}: manca workflow_file`);
     if (!job.target_endpoint || !/\/dispatches$/.test(job.target_endpoint)) {
@@ -110,6 +118,15 @@ const RETIRED_TITLES = CONFIG.retired_job_titles || [];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// cron-job.org usa hours:[-1] per "ogni ora" (job operativi 8626677/78/79/80 e
+// 8733721): equivalenza con [0..23] (il config usa sempre 0..23) per un
+// confronto idempotente.
+function normHours(hours) {
+  const arr = (hours || []).map(Number).sort((a, b) => a - b);
+  if (arr.length === 1 && arr[0] === -1) return Array.from({ length: 24 }, (_, i) => i);
+  return arr;
+}
+function sameHours(a, b) { return same(normHours(a), normHours(b)); }
 
 async function api(method, apiPath, body) {
   const headers = { Authorization: `Bearer ${CRONJOB_API_KEY}` };
@@ -155,7 +172,7 @@ function jobDiff(current, job, details) {
   const s = (current && current.schedule) || {};
   const want = desiredSchedule(job);
   const diffs = [];
-  if (!same(s.hours || [], want.hours)) diffs.push(`hours ${JSON.stringify(s.hours)} -> ${JSON.stringify(want.hours)}`);
+  if (!sameHours(s.hours, want.hours)) diffs.push(`hours ${JSON.stringify(s.hours)} -> ${JSON.stringify(want.hours)}`);
   if (!same(s.minutes || [], want.minutes)) diffs.push(`minutes ${JSON.stringify(s.minutes)} -> ${JSON.stringify(want.minutes)}`);
   if ((s.timezone || 'UTC') !== want.timezone) diffs.push(`timezone ${s.timezone} -> ${want.timezone}`);
   if (!same(s.mdays || [-1], [-1])) diffs.push(`mdays ${JSON.stringify(s.mdays)} -> [-1]`);
@@ -239,7 +256,7 @@ async function patchJob(row, existingJobs) {
   // cron-job.org accetta la `schedule` come OGGETTO INTERO (non i singoli campi):
   // se cambia un solo minuto si rimanda tutta la schedule.
   const scheduleChanged =
-    !same(s.hours || [], job.hours) || !same(s.minutes || [], job.minutes) ||
+    !sameHours(s.hours, job.hours) || !same(s.minutes || [], job.minutes) ||
     (s.timezone || 'UTC') !== job.timezone || !same(s.mdays || [-1], [-1]) ||
     !same(s.months || [-1], [-1]) || !same(s.wdays || [-1], [-1]);
   if (scheduleChanged) patch.schedule = desiredSchedule(job);
@@ -300,7 +317,10 @@ async function disableRetired(title, current) {
 
 async function main() {
   console.log('=== Configurazione Automatica Cron-Job.org per MeteoRisk Light ===');
-  console.log(`Config: scripts/cronjobs/cronjobs_config.json (${JOBS.length} job, repository ${REPO})`);
+  console.log(`Config: scripts/cronjobs/cronjobs_config.json (${JOBS.length} job gestiti, repository ${REPO})`);
+  if (SKIPPED_APPLY_FALSE.length) {
+    console.log(`Job con apply:false NON gestiti (non creati/modificati): ${SKIPPED_APPLY_FALSE.join(' | ')}`);
+  }
   if (DRY_RUN) {
     console.log('MODALITA DRY-RUN: nessuna chiamata di rete.\n');
     for (const job of JOBS) {
