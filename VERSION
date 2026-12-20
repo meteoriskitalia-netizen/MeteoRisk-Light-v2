@@ -1,7 +1,17 @@
-VERSION=1.3.2.3
-BUILD=266
+VERSION=1.3.2.4
+BUILD=267
 DATE=2026-12-20
-APP_FILE=mri-light-1.3.2.3.html
+APP_FILE=mri-light-1.3.2.4.html
+MeteoRisk Light - 1.3.2.4 - FIX QUOTA NEVE NEL RIEPILOGO RISCHI: quota neve = freezing_level_height - 500 m (±300 m) SOLO nelle ore con snowfall_water_equivalent > 0, arrotondata a 100 m, minimo fra punti/modelli; niente quota se SWE o FL mancano (mai il FL grezzo); mappa Quota dello zero e SnowIceBadge 3.1.0 invariati. (BUILD=267, release)
+VERSION=1.3.2.4
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=267
+RELEASE_TYPE=release
+DATE=2026-12-20
+NOTE=Release 1.3.2.4 BUILD=267 (bump dalla 1.3.2.3 BUILD=266). FIX QUOTA NEVE NEL RIEPILOGO RISCHI (riskLevelImpact, mostra il riepilogo criticita' di provincia/zona): la vecchia riga calcolava la quota neve dal freezing level GREZZO (agg.freezingLevel = max 24 h del FL da getHourOrDailyData, senza -500 m e senza filtro SWE, testo 'Quota neve attorno ai ' + Math.round(fzl) + ' m.'; MISURATO: dal 1.3.1.0 la variabile qNeve era dichiarata ma non piu' concatenata a nessun return, quindi il testo non compariva; in 1.3.0.95 compariva col FL grezzo). ORA: computeSnowLevelM(hourly, day, hour) calcola quota neve = freezing_level_height - 500 m SOLO nelle ore con snowfall_water_equivalent > 0 (giorno selezionato: tutte le 24 h; vista oraria: solo l'ora selezionata), prendendo il minimo FL delle ore nevose, arrotondato a 100 m (Math.round((minFl-500)/100)*100, pavimento 0); se SWE o FL mancano o nessuna ora ha SWE > 0 restituisce null. computeAggregateForStore espone agg.snowLevel; mergeModelAnalyses imposta merged.snowLevel = snowLevelForAgg(merged); snowLevelForAgg prende il minimo fra punti e modelli con la stessa struttura di snowIceBadgeResultForAgg (_zonePointAggs -> _modelAggA/_modelAggB -> agg.snowLevel), MAI agg.freezingLevel. riskLevelImpact case 'snow' aggiunge ' Quota neve attorno ai X m (±300 m).' solo se snowLevel non e' null (niente numero inventato, niente quota se SWE/FL mancano). Non toccati: mappa 'Quota dello zero' (freezing_level_height grezzo, etichetta e scala invariate), soglie/gate SnowIceBadge 3.1.0 (neve possibile/gelicidio/neve invariati), sintesi nazionale/province (gia' FL-500 solo ore SWE>0), layer quota neve (proposta P1 non fatta), dati best_match/ecmwf_ifs. File: mri-light-1.3.2.4.html (rimosso mri-light-1.3.2.3.html), VERSION BUILD=267, sw.js CACHE_NAME=mri-1.3.2.4; nuovo test scripts/tests/test_risk_snowlevel_1324.mjs.
+APP_FILE=mri-light-1.3.2.4.html
 MeteoRisk Light - 1.3.2.3 - FIX TRACKING RADAR DPC: costo celle improved con predizione, overlap-kept con guardia d'area 0,5-2x, coasting solo su buchi di dato (max 1 frame, morte dissipated non coasting_expired), storm object con overlap-kept + re-ID, min_hits_publish configurabile con singleton dichiarati e track_id coerenti nei GeoJSON; client LIVE: osservato vs stimato dichiarati, default solo attive osservate all'ultimo frame. (BUILD=266, release)
 VERSION=1.3.2.3
 MAJOR=1

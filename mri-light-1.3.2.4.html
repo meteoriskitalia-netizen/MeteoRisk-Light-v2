@@ -4671,9 +4671,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.3';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.4';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-20';
     const APP_CHANGELOG = [
+{ version: '1.3.2.4', date: '2026-12-20', changes: [
+  "FIX QUOTA NEVE NEL RIEPILOGO RISCHI (riskLevelImpact): la vecchia riga calcolava la quota neve dal freezing level GREZZO (agg.freezingLevel = max 24 h del FL, senza -500 m e senza filtro SWE; dal 1.3.1.0 la variabile qNeve era dichiarata ma non piu' concatenata a nessun testo). Ora la quota neve e' una stima = freezing_level_height - 500 m, calcolata SOLO nelle ore con snowfall_water_equivalent > 0 (intera giornata selezionata oppure solo l'ora selezionata in vista oraria), arrotondata a 100 m e dichiarata nel testo come ±300 m: es. 'Quota neve attorno ai 1500 m (±300 m).'. Se SWE o FL mancano, o nessuna ora ha SWE > 0, la quota neve non compare (nessun numero inventato, nessun fallback al FL grezzo); la quota dell'aggregato e' il minimo fra i punti e i modelli (_zonePointAggs -> _modelAggA/B, come snowIceBadgeResultForAgg), calcolata in computeSnowLevelM/snowLevelForAgg. La mappa 'Quota dello zero' resta il freezing_level_height grezzo (invariata), soglie/gate neve SnowIceBadge 3.1.0 invariati, nessun layer quota neve, dati best_match/ecmwf_ifs non modificati. Test: scripts/tests/test_risk_snowlevel_1324.mjs; VERSION BUILD=267; sw.js CACHE_NAME=mri-1.3.2.4; rimosso mri-light-1.3.2.3.html."
+] },
 { version: '1.3.2.3', date: '2026-12-20', changes: [
   "FIX TRACKING RADAR DPC (motore tracking + client LIVE, nessun cambio di detection): costo celle da legacy a improved (normalizzato, include la predizione del moto); gate 110 km/h esplicito in config e guardia d'area 0,5-2x su overlap-kept (niente salti di centroide tenuti come stesso ID); coasting SOLO su buchi di dato, max 1 frame, morte dissipated (non piu' coasting_expired di default), punti stimati marcati observed=false/position_source=coasted; storm object con overlap-kept e re-ID come le celle; min_hits_publish configurabile (2) e singleton dichiarati in latest.json; track_id nei GeoJSON null se la track non e' pubblicata (niente id inesistenti).",
   "File: scripts/radar_engine/tracking.py, storm_tracking.py, config.py, models.py, output.py, main.py, forecast.py, convective_structure.py; mri-light-1.3.2.3.html (Celle tracciate: di default solo track attive osservate all'ultimo frame; toggle 'Mostra anche stimate/terminate'; popup/lista con stato osservato/stimato e ultima osservazione), VERSION BUILD=266, sw.js CACHE_NAME=mri-1.3.2.3; rimosso mri-light-1.3.2.2.html; test scripts/tests/radar_engine/test_tracking_fix_1323.py e scripts/tests/test_cells_tracking_live_1323.mjs."
@@ -8697,11 +8700,11 @@ function enabledLightningSourceIds() {
     }
 
     // Nota d'impatto dedicata per OGNI livello di rischio. I messaggi descrivono il
-    // fenomeno e, dove rilevante (neve/gelate), usano la QUOTA GELO reale (freezing
-    // level height) invece di un'etichetta fissa pianura/collina/montagna.
+    // fenomeno; per la neve (case 'snow') la QUOTA NEVE e' una stima = zero termico
+    // - 500 m (±300 m) calcolata SOLO nelle ore con SWE > 0 (agg.snowLevel, vedi
+    // computeSnowLevelM): mai il freezing level grezzo (quello resta la mappa
+    // "Quota dello zero"). Se SWE/FL mancano la quota non viene mostrata.
     function riskLevelImpact(r, agg) {
-        var fzl = agg && agg.freezingLevel;
-        var qNeve = (fzl !== null && fzl !== undefined && !isNaN(fzl)) ? 'Quota neve attorno ai ' + Math.round(fzl) + ' m.' : '';
         switch (r.id) {
             case 'rain':
                 if (r.heat) return [
@@ -8769,13 +8772,19 @@ function enabledLightningSourceIds() {
                 var cDet = riskTempDetail(r);
                 return cDet ? cImp + ' Valore previsto: ' + cDet + '.' : cImp;
             }
-            case 'snow':
-                return [
+            case 'snow': {
+                var snowImp = [
                     'Neve prevista: possibili accumuli deboli, attenzione alla viabilita.',
                     'Neve moderata: accumuli 3-5 cm/6 h, possibili disagi locali.',
                     'Neve abbondante: accumuli 5-10 cm/6 h, disagi a circolazione e trasporti.',
                     'Neve estrema: accumuli >= 10 cm/6 h, possibili isolamenti.'
                 ][r.level - 1];
+                // 1.3.2.4 - QUOTA NEVE = zero termico - 500 m, SOLO nelle ore con SWE > 0
+                // (agg.snowLevel da computeSnowLevelM; nessuna quota se SWE o FL mancano).
+                // Mai il freezing level grezzo: quello resta il dato della mappa Quota dello zero.
+                var qNeve = snowLevelImpactText(agg);
+                return qNeve ? (snowImp + ' ' + qNeve) : snowImp;
+            }
             case 'snow_possible':
                 return 'Neve possibile in quota (stima da T e quota): il modello prevede temperatura <= 0 C con precipitazione ma SWE 0 o snow_fraction < 0,5; euristica non validata, nessun accumulo in cm. Seguire gli aggiornamenti ufficiali.';
             case 'freezing_rain':
@@ -36118,6 +36127,9 @@ function toggleForecastMaps() {
             _modelAggA: aggA,
             _modelAggB: aggB
         };
+        // 1.3.2.4 - quota neve (zero termico - 500 m solo ore SWE>0) dell'aggregato:
+        // minimo fra punti/modelli; null se nessuna ora con SWE>0 ha FL (mai FL grezzo).
+        merged.snowLevel = snowLevelForAgg(merged);
         return merged;
     }
 
@@ -39723,6 +39735,68 @@ function toggleForecastMaps() {
     // giornaliero) cosi' neve/ghiaccio/gelo/gelicidio/disgelo-rigelo seguono l'ora
     // selezionata come gli altri rischi (pioggia/vento/temporali/nebbia) e non
     // restano badge "stagionali" su ore miti e asciutte.
+    // 1.3.2.4 - QUOTA NEVE (stima) = zero termico freezing_level_height - 500 m,
+    // arrotondata a 100 m come nei testi di sintesi, calcolata SOLO nelle ore con
+    // snowfall_water_equivalent > 0 (giorno selezionato: intera giornata; vista
+    // oraria: solo l'ora selezionata). Se SWE o FL mancano, o nessuna ora ha
+    // SWE > 0, restituisce null: la quota neve NON viene mostrata (nessun numero
+    // inventato). Non e' il freezing level grezzo (la mappa "Quota dello zero"
+    // resta il FL grezzo, invariata).
+    function computeSnowLevelM(hourly, day, hour) {
+        if (!hourly) return null;
+        var sweArr = hourly.snowfall_water_equivalent;
+        var flArr = hourly.freezing_level_height;
+        if (!Array.isArray(sweArr) || !Array.isArray(flArr)) return null;
+        var singleHour = (hour !== undefined && hour !== null && hour !== '' && hour !== 'all');
+        var hIdx = singleHour ? parseInt(hour, 10) : -1;
+        if (singleHour && (!isFinite(hIdx) || hIdx < 0 || hIdx > 23)) singleHour = false;
+        var dayN = (day !== undefined && day !== null && isFinite(day)) ? parseInt(day, 10) : 0;
+        if (!isFinite(dayN) || dayN < 0) dayN = 0;
+        var from = dayN * 24 + (singleHour ? hIdx : 0);
+        var to = singleHour ? (from + 1) : (from + 24);
+        var minFl = null;
+        for (var i = from; i < to; i++) {
+            var swRaw = sweArr[i], flRaw = flArr[i];
+            if (swRaw === null || swRaw === undefined || swRaw === '') continue;
+            var sw = Number(swRaw);
+            if (!isFinite(sw) || sw <= 0) continue;
+            if (flRaw === null || flRaw === undefined || flRaw === '') continue;
+            var fl = Number(flRaw);
+            if (!isFinite(fl)) continue;
+            if (minFl === null || fl < minFl) minFl = fl;
+        }
+        if (minFl === null) return null;
+        return Math.max(0, Math.round((minFl - 500) / 100) * 100);
+    }
+
+    // 1.3.2.4 - quota neve di un aggregato (provincia/zona): minimo fra i punti e i
+    // modelli dell'aggregato (la quota piu' bassa e' quella con impatto maggiore).
+    // Stessa struttura di snowIceBadgeResultForAgg: _zonePointAggs -> _modelAggA/B -> proprio.
+    function snowLevelForAgg(agg) {
+        if (!agg) return null;
+        var best = null;
+        function take(v) {
+            if (v === null || v === undefined || v === '' || !isFinite(v)) return;
+            var n = Number(v);
+            if (best === null || n < best) best = n;
+        }
+        if (agg._zonePointAggs && agg._zonePointAggs.length) {
+            for (var i = 0; i < agg._zonePointAggs.length; i++) take(snowLevelForAgg(agg._zonePointAggs[i]));
+        } else if (agg._modelAggA || agg._modelAggB) {
+            take(snowLevelForAgg(agg._modelAggA));
+            take(snowLevelForAgg(agg._modelAggB));
+        } else {
+            take(agg.snowLevel);
+        }
+        return best;
+    }
+
+    function snowLevelImpactText(agg) {
+        var q = snowLevelForAgg(agg);
+        if (q === null) return '';
+        return 'Quota neve attorno ai ' + q + ' m (\u00b1300 m).';
+    }
+
     function buildSnowIcePayload(store, day, hour) {
         var _sh = store.hourly || {}, _sd = store.daily || {};
         var singleHour = (hour !== undefined && hour !== null && hour !== '' && hour !== 'all');
@@ -39954,6 +40028,7 @@ function toggleForecastMaps() {
             dewPoint: aggDewPoint,
             cape: aggCape,
             freezingLevel: hourData.freezingLevel ?? null,
+            snowLevel: computeSnowLevelM(store.hourly, currentDay, currentHour),
             severeIndices: severeIndices,
             hailMetrics: hailMetrics,
             hailSizeMetrics: (dm && dm.hailSizeMetrics) ? dm.hailSizeMetrics : hailMetrics,
