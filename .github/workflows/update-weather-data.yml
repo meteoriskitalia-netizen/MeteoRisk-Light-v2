@@ -65,14 +65,16 @@ jobs:
   pipeline:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Deploy Pages serializzato con TUTTI gli altri workflow che pubblicano su
-    # Pages: stesso group "pages-deploy-2" a livello di job usato da radar-engine
-    # (cancel-in-progress: false -> le run in coda proseguono). Sostituisce la
-    # vecchia concurrency a livello di workflow (group "pages"), che non si
-    # sincronizzava con il group "pages-deploy-2" di radar-engine e lasciava i
-    # due deploy girare in parallelo.
+    outputs:
+      new_dataset: ${{ steps.publish.outputs.new_dataset }}
+    # 2026-12-20 - SPLIT CONCURRENCY (audit E#3): questo job NON usa piu'
+    # "pages-deploy-2" (lo teneva per l'intera pipeline 4-21 min ogni 20',
+    # bloccando in coda i deploy di radar-engine/nowcast-frame). Gruppo PROPRIO
+    # "weather-pipeline": serializza solo le run della pipeline tra loro.
+    # La serializzazione dei deploy Pages vive sul job dedicato `deploy-pages`
+    # (group "pages-deploy-2"), che consuma l'artifact github-pages prodotto qui.
     concurrency:
-      group: pages-deploy-2
+      group: weather-pipeline
       cancel-in-progress: false
     steps:
       - name: Checkout
@@ -301,9 +303,26 @@ jobs:
             push_ok=0
             for i in 1 2 3 4 5; do
               git rebase --abort 2>/dev/null || true
-              if git pull --rebase --autostash -X theirs origin main && git push origin main; then
-                push_ok=1
-                break
+              if git pull --rebase --autostash -X theirs origin main; then
+                # Merge additivo (max per giorno) di api_usage.json con main: radar-engine
+                # ora vi conta anche environment.py; un -X theirs secco perderebbe i
+                # contatori dell'altro workflow.
+                if [ -f data/state/api_usage.json ] \
+                   && git cat-file -e "HEAD^:data/state/api_usage.json" 2>/dev/null; then
+                  git show "HEAD^:data/state/api_usage.json" > "$RUNNER_TEMP/api_usage_up.json" 2>/dev/null || true
+                  if [ -s "$RUNNER_TEMP/api_usage_up.json" ]; then
+                    python scripts/state/merge_api_usage.py --current data/state/api_usage.json --other "$RUNNER_TEMP/api_usage_up.json" || true
+                    if ! git diff --quiet -- data/state/api_usage.json; then
+                      git add data/state/api_usage.json
+                      git commit --amend --no-edit -q
+                      echo "[INFO] api_usage.json: merge additivo (max per giorno) con main"
+                    fi
+                  fi
+                fi
+                if git push origin main; then
+                  push_ok=1
+                  break
+                fi
               fi
               echo "[WARN] Push rifiutato (race su main) - tentativo $i/5"
               if [ "$i" -lt 5 ]; then sleep 5; fi
@@ -447,10 +466,18 @@ jobs:
           # Archivio rolling radar (branch radar-history, clone dello step radar-engine):
           # senza questo ripristino i deploy di questo workflow cancellerebbero da
           # Pages data/radar/history pubblicata dal radar-engine (le tracce 2h del client).
+          RADAR_HISTORY_OK=0
           if git fetch --depth 1 origin "+radar-history:refs/heads/radar-history-base" 2>/dev/null && git restore --source radar-history-base --worktree -- data/radar/history 2>/dev/null; then
+            RADAR_HISTORY_OK=1
             echo "[INFO] Archivio rolling radar-history ripristinato per l'artifact."
           fi
           if [ -d data/radar ]; then cp -R data/radar _site/data/radar; fi
+          if [ "$RADAR_HISTORY_OK" = "1" ] && [ ! -f _site/data/radar/history/index.json ]; then
+            echo "::error::radar-history presente ma _site/data/radar/history/index.json mancante nell'artifact"
+            exit 1
+          fi
+          # F06: serie di verifica non letta dal client: fuori dall'artifact Pages.
+          rm -f _site/data/radar/nowcast_verification.json
           if [ -d data/phenomena ]; then cp -R data/phenomena _site/data/phenomena; fi
           if git fetch --depth 1 origin "+satellite-cache:refs/heads/satellite-cache-base" 2>/dev/null && git restore --source satellite-cache-base --worktree -- satellite 2>/dev/null; then
             echo "[INFO] Finestra satellite/ ripristinata da satellite-cache per l'artifact."
@@ -462,11 +489,6 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-
-      - name: Deploy su GitHub Pages
-        if: steps.publish.outputs.new_dataset == 'true' || inputs.force_deploy == 'true'
-        id: deployment
-        uses: actions/deploy-pages@v4
 
       # Riassunto SEMPRE visibile: nessun errore tecnico silenziato.
       - name: Summary pipeline (sempre eseguito)
@@ -514,6 +536,31 @@ jobs:
               echo "⚠️ Pipeline non completata senza nuovo dataset pubblicato (dettagli nei log sopra)."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # ==========================================================================
+  # DEPLOY PAGES DEDICATO (2026-12-20, audit E#3)
+  # --------------------------------------------------------------------------
+  # Il deploy esce dal job `pipeline`: qui c'e' SOLO la concurrency
+  # "pages-deploy-2" condivisa con radar-engine / nowcast-frame / deploy-pages
+  # (cancel-in-progress: false). L'artifact "github-pages" e' prodotto dal job
+  # `pipeline` (upload-pages-artifact) e consumato qui da deploy-pages.
+  # Cosi' i fetch/build/validazioni di 4-21 min NON occupano piu' il gruppo
+  # dei deploy e non mettono in coda radar-engine/nowcast-frame.
+  # ==========================================================================
+  deploy-pages:
+    needs: pipeline
+    if: ${{ !cancelled() && needs.pipeline.result == 'success' && (needs.pipeline.outputs.new_dataset == 'true' || inputs.force_deploy == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: pages-deploy-2
+      cancel-in-progress: false
+    steps:
+      - name: Deploy su GitHub Pages
+        if: success()
+        id: deployment
+        timeout-minutes: 5
+        uses: actions/deploy-pages@v4
 
   # ==========================================================================
   # CRITICITA' IDROGEOLOGICA / IDRAULICA UFFICIALE (DPC) - 1.2.4.85
@@ -716,4 +763,68 @@ jobs:
                                % (domain, branch, ref, gen,
                                   "-" if age is None else "%.1f" % age, state))
                   fh.write("\nSoglia avviso: %g h. Oltre %g h = fermo.\n" % (MAX_H, STALL_H))
+          PY
+
+  # ==========================================================================
+  # RADAR-AVAILABILITY: DISPATCH AUTOMATICO SE STALE (2026-12-20, audit F09)
+  # --------------------------------------------------------------------------
+  # Lo schedule nativo `*/30` di radar-availability.yml su questo repo viene
+  # strozzato da GitHub: MISURATO il 2026-12-20 = 4 run/24h (~ogni 5h30' invece
+  # di 48/giorno), quindi data/radar/radar_availability.json invecchia fino a
+  # ~3h (stale_max_age_min: 60, 0/30 siti ok per quality_score assente alla
+  # sorgente). Questo job leggero (stdlib, nessun checkout) gira a ogni run di
+  # update-weather-data (ogni 20' via cron-job.org) e, se il file su main e'
+  # piu' vecchio di 45 minuti, dispatcha radar-availability.yml via API.
+  # Costo: 1 GET raw + (solo se stale) 1 POST workflow_dispatch.
+  # ==========================================================================
+  radar-availability-dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch radar-availability se radar_availability.json e' piu' vecchio di 45 min
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import json
+          import os
+          import urllib.request
+
+          repo = os.environ["GH_REPO"]
+          token = os.environ["GH_TOKEN"]
+          url = "https://raw.githubusercontent.com/%s/main/data/radar/radar_availability.json" % repo
+          try:
+              req = urllib.request.Request(url, headers={
+                  "User-Agent": "meteorisk-radar-avail-dispatch/1.0",
+                  "Cache-Control": "no-cache"})
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  doc = json.loads(resp.read().decode("utf-8-sig"))
+              gen = doc.get("generated_at")
+              age = (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(
+                  str(gen).replace("Z", "+00:00"))).total_seconds() / 60.0
+          except Exception as exc:  # noqa: BLE001 - job di dispatch, mai fatale
+              print("[WARN] radar_availability non leggibile (%s): nessun dispatch"
+                    % type(exc).__name__)
+              raise SystemExit(0)
+          print("[info] radar_availability generated_at=%s eta=%.1f min (soglia dispatch 45)"
+                % (gen, age))
+          if age <= 45.0:
+              print("[info] file fresco: nessun dispatch")
+              raise SystemExit(0)
+          body = json.dumps({"ref": "main"}).encode("utf-8")
+          api = ("https://api.github.com/repos/%s/actions/workflows/radar-availability.yml/dispatches"
+                 % repo)
+          req = urllib.request.Request(api, data=body, method="POST")
+          req.add_header("Authorization", "Bearer " + token)
+          req.add_header("Accept", "application/vnd.github+json")
+          req.add_header("Content-Type", "application/json")
+          req.add_header("X-GitHub-Api-Version", "2022-11-28")
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              print("[info] radar-availability.yml dispatchato (HTTP %d): file piu' vecchio di 45 min"
+                    % resp.status)
           PY

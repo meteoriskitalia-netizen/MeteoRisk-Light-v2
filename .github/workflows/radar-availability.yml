@@ -27,6 +27,12 @@ name: Radar Availability (tabella disponibilita' OPERA/VRADH)
 # (radar-engine.yml non lo tocca: nessun lost-update). radar-engine e
 # update-weather-data copiano gia' `data/radar` in _site, quindi il file
 # arriva su Pages senza altre modifiche.
+#
+# 2026-12-20 (audit F09): lo schedule nativo `*/30` su questo repo e' strozzato
+# da GitHub (MISURATO: 4 run in 24h, file fermo 1h46-3h contro stale_max_age_min
+# 60). Il job `radar-availability-dispatch` di update-weather-data.yml (ogni 20'
+# via cron-job.org) fa workflow_dispatch di questo workflow quando il file su
+# main e' piu' vecchio di 45 minuti. Lo schedule nativo resta come fallback.
 # ==========================================================================
 
 on:

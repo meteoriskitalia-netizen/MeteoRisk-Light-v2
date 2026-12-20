@@ -12,12 +12,23 @@ name: Risk Forecast Capture (mappa rischi - livelli previsti, delta)
 # `risk-forecast`, commit SENZA parent (storia a 1 commit), push con
 # --force-with-lease (mai --force nudo) e skip se OLD_TREE==NEW_TREE.
 #
-# TRIGGER: nessun cron nativo (coerente con gli altri workflow dati). Va
-# dispatchato ogni 30 minuti da cron-job.org (48 dispatch/giorno) o a mano.
+# TRIGGER (corretto il 2026-12-20, audit E#1): il workflow aveva 0 run e il
+# branch risk-forecast non esisteva (verification falliva 10/20). Nessun job
+# cron-job.org dedicato esiste sul servizio (GET /jobs 2026-12-20), quindi i
+# trigger sono ora: workflow_run sul completamento di update-weather-data
+# (pubblicazione dataset, ogni ~ora), schedule nativo */30 come fallback
+# (gli schedule nativi di questo repo sono ritardati: misurati ~4 tick/24h)
+# e workflow_dispatch / repository_dispatch manuali.
 on:
   workflow_dispatch:
   repository_dispatch:
     types: [risk-forecast-capture]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_run:
+    workflows: ["Update Weather Data (Centralized Data Pipeline — Production Hardened)"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
@@ -28,6 +39,7 @@ concurrency:
 
 jobs:
   capture:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

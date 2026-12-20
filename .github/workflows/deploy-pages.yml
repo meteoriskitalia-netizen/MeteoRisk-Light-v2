@@ -158,10 +158,18 @@ jobs:
           if [ -d data/stations ]; then cp -R data/stations _site/data/stations; fi
           # 1.3.0.59 - bollettino di criticita' DPC letto dal layer omonimo della Simple.
           if [ -d data/hydro ]; then cp -R data/hydro _site/data/hydro; fi
+          RADAR_HISTORY_OK=0
           if git fetch --depth 1 origin "+radar-history:refs/heads/radar-history-base" 2>/dev/null && git restore --source radar-history-base --worktree -- data/radar/history 2>/dev/null; then
+            RADAR_HISTORY_OK=1
             echo "[INFO] Archivio rolling radar-history ripristinato per l'artifact."
           fi
           if [ -d data/radar ]; then cp -R data/radar _site/data/radar; fi
+          if [ "$RADAR_HISTORY_OK" = "1" ] && [ ! -f _site/data/radar/history/index.json ]; then
+            echo "::error::radar-history presente ma _site/data/radar/history/index.json mancante nell'artifact"
+            exit 1
+          fi
+          # F06: serie di verifica non letta dal client: fuori dall'artifact Pages.
+          rm -f _site/data/radar/nowcast_verification.json
           if [ -d data/phenomena ]; then cp -R data/phenomena _site/data/phenomena; fi
           if git fetch --depth 1 origin "+satellite-cache:refs/heads/satellite-cache-base" 2>/dev/null && git restore --source satellite-cache-base --worktree -- satellite 2>/dev/null; then
             echo "[INFO] Finestra satellite/ ripristinata da satellite-cache per l'artifact."

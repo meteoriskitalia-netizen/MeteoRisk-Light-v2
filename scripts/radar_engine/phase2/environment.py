@@ -173,18 +173,41 @@ def _term(x):
     return x if math.isfinite(x) and x > 0.0 else 0.0
 
 
+# 2026-12-20 - audit E#10: contatori IN-MEMORY delle chiamate Open-Meteo di questo
+# modulo (requests/successful/failed/http_429). main.py li riversa in
+# data/state/api_usage.json via common.record_api_usage(environment=..., http_429=...)
+# (prima queste chiamate erano escluse dal guardrail e i 429 non erano contati).
+_USAGE = {"requests": 0, "successful": 0, "failed": 0, "http_429": 0}
+
+
+def usage_counters():
+    """Copia dei contatori di chiamate HTTP del modulo."""
+    return dict(_USAGE)
+
+
+def reset_usage_counters():
+    for _k in _USAGE:
+        _USAGE[_k] = 0
+
+
 def _http_json(url, timeout_s=ENV_HTTP_TIMEOUT_S):
     """GET JSON via urllib (stessa pattern di source_dpc._http_json)."""
     req = urllib.request.Request(url, method="GET",
                                  headers={"Accept": "application/json"})
+    _USAGE["requests"] += 1
     try:
         with urllib.request.urlopen(req, timeout=timeout_s) as resp:
             raw = resp.read()
     except urllib.error.HTTPError as exc:
+        _USAGE["failed"] += 1
+        if exc.code == 429:
+            _USAGE["http_429"] += 1
         raise EnvironmentFetchError(f"http_{exc.code}") from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        _USAGE["failed"] += 1
         raise EnvironmentFetchError(
             f"network:{exc.__class__.__name__}") from exc
+    _USAGE["successful"] += 1
     import json
     try:
         return json.loads(raw.decode("utf-8"))

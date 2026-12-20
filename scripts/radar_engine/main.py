@@ -1745,6 +1745,27 @@ def _record_predictions(bundle, config, out_dir):
     return bundle.severe_predictions
 
 
+def _flush_environment_usage(bundle):
+    """2026-12-20 - riversa in data/state/api_usage.json i contatori delle
+    chiamate Open-Meteo di phase2/environment.py (prima escluse dal guardrail).
+    Best-effort: un errore finisce nei warning, non cambia l'rc del run."""
+    try:
+        from radar_engine.phase2 import environment as env_mod
+        counts = env_mod.usage_counters()
+        if not counts.get("requests"):
+            return
+        import common
+        common.record_api_usage(
+            requests=int(counts.get("requests", 0)),
+            successful=int(counts.get("successful", 0)),
+            failed=int(counts.get("failed", 0)),
+            environment=int(counts.get("requests", 0)),
+            http_429=int(counts.get("http_429", 0)))
+        env_mod.reset_usage_counters()
+    except Exception as exc:
+        bundle.warnings.append(f"environment usage accounting failed: {exc}")
+
+
 def _phase2_evaluate(bundle, config):
     """Fase 2 (additivo): sub-layer A1 -> indice v2 + stack severo PER CANDIDATO.
 
@@ -2906,6 +2927,7 @@ def _run_pipeline(config, out_dir, product, max_frames, dry_run,
     try:
         with timers.stage("phase2"):
             _phase2_evaluate(bundle, config)
+        _flush_environment_usage(bundle)
     except Exception as exc:  # layer additivo: mai rompere il pipeline base
         bundle.warnings.append(f"phase2 layer failed: {exc}")
         bundle.phase2 = {"status": "unavailable", "warnings": bundle.warnings}

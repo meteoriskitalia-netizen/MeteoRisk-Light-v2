@@ -11,11 +11,16 @@ name: Nowcast Frame (campo pioggia SRI, ogni frame 5 min)
 # Questo workflow e' l'UNICO scrittore di data/radar/nowcast* su main,
 # dell'archivio `nowcast-archive` e del proprio deploy Pages.
 #
-# TRIGGER (misure del 2026-12-19):
-# 1) workflow_run sui 10 workflow di produzione qui sotto: heartbeat di
-#    completamenti ~24-35/h (misurato 143 completamenti in 6 h sui 5
-#    operativi, mediana tra eventi 134 s) -> copre subito i nuovi frame
-#    senza dipendere da un cron esterno. Filtro branches: main.
+# TRIGGER (misure del 2026-12-19, ridotto il 2026-12-20):
+# 1) workflow_run sui 5 workflow OPERATIVI qui sotto (Radar Engine, Satellite
+#    Engine, Stations, Update Weather Data, Phenomena Verify): heartbeat di
+#    completamenti ~24/h (misurato 143 completamenti in 6 h sui 5 operativi,
+#    mediana tra eventi 134 s) -> copre subito i nuovi frame senza dipendere
+#    da un cron esterno. I 5 workflow FORECAST MAPS sono stati RIMOSSI dai
+#    trigger il 2026-12-20: erano 10 workflow, ~22-25 run/h con 8/25
+#    cancellate, e i provider fanno solo gate/render mappe (nessun frame SRI).
+#    Filtro branches: main; il job salta i workflow_run non conclusi in
+#    successo (cancelled/failure non producono frame SRI).
 # 2) schedule nativo `3,8,13,...` (slot+8 min: latenza SRI DPC misurata
 #    6:40-7:20 min, 10:02->09:55 e 10:07->10:00 il 2026-12-19): best-effort,
 #    perche' su questo repo gli schedule nativi sono FORTEMENTE strozzati
@@ -52,11 +57,6 @@ on:
       - "Stations (MeteoHub — rete di centraline, osservazioni in tempo reale)"
       - "Update Weather Data (Centralized Data Pipeline — Production Hardened)"
       - "Phenomena Verify (HAIL + VORTEX — ENGINE-ONLY)"
-      - "Forecast Maps V2 - DWD ICON EU + ICON-D2 (mappe .om + WebP, branch fm2-dwd)"
-      - "Forecast Maps V2 - DWD ICON Global (mappe .om + WebP, branch fm2-dwdicon)"
-      - "Forecast Maps V2 - ECMWF IFS 0.25 (mappe .om + WebP, branch fm2-ecmwf)"
-      - "Forecast Maps V2 - Meteo-France ARPEGE World (mappe .om + WebP, branch fm2-meteofrance)"
-      - "Forecast Maps V2 - NOAA GFS 0.25 + GFS 0.117 (mappe .om + WebP, branch fm2-ncep)"
     types: [completed]
     branches: [main]
 
@@ -67,6 +67,9 @@ permissions:
 
 jobs:
   nowcast-frame:
+    # Un workflow_run concluso cancelled/failure non porta un frame SRI nuovo:
+    # saltare il job evita trigger inutili (schedule/dispatch restano attivi).
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
@@ -363,9 +366,28 @@ jobs:
           mkdir -p _site/icons
           cp icons/icon-192.png _site/icons/icon-192.png
           cp icons/icon-512.png _site/icons/icon-512.png
+          # Archivio rolling radar (branch radar-history): senza questo restore il
+          # deploy di nowcast-frame (ogni ~5 min) cancella da Pages
+          # data/radar/history/* (Traccia 2h del client). I deploy di radar-engine /
+          # update-weather-data / deploy-pages lo ripristinano; qui mancava.
+          HISTORY_OK=0
+          if git fetch --depth 1 origin "+radar-history:refs/heads/radar-history-base" 2>/dev/null && \
+             git restore --source radar-history-base --worktree -- data/radar/history 2>/dev/null; then
+            HISTORY_OK=1
+            echo "[INFO] Archivio rolling radar-history ripristinato per l'artifact."
+          else
+            echo "[WARN] radar-history assente o non ripristinabile: il deploy prosegue senza data/radar/history (tollerante al branch mancante)."
+          fi
           for d in data/latest data/geography data/climate data/stations data/hydro data/radar data/phenomena; do
             if [ -d "$d" ]; then cp -R "$d" "_site/$d"; fi
           done
+          if [ "$HISTORY_OK" = "1" ] && [ ! -f _site/data/radar/history/index.json ]; then
+            echo "::error::radar-history presente ma _site/data/radar/history/index.json mancante nell'artifact"
+            exit 1
+          fi
+          # F06: la serie nowcast_verification.json (7 gg, decine di MB) non e' letta
+          # dal client: escluderla dall'artifact Pages (resta su main per workflow/audit).
+          rm -f _site/data/radar/nowcast_verification.json
           if git fetch --depth 1 origin "+satellite-cache:refs/heads/satellite-cache-base" 2>/dev/null && git restore --source satellite-cache-base --worktree -- satellite 2>/dev/null; then
             echo "[INFO] Finestra satellite/ ripristinata da satellite-cache per l'artifact."
           fi

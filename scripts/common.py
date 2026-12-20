@@ -734,8 +734,16 @@ def score_point_for_province(rec):
 # ---------------------------------------------------------------------------
 def _http_json(url, timeout_s=OPENMETEO_TIMEOUT_S):
     req = urllib.request.Request(url, headers={"User-Agent": APP_NAME + "/centralized-pipeline (non-commercial)"})
-    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        # 2026-12-20 - audit E#10: ogni risposta HTTP 429 e' contata in un campo
+        # DEDICATO (http_429) dei contatori giornalieri, anche per Metadata API
+        # e canary (tutti passano da qui).
+        if exc.code == 429:
+            record_api_usage(http_429=1)
+        raise
 
 
 def _is_transient_error(exc):
@@ -902,7 +910,8 @@ def save_usage_state(st):
 
 _API_USAGE_FIELDS = ("requests", "successful", "failed", "checks",
                      "canary_requests", "forecast_requests", "retries",
-                     "batches", "locations", "bytes")
+                     "batches", "locations", "bytes",
+                     "environment_requests", "http_429")
 # L6 (1.2.4.1): telemetria BUFFERIZZATA in memoria. I contatori si accumulano
 # in _API_USAGE_PENDING (per giorno) e vengono flushati su: (a) apertura di una
 # lettura (usage_today -> available_today/guard_planned_requests/budget_ok_for),
@@ -967,6 +976,8 @@ def usage_today(day=None):
         "batches": d.get("batches", 0),
         "locations": d.get("locations", 0),
         "bytes": d.get("bytes", 0),
+        "environment_requests": d.get("environment_requests", 0),
+        "http_429": d.get("http_429", 0),
     }
 
 
@@ -990,7 +1001,8 @@ def budget_ok_for(extra_requests=1):
 
 
 def record_api_usage(requests=0, failed=0, successful=0, batches=0, locations=0,
-                     bytes_=0, checks=0, canary=0, forecast=0, retries=0, day=None):
+                     bytes_=0, checks=0, canary=0, forecast=0, retries=0, day=None,
+                     environment=0, http_429=0):
     """OSSERVABILITA' guardrails: contatori telemetrici giornalieri separati per
     tipo (checks leggeri Metadata, canary Best Match, fetch full forecast, retry,
     failed, successful). Registra e basta — NON blocca (il blocco è del solo
@@ -1004,7 +1016,8 @@ def record_api_usage(requests=0, failed=0, successful=0, batches=0, locations=0,
     delta = {"requests": requests, "successful": successful, "failed": failed,
              "checks": checks, "canary_requests": canary,
              "forecast_requests": forecast, "retries": retries,
-             "batches": batches, "locations": locations, "bytes": bytes_}
+             "batches": batches, "locations": locations, "bytes": bytes_,
+             "environment_requests": environment, "http_429": http_429}
     pend = _API_USAGE_PENDING.setdefault(key, {})
     for field, value in delta.items():
         if value:

@@ -111,24 +111,35 @@ jobs:
         id: commit_json
         run: |
           set -e
+          # 2026-12-20 - CAUSA DEI 5/20 FAILURE (log run 50515760864, 50120191790,
+          # 49068090751, 48464005158, 48188661002): `git rebase origin/main`
+          # falliva con "fatal: empty ident name (for <runner@...>)" perche' il
+          # job non configurava user.name/user.email (il commit usava -c, il
+          # rebase no). Qui l'identita' e' configurata per commit E rebase.
+          git config user.name "meteorisk-bot"
+          git config user.email "actions@users.noreply.github.com"
           git add -- data/radar/synoptic.json data/climate/teleconnections.json
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "NO-OP: synoptic.json e teleconnections.json invariati, nessun commit"
             exit 0
           fi
-          git -c user.name='meteorisk-bot' -c user.email='bot@users.noreply.github.com' \
-            commit -m "synoptic: aggiorna data/radar/synoptic.json e data/climate/teleconnections.json (nessun dato simulato)"
+          git commit -m "synoptic: aggiorna data/radar/synoptic.json e data/climate/teleconnections.json (nessun dato simulato)"
           # Altri workflow scrivono su main ogni pochi minuti: ribasiamo il
           # nostro commit (che tocca DUE file) e riproviamo in caso di race.
           for i in 1 2 3; do
             git fetch origin main
-            git rebase origin/main || { echo "FATAL: rebase conflittuale"; exit 1; }
+            if ! git rebase origin/main; then
+              git rebase --abort 2>/dev/null || true
+              echo "FATAL: rebase conflittuale"
+              exit 1
+            fi
             if git push origin HEAD:main; then
               echo "changed=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             echo "push non fast-forward, retry $i/3"
+            sleep 5
           done
           exit 1
 

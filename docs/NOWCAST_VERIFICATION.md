@@ -229,3 +229,19 @@ sovrascriverebbe il fix presente su `main`. Il wiring del nowcast in
 `scripts/radar_engine/nowcast_field.py`, `scripts/validation/nowcast_replay.py`,
 `scripts/tests/radar_engine/test_nowcast_field.py` e `docs/NOWCAST_REPLAY.md`
 sono **byte-identici** a `main`: non sono un delta e non vanno ricaricati.
+
+## Aggiornamento 2026-12-20 - serializzazione compatta e artifact Pages
+
+- Le scritture di `data/radar/nowcast_verification.json` (`merge_rows_file`,
+  `merge_series` da `--merge-rows`, scrittura finale) usano JSON compatto
+  (`separators=(",", ":")`, niente `indent=1`): misurato 22.180.858 B -> ~17,1 MB
+  a parita' di righe/valori (nessuna riga o campo rimosso; la serie resta a
+  7 giorni).
+- Il file non e' referenziato dal client (`mri-light-*.html`: l'unica occorrenza
+  del nome e' nel testo del changelog): `deploy-pages.yml`, `radar-engine.yml`,
+  `nowcast-frame.yml` e `update-weather-data.yml` lo rimuovono da `_site` dopo la
+  copia di `data/radar` (non entra piu' nell'artifact Pages).
+- Il blocco di testa schema 1 (riassunto 49 casi, `generated_at`
+  2026-11-24T11:26:55Z) resta INVARIATO per compatibilita' dei lettori v1
+  (vedi `compatibility.summary_note`); il `generated_at` aggiornato della serie
+  e' in `series.generated_at`.

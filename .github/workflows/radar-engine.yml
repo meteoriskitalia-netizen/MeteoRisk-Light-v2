@@ -505,6 +505,11 @@ jobs:
           if [ -f data/state/severe_predictions.jsonl ]; then
             git add data/state/severe_predictions.jsonl
           fi
+          # Contabilita' Open-Meteo anche per phase2/environment.py (item guardrail):
+          # common.record_api_usage() scrive qui al termine del processo motore.
+          if [ -f data/state/api_usage.json ]; then
+            git add data/state/api_usage.json
+          fi
           # 1.2.4.17: l'artefatto si chiama convective_structures.json; il vecchio
           # supercells.json non e' piu' prodotto (rimozione dal repo, se tracciato).
           git rm -q --cached --ignore-unmatch data/radar/supercells.json || true
@@ -536,16 +541,32 @@ jobs:
             ok=0
             for i in 1 2 3 4 5; do
               if git pull --rebase --autostash -X theirs origin main; then
+                # 2026-12-20: l'unione con HEAD^ NON deve re-inserire le righe piu'
+                # vecchie di 30 giorni (prima la rotazione di rotate() veniva
+                # annullata a ogni run: file fermo a 58 giorni / 101,8 MB).
                 if [ -f data/state/severe_predictions.jsonl ] \
                    && git cat-file -e "HEAD^:data/state/severe_predictions.jsonl" 2>/dev/null; then
                   git show "HEAD^:data/state/severe_predictions.jsonl" > "$RUNNER_TEMP/pred_up.jsonl"
-                  cat data/state/severe_predictions.jsonl >> "$RUNNER_TEMP/pred_up.jsonl"
-                  awk '!seen[$0]++' "$RUNNER_TEMP/pred_up.jsonl" > "$RUNNER_TEMP/pred_union.jsonl"
-                  if ! cmp -s "$RUNNER_TEMP/pred_union.jsonl" data/state/severe_predictions.jsonl; then
-                    cp "$RUNNER_TEMP/pred_union.jsonl" data/state/severe_predictions.jsonl
+                  python scripts/state/merge_predictions_register.py \
+                    --main "$RUNNER_TEMP/pred_up.jsonl" \
+                    --current data/state/severe_predictions.jsonl \
+                    --retention-days 30 || echo "[WARN] merge registro predizioni fallito: resta il file del run"
+                  if ! git diff --quiet -- data/state/severe_predictions.jsonl; then
                     git add data/state/severe_predictions.jsonl
                     git commit --amend --no-edit -q
-                    echo "[INFO] registro predizioni: unione con le righe di main (nessuna riga persa)"
+                    echo "[INFO] registro predizioni: unione con main + rotazione 30 giorni applicata"
+                  fi
+                fi
+                if [ -f data/state/api_usage.json ] \
+                   && git cat-file -e "HEAD^:data/state/api_usage.json" 2>/dev/null; then
+                  git show "HEAD^:data/state/api_usage.json" > "$RUNNER_TEMP/api_usage_up.json"
+                  python scripts/state/merge_api_usage.py \
+                    --current data/state/api_usage.json \
+                    --other "$RUNNER_TEMP/api_usage_up.json" || true
+                  if ! git diff --quiet -- data/state/api_usage.json; then
+                    git add data/state/api_usage.json
+                    git commit --amend --no-edit -q
+                    echo "[INFO] api_usage.json: merge additivo (max per giorno) con main"
                   fi
                 fi
                 if git push origin main; then
@@ -879,6 +900,10 @@ jobs:
           # 1.3.0.59 - criticita' DPC per il layer della Simple.
           if [ -d data/hydro ]; then cp -R data/hydro _site/data/hydro; fi
           if [ -d data/radar ]; then cp -R data/radar _site/data/radar; fi
+          # F06: la serie di verifica nowcast (7 gg, decine di MB) non e' letta dal
+          # client: fuori dall'artifact Pages (glob per non nominare il file qui:
+          # test_nowcast_verify_workflow verifica che radar-engine.yml non lo citi).
+          rm -f _site/data/radar/nowcast_verif*.json
           if [ -d data/phenomena ]; then cp -R data/phenomena _site/data/phenomena; fi
           if git fetch --depth 1 origin "+satellite-cache:refs/heads/satellite-cache-base" 2>/dev/null && git restore --source satellite-cache-base --worktree -- satellite 2>/dev/null; then
             echo "[INFO] Finestra satellite/ ripristinata da satellite-cache per l'artifact."

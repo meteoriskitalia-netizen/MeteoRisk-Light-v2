@@ -45,6 +45,8 @@ automaticamente a `api_usage_guardrails.daily_safety_ceiling` al primo load.
 | `retries` | `get_model_metadata` (tentativi-1) | retry automatici su errori transienti |
 | `successful` / `failed` | fetch | esito delle richieste forecast |
 | `requests` | tutti i precedenti | totale richieste (base del ceiling) |
+| `environment_requests` | `radar_engine/phase2/environment.py` (flush in `main.py`) | chiamate Open-Meteo per candidato (cache 0,1 gradi), incluse in `requests` |
+| `http_429` | `scripts/common.py` + `environment.py` | risposte HTTP 429 registrate in un campo dedicato (0 = nessun 429 osservato) |
 | `batches` / `locations` / `bytes` | fetch | volume (informazione) |
 
 ### 3. Cosa PUÒ bloccare (e cosa NO)
@@ -93,3 +95,15 @@ automaticamente a `api_usage_guardrails.daily_safety_ceiling` al primo load.
   `scripts/check_best_match.py` (10 = skip), `scripts/request_planner.py` (2).
 - `scripts/workflow_gate.py` — classificazione: chiavi macchina stabili
   (`budget_blocked`, `bootstrap_budget_blocked`), messaggi guardrails.
+
+## Aggiornamento 2026-12-20 - environment.py e campo http_429
+
+- `scripts/radar_engine/phase2/environment.py` conta le proprie chiamate Open-Meteo
+  (`_http_json`: requests/successful/failed/http_429) e `scripts/radar_engine/main.py`
+  le riversa in `api_usage.json` via `common.record_api_usage(environment=..., http_429=...)`
+  (campo `environment_requests`; incluse in `requests`, quindi nel ceiling).
+- `http_429` e' un campo dedicato dei giorni in `api_usage.json` (anche per i percorsi
+  `check_model_runs`/`check_best_match`/`fetch_source_data` via `common._http_json`).
+- Radar-engine ora committa `data/state/api_usage.json`; sia radar-engine sia
+  update-weather-data fanno un merge additivo (max per giorno) tramite
+  `scripts/state/merge_api_usage.py` dopo `git pull --rebase` per non perdere i contatori.

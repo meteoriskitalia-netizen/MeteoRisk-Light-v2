@@ -729,9 +729,11 @@ def merge_rows_file(verification_path, rows_path, now_ms,
         return {"rows": 0, "corrupt": corrupt, "written": False}
     out = merge_series(doc, rows, now_ms, retention_days=retention_days,
                        min_rain_pixels=min_rain_pixels)
+    # 2026-12-20 (audit F06): JSON compatto (niente indent=1): stessi dati,
+    # 22,18 MB -> ~17,1 MB misurati sul file reale.
     _atomic_write(verification_path,
                   json.dumps(out, ensure_ascii=False, allow_nan=False,
-                             indent=1))
+                             separators=(",", ":")))
     return {"rows": len(rows), "corrupt": corrupt, "written": True}
 
 
@@ -840,7 +842,7 @@ def verify_pending(archive_root, verification_path, config, now=None,
                            min_rain_pixels=min_rain_pixels)
         _atomic_write(verification_path,
                       json.dumps(doc, ensure_ascii=False, allow_nan=False,
-                                 indent=1))
+                                 separators=(",", ":")))
         written_any = True
         stats["incremental_writes"] += 1
         _flush_rows_out(slot_rows)
@@ -1106,7 +1108,7 @@ def verify_pending(archive_root, verification_path, config, now=None,
                            min_rain_pixels=min_rain_pixels)
         _atomic_write(verification_path,
                       json.dumps(out, ensure_ascii=False, allow_nan=False,
-                                 indent=1))
+                                 separators=(",", ":")))
         written = True
     stats["verification_written"] = written
     stats["sri_downloads"] = fetcher.downloads
