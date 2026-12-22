@@ -1,8 +1,8 @@
 {
  "schema": "meteorisk.snow_estimate/1",
- "available": false,
- "null_reason": "SourceError:http_503",
- "generated_at": "2026-12-22T20:48:01Z",
+ "available": true,
+ "null_reason": null,
+ "generated_at": "2026-12-22T20:59:41Z",
  "label": "STIMA — non osservazione",
  "disclaimer": "STIMA radar + temperatura: non e' un'osservazione diretta.",
  "formula": "Tw = Stull 2011 da T (TEMP DPC ~2 km) e RH (Open-Meteo best_match); SRI DPC > 0,1 mm/h; neve Tw <= 0,5 C, mista 0,5 < Tw <= 1,5 C",
@@ -13,40 +13,85 @@
   "sri_unit": "mm/h",
   "tw_formula": "Stull 2011"
  },
- "reference_time": null,
- "radar_slot_iso": null,
- "radar_slot_ms": null,
- "temp_slot_iso": null,
- "temp_slot_ms": null,
+ "reference_time": "2026-12-22T20:50:00Z",
+ "radar_slot_iso": "2026-12-22T20:50:00Z",
+ "radar_slot_ms": 1797972600000,
+ "temp_slot_iso": "2026-12-22T20:00:00Z",
+ "temp_slot_ms": 1797969600000,
  "sources": {
   "precipitation": {
    "product": "SRI",
    "source": "Radar-DPC SRI (mm/h, Z-R di pioggia)",
-   "slot_iso": null,
-   "slot_ms": null,
-   "key": null,
-   "bytes": 0,
+   "slot_iso": "2026-12-22T20:50:00Z",
+   "slot_ms": 1797972600000,
+   "key": "SRI/22-12-2026-20-50.tif",
+   "bytes": 534670,
    "note": "SRI e' mm/h di pioggia, non intensita' di neve."
   },
   "temperature": {
    "product": "TEMP",
-   "source": null,
-   "slot_iso": null,
-   "slot_ms": null,
-   "key": null,
-   "bytes": 0,
-   "meta": null,
-   "semantics_note": "TEMP DPC: campo temperatura ~2 m inferito (documentazione API assente); 0 = riempimento/mare, -99999 = nodata."
+   "source": "Radar-DPC TEMP (~2 km, orario, EPSG:4326)",
+   "slot_iso": "2026-12-22T20:00:00Z",
+   "slot_ms": 1797969600000,
+   "key": "rete_terra/temp/202612222000_1h_Temp.tif",
+   "bytes": 296921,
+   "meta": {
+    "source_kind": "dpc_temp",
+    "raster": {
+     "rows": 576,
+     "cols": 631,
+     "crs": "EPSG:4326",
+     "bounds": [
+      6.0,
+      35.990049599775915,
+      18.60927915042647,
+      47.50026321411133
+     ]
+    },
+    "valid_semantics": "0 = riempimento/mare, -99999 = nodata -> mancanti",
+    "semantics_confirmed": false
+   },
+   "semantics_note": "TEMP DPC: campo temperatura ~2 m inferito (documentazione API assente); 0 = riempimento/mare, -99999 = nodata.",
+   "semantics_confirmed": false,
+   "raster": {
+    "rows": 576,
+    "cols": 631,
+    "crs": "EPSG:4326",
+    "bounds": [
+     6.0,
+     35.990049599775915,
+     18.60927915042647,
+     47.50026321411133
+    ]
+   }
   },
-  "humidity": null
+  "humidity": {
+   "source": "data/latest/meteorisk-points.json (best_match hourly)",
+   "variable": "relativehumidity_2m",
+   "points": 306,
+   "approx_resolution_km": 30,
+   "hour_index": 20,
+   "day0": "2026-12-22",
+   "interpolation": "IDW k=4, cutoff 100 km"
+  }
  },
  "grid": {
-  "crs": null,
-  "bounds": null,
-  "width": null,
-  "height": null,
-  "resolution_m": null,
-  "bbox_lonlat": null
+  "crs": "EPSG:3857",
+  "bounds": [
+   504349.918,
+   4173378.794,
+   2278637.352,
+   6081022.777
+  ],
+  "width": 1183,
+  "height": 1272,
+  "resolution_m": 1500.0,
+  "bbox_lonlat": [
+   4.53065,
+   35.06986,
+   20.46935,
+   47.84449
+  ]
  },
  "style": {
   "snow": {
@@ -84,11 +129,42 @@
  },
  "image": {
   "file": "snow_est.webp",
-  "available": false
+  "available": true,
+  "width": 1183,
+  "height": 1272,
+  "bytes": 634,
+  "encoding": "webp_lossless_rgba",
+  "pixel_area_km2": 2.25
  },
- "counts": null,
- "snow_bbox_lonlat": null,
- "mixed_bbox_lonlat": null,
+ "counts": {
+  "total_pixels": 1504776,
+  "precip_pixels": 50807,
+  "snow_pixels": 170,
+  "mixed_pixels": 131,
+  "precip_missing_aux_pixels": 42072,
+  "precip_with_tw_pixels": 8735,
+  "snow_pct_of_precip": 0.335,
+  "mixed_pct_of_precip": 0.258,
+  "snow_pct_of_total": 0.0113,
+  "mixed_pct_of_total": 0.0087,
+  "tw_min_c_among_precip": -5.26,
+  "tw_max_c_among_precip": 11.43,
+  "pixel_area_km2": 2.25,
+  "snow_area_km2": 382.5,
+  "mixed_area_km2": 294.75
+ },
+ "snow_bbox_lonlat": [
+  14.4683,
+  37.6868,
+  16.759,
+  40.9588
+ ],
+ "mixed_bbox_lonlat": [
+  12.2584,
+  37.6548,
+  16.759,
+  43.6977
+ ],
  "limits": [
   "STIMA radar + temperatura, NON osservazione diretta (i fiocchi non si osservano).",
   "TEMP DPC: semantica del prodotto non documentata; 'temperatura ~2 m' e' inferita dalla coerenza numerica con Open-Meteo (audit 17/12/2026); 0 = riempimento/mare e -99999 = nodata trattati come mancanti.",
