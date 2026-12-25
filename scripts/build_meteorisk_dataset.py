@@ -40,6 +40,7 @@ Oltre l'orizzonte reale di un modello le ore restano null con `null_reason`
 import argparse
 import datetime as _dt
 import json
+import math
 import os
 import sys
 
@@ -81,8 +82,34 @@ def dedupe_models_full(record):
     return out
 
 
+def _hourly_extreme(hourly, field, start, end, kind):
+    """Massimo/minimo della serie oraria nella finestra [start, end).
+
+    Stessa metrica di weekly/simple_hourly: SOLO `temperature_2m` orario,
+    ignorando null/non finiti. Nessun fallback al daily (metrica diversa)."""
+    arr = hourly.get(field) if isinstance(hourly, dict) else None
+    vals = []
+    if isinstance(arr, list):
+        for i in range(start, min(end, len(arr))):
+            v = arr[i]
+            if v is None or isinstance(v, bool):
+                continue
+            if isinstance(v, (int, float)) and math.isfinite(v):
+                vals.append(v)
+    if not vals:
+        return None
+    return max(vals) if kind == "max" else min(vals)
+
+
 def day_summary(hourly, daily, day_index, day_label):
-    """Derived daily summary from the day-wide collapse + daily arrays."""
+    """Derived daily summary from the day-wide collapse + daily arrays.
+
+    temp_max/temp_min: dalla STESSA metrica oraria di weekly.json e
+    simple_hourly.json (max/min di `temperature_2m` sulle 24 ore locali del
+    giorno, arrotondati a 1 decimale come `build_weekly._num(v, 1)`).
+    Prima si leggevano `temperature_2m_max/min` del daily Open-Meteo: una
+    metrica diversa (misurati 51/321 tmin e 10/321 tmax con scarto > 0,1 C,
+    max 1,0 C). Gli altri campi del giorno restano invariati."""
     c = common.collapse_day(hourly, day_index)
     daily_arr = {k: (daily.get(k) or []) for k in common.DAILY_FIELDS}
     codes = hourly.get("weathercode") or []
@@ -103,10 +130,12 @@ def day_summary(hourly, daily, day_index, day_label):
         pv = prec[s + i] if (s + i) < len(prec) else 0
         if pv is not None and pv > rain_int:
             rain_int = pv
+    tmax_h = _hourly_extreme(hourly, "temperature_2m", s, s + 24, "max")
+    tmin_h = _hourly_extreme(hourly, "temperature_2m", s, s + 24, "min")
     return {
         "day": day_label,
-        "temp_max": common.r2(_at(daily_arr["temperature_2m_max"], day_index)),
-        "temp_min": common.r2(_at(daily_arr["temperature_2m_min"], day_index)),
+        "temp_max": common.r2(tmax_h, 1),
+        "temp_min": common.r2(tmin_h, 1),
         "precip_sum": common.r2(_at(daily_arr["precipitation_sum"], day_index)),
         "prob_max": common.r2(_at(daily_arr["precipitation_probability_max"], day_index)),
         "wind_max": common.r2(_at(daily_arr["windspeed_10m_max"], day_index)),

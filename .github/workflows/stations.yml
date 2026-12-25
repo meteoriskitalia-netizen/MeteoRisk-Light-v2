@@ -91,8 +91,17 @@ jobs:
       # fine: con latest.json non valido lo script esce 4 senza sovrascrivere il
       # blob buono ripristinato.
       - name: Aggiorna la serie giornaliera delle centraline
+        id: daily_series
         if: steps.fetch.outcome == 'success'
         run: python -u scripts/stations/build_daily_series.py --latest data/stations/latest.json --out data/stations/daily_series.json
+
+      # Riepilogo LEGGERO per la vista Simple (schema stations-daily-summary/1):
+      # solo i 6 campi temp_*_day_* della finestra `day`, pubblicato su main
+      # nello stesso commit delle centraline. La Simple legge questo file
+      # (~100 KB) invece del blob completo daily_series (~16 MB).
+      - name: Costruisci riepilogo giornaliero leggero (daily_summary.json)
+        if: steps.fetch.outcome == 'success' && steps.daily_series.outcome == 'success'
+        run: python -u scripts/stations/build_daily_summary.py --daily-series data/stations/daily_series.json --out data/stations/daily_summary.json
 
       # 1.3.1.16 — NEVE IN ATTO (METAR/SPECI): snapshot batch server-side della
       # rete IEM IT__ASOS (UNA richiesta HTTP currents). Scrive
@@ -115,6 +124,7 @@ jobs:
         run: |
           python -u scripts/stations/publish_stations.py \
             --snow-metar data/latest/snow_metar.json \
+            --daily-summary data/stations/daily_summary.json \
             --message "chore(stations): osservazioni MeteoHub (CC BY 4.0, attribuzione per rete)"
 
       # PUBBLICAZIONE su branch ORPHAN stations-daily (clone di radar-history in

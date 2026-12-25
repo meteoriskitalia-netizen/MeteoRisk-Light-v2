@@ -197,14 +197,18 @@ failFast('SimpleFmt non esposto', F && typeof F.fmtNum === 'function');
     /onkeydown="dayKey\(event,' \+ i \+ '\)"/.test(html));
   ok('il giorno attivo si evidenzia (classe on + aria-pressed)',
     /var on = \(i === state\.dayIndex\)/.test(html) && /aria-pressed=/.test(html));
-  ok('giorni 3-6: messaggio di indisponibilita\u2019 esatto, nessuna riga inventata',
-    html.indexOf('Orari non disponibili per questo giorno: il dataset copre le prime 72 ore. Sono disponibili solo i valori giornalieri.') > 0);
+  ok('nessun testo "72 ore" nella pagina (copertura oraria dichiarata in ore/giorni reali)',
+    !/72 ore/.test(html));
+  ok('nota 7 giorni con vento/raffica e raffica n.d. nei giorni 4-7',
+    /Raffica n\.d\. nei giorni 4–7/.test(html) && /Raffica massima giornaliera/.test(html) && /Vento massimo giornaliero/.test(html));
   ok('intestazione del giorno con data esplicita (giorno/mese)',
     /"Ore di " \+ F\.dowLong\(date\) \+ " " \+ F\.fmtDayMonthIt\(date\)/.test(html));
   ok('fmtDayMonthIt("2026-11-24") === "24/11"', F.fmtDayMonthIt('2026-11-24') === '24/11', F.fmtDayMonthIt('2026-11-24'));
   ok('dowLong("2026-11-24") === "martedì"', F.dowLong('2026-11-24') === 'martedì', F.dowLong('2026-11-24'));
-  ok('24h/48h restano per la vista scorrevole', /setHourlyLimit\(24\)/.test(html) && /setHourlyLimit\(48\)/.test(html));
-  ok('default orario 24 (giorno selezionato)', /hourlyLimit: 24/.test(html));
+  ok('finestre Prossime 24/48/72h da adesso per la vista scorrevole',
+    /\[24, 48, 72\]\.map/.test(html) && /setHourlyLimit\(' \+ n \+ '\)/.test(html) &&
+    /Prossime ' \+ n \+ 'h/.test(html));
+  ok('default orario 24 (prossime 24 ore da adesso)', /hourlyLimit: 24/.test(html));
 }
 
 // ---------- radar: palette condivisa e legenda ----------

@@ -259,3 +259,50 @@ def test_verify_outputs_detects_latest_index_mismatch(tmp_path: Path):
 
     problems = mod.verify_outputs(tmp_path)
     assert any("disallineati" in p for p in problems), problems
+
+
+def test_daily_summary_optional_published_same_commit(repo):
+    """Il riepilogo leggero (--daily-summary) entra nello stesso commit delle
+    centraline; uno non valido viene scartato senza bloccare il publish."""
+    work, origin = repo
+    _write(work, _valid_pair("2026-11-18T00:20:00Z", n=3))
+    summary = {
+        "schema": "stations-daily-summary/1",
+        "generated_at": "2026-11-18T00:20:00Z",
+        "day": "2026-11-18",
+        "timezone": "Europe/Rome",
+        "fields": ["temp_max_day_c", "temp_min_day_c", "temp_max_day_hour",
+                   "temp_min_day_hour", "temp_day_coverage_frac", "temp_day_partial"],
+        "count": 1,
+        "stations": {"S1": [10.0, 2.0, "14", "06", 0.75, 1]},
+    }
+    rel = "data/stations/daily_summary.json"
+    (work / rel).write_text(json.dumps(summary) + "\n", encoding="utf-8")
+    r = subprocess.run(
+        [sys.executable, str(PUBLISH), "--root", str(work),
+         "--daily-summary", rel, "--message", "chore(stations): test summary"],
+        cwd=str(work), capture_output=True, text=True, encoding="utf-8",
+        errors="replace", check=False, env=_GIT_ENV,
+    )
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "status=committed" in r.stdout, r.stdout
+    out = subprocess.run([GIT, "show", "origin/main:" + rel], cwd=str(work),
+                         capture_output=True, text=True, check=False)
+    assert out.returncode == 0 and '"count": 1' in out.stdout, out.stderr
+
+    # riepilogo corrotto: il publish delle centraline prosegue e non lo pubblica
+    _write(work, _valid_pair("2026-11-18T00:30:00Z", n=3))
+    bad = dict(summary, count=99)
+    (work / rel).write_text(json.dumps(bad) + "\n", encoding="utf-8")
+    r2 = subprocess.run(
+        [sys.executable, str(PUBLISH), "--root", str(work),
+         "--daily-summary", rel, "--message", "chore(stations): test summary ko"],
+        cwd=str(work), capture_output=True, text=True, encoding="utf-8",
+        errors="replace", check=False, env=_GIT_ENV,
+    )
+    assert r2.returncode == 0, r2.stdout + r2.stderr
+    assert "status=committed" in r2.stdout, r2.stdout
+    assert "daily_summary non pubblicato" in r2.stderr, r2.stderr
+    served = subprocess.run([GIT, "show", "origin/main:" + rel], cwd=str(work),
+                            capture_output=True, text=True, check=False)
+    assert '"count": 1' in served.stdout and '"count": 99' not in served.stdout, served.stdout

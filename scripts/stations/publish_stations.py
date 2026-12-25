@@ -62,6 +62,17 @@ STATION_FILES: tuple[str, ...] = (
 SNOW_METAR_FILE = "data/latest/snow_metar.json"
 SNOW_METAR_SCHEMA = "meteorisk.snow_metar/1"
 
+#: Riepilogo leggero per la vista Simple (build_daily_summary.py): file
+#: OPZIONALE come snow_metar, pubblicato nello stesso commit delle centraline
+#: quando esiste e supera la verifica. Vive su main (e quindi su Pages) perche'
+#: la Simple non deve scaricare il blob completo dal branch stations-daily.
+DAILY_SUMMARY_FILE = "data/stations/daily_summary.json"
+DAILY_SUMMARY_SCHEMA = "stations-daily-summary/1"
+DAILY_SUMMARY_FIELDS = (
+    "temp_max_day_c", "temp_min_day_c", "temp_max_day_hour",
+    "temp_min_day_hour", "temp_day_coverage_frac", "temp_day_partial",
+)
+
 
 def _run_git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     """Esegue git con cwd=root, senza shell, restituendo stdout/stderr testuali."""
@@ -187,6 +198,57 @@ def verify_snow_metar(root: Path, rel: str = SNOW_METAR_FILE) -> list[str]:
     return problems
 
 
+def verify_daily_summary(root: Path, rel: str = DAILY_SUMMARY_FILE) -> list[str]:
+    """Verifica il riepilogo leggero daily_summary.json: [] = pubblicabile.
+
+    Controlla schema, generazione, elenco campi e forma delle righe compatte.
+    `stations` puo' essere VUOTA (a inizio giornata prima delle osservazioni
+    del nuovo giorno e' lo stato corretto: il riepilogo di ieri non deve
+    restare). Un oggetto non valido viene scartato e il file precedente resta.
+    """
+    p = root / rel
+    if not p.exists():
+        return [f"{rel}: file assente"]
+    if not p.is_file():
+        return [f"{rel}: non e' un file regolare"]
+    if p.stat().st_size == 0:
+        return [f"{rel}: file vuoto (0 byte)"]
+    doc = _read_json(p)
+    if doc is None:
+        return [f"{rel}: JSON non valido o non oggetto"]
+    problems: list[str] = []
+    if doc.get("schema") != DAILY_SUMMARY_SCHEMA:
+        problems.append(f"{rel}: schema inatteso {doc.get('schema')!r}")
+    if not doc.get("generated_at"):
+        problems.append(f"{rel}: 'generated_at' assente")
+    if not doc.get("day"):
+        problems.append(f"{rel}: 'day' assente")
+    fields = doc.get("fields")
+    if not isinstance(fields, list) or list(fields) != list(DAILY_SUMMARY_FIELDS):
+        problems.append(f"{rel}: 'fields' diverso da {list(DAILY_SUMMARY_FIELDS)!r}")
+    stations = doc.get("stations")
+    if not isinstance(stations, dict):
+        problems.append(f"{rel}: 'stations' assente o non oggetto")
+        return problems
+    if doc.get("count") != len(stations):
+        problems.append(f"{rel}: count ({doc.get('count')}) != stazioni ({len(stations)})")
+    n = len(DAILY_SUMMARY_FIELDS)
+    for sid, row in list(stations.items())[:5000]:
+        if not isinstance(sid, str) or not sid:
+            problems.append(f"{rel}: id stazione non valido")
+            break
+        if not isinstance(row, list) or len(row) != n:
+            problems.append(f"{rel}: riga di {sid!r} non lunga {n}")
+            break
+        if row[0] is None and row[1] is None:
+            problems.append(f"{rel}: riga di {sid!r} senza temp_max/temp_min (non va inclusa)")
+            break
+        if row[5] not in (None, 0, 1):
+            problems.append(f"{rel}: temp_day_partial di {sid!r} non 0/1/null")
+            break
+    return problems
+
+
 def restore_last_valid(
     root: Path, paths: Iterable[str] = STATION_FILES
 ) -> tuple[bool, str]:
@@ -225,6 +287,7 @@ def publish(
     branch: str = "main",
     max_attempts: int = 5,
     snow_metar: str | None = None,
+    daily_summary: str | None = None,
 ) -> dict:
     """Verifica, ripristina se serve, poi commotta SOLO i due file noti.
 
@@ -279,6 +342,23 @@ def publish(
         else:
             print(
                 f"[INFO] {snow_metar} assente: snapshot METAR neve non pubblicato in questo giro.",
+                file=sys.stderr,
+            )
+    if daily_summary:
+        dp = root / daily_summary
+        if dp.exists():
+            d_problems = verify_daily_summary(root, daily_summary)
+            if d_problems:
+                print(
+                    "[WARN] daily_summary non pubblicato (resta l'ultimo valido su main): "
+                    + "; ".join(d_problems),
+                    file=sys.stderr,
+                )
+            else:
+                add_paths.append(daily_summary)
+        else:
+            print(
+                f"[INFO] {daily_summary} assente: riepilogo leggero non pubblicato in questo giro.",
                 file=sys.stderr,
             )
     _git_identity(root)
@@ -364,6 +444,12 @@ def main(argv: list[str] | None = None) -> int:
         help="snapshot METAR neve opzionale da pubblicare nello stesso commit "
              "(default: nessuno; il workflow passa " + SNOW_METAR_FILE + ")",
     )
+    ap.add_argument(
+        "--daily-summary",
+        default=None,
+        help="riepilogo giornaliero leggero opzionale da pubblicare nello stesso "
+             "commit (default: nessuno; il workflow passa " + DAILY_SUMMARY_FILE + ")",
+    )
     args = ap.parse_args(argv)
 
     paths = tuple(args.paths) if args.paths else STATION_FILES
@@ -375,6 +461,7 @@ def main(argv: list[str] | None = None) -> int:
         branch=args.branch,
         max_attempts=args.max_attempts,
         snow_metar=args.snow_metar,
+        daily_summary=args.daily_summary,
     )
     print(f"[RESULT] status={res['status']} reasons={res['reasons']}")
     return 0 if res["status"] != "error" else 1

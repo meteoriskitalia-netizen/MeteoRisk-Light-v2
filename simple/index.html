@@ -33,9 +33,11 @@ select{padding:3px 6px}
 /* ricerca comune (on-demand: nessun dato extra al boot) */
 .geo-wrap{position:relative;display:flex;align-items:center;flex:1 1 240px;
   min-width:160px;max-width:360px}
-#geo-input{width:100%;height:25px;padding:0 8px;font-size:12px;color:var(--txt);
+#geo-input{flex:1 1 auto;min-width:0;width:auto;height:25px;padding:0 8px;font-size:12px;color:var(--txt);
   background:var(--panel2);border:1px solid var(--line);border-radius:6px}
 #geo-input:focus{outline:2px solid #1d4ed8;outline-offset:0}
+.geo-me{flex:0 0 auto;height:25px;padding:0 8px;font-size:11px;white-space:nowrap;
+  background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:6px}
 #geo-list{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:1100;
   background:var(--panel);border:1px solid var(--line);border-radius:8px;
   box-shadow:0 12px 30px rgba(0,0,0,.5);max-height:min(52dvh,320px);overflow:auto;
@@ -109,6 +111,27 @@ select{padding:3px 6px}
 .day-hours .unavail{border:1px dashed var(--line);border-radius:6px;padding:8px 9px;
   font-size:11px;line-height:1.45;color:var(--warn);background:rgba(251,191,36,.06)}
 .hourly-wrap{max-height:240px;overflow:auto;border:1px solid var(--line2);border-radius:6px}
+table.hourly tr.now{background:rgba(56,189,248,.16)}
+table.hourly tr.now td{border-bottom-color:rgba(56,189,248,.45)}
+table.hourly tr.now td:first-child{font-weight:700;color:#7dd3fc}
+.now-tag{display:inline-block;margin-right:4px;padding:0 4px;border-radius:999px;
+  background:#0ea5e9;color:#04121f;font-size:9px;font-weight:700;vertical-align:1px}
+.hour-date{color:var(--dim);font-size:9px;margin-left:2px}
+.badges{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 4px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;line-height:1.3;
+  padding:2px 6px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--txt);white-space:nowrap}
+.badge b{font-weight:700}
+.badge.lvl0{border-color:#475569;background:rgba(71,85,105,.22);color:#cbd5e1}
+.badge.lvl1{border-color:#f59e0b;background:rgba(245,158,11,.18);color:#fde68a}
+.badge.lvl2{border-color:#dc2626;background:rgba(220,38,38,.22);color:#fecaca}
+.badge.lvlnd{border-style:dashed;border-color:#64748b;background:transparent;color:var(--muted)}
+.badge-note{font-size:9px;line-height:1.4;color:var(--dim);margin:0 0 6px}
+.day .t small{white-space:nowrap}
+.week .w .wnd,.week .w .gst{font-size:8px;line-height:1.25;color:var(--muted);white-space:nowrap}
+.week .w .gst.nd{color:var(--dim)}
+.week-note{margin:5px 0 0;font-size:9px;line-height:1.4;color:var(--dim)}
+.hydro-day-wrap{display:inline-flex;align-items:center;gap:5px}
 /* legenda radar: stessa rampa Universal Blue della Pro */
 .radar-legend{display:flex;flex-direction:column;gap:2px;flex:1 1 280px;min-width:0;max-width:360px}
 .radar-ramp{display:flex;width:100%}
@@ -183,6 +206,8 @@ table.hourly td.ic{text-align:center}
            aria-autocomplete="list" aria-controls="geo-list"
            title="Cerca un comune italiano (minimo 2 caratteri): la mappa si centra sul comune e si apre la previsione della provincia che lo contiene"
            oninput="geoInputChanged(this.value)" onkeydown="geoKeyDown(event)" />
+    <button type="button" id="geo-me" class="geo-me" onclick="geoLocateMe()"
+            title="Usa la posizione del browser per aprire la provincia che contiene il punto: il calcolo resta nel browser, nessun dato viene inviato">La mia posizione</button>
     <div id="geo-list" role="listbox" aria-label="Risultati della ricerca comune"></div>
   </div>
   <select id="app-mode-select" class="app-mode-select" onchange="applyAppMode(this.value)"
@@ -202,6 +227,14 @@ table.hourly td.ic{text-align:center}
     <option value="radar">Radar</option>
     <option value="stations">Centraline</option>
   </select>
+  <span id="hydro-day-wrap" class="hydro-day-wrap" style="display:none">
+    <label for="hydro-day-select">Giorno DPC</label>
+    <select id="hydro-day-select" onchange="setHydroDay(this.value)"
+            title="Scegli il giorno del bollettino di criticità DPC: Oggi o Domani (date Europe/Rome). Se il bollettino è vecchio o non copre il giorno scelto le zone non vengono colorate e il motivo è scritto nella legenda.">
+      <option value="0" selected>Oggi</option>
+      <option value="1">Domani</option>
+    </select>
+  </span>
   <span id="var-wrap" style="display:none">
     <label for="var-select">Variabile</label>
     <select id="var-select" onchange="stationsVarChanged(this.value)"
@@ -247,7 +280,7 @@ table.hourly td.ic{text-align:center}
                 title="Mostra la tendenza a 7 giorni: clicca un giorno per le sue ore">7 giorni</button>
         <button type="button" class="card-tab" id="tab-hour" data-tab="hour" role="tab"
                 aria-selected="false" aria-controls="pane-hour" onclick="selectTab('hour')"
-                title="Mostra la tabella ora per ora scorrevole (24 o 48 ore)">Ora per ora</button>
+                title="Mostra la tabella ora per ora da adesso: prossime 24, 48 o 72h (ora corrente Europe/Rome)">Ora per ora</button>
       </div>
     </div>
     <div class="card-banner" id="card-banner"></div>
@@ -266,6 +299,7 @@ table.hourly td.ic{text-align:center}
   <p class="row disclaimer" id="dpc-disclaimer">Criticità DPC: il disclaimer ufficiale del bollettino (Dipartimento della Protezione Civile) compare quando si apre il layer «Criticità DPC».</p>
   <p class="row"><b>Fonti e licenze</b> — Previsioni: <a href="https://open-meteo.com/" target="_blank" rel="noopener" title="Open-Meteo: previsioni del modello best_match usate in questa pagina (licenza CC BY 4.0)">Open-Meteo</a> (CC BY 4.0), modello <span id="ft-model">best_match</span>. Radar e bollettini di criticità: <a href="https://www.protezionecivile.gov.it/" target="_blank" rel="noopener" title="Dipartimento della Protezione Civile: bollettini di criticità e Radar-DPC (CC BY-SA 4.0)">Dipartimento della Protezione Civile</a> (Radar-DPC CC BY-SA 4.0). Centraline: <a href="https://meteohub.agenziaitaliameteo.it/" target="_blank" rel="noopener" title="MeteoHub / Agenzia ItaliaMeteo: osservazioni delle centraline (CC BY 4.0)">MeteoHub / Agenzia ItaliaMeteo</a> (CC BY 4.0, attribuzione per rete). Cartografia: OpenStreetMap (ODbL). Libreria mappe: Leaflet 1.9.4 (BSD-2-Clause).</p>
   <p class="row"><b>Questa pagina non registra un Service Worker</b>: la modalità offline è gestita dalla versione completa (<a href="../" title="Apri la versione completa (Pro)">Pro</a>). I valori nulli sono mostrati come “—” e non vengono sostituiti da zero.</p>
+  <p class="row"><b>Aggiornamento automatico</b> — i dati vengono riletti ogni 12 minuti (e quando la pagina torna visibile) senza cache: scheda, legenda e layer attivo si ridisegnano senza ricaricare la pagina; al cambio di giorno «Oggi» diventa il nuovo giorno. Le centraline nella finestra «oggi» leggono il riepilogo leggero <code>daily_summary.json</code>. Le soglie dei badge sono semplici e dichiarate, non calibrate.</p>
   <p class="row"><b>Ricerca comune</b> — Geocoding su richiesta: <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener" title="Documentazione dell'API di geocoding Open-Meteo (licenza CC BY 4.0)">Open-Meteo Geocoding API</a> (CC BY 4.0), dati di località da <a href="https://www.geonames.org/" target="_blank" rel="noopener" title="GeoNames: base di dati delle località usata dal geocoding (CC BY 4.0)">GeoNames</a> (CC BY 4.0). La chiamata parte solo quando scrivi nel campo (nessun dato aggiuntivo al boot) ed è filtrata all'Italia. La scheda che si apre è la <b>previsione della provincia</b> che contiene il comune: questa versione non interroga un modello puntuale e non inventa valori per il punto.</p>
   <p class="row"><b>Radar</b> — il tile DPC porta il valore nel solo canale R (VMI dBZ = R × 60 / 255) e viene ricolorato nel browser con la stessa palette Universal Blue della versione completa; il tile è lossy (±1-2 dBZ) e la VMI è il massimo sulla verticale.</p>
   <p class="row">MeteoRisk · Simple — uso educativo e sperimentale. Non sostituisce i bollettini ufficiali.</p>
@@ -438,9 +472,26 @@ var SimpleFmt = (function () {
     }
     return (best && !tie) ? best : null;
   }
-  function geoResultRow(r, provinces) {
+  function geoResultRow(r, provinces, geo) {
     if (!r || !r.name) return null;
-    var p = matchProvince(r, provinces);
+    var hasPoint = (typeof r.latitude === "number" && isFinite(r.latitude) &&
+                    typeof r.longitude === "number" && isFinite(r.longitude));
+    var p = null, resolvedBy = null;
+    // La GEOMETRIA decide quando il punto e' disponibile (point-in-polygon sui
+    // confini provinciali reali): copre i comuni delle province storiche
+    // (es. Olbia-Tempio, Medio Campidano, Carbonia-Iglesias) e ogni caso in cui
+    // admin2 dell'API e' un nome storico o ambiguo. Il token match resta il
+    // fallback dichiarato quando il punto manca o cade fuori dai poligoni.
+    if (geo && hasPoint) {
+      var ps = provinceAtPoint(geo, r.latitude, r.longitude);
+      if (ps) {
+        for (var gi = 0; gi < (provinces || []).length; gi++) {
+          if (provinces[gi] && provinces[gi].sigla === ps) { p = provinces[gi]; break; }
+        }
+        if (p) resolvedBy = "point";
+      }
+    }
+    if (!p) { p = matchProvince(r, provinces); if (p) resolvedBy = "admin2"; }
     var bits = [];
     if (p) bits.push("Provincia di " + provBaseName(p) + " (" + p.sigla + ")");
     else if (r.admin2) bits.push(String(r.admin2));
@@ -450,8 +501,9 @@ var SimpleFmt = (function () {
     return {
       name: name,
       sigla: p ? p.sigla : null,
-      lat: (typeof r.latitude === "number") ? r.latitude : null,
-      lon: (typeof r.longitude === "number") ? r.longitude : null,
+      lat: hasPoint ? r.latitude : null,
+      lon: hasPoint ? r.longitude : null,
+      resolvedBy: resolvedBy,
       sub: bits.join(" · "),
       title: p
         ? ("Vai a " + name + " e apri la previsione della provincia di " + provBaseName(p) + " (" + p.sigla + ")")
@@ -468,13 +520,18 @@ var SimpleFmt = (function () {
   // 107 province gia' in memoria, cosi' la funzione non muore.
   function localProvinceRows(query, provinces) {
     var nq = normText(query);
+    var qt = geoTokens(query);
     var out = [];
     if (nq.length < 2 || !provinces || !provinces.length) return out;
     for (var i = 0; i < provinces.length; i++) {
       var p = provinces[i];
       var name = provBaseName(p);
       var hay = normText(name + " " + (p.region || "") + " " + (p.sigla || ""));
-      if (hay.indexOf(nq) < 0) continue;
+      var ht = geoTokens(name + " " + (p.region || ""));
+      // Sottoinsieme di token (es. «Reggio Emilia» -> «Reggio nell'Emilia»,
+      // con "nell" fra le stopword) oltre alla sottostringa diretta.
+      var tokenHit = qt.length > 0 && tokensSubset(qt, ht);
+      if (hay.indexOf(nq) < 0 && !tokenHit) continue;
       out.push({
         name: name,
         sigla: p.sigla,
@@ -518,11 +575,12 @@ var SimpleFmt = (function () {
   //  - finestre 1h/3h e valori istantanei -> data/stations/latest.json
   //    (temp_max_1h_c / temp_max_3h_c / temp_min_1h_c / temp_min_3h_c, MISURATI
   //     il 2026-11-23T21:20Z su 4.915 stazioni);
-  //  - finestra `day` -> data/stations/daily_series.json (branch stations-daily,
-  //    schema stations-daily-series/2: temp_max_day_c, temp_max_day_hour,
-  //    temp_min_day_c, temp_min_day_hour, temp_day_coverage_frac,
-  //    temp_day_partial). In latest.json questi campi NON ci sono: leggerli da
-  //    li' sarebbe un valore inventato.
+  //  - finestra `day` -> data/stations/daily_summary.json (schema
+  //    stations-daily-summary/1, derivato dal blob stations-daily schema /2:
+  //    campi temp_max_day_c, temp_max_day_hour, temp_min_day_c,
+  //    temp_min_day_hour, temp_day_coverage_frac, temp_day_partial in righe
+  //    compatte). In latest.json questi campi NON ci sono: leggerli da li'
+  //    sarebbe un valore inventato.
   // `cov` = copertura dichiarata, `partial` = flag di parzialità, `peak` = ora del picco.
   // `gate` = applica la soglia di copertura 0,5 (per la finestra `day` NON si
   // applica: la massima "dalle 00:00 alle HH:MM" è parziale per costruzione e la
@@ -711,6 +769,256 @@ var SimpleFmt = (function () {
       Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
     return 2 * R * Math.asin(Math.sqrt(a));
   }
+
+  /* --- Tempo Europe/Rome e finestre orarie "da adesso" ---------------------
+     Le etichette del payload `simple_hourly.json` sono ore LOCALI Europe/Rome
+     senza fuso ("YYYY-MM-DDTHH:00"). Qui si costruisce la stessa etichetta
+     dall'ora corrente nel fuso Europe/Rome (indipendente dal fuso del browser)
+     e si trova il primo indice utile: tutte le ore >= adesso. */
+  function romeParts(when) {
+    var d = (when instanceof Date) ? when : new Date(when == null ? Date.now() : when);
+    if (isNaN(d.getTime())) d = new Date();
+    try {
+      var fmt = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+      });
+      if (fmt.formatToParts) {
+        var parts = fmt.formatToParts(d), o = {};
+        for (var i = 0; i < parts.length; i++) o[parts[i].type] = parts[i].value;
+        var hh = (o.hour === "24") ? "00" : o.hour;
+        return { date: o.year + "-" + o.month + "-" + o.day, hour: hh, minute: o.minute };
+      }
+    } catch (e) {}
+    // Fallback dichiarato (solo se Intl non e' disponibile): UTC.
+    var iso = d.toISOString();
+    return { date: iso.slice(0, 10), hour: iso.slice(11, 13), minute: iso.slice(14, 16) };
+  }
+  function romeTodayIso(when) { return romeParts(when).date; }
+  function romeHourLabel(when) {
+    var p = romeParts(when);
+    return p.date + "T" + p.hour + ":00";
+  }
+  function addDaysIso(iso, n) {
+    if (!iso) return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso));
+    if (!m) return null;
+    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if (isNaN(d.getTime())) return null;
+    d.setUTCDate(d.getUTCDate() + (parseInt(n, 10) || 0));
+    return d.toISOString().slice(0, 10);
+  }
+  function hourStartIndex(hours, nowLabel) {
+    if (!hours || !hours.length) return 0;
+    if (!nowLabel) return 0;
+    for (var i = 0; i < hours.length; i++) {
+      if (String(hours[i] == null ? "" : hours[i]) >= String(nowLabel)) return i;
+    }
+    return hours.length;
+  }
+  function hourlyWindowIndices(hours, nowLabel, limit) {
+    var start = hourStartIndex(hours, nowLabel);
+    var n = (typeof limit === "number" && limit > 0) ? Math.floor(limit) : 24;
+    var idxs = [];
+    if (!hours) return { start: start, indices: idxs };
+    for (var i = start; i < hours.length && idxs.length < n; i++) idxs.push(i);
+    return { start: start, indices: idxs };
+  }
+
+  /* --- Badge semplici della scheda "3 giorni" ------------------------------
+     Cinque badge testuali calcolati dai campi GIÀ presenti in
+     data/latest/meteorisk-provinces.json (days[0..2]). Soglie DICHIARATE e
+     semplici (non calibrate, non una validazione):
+       Pioggia:   precip_sum max   >= 5 mm moderata, >= 15 mm intensa
+       Vento/Raffica: gusts max    >= 40 km/h moderata, >= 60 km/h forte
+                      (se gusts è tutto null: wind_max >= 30 / >= 50 km/h)
+       Temporali: thunder_hours max >= 1 h, >= 3 h
+       Neve:      snow_hours max    >= 1 h, >= 3 h
+       Caldo/Freddo: temp_max >= 32 °C / >= 35 °C; temp_min <= 0 °C / <= -5 °C
+     Livelli: 0 nessuna soglia, 1 moderata, 2 forte; "nd" = nessun dato (null
+     su tutti i giorni considerati) -> n.d., MAI zero. */
+  function extremeOf(days, field, kind) {
+    var vals = [], total = 0;
+    if (days && days.length) {
+      total = days.length;
+      for (var i = 0; i < days.length; i++) {
+        var v = days[i] ? days[i][field] : null;
+        if (isNum(v)) vals.push(v);
+      }
+    }
+    if (!vals.length) return { value: null, count: 0, total: total, kind: kind };
+    var out = vals[0];
+    for (var j = 1; j < vals.length; j++) {
+      if (kind === "min" ? (vals[j] < out) : (vals[j] > out)) out = vals[j];
+    }
+    return { value: out, count: vals.length, total: total, kind: kind };
+  }
+  function provinceBadges(days) {
+    var out = [];
+    function mk(key, label, text, level, title) {
+      return { key: key, label: label, text: text, level: level, title: title };
+    }
+    function nd(key, label, title) {
+      return mk(key, label, label + " n.d.", "nd",
+        label + ": dato assente (null) su tutti i giorni disponibili → n.d., non 0. " + title);
+    }
+    // Pioggia
+    var rain = extremeOf(days, "precip_sum", "max");
+    if (rain.value === null) out.push(nd("rain", "Pioggia", "Soglie: ≥5 mm moderata, ≥15 mm intensa."));
+    else {
+      var rl = rain.value >= 15 ? 2 : (rain.value >= 5 ? 1 : 0);
+      out.push(mk("rain", "Pioggia", "Pioggia " + fmtNum(rain.value, 1) + " mm", rl,
+        "Pioggia massima giornaliera sui 3 giorni: " + fmtNum(rain.value, 1) + " mm (" +
+        rain.count + "/" + rain.total + " giorni con dato). Soglie dichiarate: ≥5 mm moderata, ≥15 mm intensa."));
+    }
+    // Vento / Raffica
+    var gust = extremeOf(days, "gusts", "max");
+    var wind = extremeOf(days, "wind_max", "max");
+    if (gust.value === null && wind.value === null) out.push(nd("wind", "Vento/Raffica", "Soglie raffica: ≥40 / ≥60 km/h; vento: ≥30 / ≥50 km/h."));
+    else if (gust.value !== null) {
+      var gl = gust.value >= 60 ? 2 : (gust.value >= 40 ? 1 : 0);
+      out.push(mk("wind", "Vento/Raffica", "Raffica " + fmtNum(gust.value, 1) + " km/h", gl,
+        "Raffica massima sui 3 giorni: " + fmtNum(gust.value, 1) + " km/h" +
+        (wind.value !== null ? " · vento max " + fmtNum(wind.value, 1) + " km/h" : " · vento n.d.") +
+        " (" + gust.count + "/" + gust.total + " giorni con raffica). Soglie dichiarate sulla raffica: ≥40 km/h moderata, ≥60 km/h forte."));
+    } else {
+      var wl = wind.value >= 50 ? 2 : (wind.value >= 30 ? 1 : 0);
+      out.push(mk("wind", "Vento/Raffica", "Vento " + fmtNum(wind.value, 1) + " km/h", wl,
+        "Raffica assente (null) su tutti i 3 giorni · vento massimo " + fmtNum(wind.value, 1) + " km/h (" +
+        wind.count + "/" + wind.total + " giorni con dato). Soglie dichiarate sul vento: ≥30 km/h moderato, ≥50 km/h forte."));
+    }
+    // Temporali
+    var th = extremeOf(days, "thunder_hours", "max");
+    if (th.value === null) out.push(nd("thunder", "Temporali", "Soglie: ≥1 h, ≥3 h."));
+    else {
+      var tl = th.value >= 3 ? 2 : (th.value >= 1 ? 1 : 0);
+      out.push(mk("thunder", "Temporali", "Temporali " + fmtNum(th.value, 0) + " h", tl,
+        "Ore massime con temporale in un giorno sui 3 giorni: " + fmtNum(th.value, 0) + " h (campo thunder_hours, " +
+        th.count + "/" + th.total + " giorni con dato). Soglie dichiarate: ≥1 h moderati, ≥3 h diffusi."));
+    }
+    // Neve
+    var sn = extremeOf(days, "snow_hours", "max");
+    if (sn.value === null) out.push(nd("snow", "Neve", "Soglie: ≥1 h, ≥3 h."));
+    else {
+      var sl = sn.value >= 3 ? 2 : (sn.value >= 1 ? 1 : 0);
+      out.push(mk("snow", "Neve", "Neve " + fmtNum(sn.value, 0) + " h", sl,
+        "Ore massime con neve in un giorno sui 3 giorni: " + fmtNum(sn.value, 0) + " h (campo snow_hours, " +
+        sn.count + "/" + sn.total + " giorni con dato). Soglie dichiarate: ≥1 h moderata, ≥3 h diffusa."));
+    }
+    // Caldo / Freddo
+    var tmax = extremeOf(days, "temp_max", "max");
+    var tmin = extremeOf(days, "temp_min", "min");
+    if (tmax.value === null && tmin.value === null) out.push(nd("temp", "Caldo/Freddo", "Soglie: caldo ≥32/35 °C, freddo ≤0/−5 °C."));
+    else {
+      var heatLvl = (tmax.value === null) ? 0 : (tmax.value >= 35 ? 2 : (tmax.value >= 32 ? 1 : 0));
+      var coldLvl = (tmin.value === null) ? 0 : (tmin.value <= -5 ? 2 : (tmin.value <= 0 ? 1 : 0));
+      var sev = Math.max(heatLvl, coldLvl);
+      var text;
+      if (heatLvl > coldLvl) text = "Caldo " + fmtNum(tmax.value, 1) + " °C";
+      else if (coldLvl > heatLvl) text = "Freddo " + fmtNum(tmin.value, 1) + " °C";
+      else if (sev > 0) text = "Caldo/Freddo " + fmtNum(tmax.value, 1) + "° / " + fmtNum(tmin.value, 1) + "°";
+      else if (tmax.value !== null && tmin.value !== null) text = "Caldo/Freddo " + fmtNum(tmax.value, 0) + "° / " + fmtNum(tmin.value, 0) + "°";
+      else if (tmax.value !== null) text = "Caldo/Freddo max " + fmtNum(tmax.value, 1) + " °C";
+      else text = "Caldo/Freddo min " + fmtNum(tmin.value, 1) + " °C";
+      out.push(mk("temp", "Caldo/Freddo", text, sev,
+        "Estremi sui 3 giorni: massima " + (tmax.value === null ? "n.d." : fmtNum(tmax.value, 1) + " °C (" + tmax.count + "/" + tmax.total + " gg)") +
+        ", minima " + (tmin.value === null ? "n.d." : fmtNum(tmin.value, 1) + " °C (" + tmin.count + "/" + tmin.total + " gg)") +
+        ". Soglie dichiarate: caldo ≥32 °C moderato, ≥35 °C intenso; freddo ≤0 °C moderato, ≤−5 °C gelo."));
+    }
+    return out;
+  }
+  var BADGE_THRESHOLDS_NOTE = "Soglie sui 3 giorni (dichiarate, non calibrate): Pioggia ≥5/15 mm · Raffica ≥40/60 km/h (vento ≥30/50 se raffica n.d.) · Temporali ≥1/3 h · Neve ≥1/3 h · Caldo ≥32/35 °C · Freddo ≤0/−5 °C · n.d. = dato assente (non 0).";
+
+  /* --- Criticità DPC: guardia per giorno ----------------------------------
+     Oggi = data odierna Europe/Rome, Domani = +1. Il documento è utilizzabile
+     SOLO se non è `stale` e contiene un giorno con `valid_date` uguale alla
+     data attesa; altrimenti nessuna zona viene colorata e si mostra data e
+     motivo (stessa regola della Pro, più il blocco esplicito su stale). */
+  function hydroDayFor(doc, dayOffset, todayIso) {
+    var offset = (dayOffset === 1 || dayOffset === "1") ? 1 : 0;
+    var expected = todayIso ? addDaysIso(todayIso, offset) : null;
+    var days = (doc && doc.days && typeof doc.days.length === "number") ? doc.days : [];
+    var available = [];
+    for (var i = 0; i < days.length; i++) if (days[i] && days[i].valid_date) available.push(String(days[i].valid_date));
+    var label = offset ? "Domani" : "Oggi";
+    if (!doc) return { ok: false, expectedDate: expected, day: null, availableDates: [], reason: "bollettino DPC non disponibile" };
+    if (doc.stale) {
+      return { ok: false, expectedDate: expected, day: null, availableDates: available,
+        reason: "bollettino DPC non aggiornato: " + (doc.stale_reason || "motivo non dichiarato") +
+          " (valid_date " + (doc.valid_date || "—") + ")" };
+    }
+    var day = null;
+    for (var j = 0; j < days.length; j++) if (days[j] && days[j].valid_date === expected) { day = days[j]; break; }
+    if (!day) {
+      return { ok: false, expectedDate: expected, day: null, availableDates: available,
+        reason: "bollettino DPC non disponibile per il " + (expected || "—") + " (" + label + "): date disponibili " +
+          (available.length ? available.join(", ") : "nessuna") };
+    }
+    var lv = day.levels_by_zone;
+    if (!lv || typeof lv !== "object" || Object.keys(lv).length === 0) {
+      return { ok: false, expectedDate: expected, day: day, availableDates: available,
+        reason: "bollettino DPC senza livelli per il " + expected + " (" + label + ")" };
+    }
+    return { ok: true, expectedDate: expected, day: day, availableDates: available, reason: null };
+  }
+
+  /* --- Point-in-polygon sui confini provinciali reali ---------------------- */
+  function pipRing(lon, lat, ring) {
+    if (!ring || ring.length < 3) return false;
+    var inside = false, j = ring.length - 1;
+    for (var i = 0; i < ring.length; i++) {
+      var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if (((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+      j = i;
+    }
+    return inside;
+  }
+  function pipGeometry(lon, lat, geom) {
+    if (!geom) return false;
+    var polys = geom.type === "Polygon" ? [geom.coordinates] : (geom.type === "MultiPolygon" ? geom.coordinates : []);
+    for (var p = 0; p < polys.length; p++) {
+      var rings = polys[p];
+      if (!rings || !rings.length) continue;
+      if (!pipRing(lon, lat, rings[0])) continue;
+      var inHole = false;
+      for (var r = 1; r < rings.length; r++) if (pipRing(lon, lat, rings[r])) { inHole = true; break; }
+      if (!inHole) return true;
+    }
+    return false;
+  }
+  function geometryBbox(geom) {
+    var polys = geom.type === "Polygon" ? [geom.coordinates] : (geom.type === "MultiPolygon" ? geom.coordinates : []);
+    var minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
+    for (var p = 0; p < polys.length; p++) {
+      var rings = polys[p] || [];
+      for (var r = 0; r < rings.length; r++) {
+        var ring = rings[r] || [];
+        for (var i = 0; i < ring.length; i++) {
+          var x = ring[i][0], y = ring[i][1];
+          if (x < minx) minx = x; if (x > maxx) maxx = x;
+          if (y < miny) miny = y; if (y > maxy) maxy = y;
+        }
+      }
+    }
+    return isFinite(minx) ? [minx, miny, maxx, maxy] : null;
+  }
+  function provinceAtPoint(geo, lat, lon) {
+    if (!geo || !geo.features || !isNum(lat) || !isNum(lon)) return null;
+    for (var i = 0; i < geo.features.length; i++) {
+      var f = geo.features[i];
+      if (!f || !f.geometry || !f.properties || !f.properties.SIGLA) continue;
+      var b = geometryBbox(f.geometry);
+      if (b && (lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3])) continue;
+      if (pipGeometry(lon, lat, f.geometry)) return f.properties.SIGLA;
+    }
+    return null;
+  }
+  function geoLocateErrorMessage(code) {
+    if (code === 1) return "Posizione negata: consenti la geolocalizzazione nel browser per usare «La mia posizione».";
+    if (code === 2) return "Posizione non disponibile: il browser non riesce a determinarla (segnale o permesso di sistema).";
+    if (code === 3) return "Tempo scaduto per ottenere la posizione: riprova.";
+    return "Geolocalizzazione non riuscita (codice " + (code == null ? "—" : code) + ").";
+  }
   return {
     WMO: WMO, PRECIP_CLASSES: PRECIP_CLASSES, THERMAL: THERMAL, RAIN_STOPS: RAIN_STOPS,
     WIND_CLASSES: WIND_CLASSES, isNum: isNum, fmtNum: fmtNum, fmtInt: fmtInt,
@@ -719,6 +1027,12 @@ var SimpleFmt = (function () {
     fmtHour: fmtHour, fmtDayMonth: fmtDayMonth, fmtDayMonthIt: fmtDayMonthIt, dowShort: dowShort, dowLong: dowLong,
     fmtClockRome: fmtClockRome,
     haversineKm: haversineKm,
+    romeParts: romeParts, romeTodayIso: romeTodayIso, romeHourLabel: romeHourLabel, addDaysIso: addDaysIso,
+    hourStartIndex: hourStartIndex, hourlyWindowIndices: hourlyWindowIndices,
+    extremeOf: extremeOf, provinceBadges: provinceBadges, BADGE_THRESHOLDS_NOTE: BADGE_THRESHOLDS_NOTE,
+    hydroDayFor: hydroDayFor,
+    pipRing: pipRing, pipGeometry: pipGeometry, provinceAtPoint: provinceAtPoint,
+    geoLocateErrorMessage: geoLocateErrorMessage,
     TABS: TABS, normalizeTab: normalizeTab, paneVisible: paneVisible,
     normText: normText, geoTokens: geoTokens, provBaseName: provBaseName,
     matchProvince: matchProvince, geoResultRow: geoResultRow, geoNoResults: geoNoResults,
@@ -769,7 +1083,7 @@ var DATA = {
   hydro: "../data/hydro/criticality.json",
   radar: "../data/radar/latest.json",
   stations: "../data/stations/latest.json",
-  stationsDaily: "../data/stations/daily_series.json"
+  stationsDaily: "../data/stations/daily_summary.json"
 };
 // Bounding box della mappa (Italia + isole). Dichiarata: non e' un fit calcolato.
 var ITALY_BOUNDS = [[35.2, 5.8], [47.8, 19.2]];
@@ -785,9 +1099,15 @@ var state = {
   stationsDaily: null, stationsDailyError: null, stationsDailyPromise: null,
   selected: null, hourlyLimit: 24, statusEl: null, noteEl: null,
   tab: "d3", dayIndex: 0, cardSigla: null,
+  hydroDay: 0, hydroGuardState: null, hydroDayLabel: null,
+  lastRefreshAt: 0, refreshInFlight: null, refreshTimer: null, lastDay0: null,
   geoRows: [], geoQuery: "", geoTimer: null, geoSeq: 0, geoLatencyMs: null,
   geoFallback: false, geoMarker: null, geoNote: ""
 };
+// Auto-refresh dichiarato: 12 minuti (dentro la finestra 10-15 min richiesta)
+// + ricarica quando la pagina torna visibile. I JSON sono chiesti con
+// cache:"no-store" (nessuna copia HTTP/SW stantia).
+var REFRESH_INTERVAL_MS = 12 * 60 * 1000;
 
 function q(id) { return document.getElementById(id); }
 function setStatus(msg) { if (state.statusEl) state.statusEl.textContent = msg; }
@@ -804,7 +1124,10 @@ function valCell(v, d, unit) {
   return num(v, d) + (unit ? ' <small style="color:var(--muted)">' + unit + '</small>' : "");
 }
 function getJSON(url) {
-  return fetch(url, { cache: "no-cache" }).then(function (r) {
+  // no-store: i JSON di Pages hanno max-age=600 e il SW della Pro (scope "/")
+  // rispetta cache:'no-store' come solo-rete. Cosi' l'auto-refresh non legge
+  // mai una copia stantia ne' dal browser ne' dal Service Worker.
+  return fetch(url, { cache: "no-store" }).then(function (r) {
     if (!r.ok) throw new Error(url + " -> HTTP " + r.status);
     return r.json();
   });
@@ -841,6 +1164,27 @@ function provinceStyle(feature) {
   };
 }
 
+function applyProvinceLayer() {
+  if (!state.map || !state.provLayer) return;
+  if (state.layer === "precip") {
+    if (!state.map.hasLayer(state.provLayer)) state.provLayer.addTo(state.map);
+    state.provLayer.setStyle(provinceStyle);
+    highlightSelectedProvince();
+  } else if (state.layer === "radar") {
+    if (!state.map.hasLayer(state.provLayer)) state.provLayer.addTo(state.map);
+    state.provLayer.setStyle(neutralProvinceStyle);
+  } else if (state.map.hasLayer(state.provLayer)) {
+    state.map.removeLayer(state.provLayer);
+  }
+}
+function highlightSelectedProvince() {
+  if (!state.provLayer || state.layer !== "precip" || !state.provLayer.eachLayer) return;
+  state.provLayer.eachLayer(function (layer) {
+    var s = layer.feature && layer.feature.properties && layer.feature.properties.SIGLA;
+    if (!state.selected) { layer.setStyle({ color: "#0f172a", weight: 0.6 }); return; }
+    layer.setStyle(s === state.selected ? { color: "#38bdf8", weight: 2.2 } : { color: "#0f172a", weight: 0.6 });
+  });
+}
 function renderProvinces() {
   var map = state.map;
   if (state.provLayer) { map.removeLayer(state.provLayer); state.provLayer = null; }
@@ -856,8 +1200,8 @@ function renderProvinces() {
       layer.bindTooltip(title, { sticky: true, direction: "top", opacity: 0.95 });
       layer.on("click", function () { selectProvince(sigla); });
     }
-  }).addTo(map);
-  if (state.layer === "precip") { /* gia' visibile */ }
+  });
+  applyProvinceLayer();
 }
 
 function setHeaderTime(iso) {
@@ -883,8 +1227,25 @@ function scenarioLegend() {
     sw(DPC_COLORS.yellow, "Gialla");
     sw(DPC_COLORS.orange, "Arancione");
     sw(DPC_COLORS.red, "Rossa");
-    var vd = state.hydro && state.hydro.valid_date ? state.hydro.valid_date : "—";
-    src.textContent = "bollettino ufficiale DPC (criticità prevista), validità " + vd;
+    var h = state.hydro;
+    var g = state.hydroGuardState;
+    var vdTop = (h && h.valid_date) ? h.valid_date : "—";
+    var lab = (g && g.day && g.day.source && g.day.source.index_label) ||
+      (h && h.source && h.source.index_label) || null;
+    if (g && !g.ok) {
+      src.textContent = "Criticità DPC NON COLORATA — " + g.reason +
+        (lab ? " · bollettino: " + lab : "") + " · nessuna zona colorata con un bollettino non valido per il giorno scelto";
+    } else if (g && g.ok) {
+      var nz = h && h.zones ? h.zones.length : 0;
+      var any = 0;
+      var lvz = (g.day && g.day.levels_by_zone) || {};
+      Object.keys(lvz).forEach(function (k) { if (lvz[k] && lvz[k].dpc_map_class && lvz[k].dpc_map_class !== "none") any++; });
+      src.textContent = "bollettino ufficiale DPC (criticità prevista) · " + (lab || "bollettino DPC") +
+        " · valido per il " + (g.day.valid_date || "—") + " (" + (state.hydroDay ? "Domani" : "Oggi") + ")" +
+        " · " + nz + " zone (" + any + " con almeno una criticità)";
+    } else {
+      src.textContent = "bollettino ufficiale DPC (criticità prevista), validità " + vdTop;
+    }
   } else if (state.layer === "radar") {
     // Stessa legenda dBZ della Pro: rampa Universal Blue, tacche e mm/h
     // equivalenti (stima Z=200·R^1,6). Il tile e' ricolorato nel browser.
@@ -937,7 +1298,10 @@ function scenarioLegend() {
     if (st && !st.available) {
       bits.push("NON DISEGNATO: " + st.reason);
     } else if (!st && spec.source === "daily") {
-      bits.push("NON DISEGNATO: serie giornaliera non disponibile (data/stations/daily_series.json)");
+      bits.push("NON DISEGNATO: riepilogo giornaliero non disponibile (data/stations/daily_summary.json)");
+    } else if (st && spec.source === "daily" && state.stationsDaily && !dailySummaryIsCurrent(state.stationsDaily)) {
+      bits.push("NON DISEGNATO: riepilogo giornaliero non aggiornato (day " + state.stationsDaily.day +
+        " ≠ oggi " + F.romeTodayIso(new Date()) + ")");
     }
     src.textContent = bits.join(" · ") + " · MeteoHub CC BY 4.0";
   }
@@ -948,6 +1312,10 @@ function setLayer(name) {
   var layerSel = q("layer-select");
   if (layerSel && layerSel.value !== name) layerSel.value = name;
   q("var-wrap").style.display = name === "stations" ? "" : "none";
+  var hw = q("hydro-day-wrap");
+  if (hw) hw.style.display = name === "hydro" ? "" : "none";
+  var hs = q("hydro-day-select");
+  if (hs) hs.value = String(state.hydroDay || 0);
   var notes = {
     precip: "Clicca una provincia per il dettaglio",
     hydro: "Clicca una zona per il dettaglio",
@@ -963,11 +1331,7 @@ function setLayer(name) {
   };
   q("layer-hint").textContent = hints[name] || "";
   if (state.map) {
-    if (state.provLayer) {
-      if (name === "precip") { state.provLayer.addTo(state.map); state.provLayer.setStyle(provinceStyle); }
-      else if (name === "radar") { state.provLayer.addTo(state.map); state.provLayer.setStyle(neutralProvinceStyle); }
-      else { state.map.removeLayer(state.provLayer); }
-    }
+    applyProvinceLayer();
     if (state.hydroLayer && name !== "hydro") { state.map.removeLayer(state.hydroLayer); }
     if (state.radarLayer && name !== "radar") { state.map.removeLayer(state.radarLayer); }
     if (state.stationOverlay && name !== "stations") { state.map.removeLayer(state.stationOverlay); }
@@ -984,8 +1348,17 @@ function days3(prov) {
 }
 function renderThreeDays(prov) {
   var labels = ["Oggi", "Domani", "Dopodomani"];
-  var out = '<div class="days">';
-  days3(prov).forEach(function (d, i) {
+  var ds = days3(prov);
+  var badges = F.provinceBadges(ds);
+  var out = '<div class="badges" role="list" aria-label="Badge semplici sui prossimi 3 giorni">';
+  badges.forEach(function (b) {
+    out += '<span class="badge lvl' + esc(String(b.level)) + '" role="listitem" data-badge="' + esc(b.key) +
+      '" title="' + esc(b.title) + '">' + esc(b.text) + '</span>';
+  });
+  out += '</div><div class="badge-note" title="' + esc(F.BADGE_THRESHOLDS_NOTE) + '">' +
+    esc(F.BADGE_THRESHOLDS_NOTE) + '</div>';
+  out += '<div class="days">';
+  ds.forEach(function (d, i) {
     out += '<div class="day" title="' + esc(d.day + " · riepilogo giornaliero del modello") + '">' +
       '<b>' + labels[i] + ' · ' + F.fmtDayMonthIt(d.day) + '</b>' +
       '<div class="ic" title="' + esc(F.wmoLabel(d.weathercode)) + '">' + F.wmoIcon(d.weathercode) + '</div>' +
@@ -994,11 +1367,13 @@ function renderThreeDays(prov) {
       ' <small>/ ' + (F.isNum(d.temp_min) ? num(d.temp_min, 1) + "°" : "—") + '</small></div>' +
       '<ul>' +
       '<li>Pioggia: ' + valCell(d.precip_sum, 1, "mm") + '</li>' +
+      '<li title="Probabilità massima di precipitazione nel giorno (campo prob_max)">Prob. pioggia max: ' + valCell(d.prob_max, 0, "%") + '</li>' +
       '<li>Vento: ' + valCell(d.wind_max, 1, "km/h") + '</li>' +
       '<li>Raffica: ' + valCell(d.gusts, 1, "km/h") + '</li>' +
       '<li title="Ore con temporale nel giorno (campo thunder_hours)">TS: ' + valCell(d.thunder_hours, 0, "h") + '</li>' +
       '<li title="Ore con grandine (campo hail_hours)">Grandine: ' + valCell(d.hail_hours, 0, "h") + '</li>' +
       '<li title="Ore con neve (campo snow_hours)">Neve: ' + valCell(d.snow_hours, 0, "h") + '</li>' +
+      '<li title="Quota zero termico (non quota neve): quota del livello 0 °C stimata dal modello (campo freezing_max), non la quota neve">Zero termico (non quota neve): ' + valCell(d.freezing_max, 0, "m") + '</li>' +
       '</ul></div>';
   });
   out += "</div>";
@@ -1013,6 +1388,10 @@ function renderWeekly(sigla) {
   var out = '<div class="week-block"><div class="week">';
   recs.forEach(function (r, i) {
     var on = (i === state.dayIndex);
+    var hasGust = F.isNum(r.gust);
+    var windTitle = F.isNum(r.wind) ? ("Vento massimo giornaliero " + num(r.wind, 1) + " km/h") : "Vento non disponibile (null)";
+    var gustTitle = hasGust ? ("Raffica massima giornaliera " + num(r.gust, 1) + " km/h")
+      : "Raffica non disponibile nei giorni 4-7 (non presente nell'estensione oraria): n.d., non 0";
     out += '<div class="w' + (on ? " on" : "") + '" role="button" tabindex="0" data-day="' + i + '"' +
       ' aria-pressed="' + (on ? "true" : "false") + '"' +
       ' onclick="selectDay(' + i + ')" onkeydown="dayKey(event,' + i + ')"' +
@@ -1024,21 +1403,40 @@ function renderWeekly(sigla) {
       '<div class="lo">' + num(r.tmin, 1) + '°</div>' +
       '<div class="mm">' + num(r.prcp, 1) + ' mm</div>' +
       '<div style="color:var(--dim)">' + num(r.pprob, 0) + '%</div>' +
+      '<div class="wnd" title="' + esc(windTitle) + '">Vento ' +
+        (F.isNum(r.wind) ? num(r.wind, 0) : '<span class="null" title="Dato assente (null)">n.d.</span>') + '</div>' +
+      '<div class="gst' + (hasGust ? "" : " nd") + '" title="' + esc(gustTitle) + '">Raffica ' +
+        (hasGust ? num(r.gust, 0) : '<span class="null" title="Raffica assente nei giorni 4-7 (null): n.d., non 0">n.d.</span>') + '</div>' +
       '</div>';
   });
-  out += '</div><p class="radar-note" style="margin:5px 0 0">Clicca un giorno per le sue ore. I giorni dal 4° al 7° hanno solo i valori giornalieri: il dataset orario copre le prime 72 ore.</p></div>';
+  var nh = state.hourly && state.hourly.hours ? state.hourly.hours.length : 168;
+  var nd = Math.round(nh / 24);
+  out += '</div><p class="week-note">Vento e raffica in km/h (valori interi; il dettaglio nel tooltip). ' +
+    'Raffica n.d. nei giorni 4–7: non è nell\'estensione oraria. ' +
+    'Clicca un giorno per le sue ore. Il dataset orario copre ' + nh + ' ore (' + nd + ' giorni); ' +
+    'i giorni oltre l\'orizzonte orario hanno solo i valori giornalieri.</p></div>';
   return out;
 }
 /* Tabella oraria su un elenco di indici: usata dalla vista scorrevole e dal
    giorno selezionato nella striscia a 7 giorni. Nessuna riga inventata: gli
-   indici vengono dal payload reale (hours[] allineato a h.h[]). */
-function hourlyRowsHtml(idxs, hours, h, caption) {
+   indici vengono dal payload reale (hours[] allineato a h.h[]). La riga con
+   l'ora corrente Europe/Rome porta la classe `now` ed è evidenziata. */
+function hourlyRowsHtml(idxs, hours, h, caption, nowLabel) {
+  var now = nowLabel || F.romeHourLabel(new Date());
   var out = caption ? '<h4>' + caption + '</h4>' : "";
   out += '<div class="hourly-wrap"><table class="hourly">' +
     '<thead><tr><th>Ora</th><th>Icona</th><th>T</th><th>mm</th><th>prob.</th><th>vento</th></tr></thead><tbody>';
+  var prevDate = null;
   idxs.forEach(function (i) {
     var row = h.h[i] || [];
-    out += '<tr><td>' + F.fmtHour(hours[i] || "") + '</td>' +
+    var hourIso = String(hours[i] || "");
+    var datePart = hourIso.slice(0, 10);
+    var showDate = datePart && datePart !== prevDate;
+    prevDate = datePart || prevDate;
+    var isNow = hourIso === now;
+    out += '<tr' + (isNow ? ' class="now"' : '') + '><td>' +
+      (isNow ? '<span class="now-tag">adesso</span>' : '') + F.fmtHour(hourIso) +
+      (showDate ? ' <small class="hour-date" title="Data locale Europe/Rome">' + F.fmtDayMonthIt(datePart) + '</small>' : '') + '</td>' +
       '<td class="ic" title="' + esc(F.wmoLabel(row[4])) + '">' + F.wmoIcon(row[4]) + '</td>' +
       '<td>' + valCell(row[0], 1) + '°</td>' +
       '<td>' + valCell(row[1], 1) + '</td>' +
@@ -1047,23 +1445,48 @@ function hourlyRowsHtml(idxs, hours, h, caption) {
   });
   return out + '</tbody></table></div>';
 }
+function scrollHourlyToNow(root) {
+  if (!root || !root.querySelectorAll) return;
+  var wraps = root.querySelectorAll(".hourly-wrap");
+  for (var i = 0; i < wraps.length; i++) {
+    var wrap = wraps[i];
+    if (wrap.offsetParent === null) continue; // pannello nascosto: si fa al primo render visibile
+    var tr = wrap.querySelector("tr.now");
+    if (!tr) continue;
+    var th = wrap.querySelector("thead");
+    var headH = th ? th.offsetHeight : 0;
+    var delta = tr.getBoundingClientRect().top - wrap.getBoundingClientRect().top +
+      wrap.scrollTop - headH - 2;
+    wrap.scrollTop = Math.max(0, delta);
+  }
+}
 function renderHourly(sigla) {
   var h = state.hourly && state.hourly.provinces ? state.hourly.provinces[sigla] : null;
   if (!h || !h.h || !h.h.length) {
     return '<p style="color:var(--muted);margin:0">Tabella oraria non disponibile (simple_hourly.json assente o provincia non risolta).</p>';
   }
   var hours = state.hourly.hours || [];
-  var limit = Math.min(state.hourlyLimit, h.h.length);
-  var idxs = [];
-  for (var i = 0; i < limit; i++) idxs.push(i);
-  var out = '<div class="seg" role="group">' +
-    '<button type="button" class="' + (state.hourlyLimit === 24 ? "on" : "") + '" onclick="setHourlyLimit(24)" title="Mostra le prime 24 ore">24h</button>' +
-    '<button type="button" class="' + (state.hourlyLimit === 48 ? "on" : "") + '" onclick="setHourlyLimit(48)" title="Mostra le prime 48 ore">48h</button>' +
-    '</div><div style="margin-top:5px">' + hourlyRowsHtml(idxs, hours, h, "") + '</div>';
-  return out;
+  var nowLabel = F.romeHourLabel(new Date());
+  var win = F.hourlyWindowIndices(hours, nowLabel, state.hourlyLimit);
+  var seg = '<div class="seg" role="group">' +
+    [24, 48, 72].map(function (n) {
+      return '<button type="button" class="' + (state.hourlyLimit === n ? "on" : "") +
+        '" onclick="setHourlyLimit(' + n + ')" title="Mostra le prossime ' + n +
+        ' ore da adesso (ora corrente Europe/Rome)">Prossime ' + n + 'h</button>';
+    }).join("") + '</div>';
+  if (!win.indices.length) {
+    return seg + '<p class="unavail" style="margin-top:5px" title="Nessuna ora del payload è uguale o successiva all\'ora corrente">' +
+      'Nessuna ora utile da adesso (' + esc(nowLabel.replace("T", " ")) + '): il payload orario copre ' +
+      hours.length + ' ore da ' + esc(hours.length ? hours[0].replace("T", " ") : "—") +
+      ' a ' + esc(hours.length ? hours[hours.length - 1].replace("T", " ") : "—") +
+      '. Nessuna riga inventata: attende l\'aggiornamento automatico.</p>';
+  }
+  var caption = "Da adesso (" + nowLabel.replace("T", " ") + ") · " + win.indices.length + " ore";
+  return seg + '<div style="margin-top:5px">' + hourlyRowsHtml(win.indices, hours, h, caption, nowLabel) + '</div>';
 }
 /* Data del giorno i: prima weekly.days (7 giorni), poi day0 del payload orario.
-   Il payload copre 72 ore (day0-dia2): per i giorni 3-6 non esistono righe. */
+   Se il payload orario non copre quel giorno non esistono righe (null, niente
+   valori inventati): il messaggio dichiara la copertura reale. */
 function hourlyDateFor(dayIndex) {
   var days = state.weekly && state.weekly.days ? state.weekly.days : [];
   if (days[dayIndex]) return days[dayIndex];
@@ -1090,11 +1513,14 @@ function renderDayHours(sigla, dayIndex) {
     if (String(hours[i]).slice(0, 10) === date) idxs.push(i);
   }
   if (!idxs.length) {
-    return '<div class="unavail" title="Il payload orario copre 72 ore (giorni 0-2): per i giorni 3-6 esistono solo i valori giornalieri">' +
-      'Orari non disponibili per questo giorno: il dataset copre le prime 72 ore. Sono disponibili solo i valori giornalieri.</div>';
+    var nh = hours.length, nd = Math.round(nh / 24);
+    return '<div class="unavail" title="Il payload orario copre ' + nh + ' ore (' + nd + ' giorni): per questo giorno esistono solo i valori giornalieri">' +
+      'Orari non disponibili per questo giorno: il dataset copre ' + nh + ' ore (' + nd +
+      ' giorni). Sono disponibili solo i valori giornalieri.</div>';
   }
+  var nowLabel = F.romeHourLabel(new Date());
   return hourlyRowsHtml(idxs, hours, h,
-    "Ore di " + F.dowLong(date) + " " + F.fmtDayMonthIt(date) + " · " + idxs.length + " righe");
+    "Ore di " + F.dowLong(date) + " " + F.fmtDayMonthIt(date) + " · " + idxs.length + " righe", nowLabel);
 }
 function setCardBanner(text) {
   var b = q("card-banner");
@@ -1117,8 +1543,11 @@ function renderCard(prov) {
     '<div class="card-pane' + (tab === "hour" ? " on" : "") + '" id="pane-hour" role="tabpanel" aria-labelledby="tab-hour">' +
       '<div id="hourly-box">' + renderHourly(prov.sigla) + '</div></div>';
   syncTabs();
-  q("card").classList.add("open");
+  var cardEl = q("card");
+  var keepScroll = cardEl ? cardEl.scrollTop : 0;
+  if (cardEl) { cardEl.classList.add("open"); cardEl.scrollTop = keepScroll; }
   q("map-note").style.display = "none";
+  scrollHourlyToNow(q("card-body"));
 }
 function syncTabs() {
   var tab = F.normalizeTab(state.tab);
@@ -1135,6 +1564,7 @@ function syncTabs() {
 function selectTab(name) {
   state.tab = F.normalizeTab(name);
   syncTabs();
+  scrollHourlyToNow(q("card-body"));
 }
 function selectDay(i) {
   var n = parseInt(i, 10);
@@ -1153,7 +1583,7 @@ function selectDay(i) {
     }
   }
   var box = q("day-hours");
-  if (box) box.innerHTML = renderDayHours(prov.sigla, n);
+  if (box) { box.innerHTML = renderDayHours(prov.sigla, n); scrollHourlyToNow(box); }
 }
 function dayKey(ev, i) {
   if (ev.key === "Enter" || ev.key === " " || ev.key === "Spacebar") {
@@ -1174,29 +1604,25 @@ function selectProvince(sigla, bannerText) {
   if (!state.hourly) need.push(getJSON(DATA.hourly).then(function (h) {
     state.hourly = h;
   }).catch(function (e) { console.warn("[simple] hourly:", e); }));
-  Promise.all(need).then(function () { renderCard(prov); });
+  Promise.all(need).then(function () { if (state.selected === sigla) renderCard(prov); });
   renderCard(prov); // subito con cio' che c'e' (campi daily gia' in memoria)
-  if (state.provLayer && state.provLayer.eachLayer) {
-    state.provLayer.eachLayer(function (layer) {
-      var s = layer.feature && layer.feature.properties && layer.feature.properties.SIGLA;
-      layer.setStyle(s === sigla ? { color: "#38bdf8", weight: 2.2 } : { color: "#0f172a", weight: 0.6 });
-    });
-  }
+  highlightSelectedProvince();
 }
 function closeCard() {
   q("card").classList.remove("open");
   q("map-note").style.display = "";
   setCardBanner("");
-  if (state.provLayer && state.provLayer.eachLayer) {
-    state.provLayer.eachLayer(function (layer) { layer.setStyle({ color: "#0f172a", weight: 0.6 }); });
-  }
+  state.selected = null;
+  state.cardSigla = null;
+  highlightSelectedProvince();
 }
 function setHourlyLimit(n) {
-  state.hourlyLimit = n;
+  var val = parseInt(n, 10);
+  state.hourlyLimit = (val === 24 || val === 48 || val === 72) ? val : 24;
   var prov = findProv(state.selected);
   if (prov) {
     var box = q("hourly-box");
-    if (box) box.innerHTML = renderHourly(prov.sigla);
+    if (box) { box.innerHTML = renderHourly(prov.sigla); scrollHourlyToNow(box); }
   }
 }
 
@@ -1247,9 +1673,23 @@ function geocodeComune(qq) {
   }).then(function (j) {
     if (seq !== state.geoSeq) return;
     var list = (j && j.results) ? j.results : [];
-    state.geoRows = list.map(function (r) { return F.geoResultRow(r, provinceList()); }).filter(Boolean);
-    state.geoFallback = false;
+    var rows = list.map(function (r) { return F.geoResultRow(r, provinceList(), state.geo); }).filter(Boolean);
     state.geoLatencyMs = Math.round(geoNow() - started);
+    if (!rows.length) {
+      // Anche quando l'API risponde 0 risultati (es. «Reggio Emilia», che il
+      // geocoding non restituisce come comune), si cerca nelle 107 province:
+      // ricerca locale DICHIARATA, nessun risultato inventato.
+      var local = F.localProvinceRows(qq, provinceList());
+      state.geoRows = local;
+      state.geoFallback = local.length > 0;
+      renderGeoRows(local, local.length
+        ? "Nessun comune trovato dal geocoding Open-Meteo per «" + qq +
+          "»: risultati dalla ricerca locale sulle province italiane."
+        : "");
+      return;
+    }
+    state.geoRows = rows;
+    state.geoFallback = false;
     renderGeoRows(state.geoRows, "");
   }).catch(function (e) {
     if (seq !== state.geoSeq) return;
@@ -1278,19 +1718,21 @@ function renderGeoRows(rows, note) {
   list.innerHTML = html;
   openGeoList();
 }
+function setGeoMarker(lat, lon, label) {
+  if (!state.map) return;
+  state.map.flyTo([lat, lon], Math.max(state.map.getZoom(), 9), { duration: 0.8 });
+  if (state.geoMarker) { state.map.removeLayer(state.geoMarker); state.geoMarker = null; }
+  state.geoMarker = L.circleMarker([lat, lon], {
+    radius: 6, color: "#38bdf8", weight: 2, fillColor: "#0b1220", fillOpacity: 1
+  }).bindTooltip(label || "", { direction: "top" }).addTo(state.map);
+}
 function geoPick(i) {
   var row = state.geoRows[i];
   if (!row) return;
   closeGeoList();
   var input = q("geo-input");
   if (input) input.value = row.name;
-  if (row.lat != null && row.lon != null && state.map) {
-    state.map.flyTo([row.lat, row.lon], Math.max(state.map.getZoom(), 9), { duration: 0.8 });
-    if (state.geoMarker) { state.map.removeLayer(state.geoMarker); state.geoMarker = null; }
-    state.geoMarker = L.circleMarker([row.lat, row.lon], {
-      radius: 6, color: "#38bdf8", weight: 2, fillColor: "#0b1220", fillOpacity: 1
-    }).bindTooltip(row.name, { direction: "top" }).addTo(state.map);
-  }
+  if (row.lat != null && row.lon != null) setGeoMarker(row.lat, row.lon, row.name);
   if (row.sigla) {
     var prov = findProv(row.sigla);
     selectProvince(row.sigla, "Comune di " + row.name + " · previsione della provincia di " +
@@ -1300,6 +1742,57 @@ function geoPick(i) {
   } else {
     setStatus("Comune di " + row.name + ": " + row.sub +
       " — mostrata solo la posizione, nessuna previsione inventata.");
+  }
+}
+/* "La mia posizione": usa navigator.geolocation SOLO nel browser, determina la
+   provincia con point-in-polygon sui confini reali gia' caricati e apre la
+   scheda provincia. La posizione non viene inviata a nessun server. Permesso
+   negato / non supportato / errore / punto fuori dalle province: messaggio
+   dichiarato, nessuna previsione inventata. */
+function geoLocateMe() {
+  if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== "function") {
+    var m0 = "Geolocalizzazione non supportata da questo browser: «La mia posizione» non è disponibile.";
+    geoMessage(m0); setStatus(m0);
+    return;
+  }
+  if (!state.geo || !state.geo.features || !state.geo.features.length) {
+    var m1 = "Confini provinciali non ancora caricati: riprova tra un istante.";
+    geoMessage(m1); setStatus(m1);
+    return;
+  }
+  geoMessage("Recupero la posizione dal browser…");
+  setStatus("La mia posizione: richiesta al browser… (nessun dato inviato)");
+  try {
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var lat = pos && pos.coords ? pos.coords.latitude : null;
+      var lon = pos && pos.coords ? pos.coords.longitude : null;
+      if (!F.isNum(lat) || !F.isNum(lon)) {
+        var mb = "Posizione ricevuta non valida: nessuna previsione aperta.";
+        geoMessage(mb); setStatus(mb);
+        return;
+      }
+      closeGeoList();
+      setGeoMarker(lat, lon, "La mia posizione");
+      var sigla = F.provinceAtPoint(state.geo, lat, lon);
+      if (sigla) {
+        var prov = findProv(sigla);
+        selectProvince(sigla, "La mia posizione (" + F.fmtNum(lat, 3) + ", " + F.fmtNum(lon, 3) +
+          ") → provincia di " + (prov ? F.provBaseName(prov) : sigla) + " (" + sigla +
+          "): dati provinciali, non del punto.");
+        setStatus("La mia posizione: provincia di " + (prov ? F.provBaseName(prov) : sigla) +
+          " (" + sigla + ") · " + F.fmtNum(lat, 3) + ", " + F.fmtNum(lon, 3));
+      } else {
+        var mf = "Posizione fuori dalle province italiane (" + F.fmtNum(lat, 3) + ", " + F.fmtNum(lon, 3) +
+          "): nessuna previsione aperta (nessun dato inventato).";
+        geoMessage(mf); setStatus(mf);
+      }
+    }, function (err) {
+      var msg = F.geoLocateErrorMessage(err && err.code);
+      geoMessage(msg); setStatus(msg);
+    }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+  } catch (e) {
+    var me = "Geolocalizzazione non riuscita: " + (e && e.message ? e.message : "errore del browser");
+    geoMessage(me); setStatus(me);
   }
 }
 function geoKeyDown(ev) {
@@ -1335,60 +1828,102 @@ function decodeRing(ring, scale, translate) {
   }
   return pts;
 }
-function loadHydro() {
-  if (state.hydroLayer) { state.hydroLayer.addTo(state.map); scenarioLegend(); return; }
-  setStatus("Caricamento bollettino di criticità DPC…");
-  getJSON(DATA.hydro).then(function (h) {
-    state.hydro = h;
-    var g = h.geometry || { scale: [1, 1], translate: [0, 0] };
-    var classesByZone = {}; // nessun livello inventato: mappa nome -> classe del giorno valido
-    var day = h.days && h.days[0] ? h.days[0] : null;
-    if (day && day.levels_by_zone) {
-      Object.keys(day.levels_by_zone).forEach(function (name) {
-        classesByZone[name] = day.levels_by_zone[name].dpc_map_class || "unknown";
-      });
-    }
-    var layer = L.layerGroup();
-    var hydroRenderer = L.canvas({ padding: 0.3 });
-    (h.zones || []).forEach(function (z) {
-      var cls = classesByZone[z.name] || z.dpc_map_class || "none";
-      var color = DPC_COLORS[cls] || DPC_COLORS.unknown;
-      (z.polygons || []).forEach(function (poly) {
-        (poly || []).forEach(function (ring) {
-          var pts = decodeRing(ring, g.scale, g.translate);
-          if (pts.length < 3) return;
-          var p = L.polygon(pts, { color: "#0b1220", weight: 0.5, opacity: 0.8,
-            fillColor: color, fillOpacity: cls === "none" ? 0.18 : 0.55, renderer: hydroRenderer });
-          p.bindTooltip(z.name + " · " + (DPC_LABELS[cls] || cls), { sticky: true });
-          p.on("click", function () {
-            var lv = (day && day.levels_by_zone && day.levels_by_zone[z.name]) ? day.levels_by_zone[z.name].levels : z.levels;
-            var rows = Object.keys(lv || {}).map(function (k) {
-              var lab = (h.levels_legend && h.levels_legend.risk_fields && h.levels_legend.risk_fields[k]) || k;
-              return lab + ": " + (DPC_LABELS[lv[k]] || lv[k] || "—");
-            }).join("<br>");
-            p.bindPopup("<b>" + esc(z.name) + "</b><br>Criticità: " + (DPC_LABELS[cls] || cls) +
-              "<br>" + rows + "<br>Comuni: " + (z.comuni_count != null ? z.comuni_count : "—") +
-              "<br><small>" + esc(h.attribution || "Dipartimento della Protezione Civile") + " · " +
-              esc(h.licence || "CC BY 4.0") + "</small>").openPopup();
-          });
-          layer.addLayer(p);
+function hydroSourceLabel(h, day) {
+  return (day && day.source && day.source.index_label) ||
+    (h && h.source && h.source.index_label) || "bollettino DPC";
+}
+function renderHydro() {
+  if (!state.hydro || !state.map) return;
+  if (state.hydroLayer) { state.map.removeLayer(state.hydroLayer); state.hydroLayer = null; }
+  var h = state.hydro;
+  var g = F.hydroDayFor(h, state.hydroDay, F.romeTodayIso(new Date()));
+  state.hydroGuardState = g;
+  var d = q("dpc-disclaimer");
+  if (d) d.textContent = h.disclaimer || "";
+  var dayLabel = state.hydroDay ? "Domani" : "Oggi";
+  if (!g.ok) {
+    // GUARDIA: bollettino stale o giorno non coperto -> NESSUNA zona colorata,
+    // data e motivo scritti in modo visibile (mappa, legenda, stato, hint).
+    setStatus("Criticità DPC: " + g.reason + " — nessuna zona colorata.");
+    var mn0 = q("map-note"); if (mn0) mn0.textContent = "Criticità DPC non colorata: " + g.reason;
+    var lh0 = q("layer-hint");
+    if (lh0) lh0.textContent = "Criticità DPC (" + dayLabel + ", atteso " + (g.expectedDate || "—") + "): " + g.reason + ". Nessuna zona colorata.";
+    scenarioLegend();
+    return;
+  }
+  var day = g.day;
+  var geom = h.geometry || { scale: [1, 1], translate: [0, 0] };
+  var byName = day.levels_by_zone || {};
+  var sourceLabel = hydroSourceLabel(h, day);
+  var layer = L.layerGroup();
+  var hydroRenderer = L.canvas({ padding: 0.3 });
+  var n = 0, any = 0;
+  (h.zones || []).forEach(function (z) {
+    var rec = byName[z.name];
+    if (!rec) return; // nessun livello per la zona in questo giorno: non colorata
+    n++;
+    var cls = rec.dpc_map_class || "unknown";
+    if (cls !== "none" && cls !== "unknown") any++;
+    var color = DPC_COLORS[cls] || DPC_COLORS.unknown;
+    (z.polygons || []).forEach(function (poly) {
+      (poly || []).forEach(function (ring) {
+        var pts = decodeRing(ring, geom.scale, geom.translate);
+        if (pts.length < 3) return;
+        var p = L.polygon(pts, { color: "#0b1220", weight: 0.5, opacity: 0.8,
+          fillColor: color, fillOpacity: cls === "none" ? 0.18 : 0.55, renderer: hydroRenderer });
+        p.bindTooltip(z.name + " · " + (DPC_LABELS[cls] || cls) + " · DPC " + day.valid_date, { sticky: true });
+        p.on("click", function () {
+          var lv = rec.levels || z.levels || {};
+          var rows = Object.keys(lv).map(function (k) {
+            var lab = (h.levels_legend && h.levels_legend.risk_fields && h.levels_legend.risk_fields[k]) || k;
+            return lab + ": " + (DPC_LABELS[lv[k]] || lv[k] || "—");
+          }).join("<br>");
+          p.bindPopup("<b>" + esc(z.name) + "</b><br>Criticità: " + (DPC_LABELS[cls] || cls) +
+            "<br>" + rows +
+            "<br>Validità: <b>" + esc(day.valid_date) + "</b> (" + dayLabel + ")" +
+            "<br>Bollettino: " + esc(sourceLabel) +
+            "<br>Comuni: " + (z.comuni_count != null ? z.comuni_count : "—") +
+            "<br><small>" + esc(h.attribution || "Dipartimento della Protezione Civile") + " · licenza " +
+            esc(h.licence || "CC BY 4.0") + "</small>" +
+            "<br><small>" + esc(h.disclaimer || "") + "</small>").openPopup();
         });
+        layer.addLayer(p);
       });
     });
-    state.hydroLayer = layer.addTo(state.map);
-    if (state.provLayer) { state.map.removeLayer(state.provLayer); }
-    if (state.stationOverlay) state.map.removeLayer(state.stationOverlay);
-    if (state.radarLayer) state.map.removeLayer(state.radarLayer);
-    var d = q("dpc-disclaimer");
-    if (d) d.textContent = h.disclaimer || "";
-    setStatus("Criticità DPC: " + (h.zones ? h.zones.length : 0) + " zone · bollettino del " +
-      (h.days && h.days[0] && h.days[0].source && h.days[0].source.index_label ? h.days[0].source.index_label : (h.valid_date || "—")) +
-      (h.stale ? " · ATTENZIONE: bollettino marcato non aggiornato (" + (h.stale_reason || "motivo non dichiarato") + ")" : ""));
-    scenarioLegend();
+  });
+  state.hydroLayer = layer.addTo(state.map);
+  if (state.provLayer) { state.map.removeLayer(state.provLayer); }
+  if (state.stationOverlay) state.map.removeLayer(state.stationOverlay);
+  if (state.radarLayer) state.map.removeLayer(state.radarLayer);
+  var mn = q("map-note"); if (mn) mn.textContent = "Clicca una zona per il dettaglio";
+  var lh = q("layer-hint");
+  if (lh) lh.textContent = "Criticità DPC · " + sourceLabel + " · valido per il " + day.valid_date +
+    " (" + dayLabel + ") · " + n + " zone (" + any + " con almeno una criticità)";
+  setStatus("Criticità DPC: " + n + " zone per il " + day.valid_date + " (" + dayLabel + ") · " +
+    sourceLabel + " · " + any + " con almeno una criticità" +
+    (h.stale ? " · ATTENZIONE: bollettino marcato non aggiornato (" + (h.stale_reason || "motivo non dichiarato") + ")" : ""));
+  scenarioLegend();
+}
+function loadHydro(force) {
+  if (state.hydro && !force) { renderHydro(); return; }
+  if (!state.hydro) setStatus("Caricamento bollettino di criticità DPC…");
+  getJSON(DATA.hydro).then(function (h) {
+    state.hydro = h;
+    if (state.layer === "hydro") renderHydro();
   }).catch(function (e) {
     console.warn("[simple] hydro:", e);
-    setStatus("Bollettino DPC non disponibile: " + e.message);
+    state.hydroGuardState = { ok: false, expectedDate: F.romeTodayIso(new Date()),
+      day: null, availableDates: [], reason: "bollettino DPC non disponibile: " + e.message };
+    setStatus("Bollettino DPC non disponibile: " + e.message + " (nessuna zona colorata)");
+    scenarioLegend();
   });
+}
+function setHydroDay(val) {
+  state.hydroDay = (parseInt(val, 10) === 1) ? 1 : 0;
+  var hs = q("hydro-day-select");
+  if (hs) hs.value = String(state.hydroDay);
+  if (state.layer !== "hydro") return;
+  if (state.hydro) renderHydro(); else loadHydro();
 }
 
 /* ---------------- Radar ---------------- */
@@ -1540,35 +2075,40 @@ function radarLegendHtml() {
     '</div>';
 }
 
+function renderRadar(r) {
+  state.radar = r;
+  if (!state.map) return;
+  if (state.radarLayer) { state.map.removeLayer(state.radarLayer); state.radarLayer = null; }
+  if (state.layer !== "radar") return;
+  if (state.provLayer) {
+    state.provLayer.addTo(state.map);
+    state.provLayer.setStyle(neutralProvinceStyle);
+  }
+  if (state.hydroLayer) state.map.removeLayer(state.hydroLayer);
+  if (state.stationOverlay) state.map.removeLayer(state.stationOverlay);
+  var url = r.radar_timestamp ? dpcTileUrl(r.radar_timestamp) : null;
+  var failed = false;
+  if (url) {
+    state.radarLayer = new (getDPCCanvasLayer())(url, { maxNativeZoom: 7, maxZoom: 12,
+      opacity: 0.9, attribution: "Radar-DPC (CC BY-SA 4.0)" });
+    state.radarLayer.on("tileerror", function () { failed = true; });
+    state.radarLayer.addTo(state.map);
+  }
+  scenarioLegend();
+  var st = "Radar-DPC: " + (r.status || "stato non dichiarato") +
+    " · frame " + (r.radar_timestamp || "—") +
+    " · latenza " + num(r.data_latency_minutes, 1) + " min" +
+    " · " + num(r.cells_count, 0) + " celle, " + num(r.tracks_count, 0) + " tracce" +
+    " · " + num(r.frames_count, 0) + " frame recenti";
+  if (url) st += failed ? " · immagine tile non disponibile: resta lo stato testuale" : " · tile VMI sovrapposti";
+  else st += " · nessuna immagine utilizzabile: mostrato solo lo stato";
+  if (r.volume && r.volume.null_reason) st += " · volume null: " + r.volume.null_reason;
+  setStatus(st);
+}
 function loadRadar() {
-  setStatus("Caricamento stato radar…");
+  if (!state.radar) setStatus("Caricamento stato radar…");
   getJSON(DATA.radar).then(function (r) {
-    state.radar = r;
-    if (state.radarLayer) state.map.removeLayer(state.radarLayer);
-    if (state.provLayer && state.layer === "radar") {
-      state.provLayer.addTo(state.map);
-      state.provLayer.setStyle(neutralProvinceStyle);
-    }
-    if (state.hydroLayer) state.map.removeLayer(state.hydroLayer);
-    if (state.stationOverlay) state.map.removeLayer(state.stationOverlay);
-    var url = r.radar_timestamp ? dpcTileUrl(r.radar_timestamp) : null;
-    var failed = false;
-    if (url) {
-      state.radarLayer = new (getDPCCanvasLayer())(url, { maxNativeZoom: 7, maxZoom: 12,
-        opacity: 0.9, attribution: "Radar-DPC (CC BY-SA 4.0)" });
-      state.radarLayer.on("tileerror", function () { failed = true; });
-      state.radarLayer.addTo(state.map);
-    }
-    scenarioLegend();
-    var st = "Radar-DPC: " + (r.status || "stato non dichiarato") +
-      " · frame " + (r.radar_timestamp || "—") +
-      " · latenza " + num(r.data_latency_minutes, 1) + " min" +
-      " · " + num(r.cells_count, 0) + " celle, " + num(r.tracks_count, 0) + " tracce" +
-      " · " + num(r.frames_count, 0) + " frame recenti";
-    if (url) st += failed ? " · immagine tile non disponibile: resta lo stato testuale" : " · tile VMI sovrapposti";
-    else st += " · nessuna immagine utilizzabile: mostrato solo lo stato";
-    if (r.volume && r.volume.null_reason) st += " · volume null: " + r.volume.null_reason;
-    setStatus(st);
+    if (state.layer === "radar") renderRadar(r); else state.radar = r;
   }).catch(function (e) {
     console.warn("[simple] radar:", e);
     setStatus("Radar non disponibile: " + e.message + " (nessun dato inventato)");
@@ -1584,24 +2124,27 @@ function loadRadar() {
 function currentStationSpec() {
   return F.stationSpec(state.stationsVar, state.stationsWindow);
 }
-/* La finestra `day` vive in data/stations/daily_series.json (branch
-   stations-daily, schema /2), NON in latest.json: si carica solo quando serve.
-   Pages prima, raw.githubusercontent come fallback (stessi URL della Pro). */
+/* La finestra `day` (tmax/tmin dalle 00:00) vive in
+   data/stations/daily_summary.json: riepilogo LEGGERO derivato dal blob
+   stations-daily, pubblicato su main/Pages (~250 KB raw / ~38 KB wire al
+   massimo, contro ~16 MB raw del blob completo). Se manca, fallback dichiarato
+   al raw di main dello stesso file. */
 var STATIONS_DAILY_URLS = [
-  "../data/stations/daily_series.json",
-  "https://raw.githubusercontent.com/meteoriskitalia-netizen/MeteoRisk-Light-v2/refs/heads/stations-daily/data/stations/daily_series.json"
+  "../data/stations/daily_summary.json",
+  "https://raw.githubusercontent.com/meteoriskitalia-netizen/MeteoRisk-Light-v2/main/data/stations/daily_summary.json"
 ];
-function loadStationsDaily() {
-  if (state.stationsDaily) return Promise.resolve(state.stationsDaily);
-  if (state.stationsDailyPromise) return state.stationsDailyPromise;
+var STATIONS_DAILY_SCHEMA = "stations-daily-summary/1";
+function loadStationsDaily(force) {
+  if (!force && state.stationsDaily && dailySummaryIsCurrent(state.stationsDaily)) return Promise.resolve(state.stationsDaily);
+  if (!force && state.stationsDailyPromise) return state.stationsDailyPromise;
   var i = 0;
   function tryNext() {
     if (i >= STATIONS_DAILY_URLS.length) {
-      return Promise.reject(state.stationsDailyError || new Error("daily_series.json non disponibile"));
+      return Promise.reject(state.stationsDailyError || new Error("daily_summary.json non disponibile"));
     }
     var url = STATIONS_DAILY_URLS[i++];
     return getJSON(url).then(function (d) {
-      if (!d || (d.schema !== "stations-daily-series/1" && d.schema !== "stations-daily-series/2")) {
+      if (!d || d.schema !== STATIONS_DAILY_SCHEMA) {
         throw new Error("schema non riconosciuto: " + (d && d.schema));
       }
       state.stationsDaily = d;
@@ -1612,29 +2155,48 @@ function loadStationsDaily() {
       return tryNext();
     });
   }
-  state.stationsDailyPromise = tryNext().then(function (d) {
-    state.stationsDailyPromise = null;
+  var p = tryNext().then(function (d) {
+    if (state.stationsDailyPromise === p) state.stationsDailyPromise = null;
     return d;
   }, function (e) {
-    state.stationsDailyPromise = null;
+    if (state.stationsDailyPromise === p) state.stationsDailyPromise = null;
     throw e;
   });
-  return state.stationsDailyPromise;
+  state.stationsDailyPromise = p;
+  return p;
 }
-/* Righe per la finestra `day`: identità e coordinate da latest.json (stesso
-   id), campi giornalieri dal blob. Nessun campo ricostruito. */
+function dailySummaryIsCurrent(daily) {
+  if (!daily) return false;
+  return !daily.day || daily.day === F.romeTodayIso(new Date());
+}
+function dailySummaryRow(daily, id) {
+  var d = daily.stations[id];
+  if (Array.isArray(d)) {
+    var fields = daily.fields || [];
+    var o = {};
+    for (var i = 0; i < fields.length; i++) o[fields[i]] = (i < d.length) ? d[i] : null;
+    o.temp_day_partial = (o.temp_day_partial === 1) ? true : (o.temp_day_partial === 0 ? false : null);
+    return o;
+  }
+  return (d && typeof d === "object") ? d : null;
+}
+/* Righe per la finestra `day`: identità, coordinate e obs_time da latest.json
+   (stesso id), campi giornalieri dal riepilogo leggero. Nessun campo
+   ricostruito. Se il riepilogo è di un altro giorno (day != oggi Europe/Rome)
+   non si usa: il vecchio giorno non viene mescolato con le osservazioni di oggi. */
 function dailyStationRows() {
   var daily = state.stationsDaily;
-  if (!daily || !daily.stations) return [];
+  if (!daily || !daily.stations || !dailySummaryIsCurrent(daily)) return [];
   var base = {};
   (state.stations && state.stations.stations ? state.stations.stations : []).forEach(function (s) {
     if (s && s.id) base[s.id] = s;
   });
   var out = [];
   Object.keys(daily.stations).forEach(function (id) {
-    var d = daily.stations[id];
-    if (!d || typeof d !== "object") return;
-    var b = base[id] || {};
+    var b = base[id];
+    if (!b) return; // niente coordinate/obs_time: la stazione non è disegnabile
+    var d = dailySummaryRow(daily, id);
+    if (!d) return;
     out.push(Object.assign({}, b, d, {
       id: id, lat: b.lat, lon: b.lon, obs_time: b.obs_time, name: d.name || b.name
     }));
@@ -1651,13 +2213,19 @@ function stationDatasetFor(spec) {
 }
 function currentStationStats(spec) {
   if (!state.stations) return null;
+  if (spec && spec.source === "daily" && state.stationsDaily && !dailySummaryIsCurrent(state.stationsDaily)) {
+    return { field: spec.field || null, total: 0, used: 0, partial: 0, partialFlagged: 0,
+      coverageAvg: null, covSum: 0, covN: 0, missingField: false, available: false, top: null,
+      reason: "riepilogo giornaliero non aggiornato (day " + state.stationsDaily.day +
+        " ≠ oggi " + F.romeTodayIso(new Date()) + "): nessun valore disegnato." };
+  }
   var d = stationDatasetFor(spec);
   return F.stationFieldStats(spec, d.rows, d.generatedAt);
 }
 function redrawStations() {
   var spec = currentStationSpec();
   if (spec.source === "daily" && !state.stationsDaily) {
-    setStatus("Caricamento serie giornaliera delle centraline…");
+    setStatus("Caricamento riepilogo giornaliero delle centraline (daily_summary.json)…");
     loadStationsDaily().then(function () { drawIdw(); }).catch(function () { drawIdw(); });
     return;
   }
@@ -1719,7 +2287,7 @@ function drawIdw() {
     if (state.stationOverlay) { state.map.removeLayer(state.stationOverlay); state.stationOverlay = null; }
     state.stationsUsed = 0;
     state.stationStats = null;
-    setStatus("Centraline · " + spec.label + ": serie giornaliera non disponibile" +
+    setStatus("Centraline · " + spec.label + ": riepilogo giornaliero non disponibile" +
       (state.stationsDailyError ? " (" + state.stationsDailyError.message + ")" : "") +
       " — nessun valore disegnato.");
     scenarioLegend();
@@ -1853,6 +2421,112 @@ function hexToRgb(h) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+/* ---------------- Auto-refresh leggero + rollover di mezzanotte ----------
+   Ogni 12 minuti (REFRESH_INTERVAL_MS) e quando la pagina torna visibile si
+   rileggono i payload con cache:"no-store". Se cambia generated_at/day0 si
+   ri-renderizza SOLO ciò che è visibile (province, card aperta, layer attivo);
+   nessun reload della pagina. Se cambia il giorno del dataset (day0) "Oggi"
+   diventa il nuovo giorno e dayIndex torna a 0. */
+function sameDoc(a, b, keys) {
+  if (!a || !b) return false;
+  for (var i = 0; i < keys.length; i++) if (String(a[keys[i]]) !== String(b[keys[i]])) return false;
+  return true;
+}
+function hydroDocKey(h) {
+  if (!h) return "";
+  var ds = [];
+  (h.days || []).forEach(function (d) { if (d && d.valid_date) ds.push(d.valid_date); });
+  return [h.generated_at || "", h.valid_date || "", h.stale ? 1 : 0, h.stale_reason || "", ds.join(",")].join("|");
+}
+function provinceDay0(doc) {
+  try { return doc.provinces[0].days[0].day; } catch (e) { return null; }
+}
+function refreshAll() {
+  if (state.refreshInFlight) return state.refreshInFlight;
+  state.lastRefreshAt = Date.now();
+  var jobs = { provinces: getJSON(DATA.provinces) };
+  if (state.weekly || state.selected) jobs.weekly = getJSON(DATA.weekly);
+  if (state.hourly || state.selected) jobs.hourly = getJSON(DATA.hourly);
+  if (state.layer === "hydro") jobs.hydro = getJSON(DATA.hydro);
+  if (state.layer === "radar") jobs.radar = getJSON(DATA.radar);
+  if (state.layer === "stations") {
+    jobs.stations = getJSON(DATA.stations);
+    if (state.stationsDaily) jobs.daily = getJSON(DATA.stationsDaily);
+  }
+  var errors = [];
+  var pending = Object.keys(jobs).map(function (k) {
+    return jobs[k].then(function (doc) { return { k: k, doc: doc }; },
+      function (e) { errors.push(k + ": " + (e && e.message ? e.message : e)); return { k: k, error: e }; });
+  });
+  state.refreshInFlight = Promise.all(pending).then(function (results) {
+    var got = {};
+    results.forEach(function (r) { if (r.doc) got[r.k] = r.doc; });
+    var changedProv = false, changedWeekly = false, changedHourly = false;
+    var changedHydro = false, changedRadar = false, changedStations = false, dayRolled = false;
+    if (got.provinces) {
+      var oldDay = state.lastDay0 || provinceDay0(state.provinces);
+      var newDay = provinceDay0(got.provinces);
+      if (!sameDoc(state.provinces, got.provinces, ["generated_at"]) || (oldDay && newDay && oldDay !== newDay)) {
+        if (oldDay && newDay && oldDay !== newDay) dayRolled = true;
+        state.provinces = got.provinces;
+        state.provBySigla = {};
+        (state.provinces.provinces || []).forEach(function (prov) { state.provBySigla[prov.sigla] = prov; });
+        state.lastDay0 = newDay;
+        setHeaderTime(state.provinces.generated_at);
+        changedProv = true;
+      }
+    }
+    if (got.weekly && !sameDoc(state.weekly, got.weekly, ["generated_at"])) {
+      state.weekly = got.weekly;
+      state.weeklyBySigla = {};
+      (state.weekly.provinces || []).forEach(function (entry) { state.weeklyBySigla[entry[0]] = entry[1]; });
+      changedWeekly = true;
+    }
+    if (got.hourly && !sameDoc(state.hourly, got.hourly, ["generated_at", "day0"])) {
+      state.hourly = got.hourly;
+      changedHourly = true;
+    }
+    if (got.hydro && hydroDocKey(state.hydro) !== hydroDocKey(got.hydro)) {
+      state.hydro = got.hydro;
+      changedHydro = true;
+    }
+    if (got.radar && !sameDoc(state.radar, got.radar, ["generated_at", "radar_timestamp", "cells_count"])) {
+      state.radar = got.radar;
+      changedRadar = true;
+    }
+    if (got.stations && !sameDoc(state.stations, got.stations, ["generated_at"])) {
+      state.stations = got.stations;
+      state.stationsMeta = got.stations;
+      changedStations = true;
+    }
+    if (got.daily && !sameDoc(state.stationsDaily, got.daily, ["generated_at", "day"])) {
+      state.stationsDaily = got.daily;
+      changedStations = true;
+    }
+    if (dayRolled) state.dayIndex = 0;
+    if (changedProv) {
+      renderProvinces();
+      if (state.layer === "precip") scenarioLegend();
+    }
+    if ((changedProv || changedWeekly || changedHourly) && state.selected) {
+      var prov = findProv(state.selected);
+      if (prov) renderCard(prov);
+    }
+    if (state.layer === "hydro" && state.hydro) renderHydro(); // rivaluta anche la guardia di data
+    if (state.layer === "radar" && changedRadar && state.radar) renderRadar(state.radar);
+    if (state.layer === "stations" && state.stations && (changedStations || got.stations || got.daily)) redrawStations();
+    if (errors.length) console.warn("[simple] refresh parziale:", errors.join("; "));
+    return { changed: changedProv || changedWeekly || changedHourly || changedHydro || changedRadar || changedStations,
+             dayRolled: dayRolled, errors: errors, at: state.lastRefreshAt };
+  }).then(function (res) { state.refreshInFlight = null; return res; }, function (e) {
+    state.refreshInFlight = null; throw e;
+  });
+  return state.refreshInFlight;
+}
+function onVisibilityChange() {
+  if (document.visibilityState === "visible" && Date.now() - state.lastRefreshAt > 30000) refreshAll();
+}
+
 /* ---------------- boot ---------------- */
 function boot() {
   state.statusEl = q("status");
@@ -1860,6 +2534,7 @@ function boot() {
   var jobs = [
     getJSON(DATA.provinces).then(function (p) {
       state.provinces = p;
+      state.lastDay0 = provinceDay0(p);
       (p.provinces || []).forEach(function (prov) { state.provBySigla[prov.sigla] = prov; });
       setHeaderTime(p.generated_at);
       var m = q("ft-model"); if (m) m.textContent = "best_match";
@@ -1878,6 +2553,10 @@ function boot() {
   });
   setLayer("precip");
   syncStationWindow();
+  state.lastRefreshAt = Date.now();
+  if (state.refreshTimer) clearInterval(state.refreshTimer);
+  state.refreshTimer = setInterval(function () { refreshAll(); }, REFRESH_INTERVAL_MS);
+  document.addEventListener("visibilitychange", onVisibilityChange);
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
 else boot();
@@ -1890,6 +2569,7 @@ window.closeCard = closeCard;
 window.setHourlyLimit = setHourlyLimit;
 window.stationsVarChanged = stationsVarChanged;
 window.stationsWindowChanged = stationsWindowChanged;
+window.setHydroDay = setHydroDay;
 window.selectTab = selectTab;
 window.selectDay = selectDay;
 window.dayKey = dayKey;
@@ -1897,9 +2577,12 @@ window.geoInputChanged = geoInputChanged;
 window.geoKeyDown = geoKeyDown;
 window.geoPick = geoPick;
 window.geoRowKey = geoRowKey;
+window.geoLocateMe = geoLocateMe;
 window.SimpleApp = {
   selectProvince: selectProvince, setLayer: setLayer, selectTab: selectTab,
   selectDay: selectDay, geoInputChanged: geoInputChanged, geocodeComune: geocodeComune,
+  geoLocateMe: geoLocateMe, setHydroDay: setHydroDay, refreshAll: refreshAll,
+  REFRESH_INTERVAL_MS: REFRESH_INTERVAL_MS,
   state: state
 };
 // Chiude la lista dei risultati cliccando fuori dal campo di ricerca.

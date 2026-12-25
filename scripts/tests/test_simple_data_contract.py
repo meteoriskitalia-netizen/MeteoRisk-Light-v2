@@ -38,6 +38,7 @@ EXTENDED = os.path.join(LATEST, "hourly_extended.json")
 HYDRO = os.path.join(ROOT, "data", "hydro", "criticality.json")
 RADAR = os.path.join(ROOT, "data", "radar", "latest.json")
 STATIONS = os.path.join(ROOT, "data", "stations", "latest.json")
+DAILY_SUMMARY = os.path.join(ROOT, "data", "stations", "daily_summary.json")
 GEO = os.path.join(ROOT, "data", "geography", "province_italiane.geojson")
 
 DAY_FIELDS = (
@@ -58,8 +59,10 @@ def test_simple_html_exists_and_loads_the_expected_files():
         html = fh.read()
     for name in ("meteorisk-provinces.json", "province_italiane.geojson",
                  "weekly.json", "simple_hourly.json", "criticality.json",
-                 "radar/latest.json", "stations/latest.json"):
+                 "radar/latest.json", "stations/latest.json",
+                 "data/stations/daily_summary.json"):
         assert name in html, "simple/index.html non referenzia %s" % name
+    assert "daily_series.json" not in html, "la Simple non deve più chiedere il blob daily_series (16 MB)"
 
 
 def test_required_provinces_contract():
@@ -191,3 +194,44 @@ def test_stations_contract_for_simple_variables():
     # Almeno una delle variabili "derivate" deve avere copertura, altrimenti
     # le opzioni Pioggia 3h / Vento / Raffica sarebbero sempre vuote.
     assert any(present[f] > 0 for f in ("rain_3h_mm", "wind_mean_1h_ms", "gust_max_1h_ms"))
+
+
+@pytest.mark.skipif(not os.path.exists(DAILY_SUMMARY), reason="daily_summary.json non pubblicato")
+def test_daily_summary_contract_lightweight():
+    s = _load(DAILY_SUMMARY)
+    assert s["schema"] == "stations-daily-summary/1"
+    assert s["generated_at"] and s["day"]
+    assert s["fields"] == ["temp_max_day_c", "temp_min_day_c", "temp_max_day_hour",
+                           "temp_min_day_hour", "temp_day_coverage_frac", "temp_day_partial"]
+    stations = s["stations"]
+    assert isinstance(stations, dict) and s["count"] == len(stations)
+    for sid, row in stations.items():
+        assert isinstance(sid, str) and sid
+        assert isinstance(row, list) and len(row) == 6
+        assert row[0] is not None or row[1] is not None
+        assert row[5] in (None, 0, 1)
+    raw = os.path.getsize(DAILY_SUMMARY)
+    assert raw <= 300 * 1024, "daily_summary.json %d byte: troppo pesante per la Simple" % raw
+
+
+@pytest.mark.skipif(not (os.path.exists(WEEKLY) and os.path.exists(PROVINCES)),
+                    reason="weekly/provinces assenti")
+def test_temperature_metric_coherent_with_weekly():
+    """Fase 1 Simple (B2): temp_max/temp_min delle province = max/min della
+    stessa serie oraria di weekly.json (1 decimale), giorni 0..2. Prima si
+    leggeva temperature_2m_max/min del daily Open-Meteo: mismatch misurati."""
+    provs = _load(PROVINCES)["provinces"]
+    weekly = dict(_load(WEEKLY)["provinces"])
+    mismatches_max = mismatches_min = 0
+    for p in provs:
+        recs = weekly[p["sigla"]]
+        for d in range(3):
+            day = p["days"][d]
+            w = recs[d]
+            if day["temp_max"] != w.get("tmax"):
+                mismatches_max += 1
+            if day["temp_min"] != w.get("tmin"):
+                mismatches_min += 1
+    assert (mismatches_max, mismatches_min) == (0, 0), \
+        "temperature disallineate da weekly: tmax=%d tmin=%d su %d" % (
+            mismatches_max, mismatches_min, len(provs) * 3)
