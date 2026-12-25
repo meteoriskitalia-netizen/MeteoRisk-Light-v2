@@ -2173,6 +2173,82 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                                          min-height: 220px; touch-action: pan-y; }
 }
 </style>
+<style id="intro-banner-1328">
+/* 1.3.2.8 - BANNER INTRODUTTIVO (prima apertura) + pulsante di riapertura.
+   NEL FLUSSO, in cima alla pagina: non e' un overlay, non copre nessun controllo
+   (spinge il contenuto in basso e sparisce quando lo si chiude). Tema scuro coerente.
+   #intro-banner[hidden] e' indispensabile: display:flex vincerebbe l'attributo hidden. */
+.intro-banner {
+    max-width: 1200px;
+    margin: 0 auto 12px auto;
+    padding: 12px 14px;
+    background: linear-gradient(180deg, #0b1a33 0%, #0f172a 100%);
+    border: 1px solid #38bdf8;
+    border-left-width: 4px;
+    border-radius: 10px;
+    color: #e2e8f0;
+    font-size: 12px;
+    line-height: 1.45;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px 16px;
+    user-select: text;
+    -webkit-user-select: text;
+    box-sizing: border-box;
+}
+.intro-banner[hidden] { display: none !important; }
+.intro-banner:focus { outline: 2px solid #7dd3fc; outline-offset: 2px; }
+.intro-main { flex: 1 1 480px; min-width: 0; user-select: text; -webkit-user-select: text; }
+.intro-title { font-size: 14px; font-weight: 700; color: #7dd3fc; margin: 0 0 4px 0; line-height: 1.3; }
+.intro-list { margin: 0 0 4px 0; padding: 0 0 0 18px; list-style: disc outside; }
+.intro-list li { margin: 0 0 2px 0; color: #e2e8f0; }
+.intro-list li b { color: #f8fafc; }
+.intro-where { margin: 2px 0 0 0; color: #94a3b8; font-size: 11px; }
+.intro-where b { color: #cbd5e1; }
+.intro-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 0 1 auto; max-width: 100%; }
+.intro-act, .intro-dismiss, .intro-close {
+    font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1.2;
+    min-height: 36px; padding: 6px 10px; border-radius: 8px; cursor: pointer;
+    background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+    box-sizing: border-box; white-space: nowrap;
+}
+.intro-act { border-color: #0284c7; color: #7dd3fc; }
+.intro-act:hover, .intro-close:hover { background: #334155; border-color: #7dd3fc; }
+.intro-act:focus-visible, .intro-dismiss:focus-visible, .intro-close:focus-visible,
+.intro-reopen:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
+.intro-dismiss { background: #0369a1; border-color: #38bdf8; color: #ffffff; }
+.intro-dismiss:hover { background: #075985; border-color: #7dd3fc; }
+.intro-close { min-width: 36px; padding: 6px 8px; font-size: 16px; flex: 0 0 auto; }
+/* Pulsante di riapertura nell'header (accanto al titolo/sottotitolo): discreto,
+   tap target 32px, aria-label + aria-controls + aria-expanded gestito dallo script. */
+.intro-reopen {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-top: 6px; padding: 4px 10px; min-height: 32px;
+    font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1.2;
+    background: #0b1220; color: #7dd3fc; border: 1px solid #38bdf8; border-radius: 9999px;
+    cursor: pointer; box-sizing: border-box;
+}
+.intro-reopen:hover { background: #0e1b2f; color: #e0f2fe; border-color: #7dd3fc; }
+.intro-reopen[aria-expanded="true"] { background: #0369a1; color: #ffffff; border-color: #38bdf8; }
+@media (min-width: 768px) and (max-width: 1279px) {
+    /* in questa fascia il "?" fisso (top 86px, right 8px) puo' intersecare il bordo destro
+       del banner: si riserva lo spazio a destra cosi' nessun testo finisce sotto al "?". */
+    .intro-banner { padding-right: 52px; }
+}
+@media (max-width: 767px) {
+    .intro-banner { padding: 10px 12px; gap: 8px; }
+    /* il "?" fisso (top 8, right 8, 34x34) occupa l'angolo in alto a destra: il titolo
+       riserva 44px a destra (anche se va a capo) e non ci finisce mai sotto. */
+    .intro-title { font-size: 13px; padding-right: 44px; margin-bottom: 8px; }
+    .intro-where { font-size: 10.5px; }
+    .intro-act, .intro-dismiss { min-height: 36px; padding: 6px 9px; }
+}
+@media (max-width: 359px) {
+    .intro-banner { font-size: 11px; padding: 8px 10px; }
+    .intro-title { padding-right: 44px; }
+}
+</style>
 </head>
 <body class="radar-product-off">
 <script>
@@ -2188,6 +2264,128 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
   } catch (e) { /* localStorage negato o pieno: niente da pulire */ }
 })();
 </script>
+<!-- 1.3.2.8 - BANNER INTRODUTTIVO ALLA PRIMA APERTURA (non bloccante, NEL FLUSSO in cima
+     alla pagina: nessun overlay, non copre i controlli). Visibile solo senza il flag
+     localStorage mri.introBanner.v1='1'; hidden di default nel markup (chi l'ha gia'
+     chiuso non lo vede comparire). Riapriibile col pulsante #intro-reopen nell'header. -->
+<section id="intro-banner" class="intro-banner" role="region" aria-label="Introduzione a MeteoRisk Light v2" tabindex="-1" hidden>
+    <div class="intro-main">
+        <h2 class="intro-title" id="intro-title">Cos'è MeteoRisk Light v2</h2>
+        <ul class="intro-list" id="intro-list">
+            <li><b>Radar e nowcast LIVE</b>: pioggia, celle ed eventi (grandine, raffiche, neve), criticità DPC.</li>
+            <li><b>Mappa dei rischi</b>: province e zone colorate per i pericoli previsti.</li>
+            <li><b>Mappe previsionali</b> multi-modello (ECMWF, ICON, GFS, ARPEGE) fino a 7 giorni e <b>satellite</b>.</li>
+            <li><b>Onestà</b>: stime e nowcast hanno limiti dichiarati e non sostituiscono l'allerta ufficiale. Fonti principali: <b>DPC</b> e <b>Open-Meteo</b>.</li>
+        </ul>
+        <p class="intro-where" id="intro-where">Dove: tendina <b>«Prodotto»</b> qui sotto (Pannello LIVE, Mappe previsionali, Mappa dei rischi). Il <b>«?»</b> in alto apre la guida completa.</p>
+    </div>
+    <div class="intro-actions">
+        <button type="button" class="intro-act" id="intro-act-live" onclick="mriIntroOpenProduct('live')" title="Chiudi il banner e apri il Pannello LIVE (radar, satellite, eventi, criticità DPC)">Apri il LIVE</button>
+        <button type="button" class="intro-act" id="intro-act-fm" onclick="mriIntroOpenProduct('forecast-maps')" title="Chiudi il banner e apri le Mappe previsionali multi-modello">Mappe previsionali</button>
+        <button type="button" class="intro-act" id="intro-act-rischi" onclick="mriIntroOpenProduct('rischi')" title="Chiudi il banner e apri la Mappa dei rischi">Mappa dei rischi</button>
+        <button type="button" class="intro-dismiss" id="intro-banner-ok" onclick="mriIntroBannerDismiss()" title="Chiudi il banner: non verrà mostrato di nuovo automaticamente (riapribile da Info)">Ho capito</button>
+        <button type="button" class="intro-close" id="intro-banner-close" onclick="mriIntroBannerDismiss()" aria-label="Chiudi il banner introduttivo" title="Chiudi il banner introduttivo (riapribile da Info · Cos'è MeteoRisk?)">×</button>
+    </div>
+</section>
+<script>
+// 1.3.2.8 - Banner introduttivo alla prima apertura + riapertura volontaria.
+// - Chiave localStorage: mri.introBanner.v1 (stabile, NON legata a APP_VERSION).
+//   Valore '1' = banner chiuso dall'utente: chiusura one-time assoluta, alle
+//   aperture successive il banner non ricompare da solo.
+// - localStorage assente/negato/pieno: nessuna eccezione; il banner si mostra a
+//   ogni apertura (fallback dichiarato) e la chiusura lo nasconde in questa sessione.
+// - API: window.mriIntroBanner = { key, value, isDismissed, show, hide, dismiss,
+//   openProduct }; handler inline: mriIntroBannerShow(), mriIntroBannerDismiss(),
+//   mriIntroOpenProduct(prodotto).
+// - Non e' un modale: nessun overlay, nessun focus catturato al primo caricamento
+//   (focus solo sulla riapertura volontaria). Dipendenze: solo document/window;
+//   selectProduct() e' opzionale (try/catch).
+//#introbanner1328# BEGIN
+(function () {
+  'use strict';
+  var KEY = 'mri.introBanner.v1';
+  var VALUE = '1';
+
+  function byId(id) { return document.getElementById(id); }
+  function bannerEl() { return byId('intro-banner'); }
+  function reopenEl() { return byId('intro-reopen'); }
+
+  function isDismissed() {
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return false;
+      return window.localStorage.getItem(KEY) === VALUE;
+    } catch (e) { return false; }
+  }
+  function markDismissed() {
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return false;
+      window.localStorage.setItem(KEY, VALUE);
+      return true;
+    } catch (e) { return false; }
+  }
+  function syncReopen() {
+    var b = bannerEl(), r = reopenEl();
+    if (!b || !r) return;
+    r.setAttribute('aria-expanded', b.hidden ? 'false' : 'true');
+  }
+  function show(opts) {
+    var b = bannerEl();
+    if (!b) return false;
+    b.hidden = false;
+    syncReopen();
+    if (opts && opts.focus) {
+      try { b.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+      try { b.focus(); } catch (e2) {}
+    }
+    return true;
+  }
+  function hide() {
+    var b = bannerEl();
+    if (!b) return false;
+    b.hidden = true;
+    syncReopen();
+    return true;
+  }
+  function dismiss() {
+    markDismissed();
+    hide();
+    var r = reopenEl();
+    if (r && typeof r.focus === 'function') {
+      try { r.focus({ preventScroll: true }); } catch (e) { try { r.focus(); } catch (e2) {} }
+    }
+    return true;
+  }
+  function openProduct(v) {
+    markDismissed();
+    hide();
+    var sel = byId('product-select');
+    if (sel) { try { sel.value = v; } catch (e0) {} }
+    try {
+      if (typeof window.selectProduct === 'function') window.selectProduct(v);
+      else if (typeof selectProduct === 'function') selectProduct(v);
+    } catch (e) { /* prodotto non disponibile: nessun crash, resta la tendina */ }
+    if (sel && typeof sel.focus === 'function') {
+      try { sel.focus({ preventScroll: true }); } catch (e2) { try { sel.focus(); } catch (e3) {} }
+    }
+    return true;
+  }
+
+  window.mriIntroBanner = { key: KEY, value: VALUE, isDismissed: isDismissed, show: show, hide: hide, dismiss: dismiss, openProduct: openProduct };
+  window.mriIntroBannerShow = function () { return show({ focus: true }); };
+  window.mriIntroBannerDismiss = function () { return dismiss(); };
+  window.mriIntroOpenProduct = openProduct;
+
+  /* Stato iniziale: il markup e' hidden; visibile SOLO senza flag (prima apertura). */
+  var b0 = bannerEl();
+  if (b0) b0.hidden = isDismissed();
+  syncReopen();
+  /* #intro-reopen e' nell'header, dopo questo script: allinea aria-expanded al DOM pronto. */
+  if (typeof document.addEventListener === 'function' && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { syncReopen(); }, { once: true });
+  }
+})();
+//#introbanner1328# END
+</script>
 <!-- 1.2.4.33 - Avviso NON bloccante di versione nuova. Il Service Worker installa la
      release nuova (skipWaiting + clients.claim) ma la pagina gia' aperta continua a
      eseguire il vecchio JavaScript: senza questo banner l'utente attribuisce al codice
@@ -2200,6 +2398,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
     <div class="app-title">
         <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.2</span></h1>
         <p>Mappa geografica reale — Previsioni &amp; Modelli Comparati · Uso educativo e sperimentale · Non sostituisce bollettini o allerte ufficiali</p>
+        <button type="button" id="intro-reopen" class="intro-reopen" aria-controls="intro-banner" aria-expanded="false" aria-label="Riapri il banner introduttivo: cos'è MeteoRisk?" onclick="mriIntroBannerShow()" title="Riapri il banner introduttivo su MeteoRisk Light v2 (cos'è e cosa si vede)">Info · Cos'è MeteoRisk?</button>
     </div>
     <div class="app-mode" title="Modalità dell'app: Pro (completa), Semplice (versione leggera) o Sviluppo (Pro con le funzioni sperimentali attive)">
         <select id="app-mode-select" onchange="applyAppMode(this.value)" title="Modalità dell'app: Pro (completa), Semplice (versione leggera) o Sviluppo (Pro con le funzioni sperimentali attive)">
@@ -4771,9 +4970,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.7';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
-    const APP_RELEASE_DATE = '2026-12-20';
+    const APP_VERSION = '1.3.2.8';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_RELEASE_DATE = '2026-12-25';
     const APP_CHANGELOG = [
+{ version: '1.3.2.8', date: '2026-12-25', changes: [
+"BANNER INTRODUTTIVO ALLA PRIMA APERTURA (non bloccante, nel flusso in cima alla pagina): al primo caricamento, senza il flag localStorage mri.introBanner.v1='1', compare il banner #intro-banner (role=region, aria-label, tabindex=-1) con titolo 'Cos'è MeteoRisk Light v2' e 4 punti: Radar e nowcast LIVE (pioggia, celle ed eventi: grandine, raffiche, neve) e criticità DPC; Mappa dei rischi (province e zone); Mappe previsionali multi-modello (ECMWF, ICON, GFS, ARPEGE) fino a 7 giorni e satellite; Onestà (limiti dichiarati, non sostituisce l'allerta ufficiale, fonti principali DPC e Open-Meteo). Riga 'Dove': tendina «Prodotto» qui sotto, «?» in alto per la guida completa. Pulsanti 'Ho capito' (#intro-banner-ok) e '×' (#intro-banner-close) chiudono e salvano il flag; chiusura one-time assoluta con chiave stabile NON legata alla versione (alle aperture successive non riappare). Azioni rapide 'Apri il LIVE', 'Mappe previsionali', 'Mappa dei rischi': salvano il flag, chiudono il banner e chiamano selectProduct (try/catch). Riapertura volontaria dal pulsante '#intro-reopen' nell'header ('Info · Cos'è MeteoRisk?', aria-controls/aria-expanded/aria-label, 32px) che riapre il banner e vi porta il focus. localStorage assente/negato/pieno: nessun errore, banner mostrato a ogni apertura (fallback dichiarato) e chiusura valida in sessione. CSS dedicato #intro-banner-1328 (#intro-banner[hidden] display:none !important, tema scuro, tap target 36px, titolo con padding destro su mobile per non finire sotto il '?' fisso, padding destro 768-1279px). File: mri-light-1.3.2.8.html (rimosso mri-light-1.3.2.7.html), VERSION BUILD=271, sw.js CACHE_NAME=mri-1.3.2.8; nuovo test scripts/tests/test_intro_banner_1328.mjs; aggiornato test_client_audit_1327.mjs."
+] },
 { version: '1.3.2.7', date: '2026-12-20', changes: [
 "FIX CLIENT (AUDIT A 2026-12-20): refresh reale centraline/raffiche/campo (TTL 4 min in stationsLoad, timer 60s e ciclo LIVE 5 min; stationsLoad(false) rifetcha dopo il TTL e ridisegna layer/pannelli); Area Doppler con motivo visibile quando coverage_status=unavailable; slot nowcast in UTC coerente col badge; lead client N1 senza etichetta ufficiale (mostra N1 browser); chiusura LIVE che resetta Struttura convettiva e checkbox Celle tracciate e ferma scRefreshTimer; AFA con frame del LIVE; neve stimata che dichiara pixel senza Tw non classificati e percentuale sui valutati; Leaflet locale in data/geography/leaflet con fallback CDN, precache SW locale+CDN e cache-first; event.waitUntil su SWR/cache-first/cache-first puro/timeout indici; nota background nowcast solo se disponibile; product-status mobile su riga propria; DPC ora HH:MM UTC; favicon; HYDRO_URL e STATIONS_INDEX_URL relativi; rimosso toggleLightning morto; aria-pressed e day-btn 32px; guardie race Radar Player/LIVE/nowcast. File: mri-light-1.3.2.7.html (rimosso mri-light-1.3.2.6.html), VERSION BUILD=270, sw.js CACHE_NAME=mri-1.3.2.7; nuovo test scripts/tests/test_client_audit_1327.mjs; aggiornati test_sw_cache_policy.mjs, test_nowcast_client_1321.mjs, test_nowcast_lead_steps.mjs."
 ] },

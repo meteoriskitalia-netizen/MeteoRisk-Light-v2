@@ -1,7 +1,17 @@
-VERSION=1.3.2.7
-BUILD=270
-DATE=2026-12-20
-APP_FILE=mri-light-1.3.2.7.html
+VERSION=1.3.2.8
+BUILD=271
+DATE=2026-12-25
+APP_FILE=mri-light-1.3.2.8.html
+MeteoRisk Light - 1.3.2.8 - BANNER INTRODUTTIVO ALLA PRIMA APERTURA: banner non bloccante in cima alla pagina (radar e nowcast LIVE, criticità DPC, mappa dei rischi, mappe previsionali multi-modello 7 giorni, satellite, onestà e fonti DPC/Open-Meteo), chiusura one-time con flag localStorage mri.introBanner.v1='1' (chiave stabile non legata alla versione), riapertura dal pulsante Info nell'header, azioni rapide LIVE/Mappe/Rischi. (BUILD=271, release)
+VERSION=1.3.2.8
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=271
+RELEASE_TYPE=release
+DATE=2026-12-25
+NOTE=Release 1.3.2.8 BUILD=271 (bump dalla 1.3.2.7 BUILD=270). FEATURE CLIENT: BANNER INTRODUTTIVO ALLA PRIMA APERTURA. (1) Markup #intro-banner (section role=region aria-label='Introduzione a MeteoRisk Light v2' tabindex=-1 hidden di default) in cima al body: NEL FLUSSO, non e' un modal e non copre i controlli critici; CSS dedicato #intro-banner-1328 (tema scuro, tap target 36px, testo selezionabile, titolo con padding destro 44px su mobile per non finire sotto il '?' fisso, padding destro 52px nella fascia 768-1279px). (2) Contenuto (4 punti + riga Dove, 78 parole): Radar e nowcast LIVE (pioggia, celle ed eventi: grandine, raffiche, neve), criticità DPC; Mappa dei rischi (province e zone); Mappe previsionali multi-modello (ECMWF, ICON, GFS, ARPEGE) fino a 7 giorni e satellite; Onestà (stime/nowcast hanno limiti dichiarati e non sostituiscono l'allerta ufficiale; fonti principali DPC e Open-Meteo); Dove: tendina Prodotto qui sotto, '?' in alto per la guida completa. (3) Prima apertura: senza flag localStorage mri.introBanner.v1='1' il banner e' visibile; 'Ho capito' (#intro-banner-ok) e 'x' (#intro-banner-close) chiudono, salvano il flag '1' e riportano il focus su #intro-reopen. Chiave STABILE non legata a APP_VERSION: chiusura one-time assoluta, alle aperture successive non riappare automaticamente. (4) Riapertura volontaria: pulsante #intro-reopen nell'header ('Info · Cos'è MeteoRisk?', aria-controls/aria-expanded/aria-label, 32px) -> mriIntroBannerShow() riapre il banner e vi porta il focus. (5) Azioni rapide 'Apri il LIVE', 'Mappe previsionali', 'Mappa dei rischi': salvano il flag, chiudono il banner e chiamano selectProduct (try/catch; focus sulla tendina). (6) localStorage assente/negato/pieno: nessun errore, banner mostrato a ogni apertura (fallback dichiarato) e chiusura valida in sessione. Nessuna modifica a LIVE, mappe previsionali, mappa rischi, nowcast, satellite, SW (solo CACHE_NAME), banner #app-update o modale guida. File: mri-light-1.3.2.8.html (rimosso mri-light-1.3.2.7.html), VERSION BUILD=271, sw.js CACHE_NAME=mri-1.3.2.8; nuovo test scripts/tests/test_intro_banner_1328.mjs; aggiornato test_client_audit_1327.mjs.
+APP_FILE=mri-light-1.3.2.8.html
 MeteoRisk Light - 1.3.2.7 - FIX CLIENT (AUDIT A 20/12): refresh reale centraline e raffiche (TTL 4 min, timer 60s, ciclo LIVE 5 min), Doppler con motivo visibile, slot nowcast UTC, lead client senza etichetta ufficiale, chiusura LIVE che resetta Struttura convettiva e Celle tracciate e ferma il timer, AFA anche con frame LIVE, neve stimata con pixel senza Tw dichiarati, Leaflet locale precached con SW cache-first e waitUntil, nota background nowcast solo se attivo, fix mobile/DPC/favicon/URL relativi/aria, rimosse race async. (BUILD=270, release)
 VERSION=1.3.2.7
 MAJOR=1

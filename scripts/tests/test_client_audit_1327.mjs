@@ -38,7 +38,8 @@ function extractFn(name, source = src) {
 // 1) STATICI — presenze e assenze dei fix
 // ===========================================================================
 ok('A1: versione attiva = ' + APP_VER + ', APP_VERSION/APP_FILE coerenti',
-  /const APP_VERSION = '1\.3\.2\.7';/.test(src) &&
+  // 1.3.2.8 - versione attesa = APP_FILE di VERSION, non piu' il letterale 1.3.2.7
+  new RegExp("const APP_VERSION = '" + APP_VER.replace(/\./g, '\\.') + "';").test(src) &&
   versionSrc.split(/\r?\n/)[3] === 'APP_FILE=' + path.basename(HTML) &&
   /^BUILD=\d+$/m.test(versionSrc));
 ok('A2: favicon <link rel="icon"> verso icona locale (niente 404 /favicon.ico)',
@@ -121,8 +122,11 @@ ok('A16: race Radar Player/LIVE — guardie post-await e status solo senza cambi
   /var productSwitchInProgress = false;/.test(src) &&
   /if \(!isLivePanelActive\) return;   \/\/ 1\.3\.2\.7: chiuso durante l'attesa/.test(src) &&
   /if \(!isLivePanelActive\) return;   \/\/ 1\.3\.2\.7: niente timer dopo chiusura durante l'await/.test(src));
-ok('A17: VERSION/HTML changelog 1.3.2.7 presente e senza apostrofi non escapati (sintassi coperta da test_html_js_syntax)',
-  /VERSION=1\.3\.2\.7\nBUILD=270\nDATE=2026-12-20\nAPP_FILE=mri-light-1\.3\.2\.7\.html/.test(versionSrc) &&
+ok('A17: VERSION/HTML changelog 1.3.2.8 (e storico 1.3.2.7) presente e senza apostrofi non escapati (sintassi coperta da test_html_js_syntax)',
+  // 1.3.2.8 - il blocco 1.3.2.7 resta nello storico in forma completa (VERSION=.. MAJOR.. NOTE.. APP_FILE)
+  /VERSION=1\.3\.2\.8\nBUILD=271\nDATE=2026-12-25\nAPP_FILE=mri-light-1\.3\.2\.8\.html/.test(versionSrc) &&
+  /^VERSION=1\.3\.2\.7\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=270\nRELEASE_TYPE=release\nDATE=2026-12-20\nNOTE=Release 1\.3\.2\.7 BUILD=270/m.test(versionSrc) &&
+  /version: '1\.3\.2\.8', date: '2026-12-25'/.test(src) &&
   /version: '1\.3\.2\.7', date: '2026-12-20'/.test(src));
 
 // ===========================================================================
