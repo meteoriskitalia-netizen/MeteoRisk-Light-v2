@@ -3,9 +3,10 @@
 # solo GITHUB_TOKEN implicito. Nessun dato simulato.
 #
 #   syn-webp  -> branch cache ORPHAN `fm2-syn-webp` (7 file, dimensione costante)
-#   ao-cdas   -> data/climate/ao_cdas.json su main (serie OSSERVATA NOAA CPC)
+#   ao-cdas   -> data/climate/ao_cdas.json e data/climate/nao_cdas.json su main
+#                (serie OSSERVATE NOAA CPC CDAS: AO/NAM 1000 hPa e NAO)
 
-name: Experimental products (syn WebP + AO CDAS)
+name: Experimental products (syn WebP + AO/NAO CDAS)
 
 on:
   schedule:
@@ -117,10 +118,11 @@ jobs:
           exit 1
 
   # -------------------------------------------------------------------------
-  # 2) AO CDAS osservato (NOAA CPC) -> data/climate/ao_cdas.json su main.
+  # 2) AO CDAS osservato (NOAA CPC) -> data/climate/ao_cdas.json su main
+  #    + NAO CDAS osservato (NOAA CPC) -> data/climate/nao_cdas.json su main.
   # -------------------------------------------------------------------------
   ao-cdas:
-    name: AO CDAS osservato (data/climate/ao_cdas.json)
+    name: AO + NAO CDAS osservati (data/climate/ao_cdas.json + nao_cdas.json)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -148,20 +150,37 @@ jobs:
             --cache "$RUNNER_TEMP/ao_cdas.csv" \
             --cache-max-age-hours 6
 
-      - name: Gate scientifico (nessun valore inventato, nessun nome NAM)
+      - name: Scarica CSV NOAA CPC (con cache) e scrive nao_cdas.json
+        run: |
+          set -euo pipefail
+          mkdir -p data/climate
+          python -m scripts.climate.build_nao_cdas \
+            --out data/climate/nao_cdas.json \
+            --cache "$RUNNER_TEMP/nao_cdas.csv" \
+            --cache-max-age-hours 6
+
+      - name: Gate scientifico (nessun valore inventato, alias NAM 1000 hPa dichiarato)
         run: |
           set -euo pipefail
           python - <<'PY'
           import json, sys
           d = json.load(open("data/climate/ao_cdas.json", encoding="utf-8"))
           assert d["schema_version"] == 1
+          assert d["kind"] == "ao_cdas_observed"
           assert d["baseline"] == "1979-2000"
           assert "public domain" in d["license"].lower()
           assert d["attribution"]
           assert d["is_forecast"] is False
-          assert d["not_named_nam"] is True
+          # NAM/AO a 1000 hPa: alias esplicito (NON e' il NAM a 10 hPa).
+          assert d["not_named_nam"] is False
+          assert d["nam_scope"] == "ao_1000hpa"
+          assert d["level_hpa"] == 1000
+          assert d["is_nam_10hpa"] is False
+          assert any("NAM" in x for x in d["also_known_as"])
+          assert d["method"] and d["note"]
           assert d["profile_10hpa"]["value"] is None
           assert d["profile_10hpa"]["null_reason"]
+          assert d["profile_10hpa"]["null_reason_text"]
           assert "17/03/2026" in d["profile_10hpa"]["label"]
           if d["status"] == "ok":
               assert len(d["series"]) > 1000
@@ -171,21 +190,42 @@ jobs:
           else:
               assert d["series"] == []
               assert d["null_reason"]
-          print("gate OK:", d["status"], len(d["series"]), "punti")
+
+          n = json.load(open("data/climate/nao_cdas.json", encoding="utf-8"))
+          assert n["schema_version"] == 1
+          assert n["kind"] == "nao_cdas_observed"
+          assert n["baseline"] == "1950-2000"
+          assert n["source_url"] == ("https://ftp.cpc.ncep.noaa.gov/cwlinks/"
+                                     "norm.daily.nao.cdas.z500.19500101_current.csv")
+          assert "public domain" in n["license"].lower()
+          assert n["attribution"]
+          assert n["is_forecast"] is False
+          assert n["method"] and n["note"]
+          if n["status"] == "ok":
+              assert len(n["series"]) > 1000
+              assert n["last_observation_date"]
+              ts = [p[0] for p in n["series"]]
+              assert ts == sorted(ts)
+              assert all(p[1] > -99 for p in n["series"])
+          else:
+              assert n["series"] == []
+              assert n["null_reason"]
+          print("gate OK: ao", d["status"], len(d["series"]), "punti; nao",
+                n["status"], len(n["series"]), "punti")
           PY
 
-      - name: Commit di ao_cdas.json su main
+      - name: Commit di ao_cdas.json e nao_cdas.json su main
         id: commit_json
         run: |
           set -euo pipefail
-          git add -- data/climate/ao_cdas.json
+          git add -- data/climate/ao_cdas.json data/climate/nao_cdas.json
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "NO-OP: ao_cdas.json invariato"
+            echo "NO-OP: ao_cdas.json e nao_cdas.json invariati"
             exit 0
           fi
           git -c user.name='meteorisk-bot' -c user.email='bot@users.noreply.github.com' \
-            commit -m "climate: AO CDAS osservato (NOAA CPC, public domain, baseline 1979-2000)"
+            commit -m "climate: AO (NAM 1000 hPa) + NAO CDAS osservati (NOAA CPC, public domain, baseline 1979-2000 / 1950-2000)"
           for i in 1 2 3; do
             git fetch origin main
             git rebase origin/main || { echo "FATAL: rebase conflittuale"; exit 1; }

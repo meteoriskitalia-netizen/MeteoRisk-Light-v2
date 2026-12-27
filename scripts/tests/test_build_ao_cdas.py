@@ -45,11 +45,23 @@ def test_payload_is_honest_and_licensed():
     assert "attribution" in p["license"].lower()
     assert p["attribution"]
     assert p["is_forecast"] is False
-    assert p["not_named_nam"] is True
+    # NAM/AO a 1000 hPa: alias dichiarato; il flag legacy non contraddice piu'.
+    assert p["not_named_nam"] is False
+    assert p["nam_scope"] == "ao_1000hpa"
+    assert p["level_hpa"] == 1000
+    assert p["is_nam_10hpa"] is False
+    assert "NAM 1000 hPa" in p["also_known_as"]
+    assert "NAM" in p["display_name_nam"]
+    assert p["method"] and "1000" in p["method"]
+    assert "NAM" in p["note"] and "10 hPa" in p["note"]
+    assert "GEFS" in p["note"]
+    # I campi esistenti restano compatibili.
+    assert p["display_name"] == "AO osservato (CDAS, 1000 mb)"
     assert "NAM" not in p["display_name"].upper().replace("OSSERVATO", "")
     prof = p["profile_10hpa"]
     assert prof["value"] is None and prof["values"] is None
     assert prof["null_reason"] == "psl_r1_dailyavgs_stale_since_2026-03-17"
+    assert prof["null_reason_text"]
     assert "17/03/2026" in prof["label"]
     assert "rianalisi, non corrente" in prof["label"]
 
@@ -82,6 +94,10 @@ def test_generated_json_if_present():
     d = json.loads(path.read_text(encoding="utf-8"))
     assert d["schema_version"] == 1
     assert d["baseline"] == "1979-2000"
+    assert d["nam_scope"] == "ao_1000hpa" and d["level_hpa"] == 1000
+    assert d["is_nam_10hpa"] is False and d["not_named_nam"] is False
+    assert "NAM 1000 hPa" in d["also_known_as"]
+    assert d["method"] and d["note"]
     assert d["status"] in ("ok", "no_observation", "producer_failed")
     assert isinstance(d["series"], list)
     if d["status"] == "ok":

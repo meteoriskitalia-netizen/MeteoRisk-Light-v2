@@ -31,6 +31,8 @@ FIXTURE_BY_URL = {
     bt.QBO50_URL: "qbo50.txt",
     bt.AMO_URL: "amo.csv",
     bt.CW_PNA_URL: "pna.csv",
+    bt.CW_NAO_CDAS_URL: "nao_cdas.csv",
+    bt.AO_MONTHLY_URL: "ao_monthly.txt",
     bt.SSW_URL: "ssw.html",
 }
 
@@ -167,7 +169,7 @@ def test_schema_and_source_metadata(built):
     assert "NOAA Climate Prediction Center" in payload["attribution"]
     assert payload["methodology_notice"]["effective_from"] == "2027-02-15"
     assert payload["methodology_notice"]["requires_reverification"] is True
-    assert len(payload["series"]) == len(bt.SOURCES) == 22
+    assert len(payload["series"]) == len(bt.SOURCES) == 24
     ids = [s["id"] for s in payload["series"]]
     assert len(ids) == len(set(ids))
     for s in payload["series"]:
@@ -271,3 +273,93 @@ def test_no_solar_activity_and_declared_gaps(built):
     assert gaps["itcz"]["status"] == "NON VERIFICATO"
     for g in gaps.values():
         assert g["reason"] and len(g["reason"]) > 40
+    # Il NAM 10 hPa resta non implementato, ma il motivo cita il NAM 1000 hPa = AO.
+    assert "NAM a 1000 hPa" in gaps["nam_10hpa"]["reason"]
+
+
+# --------------------------------------------------------------------------
+# 6. NAO CDAS osservato, AO mensile, alias NAM/AO 1000 hPa, provenienza
+#    GEFS vs CDAS, dichiarazione serie parziali TNH/PT (-99.9 della fonte)
+# --------------------------------------------------------------------------
+def test_nao_cdas_daily_observed_parsing_and_blanks():
+    text = (FIX / "nao_cdas.csv").read_text(encoding="utf-8")
+    values, st = bt.parse_cdas_daily(text, "nao_index_cdas")
+    assert st["rows"] == 7
+    assert st["kept"] == 6
+    assert st["skipped_blank_or_missing"] == 1   # 2006-10-26 vuoto, saltato
+    assert values[0] == [bt.utc_ms(1950, 1, 1), 0.36500000953674316]
+    assert values[-1] == [bt.utc_ms(2026, 12, 25), 0.5370756733415022]
+    # Sentinel -99.9 saltato, mai null; la riga valida resta.
+    sentinel_text = ("year,month,day,nao_index_cdas\n"
+                     "2026,12,23,-99.9\n2026,12,24,0.5\n")
+    vals2, st2 = bt.parse_cdas_daily(sentinel_text, "nao_index_cdas")
+    assert len(vals2) == 1 and vals2[0][1] == 0.5
+    assert st2["skipped_blank_or_missing"] == 1
+
+
+def test_ao_monthly_parsing():
+    text = (FIX / "ao_monthly.txt").read_text(encoding="utf-8")
+    values, st = bt.parse_ao_monthly(text)
+    assert st["kept"] == 6 and st["skipped_missing"] == 0
+    assert values[0] == [bt.utc_ms(1950, 1), -0.0603]
+    assert values[-1] == [bt.utc_ms(2026, 11), -0.1733]
+    vals, st2 = bt.parse_ao_monthly(" 2026 11 -99.9\n 2026 12 0.5\n")
+    assert len(vals) == 1 and vals[0][1] == 0.5
+    assert st2["skipped_missing"] == 1
+
+
+def test_ao_monthly_and_nao_cdas_series_in_payload(built):
+    by_id = {s["id"]: s for s in built[0]["series"]}
+    ao_m = by_id["ao_monthly"]
+    assert ao_m["unit"] == "standardized index"
+    assert ao_m["values"][0] == [bt.utc_ms(1950, 1), -0.0603]
+    assert ao_m["values"][-1] == [bt.utc_ms(2026, 11), -0.1733]
+    assert "NAM 1000 hPa" in ao_m["also_known_as"]
+    assert "NAM" in ao_m["note"] and "10 hPa" in ao_m["note"]
+    assert ao_m["method"] and ao_m["source"] == "NOAA CPC"
+    assert ao_m["source_url"] == bt.AO_MONTHLY_URL
+    nao_c = by_id["nao_cdas_daily"]
+    assert nao_c["baseline"].startswith("1950-2000")
+    assert len(nao_c["values"]) == 6
+    assert nao_c["source_url"] == bt.CW_NAO_CDAS_URL
+    assert nao_c["method"] and "CDAS" in nao_c["note"]
+    assert "GEFS" in nao_c["note"]
+
+
+def test_provenance_notes_gefs_vs_cdas(built):
+    by_id = {s["id"]: s for s in built[0]["series"]}
+    for sid in ("ao_daily", "nao_daily", "nao_cdas_daily", "ao_monthly",
+                "pna_daily"):
+        s = by_id[sid]
+        assert s["source"] == "NOAA CPC"
+        assert s["method"] and len(s["method"]) > 30
+        assert s["note"] and len(s["note"]) > 30
+    assert "GEFS" in by_id["ao_daily"]["note"] and "CDAS" in by_id["ao_daily"]["note"]
+    assert "GEFS" in by_id["nao_daily"]["note"] and "CDAS" in by_id["nao_daily"]["note"]
+    assert "NAM 1000 hPa" in by_id["ao_daily"]["also_known_as"]
+    assert "1979-2000" in by_id["ao_daily"]["baseline"]
+    assert "1950-2000" in by_id["nao_daily"]["baseline"]
+
+
+def test_tnh_pt_partial_declared_from_source(built):
+    by_id = {s["id"]: s for s in built[0]["series"]}
+    tnh = by_id["tnh_monthly"]
+    assert tnh["source_status"] == "partial_latest_months_missing_in_source"
+    assert tnh["source_status_note"] and "-99.90" in tnh["source_status_note"]
+    assert tnh["last_valid_date"] == "1950-02-01"  # fixture: TNH valido solo 1950-01/02
+    assert tnh["source_missing_policy"] and "leading mode" in tnh["source_missing_policy"]
+    assert tnh["source_missing_sentinel"] == -99.9
+    pt = by_id["pt_monthly"]
+    assert pt["source_status"] == "partial_latest_months_missing_in_source"
+    assert pt["last_valid_date"] == "2026-09-01"
+    assert pt["n_valid"] == 1 and pt["n_source_missing"] == 4
+    # Una serie completa nella fixture resta "current".
+    assert by_id["nao_monthly"]["source_status"] == "current"
+    assert by_id["nao_monthly"]["last_valid_date"] == "2026-10-01"
+
+
+def test_ssw_metadata_updated(built):
+    s = [x for x in built[0]["series"] if x["id"] == "ssw_events"][0]
+    assert "novembre 2026" in s["baseline"]
+    assert "settembre 2023" not in s["baseline"]
+    assert s["method"] and s["note"]

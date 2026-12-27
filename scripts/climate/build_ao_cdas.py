@@ -8,15 +8,20 @@ Pubblica ``data/climate/ao_cdas.json`` con:
   * la serie giornaliera fino a ieri (UTC), senza valori inventati;
   * ``profile_10hpa`` con ``null_reason`` esplicito: il profilo 17 livelli di
     PSL NCEP/NCAR R1 si ferma al 2026-03-17 (246 giorni di ritardo misurati
-    il 2026-11-18), quindi NON e' una serie corrente.
+    il 2026-11-18; THREDDS non raggiungibile anche il 2026-12-27, timeout),
+    quindi NON e' una serie corrente.
+
+NAM / AO a 1000 hPa:
+  * il Northern Annular Mode (NAM) a 1000 hPa e' l'Arctic Oscillation CPC
+    (NOAA NCEI, NOAA Climate.gov, CSU Annular Modes): questo file dichiara
+    l'alias in ``also_known_as``/``note``/``nam_scope``/``level_hpa``;
+  * NON e' il NAM stratosferico a 10 hPa (EOF emisferico di Z a 10 hPa):
+    quello resta non implementato in ``not_implemented``.
 
 REGOLA #237 / niente artefatti:
   - nessun valore e' interpolato, estrapolato o preso da un PNG;
   - se il CSV non e' scaricabile si pubblica ``status: producer_failed`` con
-    ``null_reason`` e ``series: []``, non un numero finto;
-  - l'indice si chiama AO (o ``ao_cdas_daily``), MAI "NAM": il vero NAM
-    (Thompson & Wallace) e' l'EOF1 emisferica e non e' calcolabile da questo
-    sottoinsieme.
+    ``null_reason`` e ``series: []``, non un numero finto.
 
 Rete: una sola GET del CSV, con cache locale opzionale (``--cache``).
 Uso:
@@ -50,9 +55,36 @@ UNIT = "standardized index"
 UA = "MeteoRisk-Light AO CDAS producer/1.0 (public NOAA data)"
 DEFAULT_CACHE_MAX_AGE_H = 6.0
 
-# Rianalisi storica PSL: ultimo giorno misurato il 2026-11-18.
+# NAM/AO a 1000 hPa: alias dichiarati, senza rinominare l'id o il file.
+NAM_SCOPE = "ao_1000hpa"
+LEVEL_HPA = 1000
+ALSO_KNOWN_AS = ["NAM 1000 hPa", "Northern Annular Mode (NAM) a 1000 hPa",
+                 "Arctic Oscillation (AO)"]
+NAM_DISPLAY_NAME = "NAM / AO a 1000 hPa — CPC CDAS (osservato)"
+METHOD = ("Proiezione delle anomalie giornaliere (00Z) di geopotenziale a "
+          "1000 mb a nord di 20N sul loading pattern AO; standardizzazione con "
+          "la deviazione standard dell'indice AO mensile 1979-2000 "
+          "(CPC ao.shtml).")
+NOTE = ("Il Northern Annular Mode (NAM) a 1000 hPa e' l'Arctic Oscillation "
+        "(AO) CPC: NOAA NCEI, NOAA Climate.gov e CSU Annular Modes li "
+        "dichiarano equivalenti. Questo file e' l'AO/NAM a 1000 hPa OSSERVATO "
+        "CDAS (1950->oggi), non una previsione. NON e' il NAM stratosferico a "
+        "10 hPa: quello richiede EOF emisferico di Z a 10 hPa e resta non "
+        "implementato (not_implemented). La serie GEFS lead=0 in "
+        "teleconnections.json (ao_daily) e' un prodotto diverso: se i valori "
+        "differiscono non e' un errore (confronto misurato 30/08-25/12/2026 su "
+        "118 giorni comuni: r=0.977, diff media +0.028 sigma, max 0.624 sigma).")
+
+# Rianalisi storica PSL: ultimo giorno misurato il 2026-11-18; THREDDS
+# irraggiungibile (timeout) il 2026-12-27.
 PSL_LAST_AVAILABLE = "2026-03-17"
+PSL_LAST_MEASURED = "2026-11-18"
 PSL_NULL_REASON = "psl_r1_dailyavgs_stale_since_2026-03-17"
+PSL_NULL_REASON_TEXT = (
+    "Profilo 10 hPa storico fino al 17/03/2026: la rianalisi PSL NCEP/NCAR R1 "
+    "dailyavgs non e' aggiornata oltre quella data (ultima misura 18/11/2026; "
+    "THREDDS irraggiungibile per timeout il 27/12/2026) e CPC pubblica solo il "
+    "PNG. Non e' una serie corrente e nessun valore viene inventato.")
 PROFILE_LABEL = ("Profilo 17 livelli 1000->10 hPa — fino al 17/03/2026 — "
                  "rianalisi, non corrente")
 
@@ -120,6 +152,7 @@ def profile_block() -> dict:
         "label": PROFILE_LABEL,
         "last_available_date": PSL_LAST_AVAILABLE,
         "null_reason": PSL_NULL_REASON,
+        "null_reason_text": PSL_NULL_REASON_TEXT,
         "value": None,
         "values": None,
         "source": "NOAA PSL NCEP/NCAR Reanalysis 1 dailyavgs (OPeNDAP)",
@@ -152,8 +185,18 @@ def build_payload(points, meta, generated_at, status="ok",
         "unit": UNIT,
         "label": "Arctic Oscillation — indice OSSERVATO CDAS a 1000 mb",
         "display_name": "AO osservato (CDAS, 1000 mb)",
+        "display_name_nam": NAM_DISPLAY_NAME,
+        "also_known_as": ALSO_KNOWN_AS,
+        "nam_scope": NAM_SCOPE,
+        "level_hpa": LEVEL_HPA,
+        "is_nam_10hpa": False,
+        "method": METHOD,
+        "note": NOTE,
         "is_forecast": False,
-        "not_named_nam": True,
+        # Flag legacy: ora False perche' l'alias NAM/AO a 1000 hPa e'
+        # dichiarato esplicitamente (also_known_as/nam_scope). Resta la chiave
+        # per non rompere i consumatori che la leggono.
+        "not_named_nam": False,
         "series": points,
         "last_observation_date": meta.get("last_observation_date"),
         "cutoff_yesterday_utc": meta.get("cutoff_yesterday_utc"),
@@ -162,9 +205,11 @@ def build_payload(points, meta, generated_at, status="ok",
         "not_implemented": [{
             "id": "nam_10hpa",
             "status": "RICHIEDE TOKEN / FONTE_NON_NUMERICA",
-            "reason": ("Il vero NAM e' l'EOF1 emisferica di Z poleward of 20N: "
-                       "non calcolabile dal solo cappello 65-90N ne' dal PNG CPC. "
-                       "Nessun indice viene chiamato 'NAM' in questo prodotto."),
+            "reason": ("Il NAM a 1000 hPa e' l'AO CPC (alias dichiarato in "
+                       "also_known_as). Il NAM stratosferico a 10 hPa richiede "
+                       "l'EOF emisferico di Z a 10 hPa: non disponibile senza "
+                       "rianalisi/ERA5 con token (CPC pubblica solo il PNG; PSL "
+                       "R1 fermo al 2026-03-17)."),
         }],
     }
 

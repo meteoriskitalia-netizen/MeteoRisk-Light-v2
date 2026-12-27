@@ -12,6 +12,19 @@ timeline SSW storica (CSL/SSWC, Butler et al. 2017 doi 10.5194/essd-9-63-2017;
 definizione Charlton & Polvani 2007). NESSUNA attivita' solare. NAM 10 hPa e
 ITCZ NON implementati e dichiarati in ``not_implemented`` con stato e motivo.
 
+Aggiunte successive (fonte CPC, nessun token):
+  * ``nao_cdas_daily``: NAO OSSERVATO giornaliero 1950->oggi (CDAS 500 mb,
+    CPC ``norm.daily.nao.cdas.z500.19500101_current.csv``), diverso da
+    ``nao_daily`` (GEFS lead=0): la differenza fra i due prodotti e' dichiarata
+    nei campi ``method``/``note`` di ciascuna serie;
+  * ``ao_monthly``: AO / NAM a 1000 hPa mensile 1950->oggi (CPC
+    ``monthly.ao.index.b50.current.ascii``), nome separato da ``ao_daily``;
+  * alias NAM/AO 1000 hPa (``also_known_as``/``note``) senza rinominare gli id;
+  * ``tnh_monthly`` e ``pt_monthly``: la fonte CPC ``tele_index.nh`` imposta
+    -99.9 nei mesi in cui il pattern non e' tra i modi principali. I mesi
+    mancanti NON sono emessi: la serie e' parziale per scelta della fonte e lo
+    dichiara nei campi ``source_status``/``last_valid_date``/``source_note``.
+
 REGOLA OBBLIGATORIA (cwlinks AO/NAO):
     nei CSV ``norm.daily.*.gefs.*`` si pubblicano SOLO le righe con
     ``lead == 0``. Le righe con lead > 0 sono previsioni GEFS e non devono
@@ -42,7 +55,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 SCHEMA_VERSION = 2
@@ -57,7 +70,60 @@ QBO50_URL = "https://ftp.cpc.ncep.noaa.gov/wd52dg/data/indices/qbo.u50.index"
 AMO_URL = "https://www.ncei.noaa.gov/pub/data/cmb/ersst/v5/index/ersst.v5.amo.dat"
 CW_PNA_URL = ("https://ftp.cpc.ncep.noaa.gov/cwlinks/"
               "norm.daily.pna.gefs.z500.120days.csv")
+# NAO CDAS OSSERVATO (non GEFS): serie giornaliera 1950->oggi, 500 mb.
+CW_NAO_CDAS_URL = ("https://ftp.cpc.ncep.noaa.gov/cwlinks/"
+                   "norm.daily.nao.cdas.z500.19500101_current.csv")
+# AO / NAM a 1000 hPa mensile (CPC): 1950-01 -> mese piu' recente.
+AO_MONTHLY_URL = ("https://www.cpc.ncep.noaa.gov/products/precip/CWlink/"
+                  "daily_ao_index/monthly.ao.index.b50.current.ascii")
 SSW_URL = "https://www.csl.noaa.gov/groups/csl8/sswcompendium/majorevents.html"
+
+# Metodologia dichiarata dalle pagine CPC (verificata il 2026-12-27):
+#  - ao.shtml: proiezione delle anomalie giornaliere (00Z) di geopotenziale a
+#    1000 mb a nord di 20N sul loading pattern AO; standardizzazione con la
+#    deviazione standard dell'indice AO mensile 1979-2000.
+#  - nao.shtml: proiezione delle anomalie giornaliere (00Z) di geopotenziale a
+#    500 mb sull'emisfero nord sul pattern NAO; standardizzazione con la
+#    deviazione standard dell'indice NAO mensile 1950-2000 interpolato al giorno.
+#  - tele_index.nh: "PATTERN VALUES ARE SET TO -99.9 FOR MONTHS IN WHICH THE
+#    PATTERN IS NOT A LEADING MODE".
+AO_CDAS_METHOD = (
+    "Proiezione delle anomalie giornaliere (00Z) di geopotenziale a 1000 mb a "
+    "nord di 20N sul loading pattern AO; standardizzazione con la deviazione "
+    "standard dell'indice AO mensile 1979-2000 (CPC ao.shtml).")
+NAO_CDAS_METHOD = (
+    "Proiezione delle anomalie giornaliere (00Z) di geopotenziale a 500 mb "
+    "sull'emisfero nord sul pattern NAO; standardizzazione con la deviazione "
+    "standard dell'indice NAO mensile 1950-2000 interpolato al giorno "
+    "(CPC nao.shtml).")
+AO_GEFS_NOTE = (
+    "Analisi GEFS lead=0 member=0 (controllo non perturbato): NON e' la serie "
+    "osservata CDAS. Se differisce da ao_cdas.json (osservato CDAS, 1950->oggi) "
+    "non e' un errore: sono due prodotti diversi (GEFS modello vs CDAS "
+    "assimilazione). Confronto misurato 30/08-25/12/2026 su 118 giorni comuni: "
+    "r=0.977, differenza media +0.028 sigma, max |diff| 0.624 sigma.")
+NAO_GEFS_NOTE = (
+    "Analisi GEFS lead=0 member=0 (controllo non perturbato): NON e' la serie "
+    "osservata CDAS. Se differisce da nao_cdas_daily (osservato CDAS, "
+    "1950->oggi) non e' un errore: sono due prodotti diversi (GEFS modello vs "
+    "CDAS assimilazione).")
+CDAS_NOTE = (
+    "Serie OSSERVATA CDAS 1950->oggi (non previsione), distinta dalla serie "
+    "GEFS lead=0 con id diverso. Valori mancanti nella fonte (riga vuota) "
+    "saltati, mai inventati.")
+AO_MONTHLY_METHOD = (
+    "Indice mensile AO/NAM a 1000 hPa CPC: anomalie medie mensili a nord di "
+    "20N proiettate sul loading pattern AO (CPC daily_ao_index).")
+AO_MONTHLY_NOTE = (
+    "NAM / AO a 1000 hPa (mensile): il Northern Annular Mode a 1000 hPa e' "
+    "l'Arctic Oscillation CPC. Non e' il NAM stratosferico a 10 hPa (profilo "
+    "verticale non disponibile senza rianalisi/ERA5 con token).")
+NAM_1000_ALIAS = ["NAM 1000 hPa", "Northern Annular Mode (NAM) a 1000 hPa",
+                  "Arctic Oscillation (AO)"]
+TELE_NH_MISSING_POLICY = (
+    "CPC tele_index.nh imposta -99.9 nei mesi in cui il pattern NON e' un modo "
+    "principale (leading mode). I mesi mancanti non sono emessi e non vengono "
+    "interpolati (nessun valore inventato).")
 
 SSW_CITATION = ("Butler, A. H., Sjoberg, J. P., Seidel, D. J., and Rosenlof, "
                 "K. H. (2017), A sudden stratospheric warming compendium, "
@@ -73,10 +139,12 @@ NOT_IMPLEMENTED = [
     {
         "id": "nam_10hpa",
         "status": "RICHIEDE TOKEN",
-        "reason": ("Nessun indice NAM 10 hPa giornaliero pubblicato senza credenziali "
-                   "tra le sorgenti pubbliche NOAA verificate in questa sessione: "
-                   "servirebbe una rianalisi con accesso autenticato (per esempio "
-                   "ERA5/CDS). Nessun proxy da geopotenziale 500 hPa e' stato "
+        "reason": ("Il NAM a 1000 hPa e' l'AO CPC (gia' pubblicato: ao_monthly e "
+                   "ao_daily; in ao_cdas.json l'osservato CDAS). Il NAM "
+                   "stratosferico a 10 hPa resta NON disponibile senza credenziali: "
+                   "CPC pubblica solo il PNG del profilo, PSL R1 e' fermo al "
+                   "2026-03-17 e serve una rianalisi con accesso autenticato (per "
+                   "esempio ERA5/CDS). Nessun proxy da geopotenziale e' stato "
                    "sostituito al NAM 10 hPa."),
     },
     {
@@ -130,16 +198,21 @@ SOURCES = (
     {
         "id": "ao_daily",
         "label": "Arctic Oscillation / Northern Annular Mode — daily, lead=0",
-        "baseline": "CPC daily standardized index from GEFS Z1000; baseline non esplicitata nel file",
+        "baseline": "CPC daily standardized index from GEFS Z1000; baseline non dichiarata nel CSV (CPC ao.shtml per l'indice AO: 1979-2000)",
         "url": CW_AO_URL,
         "kind": "cwlinks",
+        "also_known_as": NAM_1000_ALIAS,
+        "method": AO_CDAS_METHOD,
+        "note": AO_GEFS_NOTE,
     },
     {
         "id": "nao_daily",
         "label": "North Atlantic Oscillation — daily, lead=0",
-        "baseline": "CPC daily standardized index from GEFS Z500; baseline non esplicitata nel file",
+        "baseline": "CPC daily standardized index from GEFS Z500; baseline non dichiarata nel CSV (CPC nao.shtml per l'indice NAO: 1950-2000)",
         "url": CW_NAO_URL,
         "kind": "cwlinks",
+        "method": NAO_CDAS_METHOD,
+        "note": NAO_GEFS_NOTE,
     },
     {
         "id": "nao_monthly",
@@ -300,11 +373,41 @@ SOURCES = (
         "source": "NOAA CPC",
         "license": LICENSE,
         "unit": "standardized index",
+        "method": ("Proiezione delle anomalie giornaliere (00Z) di geopotenziale a "
+                   "500 mb sul pattern PNA (CPC cwlinks), solo lead=0 member=0."),
+        "note": ("Analisi GEFS lead=0 member=0: serie breve (120 giorni) del "
+                 "modello, non un archivio osservato lungo."),
+    },
+    {
+        "id": "nao_cdas_daily",
+        "label": "North Atlantic Oscillation — daily OBSERVED (CPC CDAS, 500 mb)",
+        "baseline": "1950-2000 (CPC nao.shtml; standardizzazione giornaliera con l'indice NAO mensile 1950-2000 interpolato al giorno)",
+        "url": CW_NAO_CDAS_URL,
+        "kind": "cdas_daily",
+        "value_col": "nao_index_cdas",
+        "source": "NOAA CPC",
+        "license": LICENSE,
+        "unit": "standardized index",
+        "method": NAO_CDAS_METHOD,
+        "note": CDAS_NOTE,
+    },
+    {
+        "id": "ao_monthly",
+        "label": "Arctic Oscillation / Northern Annular Mode — monthly (CPC, 1000 mb)",
+        "baseline": "1979-2000 (CPC ao.shtml: indice AO mensile usato per standardizzare l'indice giornaliero)",
+        "url": AO_MONTHLY_URL,
+        "kind": "ao_monthly",
+        "source": "NOAA CPC",
+        "license": LICENSE,
+        "unit": "standardized index",
+        "also_known_as": NAM_1000_ALIAS,
+        "method": AO_MONTHLY_METHOD,
+        "note": AO_MONTHLY_NOTE,
     },
     {
         "id": "ssw_events",
         "label": "SSW — date centrali degli SSW maggiori invernali (storico)",
-        "baseline": "date centrali pubblicate nella tabella CSL/SSWC (aggiornata settembre 2023)",
+        "baseline": "date centrali pubblicate nella tabella CSL/SSWC (aggiornata novembre 2026)",
         "url": SSW_URL,
         "kind": "ssw",
         "source": "NOAA CSL / SSWC",
@@ -312,6 +415,12 @@ SOURCES = (
         "unit": "eventi",
         "citation": SSW_CITATION,
         "definition": SSW_DEFINITION,
+        "method": ("Date centrali degli SSW maggiori invernali dal catalogo CSL/SSWC, "
+                   "con preferenza dichiarata ERA5, JRA-55, MERRA2, ERA-Interim, "
+                   "ERA-40, NCEP-NCAR."),
+        "note": ("Catalogo storico aggiornato dalla fonte a novembre 2026 (testo "
+                 "pagina CSL/SSWC; header Last-Modified non esposto); non e' un "
+                 "feed real-time."),
     },
 )
 
@@ -419,12 +528,69 @@ def parse_cwlinks(text: str):
     return _dedupe(points), stats
 
 
+def parse_cdas_daily(text: str, value_col: str):
+    """cwlinks CDAS OSSERVATO (AO/NAO): righe year,month,day,<col>.
+
+    Le righe con valore vuoto o sentinel (<= -99) sono saltate, mai messe a
+    null; eventuali date duplicate: l'ultima vince (come ``_dedupe``).
+    """
+    reader = csv.DictReader(io.StringIO(text))
+    fields = set(reader.fieldnames or [])
+    if not {"year", "month", "day", value_col} <= fields:
+        raise ValueError("cdas daily: header inatteso %r" % (reader.fieldnames,))
+    points = []
+    stats = {"rows": 0, "kept": 0, "skipped_blank_or_missing": 0,
+             "skipped_bad_date": 0, "duplicates": 0}
+    by_ts = {}
+    for row in reader:
+        stats["rows"] += 1
+        value = clean_float(row.get(value_col))
+        if value is None:
+            stats["skipped_blank_or_missing"] += 1
+            continue
+        try:
+            ts = utc_ms(int(row["year"]), int(row["month"]), int(row["day"]))
+        except (TypeError, ValueError):
+            stats["skipped_bad_date"] += 1
+            continue
+        if ts in by_ts:
+            stats["duplicates"] += 1
+        by_ts[ts] = value
+        points.append((ts, value))
+        stats["kept"] += 1
+    return _dedupe(points), stats
+
+
+def parse_ao_monthly(text: str):
+    """AO/NAM mensile CPC (monthly.ao.index.b50.current.ascii): 'anno mese valore'."""
+    points = []
+    stats = {"data_lines": 0, "kept": 0, "skipped_missing": 0, "skipped_bad": 0}
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) < 3 or not (parts[0].isdigit() and parts[1].isdigit()):
+            continue
+        stats["data_lines"] += 1
+        value = clean_float(parts[2])
+        if value is None:
+            stats["skipped_missing"] += 1
+            continue
+        try:
+            ts = utc_ms(int(parts[0]), int(parts[1]))
+        except ValueError:
+            stats["skipped_bad"] += 1
+            continue
+        points.append((ts, value))
+        stats["kept"] += 1
+    return _dedupe(points), stats
+
+
 def parse_tele_nh(text: str, column: int):
     """tele_index.nh mensile, fixed-width. Ritorna solo i punti validi."""
     if not 0 <= column < TELE_NH_NFIELDS:
         raise ValueError("tele_nh: colonna fuori range")
     points = []
-    stats = {"data_lines": 0, "kept": 0, "skipped_missing": 0}
+    stats = {"data_lines": 0, "kept": 0, "skipped_missing": 0,
+             "last_row_month": ""}
     for line in text.splitlines():
         if len(line) < TELE_NH_FIELD_START + TELE_NH_FIELD_WIDTH:
             continue
@@ -433,6 +599,7 @@ def parse_tele_nh(text: str, column: int):
         if not (year_raw.isdigit() and month_raw.isdigit()):
             continue
         stats["data_lines"] += 1
+        stats["last_row_month"] = "%04d-%02d" % (int(year_raw), int(month_raw))
         start = TELE_NH_FIELD_START + TELE_NH_FIELD_WIDTH * column
         value = clean_float(line[start : start + TELE_NH_FIELD_WIDTH])
         if value is None:
@@ -663,6 +830,10 @@ def _parse_for_source(src, text):
     kind = src["kind"]
     if kind == "cwlinks":
         return parse_cwlinks(text)
+    if kind == "cdas_daily":
+        return parse_cdas_daily(text, src["value_col"])
+    if kind == "ao_monthly":
+        return parse_ao_monthly(text)
     if kind == "tele_nh":
         return parse_tele_nh(text, src["column"])
     if kind == "wksst":
@@ -707,6 +878,37 @@ def build(out_path, fetcher=fetch, timeout: int = 60):
             "license": src.get("license", LICENSE),
             "unit": src.get("unit", "standardized index"),
         }
+        # Metadati di provenienza/metodo/nota dichiarati (campi additivi:
+        # nessun campo esistente cambia nome o tipo).
+        for key in ("also_known_as", "method", "note"):
+            if src.get(key):
+                entry[key] = src[key]
+        if src["kind"] == "tele_nh":
+            # Dichiarazione esplicita dei buchi della fonte: tele_index.nh
+            # imposta -99.9 nei mesi in cui il pattern non e' tra i modi
+            # principali. Nessun valore inventato, ma lo si scrive nel JSON.
+            entry["source_missing_sentinel"] = -99.9
+            entry["source_missing_policy"] = TELE_NH_MISSING_POLICY
+            entry["n_valid"] = len(points)
+            entry["n_source_missing"] = int(pstats.get("skipped_missing", 0))
+            if points:
+                last_dt = (datetime(1970, 1, 1, tzinfo=timezone.utc)
+                           + timedelta(milliseconds=points[-1][0]))
+                last_valid = last_dt.date().isoformat()
+            else:
+                last_valid = ""
+            entry["last_valid_date"] = last_valid
+            last_row = pstats.get("last_row_month", "")
+            if points and last_row and last_valid[:7] < last_row:
+                entry["source_status"] = "partial_latest_months_missing_in_source"
+                entry["source_status_note"] = (
+                    "Ultimo valore valido %s; la fonte tele_index.nh contiene "
+                    "righe fino a %s ma riporta -99.90 per questo pattern negli "
+                    "ultimi mesi (pattern non tra i modi principali): non e' un "
+                    "ritardo dello script e nessun valore viene inventato."
+                    % (last_valid[:7], last_row))
+            else:
+                entry["source_status"] = "current"
         if events is not None:
             # Timeline: i valori sono 1.0 per evento, le date/etichette stanno
             # qui. Nessun evento sintetico e nessuna previsione.
