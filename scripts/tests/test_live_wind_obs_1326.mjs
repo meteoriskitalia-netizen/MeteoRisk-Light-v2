@@ -94,8 +94,15 @@ check('A12: changelog 1.3.2.6 presente (raffiche centraline osservate, pioggia r
 
 // ---------- B. sandbox vm del blocco Raffiche forti ----------
 const thDecl = html.match(/var WIND_GUST_LEVEL_THRESHOLDS = \[[^\]]*\];/)[0];
-const rlwMatch = html.match(/function riskLevelWindValue\(gusts\) \{[\s\S]*?\n    \}/);
+const rlwMatch = html.match(/function riskLevelWindValue\(gusts, elev\) \{[\s\S]*?\n    \}/);
 if (!rlwMatch) throw new Error('riskLevelWindValue non trovata');
+// 1.3.2.9 - helper della tabella unica usati da riskLevelWindValue (soglie per quota)
+const thFns = ['riskThresholds', 'riskElevBandName', 'riskWindBandOf', 'riskWindThresholdsFor'].map((name) => {
+  const m = html.match(new RegExp('function ' + name + '\\([^)]*\\) \\{[\\s\\S]*?\\n    \\}'));
+  if (!m) throw new Error(name + ' non trovata');
+  return m[0];
+}).join('\n');
+const windTableDecl = 'var RISK_LEVEL_THRESHOLDS = { windByBand: { pianura: [40, 60, 80, 100], collina: [60, 80, 100, 120], montagna: [80, 100, 150, 200] } };';
 // 1.3.2.7 - helper aria-pressed usato dai toggle LIVE.
 const setToggleMatch = html.match(/function mriSetToggleButton\(btn, on\) \{[\s\S]*?\n    \}/);
 if (!setToggleMatch) throw new Error('mriSetToggleButton non trovata');
@@ -172,7 +179,7 @@ function makeWindSandbox(opts) {
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  vm.runInContext(thDecl + '\n' + rlwMatch[0] + '\n' + setToggleMatch[0] + '\n' + windBlock, sandbox);
+  vm.runInContext(windTableDecl + '\n' + thFns + '\n' + thDecl + '\n' + rlwMatch[0] + '\n' + setToggleMatch[0] + '\n' + windBlock, sandbox);
   return sandbox;
 }
 const NOW = Date.now();
@@ -196,9 +203,13 @@ function baseData(now) {
 const tests = [];
 function t(name, fn) { tests.push([name, fn]); }
 
-t('B1: soglie condivise strette >25/40/60/80 km/h (riskLevelWindValue e windPrevLevel)', (sb) => {
-  const pairs = [[25, 0], [25.01, 1], [40, 1], [40.01, 2], [60, 2], [60.01, 3], [80, 3], [80.01, 4]];
-  return pairs.every(([v, lvl]) => sb.riskLevelWindValue(v) === lvl && sb.windPrevLevel(v) === lvl) &&
+t('B1: 1.3.2.9 - layer LIVE uniforme >25/40/60/80 (windPrevLevel) SEPARATO da riskLevelWindValue per quota (>40/60/80/100 pianura; >80/100/150/200 montagna)', (sb) => {
+  const live = [[25, 0], [25.01, 1], [40, 1], [40.01, 2], [60, 2], [60.01, 3], [80, 3], [80.01, 4]];
+  const pian = [[40, 0], [40.01, 1], [60, 1], [60.01, 2], [80, 2], [80.01, 3], [100, 3], [100.01, 4]];
+  const mont = [[80, 0], [80.01, 1], [100, 1], [100.01, 2], [150, 2], [150.01, 3], [200, 3], [200.01, 4]];
+  return live.every(([v, lvl]) => sb.windPrevLevel(v) === lvl) &&
+    pian.every(([v, lvl]) => sb.riskLevelWindValue(v, null) === lvl && sb.riskLevelWindValue(v, 100) === lvl) &&
+    mont.every(([v, lvl]) => sb.riskLevelWindValue(v, 1500) === lvl) &&
     sb.windPrevLevel(null) === 0 && sb.windPrevThresholds().join(',') === '25,40,60,80' &&
     sb.windPrevMaxAgeMin() === 90;
 });

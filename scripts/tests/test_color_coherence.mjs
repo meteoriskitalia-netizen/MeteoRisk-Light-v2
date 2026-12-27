@@ -177,7 +177,14 @@ vm.runInNewContext(pure, ctx);
   ok('tempmax 31 -> #ef4444', ctx.colorForMetric('tempmax', { tempMax: 31 }) === '#ef4444');
   ok('tempmax 29 -> #fb923c (28-30)', ctx.colorForMetric('tempmax', { tempMax: 29 }) === '#fb923c');
   ok('tempmin 28 -> #ef4444', ctx.colorForMetric('tempmin', { tempMin: 28 }) === '#ef4444');
-  ok('wind gust 45 -> #f97316', ctx.colorForMetric('wind', { gusts: 45 }) === '#f97316');
+  // 1.3.2.9 - scala vento allineata al badge/fill (fascia pianura 40/60/80/100):
+  // 45 km/h = L1 (#a3e635), 65 = L2 (#eab308), 85 = L3 (#f97316), 101 = L4 (#ef4444)
+  ok('wind gust 45 -> #a3e635 (L1), 65 -> #eab308 (L2), 85 -> #f97316 (L3), 101 -> #ef4444 (L4)',
+    ctx.colorForMetric('wind', { gusts: 45 }) === '#a3e635' &&
+    ctx.colorForMetric('wind', { gusts: 65 }) === '#eab308' &&
+    ctx.colorForMetric('wind', { gusts: 85 }) === '#f97316' &&
+    ctx.colorForMetric('wind', { gusts: 101 }) === '#ef4444' &&
+    ctx.colorForMetric('wind', { gusts: 30 }) === '#22c55e');
   ok('pressure 1005 -> #f97316', ctx.colorForMetric('pressure', { pressure: 1005 }) === '#f97316');
   ok('valori nulli -> #334155', ctx.colorForMetricValue('tempmax', null) === '#334155' &&
                             ctx.colorForMetricValue('risk', NaN) === '#334155');

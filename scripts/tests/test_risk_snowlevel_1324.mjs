@@ -44,9 +44,13 @@ function extractFunc(name, s = src) {
 }
 
 // Funzioni reali estratte dall'HTML
-const ctx = { console };
+const ctx = { console,
+  RISK_LEVEL_THRESHOLDS: { snowByBand: { low: [2, 5, 15, 30], high: [5, 15, 30, 50] }, fogVisM: [1000, 200, 50, 20],
+    coldByBand: { low: [0, -8, -12, -20], high: [-5, -12, -20, -25] } } };
 vm.createContext(ctx);
 vm.runInContext([
+  extractFunc('riskThresholds'),
+  extractFunc('riskSnowThresholdText'),
   extractFunc('computeSnowLevelM'),
   extractFunc('snowLevelForAgg'),
   extractFunc('snowLevelImpactText'),
@@ -167,19 +171,20 @@ function hourlyFixture(sweIdx, flIdx) {
   ok('C3: freezingLevel grezzo senza snowLevel -> nessun testo',
     snowLevelImpactText({ freezingLevel: 2000 }) === '');
 
-  const baseByLevel = [
+  const snowBase = [
     'Neve prevista: possibili accumuli deboli, attenzione alla viabilita.',
-    'Neve moderata: accumuli 3-5 cm/6 h, possibili disagi locali.',
-    'Neve abbondante: accumuli 5-10 cm/6 h, disagi a circolazione e trasporti.',
-    'Neve estrema: accumuli >= 10 cm/6 h, possibili isolamenti.'
+    'Neve moderata: possibili disagi locali.',
+    'Neve abbondante: disagi a circolazione e trasporti.',
+    'Neve estrema: possibili isolamenti.'
   ];
+  const baseByLevel = [1, 2, 3, 4].map((lv) => snowBase[lv - 1] + ' Soglia: ' + ctx.riskSnowThresholdText(lv) + '.');
   let allOk = true;
   for (let lv = 1; lv <= 4; lv++) {
     const t = riskLevelImpact({ id: 'snow', level: lv }, { snowLevel: 1500 });
     const want = baseByLevel[lv - 1] + ' Quota neve attorno ai 1500 m (\u00b1300 m).';
     if (t !== want) { allOk = false; console.log('    lv', lv, JSON.stringify(t)); }
   }
-  ok('C4: riskLevelImpact snow livelli 1-4: frase base + " Quota neve attorno ai 1500 m (±300 m)."', allOk);
+  ok('C4: riskLevelImpact snow livelli 1-4: frase + soglia 24h per fascia + " Quota neve attorno ai 1500 m (±300 m)."', allOk);
 
   const noQ = riskLevelImpact({ id: 'snow', level: 2 }, { snowLevel: null });
   ok('C5: snowLevel null -> frase base senza alcuna quota',
@@ -227,9 +232,9 @@ function hourlyFixture(sweIdx, flIdx) {
     /var FM_CURATED_VARS = \[[^\]]*'freezing_level_height'/.test(src) &&
     /freezingLevel: max\(sliceFrz\)/.test(src) &&
     /freezingLevel: hourData\.freezingLevel \?\? null,/.test(src));
-  ok('D7: SnowIceBadge 3.1.0 e soglie neve invariate (1/3/5/10 cm/6h, snowFractionMin 0.5, FL-500)',
-    /levelsCm6h: \[1, 3, 5, 10\]/.test(src) && /snowFractionMin: 0\.5/.test(src) &&
-    /freezingLevelOffsetM: 500/.test(src) && /var VERSION = '3\.1\.0';/.test(src));
+  ok('D7: SnowIceBadge 3.2.0 e soglie neve 24h per fascia (2/5/15/30 e 5/15/30/50, snowFractionMin 0.5, FL-500)',
+    /levelsCm24hLow: RISK_THRESHOLDS\.snowByBand\.low/.test(src) && /levelsCm24hHigh: RISK_THRESHOLDS\.snowByBand\.high/.test(src) && /snowFractionMin: 0\.5/.test(src) &&
+    /freezingLevelOffsetM: 500/.test(src) && /var VERSION = '3\.2\.0';/.test(src));
   ok('D8: nessun nuovo layer/mappa quota neve (FM_VAR_LABELS senza snow_level, proposta P1 non fatta)',
     !/snow_level_height/.test(src) && !/['"]?: ['"]?Quota neve['"]/.test(src));
 }

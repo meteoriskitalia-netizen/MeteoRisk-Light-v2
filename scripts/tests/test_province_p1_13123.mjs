@@ -80,7 +80,7 @@ function makeProvinceFixture() {
     { index: 4, provinceIdx: 0, is_virtual: false, lat: 46.3, lon: 12.3 } // store assente
   ];
   const bm = {
-    0: rec('b0', 1500, null, null, { __rain: 20, __gusts: 45, __r2: 1, __snowIce: [{ id: 'snow', level: 2, value: 4 }] }),
+    0: rec('b0', 1500, null, null, { __rain: 51, __gusts: 66, __r2: 1, __snowIce: [{ id: 'snow', level: 2, value: 4 }] }),
     1: rec('b1', 450, null, null, { __rain: 2, __gusts: 0, __code: 95, __r2: 3, __snowIce: [{ id: 'snow', level: 3, value: 6 }] }),
     2: rec('b2', 120, null, null, { __rain: 0, __gusts: 0, __r2: 2, __snowIce: [{ id: 'cold', level: 4, temp: -15 }, { id: 'snow', level: 1, value: 1 }] }),
     3: rec('b3', 2000, null, null, { __r2: 0 })
@@ -381,8 +381,10 @@ function makeProvinceCtx(fixture) {
   const mergeCtx = newCtx({
     currentHour: 'all', currentDay: 0,
     isSviluppoActive: false, isNewIndicesActive: false,
-    RAIN_LEVEL_THRESHOLDS: [1, 15, 45, 90],
-    WIND_GUST_LEVEL_THRESHOLDS: [25, 40, 60, 80],
+    RISK_LEVEL_THRESHOLDS: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60],
+      windByBand: { pianura: [40, 60, 80, 100], collina: [60, 80, 100, 120], montagna: [80, 100, 150, 200] },
+      fogVisM: [1000, 200, 50, 20], fillMinLevel: 2,
+      thunderstorm: { organizedWms: 800, organizedSrh: 80, organizedCape: 150, organizedScp: 1, publicCap: 3 } },
     isThunderstormCode: (c) => c >= 95 && c <= 99,
     getRiskProfile: () => 1, getRiskProfileNew: () => 1,
     detectMesocyclone: () => false, mesocycloneEnvironment: () => false,
@@ -392,14 +394,16 @@ function makeProvinceCtx(fixture) {
     riskComponentLabel: (r) => r.id, orgClassOf: () => null
   });
   const block = [
+    extractFunc('riskThresholds'), extractFunc('riskElevBandName'), extractFunc('riskWindBandOf'),
+    extractFunc('riskWindThresholdsFor'), extractFunc('riskAggElevation'),
     extractFunc('riskLevelRainValue'), extractFunc('riskLevelWindValue'),
     extractFunc('riskLevelRainBadge'), extractFunc('riskLevelWindBadge'), extractFunc('riskLevelR2'),
     extractFunc('mergeZoneRiskLists'), extractFunc('computeRisksForAgg')
   ].join('\n');
   vm.runInContext(block, mergeCtx);
   const lvl = (list, id) => { const r = list.find((x) => x.id === id); return r ? (r.level || 0) : 0; };
-  // b0: rain 20 (L2), gusts 45 (L2), snow L2 v4
-  // b1: rain 2 (L1), code 95 (temporale L2), snow L3 v6
+  // b0: rain 51 (L2), gusts 66 (L2), snow L2 v4
+  // b1: rain 2 (sotto soglia), code 95 (temporale L2), snow L3 v6
   // b2: cold L4 (-15), snow L1 v1
   const risks = mergeCtx.computeRisksForAgg({ _zonePointAggs: list0 });
   ok('C1: computeRisksForAgg(_zonePointAggs provincia): pioggia L2 (b0), vento L2 (b0), temporale L2 (b1), gelo L4 (b2), neve L3 value 6 (b1)',
@@ -447,8 +451,9 @@ function makeProvinceCtx(fixture) {
     versionSrc.split(/\r?\n/)[3] === 'APP_FILE=mri-light-' + appVersion() + '.html');
   ok('D3: sw.js CACHE_NAME coerente con APP_FILE (mri-' + appVersion() + ')',
     swSrc.indexOf("var CACHE_NAME = 'mri-" + appVersion() + "';") >= 0);
-  ok('D4: SnowIceBadge soglie invariate (livelli neve 1/3/5/10 e snowFractionMin 0.5)',
-    /levelsCm6h:\s*\[1,\s*3,\s*5,\s*10\]/.test(src) && /snowFractionMin:\s*0\.5/.test(src));
+  ok('D4: SnowIceBadge 3.2.0 con tabella unica (neve 24h per fascia 2/5/15/30 e 5/15/30/50, snowFractionMin 0.5)',
+    /levelsCm24hLow: RISK_THRESHOLDS\.snowByBand\.low/.test(src) && /levelsCm24hHigh: RISK_THRESHOLDS\.snowByBand\.high/.test(src) &&
+    /snowByBand: \{\s*low: \[2, 5, 15, 30\],\s*high: \[5, 15, 30, 50\]\s*\}/.test(src) && /snowFractionMin:\s*0\.5/.test(src));
   ok('D5: changelog 1.3.1.23 presente con la misura 13/13 e BL/PN/UD/VB/VI',
     /\{ version: '1\.3\.1\.23', date: '2026-12-18', changes: \[/.test(src) &&
     /13\/13 visibili/.test(src) && /BL, PN, UD, VB, VI/.test(src));

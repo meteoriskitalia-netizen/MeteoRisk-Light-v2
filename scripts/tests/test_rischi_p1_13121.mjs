@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // TEST 1.3.1.21 (BUILD 259) - MAPPA RISCHI P1:
-//   A) SnowIceBadge (modulo reale estratto dall'HTML):
+//   A) SnowIceBadge (modulo reale estratto dall'HTML) - soglie 1.3.2.9:
 //      - disgelo-rigelo: ore <= 0 DOPO l'ora di T_max dalla serie oraria (lineare solo fallback)
-//      - ghiaccio: gate STESSA ORA T<=0 e (precip>0 o T-Td<=1)
-//      - neve: gate termico Tmin<=0, L1 solo con accumulo >=1 cm se SWE noto
-//      - soglie invariate: neve 1/3/5/10 cm/6h, gelo 0/-5/-10/-15, disgelo 2/4/8/12 h
+//      - neve 24h per fascia 2/5/15/30 (<=800 m) e 5/15/30/50 (>800 m), gate per ora T<=0
+//      - gelo per fascia 0/-8/-12/-20 (<=800 m) e -5/-12/-20/-25 (>800 m)
+//      - ghiaccio 0.2/1/5/10 mm/24h senza L1 forzato; disgelo-rigelo 2/6/12/18 h
 //   B) buildSnowIcePayload: vista giornaliera (24 h, max/min giorno) vs ORARIA (1 h, T max=min)
 //   C) Punto peggiore per singolo pericolo: mergeZoneRiskLists + hook _zonePointAggs
 //      in computeRisksForAgg / zoneRiskComponents / snowIceBadgeResultForAgg / DPCZ
@@ -87,16 +87,16 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
   });
   const rft = SnowIceBadge.computeZoneBadge(zft, {});
   const bft = badgeOf(rft, 'freeze_thaw');
-  ok('disgelo-rigelo: ore <=0 DOPO T_max = 8 -> L3 (non formula lineare 17.1 h -> L4)',
-    !!bft && bft.level === 3 && bft.value === 8 && rft.metrics.refreezeHours === 8,
+  ok('disgelo-rigelo: ore <=0 DOPO T_max = 8 -> L2 (soglie 2/6/12/18)',
+    !!bft && bft.level === 2 && bft.value === 8 && rft.metrics.refreezeHours === 8,
     bft ? `level ${bft.level} value ${bft.value}` : 'assente');
   const T2 = arr24(-3); T2[10] = 4; for (let i = 11; i < 24; i++) T2[i] = -2; // 13 ore <=0 dopo T_max
   const rft2 = SnowIceBadge.computeZoneBadge(zone({
     temperature_2m: T2, temperature_2m_max: 4, temperature_2m_min: -3,
     snowfall_water_equivalent: [0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   }), {});
-  ok('disgelo-rigelo: 13 ore <=0 dopo T_max -> L4 (soglia 12 h)',
-    badgeOf(rft2, 'freeze_thaw') && badgeOf(rft2, 'freeze_thaw').level === 4 && badgeOf(rft2, 'freeze_thaw').value === 13);
+  ok('disgelo-rigelo: 13 ore <=0 dopo T_max -> L3 (soglia 12 h; L4 a 18 h)',
+    badgeOf(rft2, 'freeze_thaw') && badgeOf(rft2, 'freeze_thaw').level === 3 && badgeOf(rft2, 'freeze_thaw').value === 13);
   const T3 = arr24(-2); T3[23] = 3; // Tmax all'ultima ora -> 0 ore di rigelo dopo
   const rft3 = SnowIceBadge.computeZoneBadge(zone({
     temperature_2m: T3, temperature_2m_max: 3, temperature_2m_min: -2,
@@ -110,8 +110,8 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     temperature_2m: [-5], temperature_2m_max: 5, temperature_2m_min: -5,
     precipitation: [0], snowfall_water_equivalent: [0.5], dew_point_2m: [-8], weathercode: [3]
   }), {});
-  ok('disgelo-rigelo: fallback lineare quando la serie oraria manca (1 valore): 24*(0-(-5))/(5-(-5)) = 12 h -> L4',
-    rfb.metrics.refreezeHours === 12 && badgeOf(rfb, 'freeze_thaw') && badgeOf(rfb, 'freeze_thaw').level === 4,
+  ok('disgelo-rigelo: fallback lineare quando la serie oraria manca (1 valore): 24*(0-(-5))/(5-(-5)) = 12 h -> L3',
+    rfb.metrics.refreezeHours === 12 && badgeOf(rfb, 'freeze_thaw') && badgeOf(rfb, 'freeze_thaw').level === 3,
     `refreezeHours=${rfb.metrics.refreezeHours}`);
 
   // A2) ghiaccio: STESSA ORA T<=0 e (precip>0 o T-Td<=1)
@@ -139,8 +139,9 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     temperature_2m: Ti, precipitation: arr24(0), dew_point_2m: Td3,
     temperature_2m_max: 6, temperature_2m_min: -1
   }), {});
-  ok('ghiaccio: T=-1 e T-Td=0.5 K nella stessa ora (senza pioggia) -> badge ice L1',
-    badgeOf(ric3, 'ice') && badgeOf(ric3, 'ice').level === 1 && ric3.metrics.dewpointDepressionMinK === 0.5);
+  ok('ghiaccio: T=-1 e T-Td=0.5 K nella stessa ora senza pioggia (0 mm/24h) -> NESSUN badge (niente L1 forzato, below_threshold_0.2mm24h)',
+    !badgeOf(ric3, 'ice') && ric3.metrics.dewpointDepressionMinK === 0.5 && ric3.skipped.ice === 'below_threshold_0.2mm24h',
+    JSON.stringify({ ice: !!badgeOf(ric3, 'ice'), skip: ric3.skipped.ice }));
 
   // A3) neve: gate termico Tmin<=0
   const TsnowWarm = arr24(2); TsnowWarm[5] = 0.7; TsnowWarm[6] = 0.7;
@@ -150,8 +151,8 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     snowfall_water_equivalent: (() => { const s = arr24(0); s[5] = 3; return s; })(),
     temperature_2m_max: 2.5, temperature_2m_min: 0.7
   }), {});
-  ok('neve: SWE 3 mm ma Tmin +0.7 C -> NESSUN badge (gate termico Tmin<=0)',
-    !badgeOf(rsnw, 'snow') && rsnw.skipped.snow === 'thermal_gate_tmin_gt_0',
+  ok('neve: SWE 3 mm in ora calda (Tmax +0.7 C, Tmin +0.7) -> NESSUN badge (gate per ora T<=0)',
+    !badgeOf(rsnw, 'snow') && rsnw.skipped.snow === 'snow_only_in_warm_hours',
     JSON.stringify({ snow: !!badgeOf(rsnw, 'snow'), skip: rsnw.skipped.snow }));
   const TsnowCold = arr24(-1);
   const rsnc = SnowIceBadge.computeZoneBadge(zone({
@@ -160,27 +161,32 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     snowfall_water_equivalent: (() => { const s = arr24(0); s[5] = 3; return s; })(),
     temperature_2m_max: -0.5, temperature_2m_min: -2
   }), {});
-  ok('neve: SWE 3 mm con Tmin -2 C -> badge snow L2 (3-5 cm/6 h)',
-    badgeOf(rsnc, 'snow') && badgeOf(rsnc, 'snow').level === 2 && badgeOf(rsnc, 'snow').value === 3);
+  ok('neve: SWE 3 mm a quota 500 m (pianura/collina) in ora T=-1 -> badge snow L1 (soglia 2 cm)',
+    badgeOf(rsnc, 'snow') && badgeOf(rsnc, 'snow').level === 1 && badgeOf(rsnc, 'snow').value === 3);
 
-  // A4) neve: soglie coerenti 1/3/5/10 cm/6h (sotto 1 cm nessun badge se SWE noto)
+  // A4) neve: soglie 24h per fascia 2/5/15/30 cm (<=800 m) e 5/15/30/50 (>800 m)
   function snowZone(sweVal) {
     const p = arr24(0); p[5] = sweVal;
     const s = arr24(0); s[5] = sweVal;
     return zone({ temperature_2m: arr24(-1), precipitation: p, snowfall_water_equivalent: s,
       temperature_2m_max: -0.5, temperature_2m_min: -2 });
   }
-  const r04 = SnowIceBadge.computeZoneBadge(snowZone(0.4), {});
-  ok('neve: SWE 0.4 mm (<1 cm) -> nessun badge, skipped below_threshold_1cm',
-    !badgeOf(r04, 'snow') && r04.skipped.snow === 'below_threshold_1cm', r04.skipped.snow);
-  const r1 = SnowIceBadge.computeZoneBadge(snowZone(1), {});
-  const r3 = SnowIceBadge.computeZoneBadge(snowZone(3), {});
+  const r04 = SnowIceBadge.computeZoneBadge(snowZone(1.9), {});
+  ok('neve: SWE 1.9 mm (<2 cm a quota 500 m) -> nessun badge, skipped below_threshold',
+    !badgeOf(r04, 'snow') && r04.skipped.snow === 'below_threshold', r04.skipped.snow);
+  const r2 = SnowIceBadge.computeZoneBadge(snowZone(2), {});
   const r5 = SnowIceBadge.computeZoneBadge(snowZone(5), {});
-  const r10 = SnowIceBadge.computeZoneBadge(snowZone(10), {});
-  ok('neve: soglie 1/3/5/10 cm/6h -> L1/L2/L3/L4 (confini inclusi)',
-    r1.primary && r1.primary.level === 1 && r3.primary && r3.primary.level === 2 &&
-    r5.primary && r5.primary.level === 3 && r10.primary && r10.primary.level === 4,
-    [r1, r3, r5, r10].map((r) => r.primary && r.primary.level).join('/'));
+  const r15 = SnowIceBadge.computeZoneBadge(snowZone(15), {});
+  const r30 = SnowIceBadge.computeZoneBadge(snowZone(30), {});
+  ok('neve: soglie 2/5/15/30 cm/24h (<=800 m) -> L1/L2/L3/L4 (confini inclusi)',
+    r2.primary && r2.primary.level === 1 && r5.primary && r5.primary.level === 2 &&
+    r15.primary && r15.primary.level === 3 && r30.primary && r30.primary.level === 4,
+    [r2, r5, r15, r30].map((r) => r.primary && r.primary.level).join('/'));
+  const r2m = SnowIceBadge.computeZoneBadge(zone({ temperature_2m: arr24(-1), precipitation: (() => { const p = arr24(0); p[5] = 2; return p; })(), snowfall_water_equivalent: (() => { const q = arr24(0); q[5] = 2; return q; })(), temperature_2m_max: -0.5, temperature_2m_min: -2, elevation_m: 1500 }), {});
+  const r5m = SnowIceBadge.computeZoneBadge(zone({ temperature_2m: arr24(-1), precipitation: (() => { const p = arr24(0); p[5] = 5; return p; })(), snowfall_water_equivalent: (() => { const q = arr24(0); q[5] = 5; return q; })(), temperature_2m_max: -0.5, temperature_2m_min: -2, elevation_m: 1500 }), {});
+  ok('neve montagna >800 m: 2 cm nessun badge, 5 cm L1 (soglie 5/15/30/50)',
+    !badgeOf(r2m, 'snow') && badgeOf(r5m, 'snow') && badgeOf(r5m, 'snow').level === 1 && r5m.metrics.snowBand === 'high',
+    JSON.stringify([r2m.skipped.snow, r5m.metrics.snowBand]));
   // sola fase senza SWE: L1 dichiarato
   const pPh = arr24(0); pPh[5] = 0.5;
   const rPh = SnowIceBadge.computeZoneBadge({
@@ -200,12 +206,22 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     temperature_2m: arr24(-4).map((v, i) => (i === 3 ? -4 : 3)),
     temperature_2m_max: 5, temperature_2m_min: -4
   }), {});
-  ok('gelo: Tmin -4 secco -> badge cold L1 (soglie 0/-5/-10/-15 invariate)',
+  ok('gelo: Tmin -4 secco a quota 500 m -> badge cold L1 (soglie 0/-8/-12/-20)',
     badgeOf(rcc, 'cold') && badgeOf(rcc, 'cold').level === 1 && badgeOf(rcc, 'cold').value === -4);
-  const rext = SnowIceBadge.computeZoneBadge(zone({
+  const r16 = SnowIceBadge.computeZoneBadge(zone({
     temperature_2m: arr24(-16), temperature_2m_max: -15.5, temperature_2m_min: -16
   }), {});
-  ok('gelo: Tmin -16 secco -> extreme_cold L4', badgeOf(rext, 'extreme_cold') && badgeOf(rext, 'extreme_cold').level === 4);
+  ok('gelo: Tmin -16 secco a quota 500 m -> cold L3 (soglia -12, non ancora estremo)',
+    badgeOf(r16, 'cold') && badgeOf(r16, 'cold').level === 3 && badgeOf(r16, 'cold').value === -16);
+  const r16m = SnowIceBadge.computeZoneBadge(zone({
+    temperature_2m: arr24(-16), temperature_2m_max: -15.5, temperature_2m_min: -16, elevation_m: 1500
+  }), {});
+  ok('gelo: Tmin -16 secco in montagna (>800 m) -> cold L2 (soglie -5/-12/-20/-25)',
+    badgeOf(r16m, 'cold') && badgeOf(r16m, 'cold').level === 2);
+  const rext = SnowIceBadge.computeZoneBadge(zone({
+    temperature_2m: arr24(-21), temperature_2m_max: -20.5, temperature_2m_min: -21
+  }), {});
+  ok('gelo: Tmin -21 secco a quota 500 m -> extreme_cold L4 (soglia < -20)', badgeOf(rext, 'extreme_cold') && badgeOf(rext, 'extreme_cold').level === 4);
 
   // A6) vista oraria 1 h: nessun freeze_thaw (serve un ciclo diurno)
   const rh1 = SnowIceBadge.computeZoneBadge({
@@ -269,8 +285,12 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     r12.badges.length === 0, JSON.stringify(r12.badges.map((b) => b.id)));
   const pDay1 = ctx.buildSnowIcePayload(store, 1, 'all');
   const rDay1 = SnowIceBadge.computeZoneBadge(pDay1, {});
-  ok('giorno 1 (SWE 2 mm in 1 h, Tmin -1): snow L1 presente',
-    !!badgeOf(rDay1, 'snow') && badgeOf(rDay1, 'snow').level === 1);
+  ok('giorno 1 (SWE 2 mm in 1 h, Tmin -1), quota 900 m (montagna): sotto soglia 5 cm -> nessun badge snow',
+    !badgeOf(rDay1, 'snow'), JSON.stringify((rDay1.badges || []).map((b) => b.id + ':' + b.level)));
+  const storeLow = { hourly, daily: store.daily, elevation: 500 };
+  const rDay1Low = SnowIceBadge.computeZoneBadge(ctx.buildSnowIcePayload(storeLow, 1, 'all'), {});
+  ok('giorno 1 stesso SWE 2 mm a quota 500 m -> snow L1 (soglia 2 cm)',
+    !!badgeOf(rDay1Low, 'snow') && badgeOf(rDay1Low, 'snow').level === 1);
 }
 
 // ===========================================================================
@@ -303,8 +323,12 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
   const zc = {
     R2_COVERED_RISK_IDS: { rain: 1, wind: 1 },
     isSviluppoActive: false,
+    riskThresholds: () => ({ fillMinLevel: 2 }),
+    riskAggElevation: () => null,
+    currentHour: 'all',
     computeRisksForAgg(agg) { return agg.__risks || []; },
     riskLevelR2: () => 0,
+    riskR2Reason: () => 'r2',
     riskComponentLabel(r) { return r.id; }
   };
   vm.runInNewContext(extractFunc('mergeComponentLists') + '\n' + extractFunc('zoneRiskComponents'), zc);
@@ -319,10 +343,16 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     cb.risk === 3 && cb.cold === 4 && cb.snow === 3 && cb.thunderstorm === 2 && cb.fog === 2 &&
     cb.rain === undefined && cb.wind === undefined, JSON.stringify(cb));
 
-  // C3) computeRisksForAgg: hook zona + regole soglie + coerenza con riskLevelR2
+  // C3) computeRisksForAgg: hook zona + regole soglie (tabella unica 1.3.2.9) + coerenza con riskLevelR2
+  const RLT = {
+    rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60],
+    windByBand: { pianura: [40, 60, 80, 100], collina: [60, 80, 100, 120], montagna: [80, 100, 150, 200] },
+    fogVisM: [1000, 200, 50, 20],
+    heatC: [35, 38, 39, 40], heatPersistThresholds: [37, 38, 39],
+    thunderstorm: { organizedWms: 800, organizedSrh: 80, organizedCape: 150, organizedScp: 1, publicCap: 3 }
+  };
   const cra = {
-    RAIN_LEVEL_THRESHOLDS: [1, 15, 45, 90],
-    WIND_GUST_LEVEL_THRESHOLDS: [25, 40, 60, 80],
+    RISK_LEVEL_THRESHOLDS: RLT,
     currentHour: 'all', currentDay: 0,
     isSviluppoActive: false, isNewIndicesActive: false,
     isThunderstormCode: (c) => c >= 95 && c <= 99,
@@ -337,6 +367,8 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     orgClassOf: () => null
   };
   const block = [
+    extractFunc('riskThresholds'), extractFunc('riskElevBandName'), extractFunc('riskWindBandOf'),
+    extractFunc('riskWindThresholdsFor'), extractFunc('riskAggElevation'),
     extractFunc('riskLevelRainValue'), extractFunc('riskLevelWindValue'),
     extractFunc('riskLevelRainBadge'), extractFunc('riskLevelWindBadge'), extractFunc('riskLevelR2'),
     extractFunc('mergeZoneRiskLists'), extractFunc('computeRisksForAgg')
@@ -345,17 +377,23 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
   function aggOf(o) {
     return Object.assign({ prob: 0, rain: 0, showers: 0, wind: 0, gusts: 0, code: 3, cape: 0,
       severeIndices: {}, hailMetrics: {}, hailSizeMetrics: null, tempMaxRef: null, tempMax: null,
-      tempRefBand: null, fog: null, scLevel: 0, rh850: null, rh700: null }, o);
+      tempRefBand: null, fog: null, scLevel: 0, rh850: null, rh700: null, elevation: null }, o);
   }
-  function lv(list, id) { const r = list.find((x) => x.id === id); return r ? (r.level || 0) : 0; }
+  function lv(list, id) { const r = list.find((x) => x.id === id && !x.info); return r ? (r.level || 0) : 0; }
   const cases = [
-    [aggOf({ rain: 2 }), 'rain', 1], [aggOf({ rain: 20 }), 'rain', 2],
-    [aggOf({ rain: 50 }), 'rain', 3], [aggOf({ rain: 100 }), 'rain', 4],
-    [aggOf({ prob: 61 }), 'rain', 1], [aggOf({ showers: 0.5, prob: 10 }), 'rain', 1],
-    [aggOf({ gusts: 26 }), 'wind', 1], [aggOf({ gusts: 41 }), 'wind', 2],
-    [aggOf({ gusts: 61 }), 'wind', 3], [aggOf({ gusts: 81 }), 'wind', 4],
-    [aggOf({ code: 95 }), 'thunderstorm', 2], [aggOf({ code: 95, severeIndices: { scp: 0.3 } }), 'thunderstorm', 3],
-    [aggOf({ tempMaxRef: 31 }), 'heat', 1], [aggOf({ tempMaxRef: 39 }), 'heat', 4],
+    [aggOf({ rain: 20 }), 'rain', 0], [aggOf({ rain: 21 }), 'rain', 1], [aggOf({ rain: 51 }), 'rain', 2],
+    [aggOf({ rain: 91 }), 'rain', 3], [aggOf({ rain: 131 }), 'rain', 4],
+    [aggOf({ prob: 61 }), 'rain', 0], [aggOf({ showers: 0.5, prob: 10 }), 'rain', 0],
+    [aggOf({ gusts: 41 }), 'wind', 1], [aggOf({ gusts: 61 }), 'wind', 2],
+    [aggOf({ gusts: 81 }), 'wind', 3], [aggOf({ gusts: 101 }), 'wind', 4],
+    [aggOf({ gusts: 61, elevation: 500 }), 'wind', 1], [aggOf({ gusts: 150, elevation: 1200 }), 'wind', 2],
+    [aggOf({ code: 95 }), 'thunderstorm', 2],
+    [aggOf({ code: 95, severeIndices: { scp: 0.3 } }), 'thunderstorm', 2],
+    [aggOf({ code: 95, cape: 500, hailMetrics: { wmaxshear: 900 } }), 'thunderstorm', 3],
+    [aggOf({ code: 95, cape: 500, severeIndices: { srh3: 100, scp: 0 } }), 'thunderstorm', 3],
+    [aggOf({ tempMaxRef: 34 }), 'heat', 0], [aggOf({ tempMaxRef: 35 }), 'heat', 1],
+    [aggOf({ tempMaxRef: 38 }), 'heat', 2], [aggOf({ tempMaxRef: 39 }), 'heat', 3],
+    [aggOf({ tempMaxRef: 40 }), 'heat', 4],
     [aggOf({ cape: 300, hailSizeMetrics: { category: 'large' } }), 'hail', 3],
     [aggOf({ fog: { level: 2, source: 'visibility', visibility: 400, levelHour: 3, score: 80 } }), 'fog', 2]
   ];
@@ -364,20 +402,27 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     const got = lv(cra.computeRisksForAgg(a), id);
     if (got !== exp) { casesOk = false; bad.push([id, exp, got]); }
   }
-  ok('computeRisksForAgg: soglie pioggia/vento/temporale/grandine/caldo/nebbia (16 casi)', casesOk, JSON.stringify(bad));
-  const aHeatM = aggOf({ tempMaxRef: 39, tempRefBand: 'montagna' });
-  ok('computeRisksForAgg: caldo L4 capped a L3 in montagna (uncappedLevel 4)',
-    cra.computeRisksForAgg(aHeatM).find((r) => r.id === 'heat').level === 3 &&
-    cra.computeRisksForAgg(aHeatM).find((r) => r.id === 'heat').uncappedLevel === 4);
+  ok('computeRisksForAgg: soglie pioggia/vento per quota/temporale/grandine/caldo/nebbia (24 casi)', casesOk, JSON.stringify(bad));
+  const infoRain = cra.computeRisksForAgg(aggOf({ prob: 61 })).find((r) => r.id === 'rain');
+  ok('computeRisksForAgg: prob>60% o rovescio sotto soglia -> rain info:true (badge grigio, NON L1 attivo)',
+    !!infoRain && infoRain.info === true && infoRain.level === 1, JSON.stringify(infoRain));
+  const aHeatP = cra.computeRisksForAgg(aggOf({ tempMaxRef: 36, heatPersistLevel: 3 })).find((r) => r.id === 'heat');
+  ok('computeRisksForAgg: persistenza 2 giorni (heatPersistLevel 3) -> heat L3 con threshold 38 e persist true',
+    !!aHeatP && aHeatP.level === 3 && aHeatP.threshold === 38 && aHeatP.persist === true, JSON.stringify(aHeatP));
+  const aHeatD = cra.computeRisksForAgg(aggOf({ tempMaxRef: 36, heatPersistLevel: 2 })).find((r) => r.id === 'heat');
+  ok('computeRisksForAgg: persistenza 2 giorni (>=37) -> heat L2 con threshold 37', !!aHeatD && aHeatD.level === 2 && aHeatD.threshold === 37);
+  const aHeatM = cra.computeRisksForAgg(aggOf({ tempMaxRef: 40, tempRefBand: 'montagna' }));
+  ok('computeRisksForAgg: caldo 40 in montagna -> L4 (nessun cap altimetrico: tempRef e\' gia\' il punto piu\' basso)',
+    aHeatM.find((r) => r.id === 'heat').level === 4 && aHeatM.find((r) => r.id === 'heat').capped === false);
   const aTsRain = aggOf({ code: 95, rain: 5 });
-  ok('computeRisksForAgg: temporale attivo con pioggia 5 mm -> rain soppressa (L<=1), resta thunderstorm L2',
+  ok('computeRisksForAgg: temporale attivo con pioggia 5 mm -> rain soppressa, resta thunderstorm L2',
     lv(cra.computeRisksForAgg(aTsRain), 'rain') === 0 && lv(cra.computeRisksForAgg(aTsRain), 'thunderstorm') === 2);
 
   // coerenza badge <-> fill (riskLevelR2) sugli stessi ingressi
   const coh = [
-    { rain: 2 }, { rain: 20 }, { rain: 50 }, { rain: 100 }, { prob: 61 },
-    { showers: 0.5, prob: 10 }, { gusts: 26 }, { gusts: 41 }, { gusts: 61 }, { gusts: 81 },
-    { rain: 5, code: 95 }, { rain: 20, code: 95 }, { rain: 20, gusts: 70 }, { rain: 0.5, prob: 20 }
+    { rain: 20 }, { rain: 21 }, { rain: 51 }, { rain: 91 }, { rain: 131 }, { prob: 61 },
+    { showers: 0.5, prob: 10 }, { gusts: 41 }, { gusts: 61 }, { gusts: 81 }, { gusts: 101 },
+    { rain: 21, gusts: 70 }, { rain: 0.5, prob: 20 }
   ];
   let cohOk = true; const cohBad = [];
   for (const c of coh) {
@@ -387,11 +432,15 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     const fill = cra.riskLevelR2({ rain: a.rain, gusts: a.gusts, prob: a.prob, code: a.code, showers: a.showers });
     if (badgeMax !== fill) { cohOk = false; cohBad.push([c, badgeMax, fill]); }
   }
-  ok('riskLevelR2 coerente con i badge pioggia/raffiche di computeRisksForAgg (14 casi)', cohOk, JSON.stringify(cohBad));
+  ok('riskLevelR2 coerente con i badge pioggia/raffiche di computeRisksForAgg (13 casi)', cohOk, JSON.stringify(cohBad));
+  const aTsR21 = aggOf({ code: 95, rain: 21 });
+  ok('temporale attivo + pioggia 21 mm (L1): rain L1 soppressa nel badge, resta thunderstorm L2; R2=1 < fillMin 2 (non colora)',
+    lv(cra.computeRisksForAgg(aTsR21), 'rain') === 0 && lv(cra.computeRisksForAgg(aTsR21), 'thunderstorm') === 2 &&
+    cra.riskLevelR2({ rain: 21, code: 95 }) === 1);
 
   // hook zona in computeRisksForAgg: pericoli diversi da punti diversi
-  const zP1 = aggOf({ gusts: 45, __snowIce: [{ id: 'snow', level: 3, value: 6 }] });
-  const zP2 = aggOf({ gusts: 0, __snowIce: [{ id: 'snow', level: 1, value: 1 }, { id: 'cold', level: 2, temp: -9, value: -9 }, { id: 'ice', level: 1, value: 2 }], rain: 20 });
+  const zP1 = aggOf({ gusts: 66, __snowIce: [{ id: 'snow', level: 3, value: 6 }] });
+  const zP2 = aggOf({ gusts: 0, __snowIce: [{ id: 'snow', level: 1, value: 2 }, { id: 'cold', level: 2, temp: -9, value: -9 }, { id: 'ice', level: 1, value: 2 }], rain: 51 });
   const zAgg = aggOf({ _zonePointAggs: [zP1, zP2] });
   const zRisks = cra.computeRisksForAgg(zAgg);
   ok('computeRisksForAgg(_zonePointAggs): vento L2 da P1 + pioggia L2 da P2 + neve L3 + gelo L2 + ghiaccio L1 (per-pericolo)',
@@ -442,8 +491,8 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
 
 // ---------- wiring delle modifiche nel client reale ----------
 {
-  ok('wiring: buildSnowIcePayload usata in computeAggregateForStore con currentDay/currentHour',
-    /snowIcePayload = buildSnowIcePayload\(store, currentDay, currentHour\);/.test(src));
+  ok('wiring: buildSnowIcePayload usata in computeAggregateForStore con currentDay/currentHour e fromHour (finestra)',
+    /snowIcePayload = buildSnowIcePayload\(store, currentDay, currentHour, \(_winAgg\.active \? _wStart : 0\)\);/.test(src));
   ok('wiring: DPCZ.computeAgg allega i punti della zona ai modelli A e B',
     /attachZonePointAggs\(aggA, allPointAggsFor\(zi, modelA\)\);/.test(src) &&
     /attachZonePointAggs\(aggB, allPointAggsFor\(zi, 'ecmwf_ifs'\)\);/.test(src));
@@ -461,11 +510,11 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     /maxIdx/.test(est) && /for \(var j = maxIdx \+ 1;/.test(est) && /valid >= 6/.test(est));
   ok('wiring: ghiaccio same-hour in buildMetrics (freezingMoistureSameHour)',
     /freezingMoistureSameHour = true;/.test(src) && /T !== null && T <= 0 &&/.test(src));
-  ok('wiring: neve gate termico tMin <= 0 e L1 solo >=1cm con SWE noto',
-    /var snowSignal = tMin !== null && tMin <= 0 && \(snowByPhase \|\| snowBySwe\);/.test(src) &&
-    /if \(!snowLevel\) snowSignal = false;/.test(src));
-  ok('testo: riga livello neve L1 = 1-3 cm/6 h coerente con soglia 1 cm',
-    /Neve prevista \(accumuli 1-3 cm\/6 h\)/.test(src) && !/accumuli < 3 cm\/6 h/.test(src));
+  ok('wiring: neve gate per ora (SWE in ore T<=0) e L1 solo a soglia raggiunta (snowLevel24h per fascia)',
+    /var snowSignal = coldSnowPhaseSameHour \|\| \(swe24h !== null && swe24h > 0\);/.test(src) &&
+    /if \(!snowLevel\) snowSignal = false;/.test(src) && /function snowLevel24h\(cm24, elevM\)/.test(src));
+  ok('testo: riga livello neve con soglie 24h per fascia (riskSnowThresholdText), nessun cm/6 h',
+    /case 'snow':\s+return \['Neve prevista', 'Neve moderata', 'Neve abbondante', 'Neve estrema'\]\[r\.level - 1\] \+ ' \(' \+ riskSnowThresholdText\(r\.level\) \+ '\)';/.test(src) && !/accumuli < 3 cm\/6 h/.test(src) && !/cm\/6 h/.test(extractFunc('riskLevelLine')));
   ok('sw.js: CACHE_NAME coerente con APP_FILE (' + appVersion() + ')', swSrc.indexOf("var CACHE_NAME = 'mri-" + appVersion() + "';") >= 0);
 }
 

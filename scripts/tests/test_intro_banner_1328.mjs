@@ -37,15 +37,16 @@ function check(name, cond, detail) {
 // ===========================================================================
 // A) STATICI
 // ===========================================================================
-check('A1: versione 1.3.2.8 (BUILD 271, 2026-12-25), APP_VERSION/APP_FILE/CACHE_NAME coerenti',
-  APP_VER === '1.3.2.8' &&
-  html.includes("const APP_VERSION = '1.3.2.8';") &&
-  /^VERSION=1\.3\.2\.8\nBUILD=271\nDATE=2026-12-25\nAPP_FILE=mri-light-1\.3\.2\.8\.html\n/.test(versionTxt) &&
-  swSrc.includes("var CACHE_NAME = 'mri-1.3.2.8';") &&
-  /version: '1\.3\.2\.8', date: '2026-12-25'/.test(html), { ver: APP_VER });
+const _vEsc = APP_VER.replace(/\./g, '\\.');
+check('A1: versione attiva ' + APP_VER + ' (1.3.2.9 BUILD 272), APP_VERSION/APP_FILE/CACHE_NAME coerenti',
+  APP_VER === '1.3.2.9' &&
+  html.includes("const APP_VERSION = '1.3.2.9';") &&
+  new RegExp('^VERSION=' + _vEsc + '\\nBUILD=272\\nDATE=2026-12-28\\nAPP_FILE=mri-light-' + _vEsc + '\\.html\\n').test(versionTxt) &&
+  swSrc.includes("var CACHE_NAME = 'mri-1.3.2.9';") &&
+  /version: '1\.3\.2\.9', date: '2026-12-28'/.test(html), { ver: APP_VER });
 
-check('A2: gusto del test: il file attivo e\' mri-light-1.3.2.8.html',
-  path.basename(HTML_PATH) === 'mri-light-1.3.2.8.html');
+check('A2: gusto del test: il file attivo e\' mri-light-1.3.2.9.html',
+  path.basename(HTML_PATH) === 'mri-light-1.3.2.9.html');
 
 const secMatch = html.match(/<section id="intro-banner"[^>]*>/);
 check('A3: markup #intro-banner: role="region", aria-label, tabindex="-1", hidden di default, prima del header',

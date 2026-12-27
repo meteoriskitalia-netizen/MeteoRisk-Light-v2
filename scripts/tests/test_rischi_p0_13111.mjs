@@ -1,6 +1,9 @@
 #!/usr/bin/env node
-// TEST 1.3.1.11 (BUILD 249) - MAPPA RISCHI P0:
-//   A) nebbia da visibility (WMO: <1000 m L1, <500 L2, <200 L3, <50 L4;
+// TEST 1.3.1.11 (BUILD 249) - MAPPA RISCHI P0 (aggiornato 1.3.2.9: soglie
+// dalla TABELLA UNICA RISK_LEVEL_THRESHOLDS: pioggia 24h 20/50/90/130, 1h
+// 10/25/40/60; vento per quota 40/60/80/100 - 60/80/100/120 - 80/100/150/200;
+// nebbia 1000/200/50/20 m; L1 solo badge; prob>60% e rovesci = info):
+//   A) nebbia da visibility (WMO: <1000 m L1 solo badge, <200 L2, <50 L3, <20 L4;
 //      visibile di default; fallback codice WMO 45/48 L1 dove visibility manca;
 //      visibility/cloud_cover/snowfall_water_equivalent in HOURLY_PARAMS);
 //   B) scala unica badge <-> fill (stesse soglie pioggia/raffiche per R2 e
@@ -48,7 +51,8 @@ function extractFunc(name) {
     'var FOG_WIND_CALM = 4.0, FOG_WIND_MIXED = 22.0;',
     'var FOG_RH_LOW = 80.0, FOG_RH_HIGH = 100.0;',
     'var FOG_COLOR_MIN_SCORE = 75, FOG_COLOR_MAX_WIND_KMH = 4.0, FOG_COLOR_MIN_RH = 95.0;',
-    'var FOG_VIS_L1 = 1000, FOG_VIS_L2 = 500, FOG_VIS_L3 = 200, FOG_VIS_L4 = 50;',
+    'var RISK_LEVEL_THRESHOLDS = { fogVisM: [1000, 200, 50, 20] };',
+    extractFunc('riskThresholds'),
     extractFunc('fogLevelFromVisibility'),
     extractFunc('fogScoreC'),
     extractFunc('fogViewForStore'),
@@ -59,8 +63,8 @@ function extractFunc(name) {
   vm.runInNewContext(code, ctx);
 
   const t = (v, exp) => ok(`fogLevelFromVisibility(${v}) = ${exp}`, ctx.fogLevelFromVisibility(v) === exp, 'got ' + ctx.fogLevelFromVisibility(v));
-  t(1200, 0); t(1000, 0); t(999.9, 1); t(500, 1); t(499, 2);
-  t(200, 2); t(199, 3); t(50, 3); t(49, 4); t(0, 4); t(null, 0); t(undefined, 0);
+  t(1200, 0); t(1000, 0); t(999.9, 1); t(500, 1); t(200, 1); t(199.9, 2);
+  t(50, 2); t(49.9, 3); t(20, 3); t(19.9, 4); t(0, 4); t(null, 0); t(undefined, 0);
 
   function store(vis, codes) {
     const hourly = {
@@ -75,15 +79,15 @@ function extractFunc(name) {
   // visibility prevista alla stessa ora: gradazione di densita'
   const v1 = Array(24).fill(5000); v1[3] = 400; v1[6] = 150; v1[9] = 40; v1[12] = 700;
   const r1 = ctx.fogViewForStore(store(v1, Array(24).fill(3)));
-  ok('day: ora piu\' severa = vis 40 m -> L4, source visibility', r1.fogLevel === 4 && r1.fogLevelHour === 9 && r1.fogLevelVisibility === 40 && r1.fogLevelSource === 'visibility');
-  ok('oraria: livelli per ora [3]=2 [6]=3 [9]=4 [12]=1 (700 m <1000) [0]=0',
-    r1.fogLevels[3] === 2 && r1.fogLevels[6] === 3 && r1.fogLevels[9] === 4 && r1.fogLevels[12] === 1 && r1.fogLevels[0] === 0);
+  ok('day: ora piu\' severa = vis 40 m (<50) -> L3, source visibility', r1.fogLevel === 3 && r1.fogLevelHour === 9 && r1.fogLevelVisibility === 40 && r1.fogLevelSource === 'visibility');
+  ok('oraria: livelli per ora [3]=1 [6]=2 [9]=3 [12]=1 (700 m <1000) [0]=0',
+    r1.fogLevels[3] === 1 && r1.fogLevels[6] === 2 && r1.fogLevels[9] === 3 && r1.fogLevels[12] === 1 && r1.fogLevels[0] === 0);
   ok('oraria: source visibility solo dove c\'e\' nebbia', r1.fogSources[6] === 'visibility' && r1.fogSources[0] === null);
 
   // pari livello: vince la visibilita' piu' bassa
   const v2 = Array(24).fill(5000); v2[2] = 450; v2[8] = 300;
   const r2 = ctx.fogViewForStore(store(v2, Array(24).fill(3)));
-  ok('pari livello L2: vince la visibility minore (300 m, ora 8)', r2.fogLevel === 2 && r2.fogLevelHour === 8 && r2.fogLevelVisibility === 300);
+  ok('pari livello L1: vince la visibility minore (300 m, ora 8)', r2.fogLevel === 1 && r2.fogLevelHour === 8 && r2.fogLevelVisibility === 300);
 
   // fallback WMO 45/48 dove visibility NON c'e'
   const c45 = Array(24).fill(3); c45[5] = 45;
@@ -99,9 +103,9 @@ function extractFunc(name) {
   const r6 = ctx.fogViewForStore(store(v3, c3));
   ok('ora con visibility null + codice 48 -> fallback L1 ora 4', r6.fogLevel === 1 && r6.fogLevelHour === 4 && r6.fogLevelSource === 'wmo_code');
 
-  const lblVis = ctx.fogWindowLabelC({ source: 'visibility', visibility: 400, level: 2, hour: 3 });
+  const lblVis = ctx.fogWindowLabelC({ source: 'visibility', visibility: 150, level: 2, hour: 3 });
   const lblCod = ctx.fogWindowLabelC({ source: 'wmo_code', code: 45, level: 1, hour: 5 });
-  ok('etichetta badge: mostra la visibilita\' prevista (400 m) e la densita\'', /400 m/.test(lblVis) && /fitta|500/.test(lblVis) && /03:00/.test(lblVis));
+  ok('etichetta badge: mostra la visibilita\' prevista (150 m) e la densita\' (< 200 m)', /150 m/.test(lblVis) && /fitta|< 200/.test(lblVis) && /03:00/.test(lblVis));
   ok('etichetta badge: fallback dice codice WMO 45 e visibilita\' non disponibile', /WMO 45/.test(lblCod) && /non disponibile/.test(lblCod));
 }
 
@@ -137,8 +141,16 @@ function extractFunc(name) {
 {
   const code = [
     extractFunc('isThunderstormCode'),
-    'var RAIN_LEVEL_THRESHOLDS = [1, 15, 45, 90];',
-    'var WIND_GUST_LEVEL_THRESHOLDS = [25, 40, 60, 80];',
+    'var RISK_LEVEL_THRESHOLDS = ' + JSON.stringify({
+      rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60],
+      windByBand: { pianura: [40, 60, 80, 100], collina: [60, 80, 100, 120], montagna: [80, 100, 150, 200] },
+      fogVisM: [1000, 200, 50, 20]
+    }) + ';',
+    extractFunc('riskThresholds'),
+    extractFunc('riskElevBandName'),
+    extractFunc('riskWindBandOf'),
+    extractFunc('riskWindThresholdsFor'),
+    extractFunc('riskAggElevation'),
     extractFunc('riskLevelRainValue'),
     extractFunc('riskLevelWindValue'),
     extractFunc('riskLevelRainBadge'),
@@ -151,62 +163,76 @@ function extractFunc(name) {
   const ctx = {};
   vm.runInNewContext(code, ctx);
 
-  const rv = [[0.5, 0], [1, 0], [1.01, 1], [15, 1], [15.01, 2], [45, 2], [45.01, 3], [90, 3], [90.01, 4]];
-  ok('soglie pioggia badge/fill = >1/15/45/90',
+  const rv = [[19.99, 0], [20, 0], [20.01, 1], [50, 1], [50.01, 2], [90, 2], [90.01, 3], [130, 3], [130.01, 4]];
+  ok('soglie pioggia 24h badge/fill = >20/50/90/130 mm',
     rv.every(([v, e]) => ctx.riskLevelRainValue(v) === e));
-  const wv = [[25, 0], [25.01, 1], [40, 1], [40.01, 2], [60, 2], [60.01, 3], [80, 3], [80.01, 4]];
-  ok('soglie raffiche badge/fill = >25/40/60/80',
-    wv.every(([v, e]) => ctx.riskLevelWindValue(v) === e));
+  const rvh = [[9.99, 0], [10, 0], [10.01, 1], [25, 1], [25.01, 2], [40, 2], [40.01, 3], [60, 3], [60.01, 4]];
+  ok('soglie pioggia 1h = >10/25/40/60 mm/h (finestra separata)',
+    rvh.every(([v, e]) => ctx.riskLevelRainValue(v, true) === e));
+  const wv = [[40, 0], [40.01, 1], [60, 1], [60.01, 2], [80, 2], [80.01, 3], [100, 3], [100.01, 4]];
+  ok('soglie raffiche pianura (<300 m, quota null) = >40/60/80/100',
+    wv.every(([v, e]) => ctx.riskLevelWindValue(v) === e && ctx.riskLevelWindValue(v, 100) === e && ctx.riskLevelWindValue(v, null) === e));
+  ok('soglie raffiche collina 300-800 m = >60/80/100/120',
+    [[60, 0], [60.01, 1], [80, 1], [80.01, 2], [100, 2], [100.01, 3], [120, 3], [120.01, 4]].every(([v, e]) => ctx.riskLevelWindValue(v, 500) === e));
+  ok('soglie raffiche montagna >800 m = >80/100/150/200',
+    [[80, 0], [80.01, 1], [100, 1], [100.01, 2], [150, 2], [150.01, 3], [200, 3], [200.01, 4]].every(([v, e]) => ctx.riskLevelWindValue(v, 1500) === e));
 
   const cases = [
-    [{ rain: 20 }, 2], [{ gusts: 43.6 }, 2], [{ rain: 20, gusts: 43.6 }, 2],
-    [{ rain: 0.5, prob: 61 }, 1], [{ rain: 0.5, prob: 20 }, 0],
-    [{ rain: 0.5, prob: 20, showers: 0.2 }, 1],
-    [{ rain: 5, code: 95 }, 0], [{ rain: 20, code: 95 }, 2],
-    [{ rain: 20, gusts: 70 }, 3], [{ rain: 50, gusts: 70 }, 3], [{ rain: 100, gusts: 70 }, 4],
-    [{ gusts: 81 }, 4], [{ gusts: 61 }, 3], [{ gusts: 41 }, 2], [{ gusts: 26 }, 1],
+    [{ rain: 21 }, 1], [{ gusts: 43.6 }, 1], [{ rain: 21, gusts: 43.6 }, 1],
+    [{ rain: 0.5, prob: 61 }, 0], [{ rain: 0.5, prob: 20 }, 0],
+    [{ rain: 0.5, prob: 20, showers: 0.2 }, 0],
+    [{ rain: 5, code: 95 }, 0], [{ rain: 21, code: 95 }, 1],
+    [{ rain: 21, gusts: 70 }, 2], [{ rain: 55, gusts: 70 }, 2], [{ rain: 131, gusts: 70 }, 4],
+    [{ gusts: 41 }, 1], [{ gusts: 61 }, 2], [{ gusts: 81 }, 3], [{ gusts: 101 }, 4],
   ];
   let allOk = true; const bad = [];
   for (const [o, e] of cases) {
     const got = ctx.riskLevelR2(o);
     if (got !== e) { allOk = false; bad.push([JSON.stringify(o), e, got]); }
   }
-  ok('riskLevelR2 allineato al badge (pioggia/raffiche/prob/conv/temporale)', allOk, JSON.stringify(bad));
-  ok('reason pioggia usa le stesse soglie (>90/>45/>15/>1)',
-    ctx.riskR2Reason({ rain: 91 }) === 'pioggia oltre 90 mm' &&
-    ctx.riskR2Reason({ rain: 46 }) === 'pioggia oltre 45 mm' &&
-    ctx.riskR2Reason({ rain: 16 }) === 'pioggia oltre 15 mm' &&
-    ctx.riskR2Reason({ rain: 2 }) === 'pioggia oltre 1 mm');
-  ok('reason raffiche usa le stesse soglie (>80/>60/>40/>25)',
-    ctx.riskR2Reason({ gusts: 81 }) === 'raffiche oltre 80 km/h' &&
-    ctx.riskR2Reason({ gusts: 61 }) === 'raffiche oltre 60 km/h' &&
-    ctx.riskR2Reason({ gusts: 41 }) === 'raffiche oltre 40 km/h' &&
-    ctx.riskR2Reason({ gusts: 26 }) === 'raffiche oltre 25 km/h');
-  ok('reason probabilita\' >60% -> pioggia L1',
-    ctx.riskLevelR2({ rain: 0.5, prob: 61 }) === 1 && /60%/.test(ctx.riskR2Reason({ rain: 0.5, prob: 61 })));
+  ok('riskLevelR2 allineato al badge (pioggia 24h/raffiche per quota; prob/rovesci = info, non L1)', allOk, JSON.stringify(bad));
+  ok('riskLevelR2 con quota: collina e montagna abbassano il livello alle stesse raffiche',
+    ctx.riskLevelR2({ gusts: 61 }, false, 500) === 1 && ctx.riskLevelR2({ gusts: 61 }, false, 1500) === 0 &&
+    ctx.riskLevelR2({ gusts: 101 }, false, 500) === 3 && ctx.riskLevelR2({ gusts: 101 }, false, 1500) === 2);
+  ok('reason pioggia usa le stesse soglie (24h >130/>90/>50/>20 mm; 1h >60/>40/>25/>10 mm/h)',
+    ctx.riskR2Reason({ rain: 131 }) === 'pioggia oltre 130 mm/24h' &&
+    ctx.riskR2Reason({ rain: 91 }) === 'pioggia oltre 90 mm/24h' &&
+    ctx.riskR2Reason({ rain: 51 }) === 'pioggia oltre 50 mm/24h' &&
+    ctx.riskR2Reason({ rain: 21 }) === 'pioggia oltre 20 mm/24h' &&
+    ctx.riskR2Reason({ rain: 61 }, true) === 'pioggia oltre 60 mm/h' &&
+    ctx.riskR2Reason({ rain: 41 }, true) === 'pioggia oltre 40 mm/h');
+  ok('reason raffiche usa le soglie per fascia (pianura >100/>80/>60/>40)',
+    ctx.riskR2Reason({ gusts: 101 }) === 'raffiche oltre 100 km/h (pianura <300 m)' &&
+    ctx.riskR2Reason({ gusts: 81 }) === 'raffiche oltre 80 km/h (pianura <300 m)' &&
+    ctx.riskR2Reason({ gusts: 61 }) === 'raffiche oltre 60 km/h (pianura <300 m)' &&
+    ctx.riskR2Reason({ gusts: 41 }) === 'raffiche oltre 40 km/h (pianura <300 m)' &&
+    ctx.riskR2Reason({ gusts: 85 }, false, 1500) === 'raffiche oltre 80 km/h (montagna >800 m)' &&
+    ctx.riskR2Reason({ gusts: 121 }, false, 500) === 'raffiche oltre 120 km/h (collina 300-800 m)');
+  ok('probabilita\' >60% da sola NON e\' piu\' L1 (badge informativo): riskLevelR2 = 0',
+    ctx.riskLevelR2({ rain: 0.5, prob: 61 }) === 0 && ctx.riskLevelRainBadge({ prob: 61 }) === 0);
 
   // R2_COVERED: temporale fuori, rain/wind coperti da R2 allineato
   ok('R2_COVERED_RISK_IDS = { rain: 1, wind: 1 } (thunderstorm tolto)',
     /var R2_COVERED_RISK_IDS = \{ rain: 1, wind: 1 \};/.test(src) &&
     !/R2_COVERED_RISK_IDS = \{[^}]*thunderstorm/.test(src));
-  ok('computeRisksForAgg usa le stesse funzioni di soglia del fill',
-    /riskLevelRainValue\(agg\.rain\)/.test(src) && /riskLevelWindValue\(windGustActive\)/.test(src));
+  ok('computeRisksForAgg usa le stesse funzioni di soglia del fill (con quota e finestra oraria)',
+    /riskLevelRainValue\(agg\.rain, _isHourlyView\)/.test(src) && /riskLevelWindValue\(windGustActive, _elevAgg\)/.test(src));
   const r2store = extractFunc('computeR2ForStore');
   ok('computeR2ForStore: giornaliera su cumulata 24 h con riskLevelR2 (niente piu\' soglie orarie su cumulate)',
-    /daily\.precipitation_sum/.test(r2store) && /riskLevelR2\(r2in\)/.test(r2store) &&
+    /daily\.precipitation_sum/.test(r2store) && /riskLevelR2\(r2in, false, elev\)/.test(r2store) &&
     !/rain > 0\.2/.test(src.slice(src.indexOf('function riskLevelR2('), src.indexOf('function riskRainReason'))));
   ok('nessuna vecchia soglia oraria 0.2/1/15/45 in riskLevelR2', !/rain > 0\.2/.test(extractFunc('riskLevelR2')) && !/gusts > 50/.test(src.slice(src.indexOf('function riskLevelR2'), src.indexOf('function computeR2ForStore'))));
   ok('zoneRiskComponents non salta piu\' supercell evento', !/r\.id === 'supercell' && !r\.potential/.test(src));
 
-  // componenti del fill: temporale e supercell evento entrano come componenti
-  const zrcCode = "var R2_COVERED_RISK_IDS = { rain: 1, wind: 1 };\n" + extractFunc('zoneRiskComponents');
+  // componenti del fill: temporale entra come componente; supercell OFF escluso; L1 escluso (solo badge)
+  const zrcCode = "var R2_COVERED_RISK_IDS = { rain: 1, wind: 1 };\nvar RISK_LEVEL_THRESHOLDS = { fillMinLevel: 2 };\nfunction riskThresholds(){ return RISK_LEVEL_THRESHOLDS; }\nfunction riskAggElevation(){ return null; }\nfunction riskLevelR2(){ return 0; }\nfunction riskR2Reason(){ return 'r2'; }\n" + extractFunc('zoneRiskComponents');
   const zc = {
     isSviluppoActive: false,
     computeRisksForAgg() {
       return [
         { id: 'rain', level: 2 }, { id: 'wind', level: 3 }, { id: 'thunderstorm', level: 2 },
-        { id: 'fog', level: 2 }, { id: 'supercell', level: 3, potential: false, convEvent: true },
-        { id: 'xinfo', level: 1, info: true }
+        { id: 'fog', level: 1 }, { id: 'fog', level: 2 }, { id: 'supercell', level: 3, potential: false, convEvent: true },
+        { id: 'snow_possible', level: 1, heuristic: true }, { id: 'xinfo', level: 1, info: true }
       ];
     },
     riskComponentLabel(r) { return r.id; },
@@ -214,10 +240,16 @@ function extractFunc(name) {
   vm.runInNewContext(zrcCode, zc);
   const comps = zc.zoneRiskComponents({ r2Level: 3, r2Reason: 'r2', prob: 0, rain: 0 });
   const ids = comps.map(c => c.id + ':' + c.level).sort();
-  ok('componenti: risk(R2), thunderstorm, fog, supercell evento; niente rain/wind/info',
+  ok('componenti fill: risk(R2), thunderstorm, fog L2; esclusi L1 (fog L1, snow_possible), supercell OFF, rain/wind/info',
     ids.includes('risk:3') && ids.includes('thunderstorm:2') && ids.includes('fog:2') &&
-    ids.includes('supercell:3') && !ids.some(x => x.startsWith('rain')) &&
-    !ids.some(x => x.startsWith('wind')) && !ids.some(x => x.startsWith('xinfo')), JSON.stringify(ids));
+    !ids.some(x => x.startsWith('fog:1')) && !ids.some(x => x.startsWith('supercell')) &&
+    !ids.some(x => x.startsWith('snow_possible')) &&
+    !ids.some(x => x.startsWith('rain')) && !ids.some(x => x.startsWith('wind')) && !ids.some(x => x.startsWith('xinfo')),
+    JSON.stringify(ids));
+  zc.isSviluppoActive = true;
+  const compsOn = zc.zoneRiskComponents({ r2Level: 0, r2Reason: 'r2', prob: 0, rain: 0 });
+  ok('componenti fill con Sviluppo ON: supercell evento entra (livello >=2)',
+    compsOn.some(c => c.id === 'supercell' && c.level === 3), JSON.stringify(compsOn.map(c => c.id + ':' + c.level)));
 
   // dual merge: a pari livello vince la voce ATTIVA (non info)
   const mergeCode = extractFunc('mergeRiskLists');

@@ -54,16 +54,17 @@ failFast('fmtNum non estratta', typeof ctx.fmtNum === 'function');
 
 // ---------- 3. strutturale: updateUI usa fmtNum per temp/raffiche/prob/rain ----------
 {
-  ok('updateUI: val-temp usa fmtNum(...,1)',
-    /document\.getElementById\('val-temp'\)\.innerText = .*fmtNum\(dMax,1\).*fmtNum\(dMin,1\)/.test(src) &&
-    /document\.getElementById\('val-temp'\)\.innerText = .*fmtNum\(hourData\.temp,1\)/.test(src));
-  ok('updateUI: val-wind (raffiche) usa fmtNum(...,1)',
-    /document\.getElementById\('val-wind'\)\.innerText = .*fmtNum\(rafficaMax,1\)/.test(src));
-  ok('updateUI: val-prob usa fmtNum(...,0)',
-    /document\.getElementById\('val-prob'\)\.innerText = .*fmtNum\(prob,0\)/.test(src));
-  ok('updateUI: val-rain usa fmtNum(...,1)',
-    /document\.getElementById\('val-rain'\)\.innerText = .*fmtNum\(daily\.precipitation_sum\[currentDay\] \?\? 0,1\)/.test(src) &&
-    /document\.getElementById\('val-rain'\)\.innerText = .*fmtNum\(hourData\.precip,1\)/.test(src));
+  // 1.3.2.9 - i valori mostrati vengono dall'aggregato risk (pointMax / driver / tempRef):
+  // il controllo resta sulla formattazione fmtNum (1 decimale per temperature/vento/pioggia, 0 per probabilita).
+  ok('updateUI: val-temp usa fmtNum(...,1) (dMax/dMin o _tMaxShow/_tMinShow; oraria _tHor)',
+    /document\.getElementById\('val-temp'\)\.innerText = .*fmtNum\((dMax|_tMaxShow),1\).*fmtNum\((dMin|_tMinShow),1\)/.test(src) &&
+    /document\.getElementById\('val-temp'\)\.innerText = .*fmtNum\((hourData\.temp|_tHor),1\)/.test(src));
+  ok('updateUI: val-wind (raffiche) usa fmtNum(...,1) (rafficaMax o _showGust)',
+    /document\.getElementById\('val-wind'\)\.innerText = .*fmtNum\((rafficaMax|_showGust),1\)/.test(src));
+  ok('updateUI: val-prob usa fmtNum(...,0) (prob o _showProb)',
+    /document\.getElementById\('val-prob'\)\.innerText = .*fmtNum\((prob|_showProb),0\)/.test(src));
+  ok('updateUI: val-rain usa fmtNum(...,1) (cumulata giornaliera o _showRain)',
+    /document\.getElementById\('val-rain'\)\.innerText = .*fmtNum\((_showRain|daily\.precipitation_sum\?\.\[currentDay\] \?\? 0|hourData\.precip),1\)/.test(src));
 }
 
 // ---------- 4. strutturale: etichetta "Provincia di " SOLO per le province ----------
