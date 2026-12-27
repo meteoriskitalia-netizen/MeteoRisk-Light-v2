@@ -104,9 +104,12 @@ run radar prosegue.
 
 ## Schema 2 e compatibilita' con lo schema 1
 
-`data/radar/nowcast_verification.json` conserva **intatto** il riassunto
-schema 1 (i 49 casi, `decision_rule`, `leads`, `beats_persistence`, ...). Il
-modulo aggiunge in coda:
+`data/radar/nowcast_verification.json` conserva **intatte le metriche** del
+riassunto schema 1 (i 49 casi, `decision_rule`, `leads`, `beats_persistence`,
+...). Dal 2026-12-28 il top-level `generated_at` avanza a ogni aggiornamento
+della serie (= `series.generated_at`, campo canonico di freschezza); l'istante
+originale del riassunto schema 1 resta in `summary_generated_at` e il blocco
+`freshness` lo dichiara. Il modulo aggiunge in coda:
 
 ```json
 {
@@ -114,8 +117,11 @@ modulo aggiunge in coda:
   "schema_version": 2,
   "compatibility": {
     "previous_schema": "meteorisk.nowcast_verification/1",
-    "summary_keys_preserved": true
+    "summary_keys_preserved": true,
+    "canonical_freshness_field": "generated_at"
   },
+  "summary_generated_at": "2026-11-24T11:26:55Z",
+  "freshness": {"canonical_field": "generated_at", "series_generated_at": "..."},
   "series": {
     "schema": "meteorisk.nowcast_verification_series/1",
     "retention_days": 7,
@@ -128,8 +134,10 @@ modulo aggiunge in coda:
 ```
 
 Un lettore dello schema 1 continua a leggere le stesse chiavi con gli stessi
-valori (verificato nel test `test_schema2_keeps_schema1_summary`). Le chiavi
-nuove sono additive: un lettore che ignora `series` non cambia comportamento.
+valori metrici; l'unica chiave che avanza e' `generated_at` (freschezza del
+documento), con l'originale preservato in `summary_generated_at` (verificato
+nel test `test_schema2_keeps_schema1_summary`). Le chiavi nuove sono additive:
+un lettore che ignora `series` non cambia comportamento.
 La serie ha retention **7 giorni** e non viene riscritta quando non ci sono
 righe nuove (nessun commit ogni 10 minuti a vuoto). Costo MISURATO: 54 righe
 = 59.967 byte (1.110 B/riga); a 144 slot/giorno × 3 lead × 3 soglie = 1.296

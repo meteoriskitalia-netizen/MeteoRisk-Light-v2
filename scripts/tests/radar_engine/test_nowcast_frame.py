@@ -100,8 +100,79 @@ def test_latest_sri_slot_ms_reads_lastProducts(monkeypatch):
                                         "period": "PT5M"}]})
 
     monkeypatch.setattr(nfrm.urllib.request, "urlopen", _fake_urlopen)
-    assert nfrm.latest_sri_slot_ms() == T0
+    # 2026-12-28: l'ancora si valida contro l'orologio (controllo di
+    # freschezza): now_ms esplicito per non dipendere dalla data reale.
+    assert nfrm.latest_sri_slot_ms(now_ms=T0 + STEP_MS,
+                                   retry_wait_s=0) == T0
     assert "findLastProductByType?type=SRI" in seen["url"]
+
+
+def test_latest_sri_slot_ms_retries_stale_with_cache_buster(monkeypatch):
+    """Cache stale Akamai (27/12: SRI al 15/12): la prima risposta e' vecchia
+    di giorni, il retry con `&_=` deve restituire lo slot fresco."""
+    stale = T0 - 20 * 86400 * 1000      # 20 giorni prima
+    fresh = T0
+
+    class _Resp(object):
+        def __init__(self, payload):
+            self._raw = json.dumps(payload).encode("utf-8")
+
+        def read(self):
+            return self._raw
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    urls = []
+
+    def _fake_urlopen(req, timeout=None):
+        urls.append(req.full_url)
+        ts = stale if len(urls) == 1 else fresh
+        return _Resp({"lastProducts": [{"productType": "SRI", "time": ts,
+                                        "period": "PT5M"}]})
+
+    monkeypatch.setattr(nfrm.urllib.request, "urlopen", _fake_urlopen)
+    got = nfrm.latest_sri_slot_ms(now_ms=T0 + STEP_MS, retry_wait_s=0)
+    assert got == fresh
+    assert len(urls) == 2
+    assert "findLastProductByType?type=SRI" in urls[0]
+    assert "&_=" in urls[1]
+    assert "&_=" not in urls[0]
+
+
+def test_latest_sri_slot_ms_all_stale_raises_fail_open_input(monkeypatch):
+    """Se tutti i tentativi restano stale si solleva: _gate risponde
+    needed=true (fail-open), mai needed=false su un'ancora vecchia."""
+    stale = T0 - 20 * 86400 * 1000
+
+    class _Resp(object):
+        def __init__(self, payload):
+            self._raw = json.dumps(payload).encode("utf-8")
+
+        def read(self):
+            return self._raw
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    calls = []
+
+    def _fake_urlopen(req, timeout=None):
+        calls.append(req.full_url)
+        return _Resp({"lastProducts": [{"productType": "SRI", "time": stale,
+                                        "period": "PT5M"}]})
+
+    monkeypatch.setattr(nfrm.urllib.request, "urlopen", _fake_urlopen)
+    with pytest.raises(Exception) as exc:
+        nfrm.latest_sri_slot_ms(now_ms=T0 + STEP_MS, retry_wait_s=0)
+    assert "stale_latest_product" in str(exc.value)
+    assert len(calls) == 3
 
 
 # ---------------------------------------------------------------------------
@@ -270,6 +341,17 @@ def test_gate_only_local_file(tmp_path, monkeypatch):
         raise RuntimeError("dpc giu")
 
     monkeypatch.setattr(nfrm, "latest_sri_slot_ms", _dpc_boom)
+    assert nfrm.main(["--gate-only", "--nowcast-json", str(path)]) == 0
+    vals = _out_from_github_output(gh)
+    assert vals["needed"] == "true" and vals["gate_reason"] == "dpc_error"
+
+    # ancora stale (cache Akamai): fail-open -> needed=true, mai needed=false
+    os.remove(gh)
+
+    def _stale_slot(*a, **k):
+        raise ValueError("stale_latest_product:age_min=18000.0")
+
+    monkeypatch.setattr(nfrm, "latest_sri_slot_ms", _stale_slot)
     assert nfrm.main(["--gate-only", "--nowcast-json", str(path)]) == 0
     vals = _out_from_github_output(gh)
     assert vals["needed"] == "true" and vals["gate_reason"] == "dpc_error"

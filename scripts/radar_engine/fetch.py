@@ -161,11 +161,15 @@ def plan_window(config, product=None, max_frames=None, anchor_ms=None):
     max_frames = int(max_frames or src.get("history_frames", 6))
 
     if anchor_ms is None:
+        # 2026-12-28: `latest_product_max_age_min` (default 120 nel modulo)
+        # attiva il controllo di freschezza sull'ancora + retry con
+        # cache-buster (cache stale Akamai misurata il 24-27/12/2026).
         latest = source_dpc.get_latest_product(
             product,
             api_base=src.get("api_base"),
             origin=src.get("origin_header"),
             timeout_s=src.get("http_timeout_s", 30),
+            max_age_min=src.get("latest_product_max_age_min"),
         )
         period_s = latest.period_s
         anchor = latest.time_ms

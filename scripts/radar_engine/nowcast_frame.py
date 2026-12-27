@@ -106,23 +106,61 @@ def parse_iso_ms(value):
     return int(dt.timestamp() * 1000)
 
 
-def latest_sri_slot_ms(api_base=None, origin=None, timeout_s=20):
-    """Ultimo slot SRI pubblicato da DPC (findLastProductByType?type=SRI)."""
+def latest_sri_slot_ms(api_base=None, origin=None, timeout_s=20,
+                       max_age_min=120.0, retries=3, retry_wait_s=1.0,
+                       now_ms=None, sleeper=None):
+    """Ultimo slot SRI pubblicato da DPC (findLastProductByType?type=SRI).
+
+    2026-12-28 — CACHE STALE: la risposta DPC puo' arrivare dalla cache
+    Akamai con un timestamp fermo a giorni prima (misurato 2026-12-15T06:00Z
+    il 27/12 mentre lo slot reale era 21:50Z). Il gate then confrontava il
+    nowcast pubblicato con quell'ancora vecchia e decideva needed=false
+    (stallo di ~18 min misurato il 27/12 21:44->22:02). Qui si valida
+    l'ancora contro l'orologio (solo freschezza, mai per inventare lo slot) e
+    si ritenta con no-cache + cache-buster `&_=<epoch_ms>`. Se resta stale
+    solleva: il chiamante fa fail-open (needed=true).
+    """
     base = (api_base or DPC_BASE).rstrip("/")
-    url = base + "/findLastProductByType?type=SRI"
-    req = urllib.request.Request(url)
-    req.add_header("Accept", "application/json")
-    if origin:
-        req.add_header("Origin", origin)
-    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-        doc = json.loads(resp.read().decode("utf-8"))
-    items = (doc or {}).get("lastProducts") or []
-    if not items:
-        raise ValueError("no_product")
-    raw = items[0].get("time")
-    if raw is None:
-        raise ValueError("missing_product_time")
-    return int(raw)
+    attempts = max(1, int(retries))
+    wait_s = max(0.0, float(retry_wait_s or 0.0))
+    wait_fn = sleeper or time.sleep
+    now = int(time.time() * 1000) if now_ms is None else int(now_ms)
+    last_err = None
+    for attempt in range(attempts):
+        url = base + "/findLastProductByType?type=SRI"
+        if attempt:
+            url += "&_=%d" % (now + attempt * 1000
+                              + int(time.time() * 1000) % 1000)
+        req = urllib.request.Request(url)
+        req.add_header("Accept", "application/json")
+        req.add_header("Cache-Control", "no-cache")
+        req.add_header("Pragma", "no-cache")
+        if origin:
+            req.add_header("Origin", origin)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+                doc = json.loads(resp.read().decode("utf-8"))
+            items = (doc or {}).get("lastProducts") or []
+            if not items:
+                raise ValueError("no_product")
+            raw = items[0].get("time")
+            if raw is None:
+                raise ValueError("missing_product_time")
+            ms = int(raw)
+        except Exception as exc:  # rete/parsing: ritenta, poi fail-open
+            last_err = exc
+            if attempt + 1 < attempts and wait_s > 0:
+                wait_fn(wait_s * (attempt + 1))
+            continue
+        age_min = (now - ms) / 60000.0
+        if max_age_min is not None and max_age_min > 0 and age_min > max_age_min:
+            last_err = ValueError(
+                "stale_latest_product:age_min=%.1f" % age_min)
+            if attempt + 1 < attempts and wait_s > 0:
+                wait_fn(wait_s * (attempt + 1))
+            continue
+        return ms
+    raise last_err or ValueError("latest_sri_slot_unavailable")
 
 
 def gate_decision(published, latest_slot_ms):

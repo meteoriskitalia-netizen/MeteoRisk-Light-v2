@@ -340,20 +340,40 @@ def test_schema2_keeps_schema1_summary():
     }
     now = na.parse_iso_ms("2026-11-24T12:00:00Z")
     out = nv.merge_series(v1, [_row()], now)
-    # le chiavi dello schema 1 sono intatte, valore per valore
+    # 2026-12-28: le METRICHE dello schema 1 sono intatte, valore per valore;
+    # l'unica chiave che avanza e' generated_at (freschezza del documento),
+    # con l'istante originale del riassunto conservato in summary_generated_at.
     for key, value in v1.items():
-        if key == "schema":
+        if key in ("schema", "generated_at"):
             continue
         assert out[key] == value
+    assert out["generated_at"] == "2026-11-24T12:00:00Z"
+    assert out["summary_generated_at"] == "2026-11-24T11:26:55Z"
+    assert out["series"]["generated_at"] == out["generated_at"]
+    assert out["freshness"]["canonical_field"] == "generated_at"
+    assert out["freshness"]["series_generated_at"] == out["generated_at"]
+    assert out["freshness"]["summary_generated_at"] == \
+        "2026-11-24T11:26:55Z"
     assert out["schema"] == "meteorisk.nowcast_verification/2"
     assert out["schema_version"] == 2
     assert out["compatibility"]["previous_schema"] == \
         "meteorisk.nowcast_verification/1"
     assert out["compatibility"]["summary_keys_preserved"] is True
+    assert out["compatibility"]["canonical_freshness_field"] == \
+        "generated_at"
     assert out["series"]["schema"] == nv.SERIES_SCHEMA
     assert len(out["series"]["rows"]) == 1
+    # un secondo merge avanza generated_at ma NON summary_generated_at
+    later = na.parse_iso_ms("2026-11-24T12:10:00Z")
+    out2 = nv.merge_series(out, [_row(valid="2026-11-24T11:55:00Z")], later)
+    assert out2["summary_generated_at"] == "2026-11-24T11:26:55Z"
+    assert out2["freshness"]["summary_generated_at"] == \
+        "2026-11-24T11:26:55Z"
+    assert out2["generated_at"] == "2026-11-24T12:10:00Z"
+    assert out2["series"]["generated_at"] == "2026-11-24T12:10:00Z"
+    assert out2["cases_total"] == 49      # metrica schema 1 intatta
     # serializzabile e leggibile come JSON (nessun NaN/Inf)
-    text = json.dumps(out, allow_nan=False)
+    text = json.dumps(out2, allow_nan=False)
     assert "meteorisk.nowcast_verification/2" in text
 
 

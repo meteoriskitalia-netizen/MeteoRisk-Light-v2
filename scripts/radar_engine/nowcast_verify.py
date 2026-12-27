@@ -27,10 +27,12 @@ disponibile, questo modulo:
      (`scripts/validation/nowcast_reliability_backtest.py`).
 
 La serie temporale viene accumulata in `data/radar/nowcast_verification.json`
-mantenendo INTATTO il riassunto esistente (il file schema 1 con i 49 casi):
-lo schema diventa `meteorisk.nowcast_verification/2` e la chiave `series`
-contiene una riga per (source_slot, lead, soglia). Un lettore dello schema 1
-continua a leggere le stesse chiavi.
+mantenendo INTATTE le METRICHE del riassunto esistente (il file schema 1 con
+i 49 casi): lo schema diventa `meteorisk.nowcast_verification/2` e la chiave
+`series` contiene una riga per (source_slot, lead, soglia). Un lettore dello
+schema 1 continua a leggere le stesse chiavi; dal 2026-12-28 il top-level
+`generated_at` avanza a ogni aggiornamento della serie (= `series.generated_at`)
+e l'istante originale del riassunto resta in `summary_generated_at`.
 
 Ledger compatto (opzionale, `--ledger-dir`)
 -------------------------------------------
@@ -633,7 +635,8 @@ def _parse_row_valid(row):
 
 def merge_series(doc, new_rows, now_ms, retention_days=SERIES_RETENTION_DAYS,
                  min_rain_pixels=MIN_OBS_RAIN_PIXELS):
-    """Fonde le righe nella serie senza toccare il riassunto dello schema 1."""
+    """Fonde le righe nella serie senza toccare le METRICHE del riassunto
+    schema 1; aggiorna il top-level `generated_at` all'istante del merge."""
     original = copy.deepcopy(doc or {})
     merged = {}
     for row in ((original.get("series") or {}).get("rows") or []):
@@ -656,17 +659,35 @@ def merge_series(doc, new_rows, now_ms, retention_days=SERIES_RETENTION_DAYS,
 
     out = original
     had_summary = "cases_total" in original
+    # 2026-12-28 — FRESCHEZZA DEL TOP-LEVEL (metriche schema 1 intatte):
+    # il riassunto schema 1 non si ricalcola, ma `generated_at` deve dire
+    # quando il documento e' stato aggiornato l'ultima volta. Prima restava
+    # fermo all'istante del riassunto (2026-11-24T11:26:55Z) mentre
+    # `series.generated_at` era di oggi: i monitor che leggono il top-level
+    # vedevano un file fermo da settimane. L'istante originale del riassunto
+    # si conserva in `summary_generated_at`; il blocco `freshness` dichiara
+    # `generated_at` come campo canonico (= series.generated_at).
+    summary_generated_at = original.get("summary_generated_at")
+    if summary_generated_at is None and original.get("generated_at") is not None:
+        summary_generated_at = original.get("generated_at")
+    now_iso = _iso(now_ms)
+    out["generated_at"] = now_iso
+    if summary_generated_at is not None:
+        out["summary_generated_at"] = summary_generated_at
     out["schema"] = SCHEMA
     out["schema_version"] = SCHEMA_VERSION
     out["compatibility"] = {
         "previous_schema": PREVIOUS_SCHEMA,
         "summary_keys_preserved": had_summary,
         "summary_note": (
-            "Le chiavi del riassunto schema 1 (status, beats_persistence, "
+            "Le METRICHE del riassunto schema 1 (status, beats_persistence, "
             "cases_total, leads, decision_rule, ...) NON vengono ricalcolate "
             "ne' modificate da questo modulo: la serie operativa si aggiunge "
-            "sotto `series`."),
+            "sotto `series`. `generated_at` e' l'istante dell'ultimo "
+            "aggiornamento del documento (= series.generated_at); "
+            "`summary_generated_at` conserva l'istante del riassunto schema 1."),
         "series_key": "series",
+        "canonical_freshness_field": "generated_at",
         "unknown_keys_ignored_by_v1_readers": True,
     }
     old_series = original.get("series") if isinstance(
@@ -674,7 +695,7 @@ def merge_series(doc, new_rows, now_ms, retention_days=SERIES_RETENTION_DAYS,
     series = dict(old_series)
     series.update({
         "schema": SERIES_SCHEMA,
-        "generated_at": _iso(now_ms),
+        "generated_at": now_iso,
         "retention_days": int(retention_days),
         "min_rain_pixels_per_case_lead": int(min_rain_pixels),
         "thresholds_mmh": list(nf.VERIFY_THRESHOLDS_MMH),
@@ -691,6 +712,15 @@ def merge_series(doc, new_rows, now_ms, retention_days=SERIES_RETENTION_DAYS,
         "rows": kept,
     })
     out["series"] = series
+    out["freshness"] = {
+        "canonical_field": "generated_at",
+        "generated_at": now_iso,
+        "series_generated_at": now_iso,
+        "summary_generated_at": summary_generated_at,
+        "note": ("generated_at = ultimo aggiornamento del documento (serie "
+                 "operativa); summary_generated_at = istante del riassunto "
+                 "schema 1, non ricalcolato."),
+    }
     out["orography_ab"] = orography_ab(kept)
     return out
 

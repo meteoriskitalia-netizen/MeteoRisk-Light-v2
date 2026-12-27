@@ -29,10 +29,15 @@ name: Radar Availability (tabella disponibilita' OPERA/VRADH)
 # arriva su Pages senza altre modifiche.
 #
 # 2026-12-20 (audit F09): lo schedule nativo `*/30` su questo repo e' strozzato
-# da GitHub (MISURATO: 4 run in 24h, file fermo 1h46-3h contro stale_max_age_min
-# 60). Il job `radar-availability-dispatch` di update-weather-data.yml (ogni 20'
-# via cron-job.org) fa workflow_dispatch di questo workflow quando il file su
-# main e' piu' vecchio di 45 minuti. Lo schedule nativo resta come fallback.
+# da GitHub (MISURATO: 4 run in 24h il 20/12, 3 run da schedule il 27/12:
+# 07:52, 14:53, 19:14; file fermo 1h46-3h contro stale_max_age_min 60). Il job
+# `radar-availability-dispatch` di update-weather-data.yml (ogni 20' via
+# cron-job.org) fa workflow_dispatch di questo workflow quando il file su main
+# e' piu' vecchio di 30 minuti (2026-12-28: era 45', con il tick ogni 20'
+# scattava a 60' = stale per ~1-2' ogni ora; ora scatta a ~40'). Lo schedule
+# nativo resta come fallback. Nota conteggi: `ok` resta 0 per costruzione
+# (quality_score assente alla sorgente -> ogni sito con dato reale e' `partial`,
+# vedi site_availability.py docstring), non e' un guasto del controllo.
 # ==========================================================================
 
 on:

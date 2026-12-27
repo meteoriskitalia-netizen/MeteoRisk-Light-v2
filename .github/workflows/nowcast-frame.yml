@@ -88,6 +88,7 @@ jobs:
           import datetime as _dt
           import json
           import os
+          import time
           import urllib.error
           import urllib.request
 
@@ -113,13 +114,41 @@ jobs:
                       pub = None
                   else:
                       raise
-              req2 = urllib.request.Request(
-                  "https://radar-api.protezionecivile.it/findLastProductByType?type=SRI")
-              req2.add_header("Accept", "application/json")
-              req2.add_header("Origin", "https://meteoriskitalia-netizen.github.io")
-              with urllib.request.urlopen(req2, timeout=20) as resp:
-                  doc = json.loads(resp.read().decode("utf-8"))
-              latest = int((doc.get("lastProducts") or [])[0]["time"])
+              # 2026-12-28 — CACHE STALE AKAMAI (misurato 27/12: SRI fermo al
+              # 15/12 -> gate needed=false e stallo nowcast di ~18 min).
+              # L'ancora si valida contro l'orologio (solo freschezza) e si
+              # ritenta con no-cache + cache-buster; se resta stale si solleva
+              # -> needed=true (fail-open). Mai usare un'ancora vecchia.
+              now_ms = int(time.time() * 1000)
+              last_err = None
+              for attempt in range(3):
+                  url2 = "https://radar-api.protezionecivile.it/findLastProductByType?type=SRI"
+                  if attempt:
+                      url2 += "&_=%d" % (now_ms + attempt * 1000)
+                  req2 = urllib.request.Request(url2)
+                  req2.add_header("Accept", "application/json")
+                  req2.add_header("Cache-Control", "no-cache")
+                  req2.add_header("Pragma", "no-cache")
+                  req2.add_header("Origin", "https://meteoriskitalia-netizen.github.io")
+                  try:
+                      with urllib.request.urlopen(req2, timeout=20) as resp:
+                          doc = json.loads(resp.read().decode("utf-8"))
+                      val = int((doc.get("lastProducts") or [])[0]["time"])
+                  except Exception as exc:
+                      last_err = exc
+                      if attempt < 2:
+                          time.sleep(1.0 * (attempt + 1))
+                      continue
+                  age_min = (now_ms - val) / 60000.0
+                  if age_min > 120.0:
+                      last_err = ValueError("stale_latest_product:age_min=%.1f" % age_min)
+                      if attempt < 2:
+                          time.sleep(1.0 * (attempt + 1))
+                      continue
+                  latest = val
+                  break
+              if latest is None:
+                  raise last_err or ValueError("latest_sri_slot_unavailable")
               if not isinstance(pub, dict):
                   needed, reason = True, "published_missing"
               elif not pub.get("available"):
