@@ -1,7 +1,17 @@
-VERSION=1.3.2.14
-BUILD=277
+VERSION=1.3.2.15
+BUILD=278
 DATE=2026-12-28
-APP_FILE=mri-light-1.3.2.14.html
+APP_FILE=mri-light-1.3.2.15.html
+MeteoRisk Light - 1.3.2.15 - INDICI SPERIMENTALI NEL CALCOLO DEI RISCHI (regola temporali possibili L2: K-index calcolato, Total Totals, SWEAT, theta-e 850, PWAT, lapse rate 850-700/700-500; BRN descrittore) e PERICOLI COME METRICHE nel selettore metrica (12 voci, Rischio conv. org. solo in Sviluppo). (BUILD=278, release)
+VERSION=1.3.2.15
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=278
+RELEASE_TYPE=release
+DATE=2026-12-28
+NOTE=Release 1.3.2.15 BUILD=278 (bump dalla 1.3.2.14 BUILD=277). (A) INDICI SPERIMENTALI NEL RISCHIO: regola conservativa temporali possibili L2, valida anche con Sviluppo OFF: con rovescio convettivo e CIN non oltre 150 servono almeno 2 indicatori di instabilita fra K-index calcolato >=30, Total Totals >=50, SWEAT >=250, PIU umidita (PWAT >=25 mm o theta-e 850 >=330 K) PIU lapse rate (850-700 >=5.5 o 700-500 >=6.0 C/km). Altrimenti resta il badge informativo L1 storico fuori fill. BRN resta descrittore e non e un gate; nessun L3 dagli indici; ECMWF senza livelli di pressione resta null e non contribuisce. (B) hailMetrics.kIndex usa il K-index CALCOLATO in computeAggregateForStore, computeDayMaxForStore e pannello provincia; hailMetrics espone anche brn, totalTotals, sweat, thetaE850, pwat, lapse850_700, lapse700_500. (C) select#metric-select: aggiunte le voci Rischio pioggia, Rischio vento, Rischio temporali, Rischio grandine, Rischio neve, Rischio gelicidio, Rischio ghiaccio, Rischio disgelo-rigelo, Rischio gelo, Rischio caldo, Rischio nebbia (pubbliche) e Rischio conv. org. (data-metric-dev=1, solo Sviluppo). Colore e badge mostrano lo stesso livello del pericolo (L0-L4, L5 solo Sviluppo; L1 incluso quando si seleziona il pericolo, il Rischio complessivo resta L2+ e L1 solo badge/lista); badge filtrati al pericolo selezionato; legenda dedicata; filtro Evidenzia zone a rischio coerente. Rischio complessivo resta prima voce, Piogge previste e metriche meteo esistenti conservate. (D) Glossario indici, notice pannello, Fonti & Metodologie e legende dichiarano quali indici entrano nel rischio e le soglie; il pannello Indici sperimentali resta un prodotto di Sviluppo. Misura live 28/12/2026: 0 variazioni di livelli/fill/badge (nessuna ora soddisfa la regola: K max 27.6, TT max 52.6, SWEAT max 290.4, PWAT max 23.4 mm, theta-e max 316.5 K; 0 ore con almeno 2 indicatori). File: mri-light-1.3.2.15.html (rimosso 1.3.2.14), VERSION BUILD=278, sw.js CACHE_NAME=mri-1.3.2.15; nuovo test_indici_rischio_metriche_13215.mjs; aggiornati test pinned e test di rischio.
+APP_FILE=mri-light-1.3.2.15.html
 MeteoRisk Light - 1.3.2.14 - INDICI SPERIMENTALI IN SVILUPPO (PWAT, K-index, Total Totals, SWEAT, Theta-e 850 hPa, BRN, lapse rate 850-700 e 700-500) con pannello dedicato, glossario in-app e null_reason espliciti; PWAT total_column_integrated_water_vapour aggiunto al fetch come opzionale in coda (52 campi totali, 48 obbligatori invariati). (BUILD=277, release)
 VERSION=1.3.2.14
 MAJOR=1
