@@ -41,14 +41,21 @@ def test_nowcast_controls_are_inside_the_product_panel():
 
 def test_view_is_mutually_exclusive():
     html = io.open(_html_path(), encoding="utf-8", newline="").read()
-    start = html.index("function nowcastSetView(view)")
-    body = html[start:html.index("function ncProbPane()", start)]
-    # vista prob: intensita' a opacita' 0 e probabilita' disegnata
-    assert "setOpacity(0)" in body
+    # 1.3.2.10: la logica di applicazione della vista sta in nowcastApplyView
+    # (nowcastSetView e' solo il setter manuale del modo intensity|prob).
+    start = html.index("function nowcastApplyView(item)")
+    body = html[start:html.index("function nowcastSetView(mode)", start)]
+    # vista prob: intensita' a opacita' 0 e probabilita' disegnata (mutua esclusione)
+    assert "nowcastState.layer.setOpacity(nowcastView === 'prob' ? 0 : 0.75)" in body
     assert "ncProbOn = true" in body
     # vista intensita': probabilita' rimossa
     assert "ncProbClearLayer" in body
-    assert "setOpacity(0.75)" in body
+    # toggle manuale: niente 'auto', solo 'prob' attiva la frequenza ensemble
+    sv = html[html.index("function nowcastSetView(mode)"):]
+    sv = sv[:sv.index("function nowcastFlashViewLabel")]
+    assert "nowcastViewMode = (mode === 'prob') ? 'prob' : 'intensity';" in sv
+    sv_code = "\n".join(line.split("//")[0] for line in sv.splitlines())
+    assert "'auto'" not in sv_code
     # il layer probabilita' ha un pane sopra la pioggia
     assert "nowcastPane').style.zIndex = 407" in html
     assert "ncProbPane').style.zIndex = 408" in html

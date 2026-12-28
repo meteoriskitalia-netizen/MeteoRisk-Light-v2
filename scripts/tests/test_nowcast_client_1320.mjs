@@ -204,8 +204,10 @@ ok('HTML: fallback copertura incompleta (framesUsati/saltati/errori) e lead inco
 ok('HTML: worker error -> fallback worker_error + terminate',
   /nowcastClientFailActive\('worker_error'/.test(src) && /w\.terminate\(\)/.test(src));
 ok('HTML: mobile downscale 2', /downscale: nowcastClientMobile\(\) \? 2 : 1/.test(src));
-ok('HTML: soglie vista probabilita/ensemble NON toccate (auto > 45)',
-  /var NC_PROB_FROM_MIN = 45;/.test(src) && /Number\(lead\) > NC_PROB_FROM_MIN/.test(src));
+ok('HTML: 1.3.2.10 vista manuale, niente switch automatico a +45',
+  !/NC_PROB_FROM_MIN/.test(src) && !/nc-view-auto/.test(src) &&
+  /var nowcastViewMode = 'intensity';/.test(src) &&
+  /return \(nowcastViewMode === 'prob'\) \? 'prob' : 'intensity';/.test(src));
 
 // ===========================================================================
 // 3) FUNZIONI REALI ESTRATTE: scelta slot, immagine, badge, fallback

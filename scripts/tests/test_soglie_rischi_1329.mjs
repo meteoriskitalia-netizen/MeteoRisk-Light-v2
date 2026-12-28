@@ -698,15 +698,15 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
 // I. VERSIONE / RELEASE
 // ===========================================================================
 {
-  ok('I1: versione attiva 1.3.2.9 BUILD 272 (APP_FILE, APP_VERSION, APP_RELEASE_DATE, VERSION head)',
-    APP_VER === '1.3.2.9' && APP_FILE === 'mri-light-1.3.2.9.html' &&
-    src.includes("const APP_VERSION = '1.3.2.9';") &&
-    /^VERSION=1\.3\.2\.9\nBUILD=272\nDATE=2026-12-28\nAPP_FILE=mri-light-1\.3\.2\.9\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.9\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=272\nRELEASE_TYPE=release\nDATE=2026-12-28\nNOTE=Release 1\.3\.2\.9 BUILD=272/.test(versionSrc));
-  ok('I2: sw.js CACHE_NAME = mri-1.3.2.9; nessun mri-light-1.3.2.8 residuo nel build (storico nel VERSION e in APP_CHANGELOG resta)',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.9';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.8.html')) &&
-    /VERSION=1\.3\.2\.8\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=271/.test(versionSrc) && /version: '1\.3\.2\.8', date: '2026-12-25'/.test(src));
+  ok('I1: versione attiva 1.3.2.10 BUILD 273 (APP_FILE, APP_VERSION, APP_RELEASE_DATE, VERSION head)',
+    APP_VER === '1.3.2.10' && APP_FILE === 'mri-light-1.3.2.10.html' &&
+    src.includes("const APP_VERSION = '1.3.2.10';") &&
+    /^VERSION=1\.3\.2\.10\nBUILD=273\nDATE=2026-12-28\nAPP_FILE=mri-light-1\.3\.2\.10\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.10\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=273\nRELEASE_TYPE=release\nDATE=2026-12-28\nNOTE=Release 1\.3\.2\.10 BUILD=273/.test(versionSrc));
+  ok('I2: sw.js CACHE_NAME = mri-1.3.2.10; nessun mri-light-1.3.2.9 residuo nel build (storico nel VERSION e in APP_CHANGELOG resta)',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.10';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.9.html')) &&
+    /VERSION=1\.3\.2\.9\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=272/.test(versionSrc) && /version: '1\.3\.2\.9', date: '2026-12-28'/.test(src));
   ok('I3: APP_CHANGELOG 1.3.2.9 con la revisione (tabella unica, L1 solo badge, finestra giorno 0, pannello, dati mancanti)',
     /\{ version: '1\.3\.2\.9', date: '2026-12-28', changes: \[[\s\S]{0,2600}REVISIONE DELLE SOGLIE DEI RISCHI E COERENZA[\s\S]{0,9000}TABELLA UNICA RISK_LEVEL_THRESHOLDS/.test(src));
 }

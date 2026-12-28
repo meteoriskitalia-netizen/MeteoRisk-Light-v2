@@ -66,9 +66,12 @@ for (const lead of [5, 10, 15, 20, 25, 30, 35, 40, 45, 60, 75, 90, 120, 150, 180
 }
 const reliability = {
   schema: 'meteorisk.nowcast_reliability/1',
-  cases: 24,
+  cases: 24, days: 12, measured_on: '2026-11-25',
+  method: 'stesso compute() della produzione (cascata/matching/decay/orografia spenti) contro SRI osservato',
   horizons: {
     30: { lead_min: 30, nowcast_csi: 0.5176, persistence_csi: 0.4583,
+          nowcast_beats_persistence: true, low_reliability: false },
+    60: { lead_min: 60, nowcast_csi: 0.4228, persistence_csi: 0.3435,
           nowcast_beats_persistence: true, low_reliability: false },
     90: { lead_min: 90, nowcast_csi: 0.2926, persistence_csi: 0.2852,
           nowcast_beats_persistence: true, low_reliability: false },
@@ -82,6 +85,7 @@ const reliability = {
 const data = {
   available: true, source_slot: '2026-11-25T16:15:00Z',
   low_reliability_over_min: 90,
+  truncation: { applied: true, max_lead_min: 90 },
   leads: leads,
   reliability_by_lead: reliability,
 };
@@ -121,22 +125,34 @@ for (const lead of [120, 150, 180]) {
 ok('nowcastLowReliability usa la soglia del server (90)',
   ctx.nowcastLowReliability(90) === false && ctx.nowcastLowReliability(91) === true);
 
-// ---------- 3. legenda con i numeri misurati ----------
+// ---------- 3. legenda con i numeri misurati (1.3.2.10: SOLO 30/60/90) ----------
 const txt = ctx.nowcastReliabilityText(data);
-ok('legenda cita +90 e +180 con i CSI misurati',
-  !!txt && txt.indexOf('a +90 min CSI 0,29 contro 0,29') !== -1 &&
-  txt.indexOf('a +180 min 0,16 contro 0,17') !== -1, txt || 'null');
-ok('legenda cita FSS a +180 e la percentuale rispetto a +30',
-  !!txt && txt.indexOf('FSS 0,14 contro 0,19') !== -1 &&
-  txt.indexOf('31% di quella a +30 min') !== -1, txt || 'null');
-ok('legenda dichiara che a +180 min è PEGGIORE della persistenza',
-  !!txt && /a \+180 min il nowcast è PEGGIORE della persistenza/.test(txt), txt || 'null');
+ok('legenda cita +30, +60 e +90 con i CSI misurati (non +180)',
+  !!txt && txt.indexOf('a +30 min 0,52 contro 0,46') !== -1 &&
+  txt.indexOf('a +60 min 0,42 contro 0,34') !== -1 &&
+  txt.indexOf('a +90 min 0,29 contro 0,29') !== -1, txt || 'null');
+ok('legenda dichiara «Affidabilità misurata su casi storici» e il metodo (decay/orografia spenti)',
+  !!txt && /^Affidabilità misurata su casi storici \(24 casi, 12 giornate, 2026-11-25\), nowcast deterministico, CSI contro persistenza:/.test(txt) &&
+  txt.indexOf('Misura con decay/orografia spenti.') !== -1, txt || 'null');
+ok('legenda dichiara che la frequenza ensemble non è una probabilità fisica calibrata',
+  !!txt && /La frequenza ensemble \(vista manuale\) non è una probabilità fisica calibrata\./.test(txt), txt || 'null');
+ok('legenda chiude col troncamento a +90 minuti',
+  !!txt && /Il nowcast si ferma a \+90 minuti\.$/.test(txt), txt || 'null');
+ok('la frase NON cita +120/+150/+180, FSS, 31% o 41% (lead troncati fuori dal prodotto)',
+  !!txt && !/\+120|\+150|\+180|FSS|31%|41%|PEGGIORE/.test(txt), txt || 'null');
 ctx.nowcastState.data = data;
 ctx.nowcastUpdateReliabilityNote();
 ok('la nota DOM viene aggiornata con la frase misurata',
   noteEl.textContent === txt, noteEl.textContent);
 ok('senza reliability_by_lead la frase resta quella statica',
   ctx.nowcastReliabilityText({ available: true, leads: leads }) === null);
+ok('con truncation.max_lead_min=60 la frase ignora +90',
+  (function () {
+    const d2 = Object.assign({}, data, { truncation: { max_lead_min: 60 } });
+    const t2 = ctx.nowcastReliabilityText(d2);
+    return !!t2 && t2.indexOf('a +30 min') !== -1 && t2.indexOf('a +60 min') !== -1 &&
+      t2.indexOf('+90 min') === -1 && /si ferma a \+60 minuti/.test(t2);
+  })());
 const htmlNote = src.match(/id="nowcast-legend-note"[^>]*>([^<]*)</);
 // 1.3.2.7 - assert stale riallineato al testo statico reale del markup (la frase
 // numerica sui 24 casi e' quella dinamica di nowcastReliabilityText, verificata sopra).

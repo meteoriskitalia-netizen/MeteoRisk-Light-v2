@@ -1,7 +1,17 @@
-VERSION=1.3.2.9
-BUILD=272
+VERSION=1.3.2.10
+BUILD=273
 DATE=2026-12-28
-APP_FILE=mri-light-1.3.2.9.html
+APP_FILE=mri-light-1.3.2.10.html
+MeteoRisk Light - 1.3.2.10 - NOWCAST A+C-LITE: vista manuale (Intensita' default su tutti i lead +5...+90, Frequenza ensemble 20 membri come toggle manuale, nessuno switch automatico a +45), etichette oneste (frequenza dell'ensemble = incertezza del moto, non probabilita' fisica calibrata), affidabilita' deterministica solo per i lead 30/60/90 (affidabilita' misurata su casi storici, metodo con decay/orografia spenti), legenda senza +180/41%. (BUILD=273, release)
+VERSION=1.3.2.10
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=273
+RELEASE_TYPE=release
+DATE=2026-12-28
+NOTE=Release 1.3.2.10 BUILD=273 (bump dalla 1.3.2.9 BUILD=272). NOWCAST A+C-LITE - VISTA MANUALE E ETICHETTE ONESTE. (1) DEFAULT INTENSITA' su TUTTI i lead del nowcast (+5...+90): rimosso lo switch automatico che fino alla 1.3.2.9 passava da intensita' a probabilita' oltre +45 minuti (costante di soglia a +45 e pulsante Auto eliminati); etichetta sopra la mappa, timeline e WebP nowcast_leadXXX.webp dell'intensita' restano coerenti a ogni lead; il lock N1 calcolato nel browser (lead 5..60) e i lead 65..90 server restano invariati. (2) FREQUENZA ENSEMBLE (20 MEMBRI) come TOGGLE MANUALE (ex Probabilita', pulsante #nc-view-prob; soglie 0,5/2/5/10/20 invariate): se scelta resta tale anche cambiando lead/frame durante il play, senza cambi automatici; si torna a Intensita' solo a mano o uscendo dal prodotto; nessuna persistenza: al reload e al rientro nel prodotto si riparte da Intensita'. (3) ETICHETTE ONESTE: nella vista ensemble etichetta, titolo legenda, note e tooltip dichiarano «frequenza dell'ensemble (20 membri) - incertezza del moto, non probabilita' fisica calibrata»; nessuna affermazione di calibrazione fisica; nessuna etichetta generica «affidabilita' misurata» sui lead senza dato. (4) AFFIDABILITA': il valore (reliability_by_lead del payload, nowcast deterministico, 24 casi, 12 giornate, 25/11/2026) si mostra solo per i lead misurati 30/60/90 e solo nella vista Intensita' come «affidabilita' misurata su casi storici: CSI x contro y della persistenza»; la legenda cita solo 30/60/90, dichiara il metodo reale (decay/orografia spenti) e che la frequenza ensemble non e' una probabilita' fisica calibrata; rimossi i riferimenti a +180 minuti, al 41% e a FSS. File: mri-light-1.3.2.10.html (rimosso mri-light-1.3.2.9.html), VERSION BUILD=273, sw.js CACHE_NAME=mri-1.3.2.10; nuovo test scripts/tests/test_nowcast_vista_1331.mjs; aggiornati test_nowcast_prob_auto.mjs, test_nowcast_lead_steps.mjs, test_nowcast_client_1320.mjs, test_nowcast_client_1321.mjs, test_cloud_toggle_is_separate.py, test_intro_banner_1328.mjs, test_soglie_rischi_1329.mjs.
+APP_FILE=mri-light-1.3.2.10.html
 MeteoRisk Light - 1.3.2.9 - REVISIONE DELLE SOGLIE DEI RISCHI E COERENZA: tabella unica RISK_LEVEL_THRESHOLDS (pioggia 24 h 20/50/90/130 mm e 1 h 10/25/40/60 mm/h; vento per quota pianura/collina/montagna 40/60/80/100, 60/80/100/120, 80/100/150/200 km/h; nebbia 1000/200/50/20 m con <1000 m solo badge; neve 24 h 2/5/15/30 e 5/15/30/50 cm con gate per ora T<=0; gelo per fascia 0/-8/-12/-20 e -5/-12/-20/-25 C; caldo 35/38/39/40 C + persistenza 2 giorni; disgelo-rigelo 2/6/12/18 h; ghiaccio 0.2/1/5/10 mm/24 h senza L1 forzato; gelicidio 0.1/0.5/2/5 mm/h; temporali L3 solo ambiente organizzato e niente L4 pubblico), L1 solo badge e fill dal livello 2, finestra giorno 0 coerente fra badge e fill, pannello/tooltip sui valori del punto che genera il livello, dati mancanti grigio/n.d., nebbia mono-modello dichiarata (visibility ECMWF = best_match). (BUILD=272, release)
 VERSION=1.3.2.9
 MAJOR=1

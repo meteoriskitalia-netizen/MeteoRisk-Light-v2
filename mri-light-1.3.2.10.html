@@ -1338,9 +1338,9 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
             background-image: repeating-linear-gradient(135deg, #64748b 0 1px, transparent 1px 5px);
             vertical-align: middle;
         }
-        /* 1.3.0.93 - ETICHETTA DI VISTA sopra la mappa: dice SEMPRE cosa si sta
-           guardando (intensita' prevista oppure probabilita' > soglia). Cambia
-           insieme al frame: a +45 resta intensita', a +50 diventa probabilita'. */
+        /* 1.3.2.10 - ETICHETTA DI VISTA sopra la mappa: dice SEMPRE cosa si sta
+           guardando (intensita' prevista oppure frequenza dell'ensemble 20
+           membri). La vista e' manuale: nessun cambio automatico per lead. */
         #nc-view-label {
             position: absolute;
             top: 8px;
@@ -1372,7 +1372,7 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         }
         @media (max-width: 640px) {
             /* L'etichetta deve restare LEGGIBILE INTERA anche a 390 px:
-               va a capo invece di troncare «affidabilità misurata». */
+               va a capo invece di troncare la frase sulla frequenza ensemble. */
             #nc-view-label { white-space: normal; text-align: center; font-size: 10px; border-radius: 12px; }
         }
         /* === Badge di rischio piccolo dentro i poligoni === */
@@ -3295,9 +3295,9 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             </div>
 
             <div class="nowcast-legend" id="nowcast-legend">
-                <!-- 1.3.0.93 - LA LEGENDA CAMBIA CON LA VISTA: intensita' in
-                     mm/h fino a +45, probabilita' 0-100% oltre +45 (o quando
-                     l'utente forza la vista Probabilita'). -->
+                <!-- 1.3.2.10 - LA LEGENDA CAMBIA CON LA VISTA MANUALE:
+                     intensita' in mm/h (default su tutti i lead) oppure
+                     frequenza dell'ensemble (20 membri), toggle manuale. -->
                 <div id="nowcast-legend-intensity">
                     <div class="legend-title" id="nowcast-legend-intensity-title">Intensità prevista · mm/h · scala ad alto contrasto</div>
                     <div class="nowcast-ramp" id="nowcast-legend-ramp"></div>
@@ -3305,10 +3305,10 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                     <div class="legend-row" style="font-size:10px; color:#94a3b8;">sotto 0,15 mm/h trasparente; 40% di opacità a 0,5 mm/h, piena da 1,5 mm/h</div>
                 </div>
                 <div id="nowcast-legend-prob" style="display:none;">
-                    <div class="legend-title" id="nc-prob-legend-title">Probabilità di pioggia &gt;0,5 mm/h · ensemble 20 membri · scala 0-100%</div>
+                    <div class="legend-title" id="nc-prob-legend-title">Frequenza ensemble (20 membri) &gt;0,5 mm/h · incertezza del moto, non probabilità fisica calibrata</div>
                     <div class="nc-prob-bar" id="nc-prob-legend-ramp"></div>
                     <div class="nc-prob-ticks" id="nc-prob-legend-ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
-                    <div class="legend-row" id="nc-prob-legend-note" style="font-size:10px; color:#cbd5e1;">colore = probabilità 0-100% di superare la soglia entro il lead del frame · frequenza dell'ensemble a 20 membri, NON probabilità calibrata · affidabilità verificata su celle di 20 km (non a 1 km)</div>
+                    <div class="legend-row" id="nc-prob-legend-note" style="font-size:10px; color:#cbd5e1;">colore = frequenza dell'ensemble (20 membri) di superare la soglia entro il lead del frame — incertezza del moto, non probabilità fisica calibrata · 20 membri = valori multipli del 5% · lettura a celle di 10-20 km (non a 1 km)</div>
                 </div>
                 <div class="legend-row" id="nowcast-legend-note" style="font-size:10px; color:#cbd5e1;">il nowcast si ferma a +90 minuti: oltre, il rapporto d'aspetto delle strutture supera 1,5x l'osservato (misurato 1,65x a +120)</div>
                 <div class="legend-row" id="nowcast-lead-note" style="font-size:10px; color:#94a3b8;">lead contati dallo slot del frame (valid_time), non dall'ora corrente; i buchi fra frame sono dichiarati nel payload (gap_minutes)</div>
@@ -3340,23 +3340,22 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             <div class="nc-prob" id="nowcast-controls">
                 <div class="nc-prob-row" id="nc-view-row">
                     <span class="nc-prob-label">Vista</span>
-                    <button type="button" class="nc-prob-btn on" id="nc-view-auto" onclick="nowcastSetView('auto')" title="Vista AUTOMATICA (default): fino a +45 min mostra l'intensità prevista in mm/h, oltre +45 la probabilità di superare la soglia scelta. L'etichetta sopra la mappa dice sempre quale delle due si sta guardando.">Auto</button>
-                    <button type="button" class="nc-prob-btn" id="nc-view-intensity" onclick="nowcastSetView('intensity')" title="Forza la vista INTENSITÀ su tutti i lead: mm/h previsti, palette ad alto contrasto. La scelta resta finché non torni su Auto.">Intensità</button>
-                    <button type="button" class="nc-prob-btn" id="nc-view-prob" onclick="nowcastSetView('prob')" title="Forza la vista PROBABILITÀ su tutti i lead: colore = probabilità 0-100% di superare la soglia, su celle da 20 km. La scelta resta finché non torni su Auto.">Probabilità</button>
-                    <button type="button" class="sc-toggle" id="nc-clouds-toggle" onclick="nowcastCloudsToggle()" title="Nuvole IR di contesto (DPC IR_108, 10.8 um, 1 km): SCALA CONTINUA di grigio da -70 °C (bianco) a +3 °C (tenue); mostra tutte le nuvole, non solo quelle sotto -20 °C. Ai lead sono TRASLATE col moto del nowcast: contesto estrapolato, NON previsione di pioggia ne' della nuvola. Toggle separato da intensita' e probabilita'.">Nuvole IR (contesto) · OFF</button>
+                    <button type="button" class="nc-prob-btn on" id="nc-view-intensity" aria-pressed="true" onclick="nowcastSetView('intensity')" title="Vista INTENSITÀ (default su tutti i lead): mm/h previsti, palette ad alto contrasto. Resta attiva finché non scegli Frequenza ensemble (20 membri).">Intensità</button>
+                    <button type="button" class="nc-prob-btn" id="nc-view-prob" aria-pressed="false" onclick="nowcastSetView('prob')" title="Vista FREQUENZA ENSEMBLE (toggle manuale, su tutti i lead): colore = frequenza dell'ensemble di 20 membri di superare la soglia scelta — incertezza del moto, NON probabilità fisica calibrata. Resta attiva anche cambiando lead finché non torni su Intensità.">Frequenza ensemble (20 membri)</button>
+                    <button type="button" class="sc-toggle" id="nc-clouds-toggle" onclick="nowcastCloudsToggle()" title="Nuvole IR di contesto (DPC IR_108, 10.8 um, 1 km): SCALA CONTINUA di grigio da -70 °C (bianco) a +3 °C (tenue); mostra tutte le nuvole, non solo quelle sotto -20 °C. Ai lead sono TRASLATE col moto del nowcast: contesto estrapolato, NON previsione di pioggia ne' della nuvola. Toggle separato da intensita' e frequenza ensemble.">Nuvole IR (contesto) · OFF</button>
                 </div>
                 <span id="nowcast-clouds-note" style="display:none; font-size:10px; color:#94a3b8;">Nuvole IR (contesto) · scala continua −70…+3 °C · estrapolate col moto del nowcast · non è pioggia prevista</span>
                 <div id="ncprob-controls" hidden>
                     <div class="nc-prob-row" id="ncprob-thr-row">
-                        <span class="nc-prob-label">Soglia (vista probabilità)</span>
-                        <button type="button" class="nc-prob-btn on" data-thr="0.5" onclick="ncProbSetThr(0.5)" title="Probabilità di superare 0,5 mm/h (piove / non piove) nei prossimi 5-90 minuti, su celle da 20 km: frequenza dell'ensemble, non una previsione puntuale. È la soglia di default della vista probabilità.">0,5 mm/h</button>
-                        <button type="button" class="nc-prob-btn" data-thr="2" onclick="ncProbSetThr(2)" title="Probabilità di superare 2 mm/h (pioggia debole-moderata) nei prossimi 5-90 minuti, su celle da 20 km: frequenza dell'ensemble, non una previsione puntuale.">2 mm/h</button>
-                        <button type="button" class="nc-prob-btn" data-thr="5" onclick="ncProbSetThr(5)" title="Probabilità di superare 5 mm/h (pioggia moderata) nei prossimi 5-90 minuti, su celle da 20 km: frequenza dell'ensemble, non una previsione puntuale.">5 mm/h</button>
-                        <button type="button" class="nc-prob-btn" data-thr="10" onclick="ncProbSetThr(10)" title="Probabilità di superare 10 mm/h (pioggia intensa) nei prossimi 5-90 minuti, su celle da 20 km: frequenza dell'ensemble, non una previsione puntuale.">10 mm/h</button>
-                        <button type="button" class="nc-prob-btn" data-thr="20" onclick="ncProbSetThr(20)" title="Probabilità di superare 20 mm/h (pioggia molto intensa) nei prossimi 5-90 minuti, su celle da 20 km: frequenza dell'ensemble, non una previsione puntuale.">20 mm/h</button>
+                        <span class="nc-prob-label">Soglia (frequenza ensemble)</span>
+                        <button type="button" class="nc-prob-btn on" data-thr="0.5" onclick="ncProbSetThr(0.5)" title="Frequenza dell'ensemble (20 membri) di superare 0,5 mm/h (piove / non piove) nei prossimi 5-90 minuti: incertezza del moto, non probabilità fisica calibrata. È la soglia di default.">0,5 mm/h</button>
+                        <button type="button" class="nc-prob-btn" data-thr="2" onclick="ncProbSetThr(2)" title="Frequenza dell'ensemble (20 membri) di superare 2 mm/h (pioggia debole-moderata) nei prossimi 5-90 minuti: incertezza del moto, non probabilità fisica calibrata.">2 mm/h</button>
+                        <button type="button" class="nc-prob-btn" data-thr="5" onclick="ncProbSetThr(5)" title="Frequenza dell'ensemble (20 membri) di superare 5 mm/h (pioggia moderata) nei prossimi 5-90 minuti: incertezza del moto, non probabilità fisica calibrata.">5 mm/h</button>
+                        <button type="button" class="nc-prob-btn" data-thr="10" onclick="ncProbSetThr(10)" title="Frequenza dell'ensemble (20 membri) di superare 10 mm/h (pioggia intensa) nei prossimi 5-90 minuti: incertezza del moto, non probabilità fisica calibrata.">10 mm/h</button>
+                        <button type="button" class="nc-prob-btn" data-thr="20" onclick="ncProbSetThr(20)" title="Frequenza dell'ensemble (20 membri) di superare 20 mm/h (pioggia molto intensa) nei prossimi 5-90 minuti: incertezza del moto, non probabilità fisica calibrata.">20 mm/h</button>
                     </div>
-                    <div class="nc-prob-note" id="ncprob-note">colore = probabilità 0-100% di superare la soglia entro il lead del frame corrente.</div>
-                    <div class="nc-prob-note"><b>Affidabilità verificata su celle di 20 km</b> (non a 1 km). Ensemble a 20 membri; la validazione vera è prospettica (ledger dei run futuri).</div>
+                    <div class="nc-prob-note" id="ncprob-note">colore = frequenza dell'ensemble (20 membri) di superare la soglia entro il lead del frame corrente — incertezza del moto, non probabilità fisica calibrata.</div>
+                    <div class="nc-prob-note"><b>Frequenza dell'ensemble (20 membri) — incertezza del moto, non probabilità fisica calibrata.</b> I membri perturbano il moto (blocchi da 100 km) e il rumore di banda: nessuna perturbazione d'ambiente (CAPE, shear) e nessun membro NWP. 20 membri = valori multipli del 5%; lettura a celle di 10-20 km (non a 1 km).</div>
                 </div>
             </div>
         </div>
@@ -5081,9 +5080,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.9';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.10';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-28';
     const APP_CHANGELOG = [
+{ version: '1.3.2.10', date: '2026-12-28', changes: [
+"NOWCAST A+C-LITE - VISTA MANUALE E ETICHETTE ONESTE. (1) DEFAULT INTENSITA' su TUTTI i lead del nowcast (+5...+90): rimosso lo switch automatico che fino alla 1.3.2.9 passava da intensita' a probabilita' oltre +45 minuti (costante di soglia a +45 e pulsante Auto eliminati); etichetta sopra la mappa, timeline e WebP nowcast_leadXXX.webp dell'intensita' restano coerenti a ogni lead; il lock N1 calcolato nel browser (lead 5..60) e i lead 65..90 server restano invariati. (2) FREQUENZA ENSEMBLE (20 MEMBRI) come TOGGLE MANUALE (ex Probabilita', pulsante #nc-view-prob; soglie 0,5/2/5/10/20 invariate): se scelta resta tale anche cambiando lead/frame durante il play, senza cambi automatici; si torna a Intensita' solo a mano o uscendo dal prodotto; nessuna persistenza: al reload e al rientro nel prodotto si riparte da Intensita'. (3) ETICHETTE ONESTE: nella vista ensemble etichetta, titolo legenda, note e tooltip dichiarano «frequenza dell'ensemble (20 membri) - incertezza del moto, non probabilita' fisica calibrata»; nessuna affermazione di calibrazione fisica; nessuna etichetta generica «affidabilita' misurata» sui lead senza dato. (4) AFFIDABILITA': il valore (reliability_by_lead del payload, nowcast deterministico, 24 casi, 12 giornate, 25/11/2026) si mostra solo per i lead misurati 30/60/90 e solo nella vista Intensita' come «affidabilita' misurata su casi storici: CSI x contro y della persistenza»; la legenda cita solo 30/60/90, dichiara il metodo reale (decay/orografia spenti) e che la frequenza ensemble non e' una probabilita' fisica calibrata; rimossi i riferimenti a +180 minuti, al 41% e a FSS. File: mri-light-1.3.2.10.html (rimosso mri-light-1.3.2.9.html), VERSION BUILD=273, sw.js CACHE_NAME=mri-1.3.2.10; nuovo test scripts/tests/test_nowcast_vista_1331.mjs; aggiornati test_nowcast_prob_auto.mjs, test_nowcast_lead_steps.mjs, test_nowcast_client_1320.mjs, test_nowcast_client_1321.mjs, test_cloud_toggle_is_separate.py, test_intro_banner_1328.mjs, test_soglie_rischi_1329.mjs."
+] },
 { version: '1.3.2.9', date: '2026-12-28', changes: [
 "REVISIONE DELLE SOGLIE DEI RISCHI E COERENZA. (A) TABELLA UNICA RISK_LEVEL_THRESHOLDS nel modulo SnowIceBadge 3.2.0 (esposta come globale RISK_LEVEL_THRESHOLDS; badge, fill, pannello, tooltip, legenda e testi leggono la stessa tabella; nessun numero di soglia sparso). Soglie: PIOGGIA 24 h >20/50/90/130 mm e 1 h >10/25/40/60 mm/h (finestre separate: prima >1/15/45/90 su entrambe); VENTO (raffiche) per quota del punto - pianura <300 m 40/60/80/100, collina 300-800 m 60/80/100/120, montagna >800 m 80/100/150/200 km/h (quota mancante -> pianura, dichiarato; regola in legenda e tooltip; la scala osservativa uniforme 25/40/60/80 resta SOLO nei layer LIVE Raffiche forti/centraline e Vento forte stima e DICHIARATA separata); NEBBIA <1000 m = L1 solo badge/lista (non colora), <200 m L2, <50 m L3, <20 m L4; NEVE 24 h per fascia 2/5/15/30 cm (<=800 m) e 5/15/30/50 cm (>800 m) con gate PER ORA (SWE>0 solo in ore T<=0, fase neve nella stessa ora), al posto di 1/3/5/10 cm/6 h; GELO secco per fascia 0/-8/-12/-20 C (<=800 m) e -5/-12/-20/-25 C (>800 m) al posto di 0/-5/-10/-15; CALDO 35/38/39/40 C con persistenza 2 giorni a 37/38/39 C (nessun cap altimetrico: tempRef e già il punto più basso); TEMPORALI L2 = codice 95-99, L3 SOLO ambiente organizzato (WMS>=800 o SRH>=80 con CAPE>=150 o SCP>=1), nessun L4 pubblico (L4 meso solo con Sviluppo ON); DISGELO-RIGELO 2/6/12/18 h; GHIACCIO 0.2/1/5/10 mm/24 h e GELICIDIO 0.1/0.5/2/5 mm/h SENZA L1 forzato (badge solo a soglia raggiunta: eliminati gli L1 a 0,0 mm); snow_possible senza FL solo sopra 800 m (non scatta a quote pianeggianti). (B) REGOLE COMPLESSIVE: colore mappa = MASSIMO dei livelli >=2 (non somma/media); L1 solo badge/lista e non colora; fuori dal fill le voci informative (prob>60%, rovesci e pioggerella sotto soglia, temporali possibili senza accumulo), snow_possible (euristica, solo badge), supercell con Sviluppo OFF, vorticosi; rimosso il fallback generico del profilo storico (seconda scala 1/15/90). (C) COERENZA E DIFETTI: finestra giorno 0 applicata a TUTTI i badge (pioggia, probabilità, raffiche, codice temporale, T max/min, neve/SWE, pioggia 24 h gelo/ghiaccio, nebbia, tempRef) oltre che a R2 e convezione -> 0 incoerenze fill<badge a 12:00/18:00/23:50 (prima 16/32/46 zone con tutti i badge; 11/21/31 per i soli L2+); pannello e tooltip mostrano i valori del punto che genera il livello (raffiche/pioggia/probabilità = massimo fra i punti della zona/provincia, temperature = componente driver o punto più basso) -> 0 casi pannello incoerente su 155/94 prima (32 zone, 45 province); ragioni di livello con la fascia altimetrica e unità coerenti (mm/24h, mm/h, km/h); etichette di livello unificate (Lieve/Moderato/Forte/Estremo, «Nessuno» in legenda); dati mancanti = null/grigio (mai 0/verde) per vento e rischio, shear/SRH/SCP null se CAPE<100 o livelli di pressione assenti (non 0), merge dual null-safe, neve/gelo/SWE/pioggia/probabilità sommati e massimizzati senza inventare 0; caso Torino/Livenza chiuso (levelFromFour >= soglia); nebbia: causa del mono-modello verificata (visibility di ECMWF IFS identica a best_match nel dataset: 0 differenze su 22.032 ore-punto) e dichiarata in legenda, vista giornaliera con ore qualificate; rimossa la seconda scala vento della metrica. File: mri-light-1.3.2.9.html (rimosso mri-light-1.3.2.8.html), VERSION BUILD=272, sw.js CACHE_NAME=mri-1.3.2.9; nuovo test scripts/tests/test_soglie_rischi_1329.mjs; aggiornati test_rischi_p0_13111, test_rischi_p1_13121, test_province_p1_13123, test_neve_possible_13124, test_risk_snowlevel_1324, test_live_wind_dpc_1325, test_live_wind_obs_1326, test_color_coherence, test_risk_layer_override, test_risk_layer_product, test_intro_banner_1328."
 ] },
@@ -13307,12 +13309,12 @@ satSource = enabledSatSourceIds()[0] || 'eumetsat';
     function ncProbClear() {
         ncProbClearLayer();
         ncProbData = null;
-        ncProbNote('colore = probabilità 0-100% di superare la soglia entro il lead scelto.');
+        ncProbNote('colore = frequenza dell\'ensemble (20 membri) di superare la soglia entro il lead scelto — incertezza del moto, non probabilità fisica calibrata.');
     }
 
     function toggleNowcastProb() {
-        // Compatibilita': il vecchio toggle e' sostituito dal selettore Vista.
-        nowcastSetView(nowcastView === 'prob' ? 'intensity' : 'prob');
+        // Compatibilita': il vecchio toggle e' sostituito dai due pulsanti Vista.
+        nowcastSetView(nowcastViewMode === 'prob' ? 'intensity' : 'prob');
     }
 
     function ncProbSetThr(thr) {
@@ -13406,7 +13408,7 @@ satSource = enabledSatSourceIds()[0] || 'eumetsat';
         ncProbLead = item.lead;
         var r = ncProbResolve(item.lead);
         if (!r.name) {
-            ncProbNote('probabilità non disponibile per +' + item.lead + ' min' +
+            ncProbNote('frequenza ensemble non disponibile per +' + item.lead + ' min' +
                 (r.reason ? ' (' + r.reason + ')' : ''));
             return;
         }
@@ -13424,9 +13426,9 @@ satSource = enabledSatSourceIds()[0] || 'eumetsat';
         ncProbLayer.addTo(map);
         var thrTxt = r.exact ? '' :
             (' (soglia ' + ncProbThrText(r.thr) + ' mm/h: la più vicina disponibile)');
-        ncProbNote('probabilità di superare ' + ncProbThrText(r.thr) + ' mm/h a +' +
+        ncProbNote('frequenza ensemble (20 membri) >' + ncProbThrText(r.thr) + ' mm/h a +' +
             item.lead + ' min' + thrTxt + ' · run ' + (d.generated_at || '?') +
-            ' · colore = probabilità 0-100%');
+            ' · colore = frequenza 0-100% — incertezza del moto, non probabilità fisica calibrata');
     }
 
     function toggleDopplerCoverage() {
@@ -33112,33 +33114,38 @@ function toggleForecastMaps() {
     // NUVOLE IR (contesto): stato SEPARATO dal nowcast pioggia. Il toggle
     // non chiama nowcastShow/nowcastProductOn: nessuna pioggia accesa.
     var nowcastCloudState = { on: false, layer: null, blob: null };
-    // 1.3.0.93 - VISTA AUTOMATICA (default): fino a +45 min INTENSITA'
-    // (il deterministico regge: CSI 0,55-0,67 misurato a +15/+30), oltre +45
-    // PROBABILITA' (il deterministico non regge: CSI 0,42 a +60, 0,30 a +90).
-    // `nowcastViewMode` e' la SCELTA dell'utente ('auto' | 'intensity' |
-    // 'prob'); `nowcastView` e' la vista EFFETTIVA del frame corrente.
-    var NC_PROB_FROM_MIN = 45;
-    var nowcastViewMode = 'auto';
+    // 1.3.2.10 - VISTA MANUALE, NESSUNO SWITCH AUTOMATICO: default INTENSITA'
+    // su TUTTI i lead (5..90). La vista "frequenza dell'ensemble (20 membri)"
+    // (ex probabilita') si attiva SOLO a mano dal pulsante e resta scelta
+    // anche cambiando lead/frame durante il play; si torna a Intensita' SOLO
+    // a mano (o uscendo dal prodotto). Nessuna persistenza: al reload si
+    // riparte da Intensita'. `nowcastViewMode` e' la SCELTA dell'utente
+    // ('intensity' | 'prob'); `nowcastView` e' la vista EFFETTIVA del frame
+    // corrente (degrada a intensita' solo se manca l'immagine del lead).
+    var nowcastViewMode = 'intensity';
     var nowcastView = 'intensity';
     function nowcastEffectiveView(lead) {
-        if (nowcastViewMode === 'prob') return 'prob';
-        if (nowcastViewMode === 'intensity') return 'intensity';
-        return (Number(lead) > NC_PROB_FROM_MIN) ? 'prob' : 'intensity';
+        return (nowcastViewMode === 'prob') ? 'prob' : 'intensity';
     }
     function nowcastMarkView() {
-        var a = document.getElementById('nc-view-auto');
         var b = document.getElementById('nc-view-intensity');
         var c = document.getElementById('nc-view-prob');
-        if (a) a.classList.toggle('on', nowcastViewMode === 'auto');
-        if (b) b.classList.toggle('on', nowcastViewMode === 'intensity');
-        if (c) c.classList.toggle('on', nowcastViewMode === 'prob');
-        // I controlli della soglia servono quando la vista EFFETTIVA e' la
-        // probabilita' (auto oltre +45 oppure scelta forzata dall'utente).
+        if (b) {
+            b.classList.toggle('on', nowcastViewMode === 'intensity');
+            b.setAttribute('aria-pressed', nowcastViewMode === 'intensity' ? 'true' : 'false');
+        }
+        if (c) {
+            c.classList.toggle('on', nowcastViewMode === 'prob');
+            c.setAttribute('aria-pressed', nowcastViewMode === 'prob' ? 'true' : 'false');
+        }
+        // I controlli della soglia/nota servono quando la vista SCELTA e' la
+        // frequenza ensemble (restano visibili anche se il singolo lead
+        // degrada a intensita' per immagine mancante: la nota spiega il perche').
         var d = document.getElementById('ncprob-controls');
-        if (d) d.hidden = (nowcastView !== 'prob');
+        if (d) d.hidden = (nowcastViewMode !== 'prob');
     }
     // Applica la vista al frame corrente: layer intensita' nascosto o a 0,75,
-    // layer probabilita' del lead corrente, ETICHETTA e LEGENDA coerenti.
+    // layer frequenza ensemble del lead corrente, ETICHETTA e LEGENDA coerenti.
     function nowcastApplyView(item) {
         var leads = nowcastLeads();
         item = item || leads[nowcastState.frame] || leads[0] || null;
@@ -33153,7 +33160,7 @@ function toggleForecastMaps() {
                 ? ncProbResolve(item ? item.lead : 0) : null;
             if (rr && !rr.name) {
                 want = 'intensity';
-                ncProbNote('probabilità non disponibile per +' +
+                ncProbNote('frequenza ensemble non disponibile per +' +
                     (item ? item.lead : '?') + ' min' +
                     (rr.reason ? ' (' + rr.reason + ')' : '') +
                     ': mostro l\'intensità');
@@ -33179,13 +33186,15 @@ function toggleForecastMaps() {
         nowcastUpdateViewLabel(item, nowcastView);
         nowcastUpdateLegend(nowcastView);
         nowcastMarkView();
-        // TRANSIZIONE ESPLICITA: quando il player attraversa +45 -> +50 la
-        // vista cambia e l'etichetta lampeggia una volta (non un cambio muto).
+        // TRANSIZIONE ESPLICITA: la vista cambia SOLO per scelta manuale (o
+        // per degradazione del singolo lead se manca l'immagine); l'etichetta
+        // lampeggia una volta (non un cambio muto).
         if (prev !== nowcastView) nowcastFlashViewLabel();
     }
     function nowcastSetView(mode) {
-        nowcastViewMode = (mode === 'prob') ? 'prob'
-            : (mode === 'intensity' ? 'intensity' : 'auto');
+        // Toggle manuale: solo 'prob' attiva la frequenza ensemble; qualunque
+        // altro valore (incluso un vecchio 'auto') resta Intensita'.
+        nowcastViewMode = (mode === 'prob') ? 'prob' : 'intensity';
         var leads = nowcastLeads();
         nowcastApplyView(leads[nowcastState.frame] || leads[0] || null);
     }
@@ -33197,9 +33206,13 @@ function toggleForecastMaps() {
         el.classList.add('nc-view-flash');
     }
     // Etichetta SOPRA LA MAPPA: dice sempre cosa si sta guardando.
-    //  - intensita': «Intensità prevista · +30 min»
-    //  - probabilita': «Probabilità di pioggia >0,5 mm/h · +75 min ·
-    //    affidabilità misurata»
+    //  - intensita': «Intensità prevista · +30 min» e, SOLO per i lead che hanno
+    //    davvero il dato di reliability nel payload (30/60/90), «· affidabilità
+    //    misurata su casi storici: CSI x contro y della persistenza».
+    //  - frequenza ensemble: «Frequenza ensemble (20 membri) >0,5 mm/h · +75 min ·
+    //    incertezza del moto, non probabilità fisica calibrata». NIENTE
+    //    «affidabilità misurata»: la reliability del payload e' del nowcast
+    //    deterministico, non della frequenza dell'ensemble.
     function nowcastUpdateViewLabel(item, view) {
         var el = document.getElementById('nc-view-label');
         if (!el) return;
@@ -33208,17 +33221,25 @@ function toggleForecastMaps() {
         if (view === 'prob') {
             var r = (typeof ncProbResolve === 'function') ? ncProbResolve(item.lead) : null;
             var thr = r ? r.thr : ncProbThr;
-            txt = 'Probabilità di pioggia >' + ncProbThrText(thr) + ' mm/h · +' +
-                item.lead + ' min · affidabilità misurata';
+            txt = 'Frequenza ensemble (20 membri) >' + ncProbThrText(thr) + ' mm/h · +' +
+                item.lead + ' min · incertezza del moto, non probabilità fisica calibrata';
         } else {
             txt = 'Intensità prevista · +' + item.lead + ' min';
+            var rel = (typeof nowcastReliabilityForLead === 'function')
+                ? nowcastReliabilityForLead(item.lead) : null;
+            if (rel && typeof nowcastCsiTxt === 'function' &&
+                nowcastCsiTxt(rel.nowcast_csi) && nowcastCsiTxt(rel.persistence_csi)) {
+                txt += ' · affidabilità misurata su casi storici: CSI ' +
+                    nowcastCsiTxt(rel.nowcast_csi) + ' contro ' +
+                    nowcastCsiTxt(rel.persistence_csi) + ' della persistenza';
+            }
         }
         el.textContent = txt;
         el.classList.toggle('nc-view-prob', view === 'prob');
         el.style.display = 'inline-flex';
     }
-    // La legenda cambia con la vista: mm/h per l'intensita', 0-100% per la
-    // probabilita'. La rampa della probabilita' viene dal PAYLOAD (`ensemble.legend`).
+    // La legenda cambia con la vista: mm/h per l'intensita', frequenza 0-100%
+    // dell'ensemble per la vista manuale. La rampa viene dal PAYLOAD (`ensemble.legend`).
     function nowcastUpdateLegend(view) {
         var inten = document.getElementById('nowcast-legend-intensity');
         var prob = document.getElementById('nowcast-legend-prob');
@@ -33232,8 +33253,8 @@ function toggleForecastMaps() {
         if (title && item) {
             var r = (typeof ncProbResolve === 'function') ? ncProbResolve(item.lead) : null;
             var thr = r ? r.thr : ncProbThr;
-            title.textContent = 'Probabilità di pioggia >' + ncProbThrText(thr) +
-                ' mm/h · +' + item.lead + ' min · ensemble 20 membri · scala 0-100%';
+            title.textContent = 'Frequenza ensemble (20 membri) >' + ncProbThrText(thr) +
+                ' mm/h · +' + item.lead + ' min · incertezza del moto, non probabilità fisica calibrata';
         }
     }
     function nowcastBuildProbLegend() {
@@ -33504,38 +33525,60 @@ function toggleForecastMaps() {
         if (typeof v !== 'number' || !isFinite(v)) return null;
         return String(v.toFixed(2)).replace('.', ',');
     }
-    // Frase di legenda con i NUMERI MISURATI (reliability_by_lead): nessun
-    // valore hardcodato oltre al testo di riserva. Se il file manca resta la
-    // frase statica misurata nella release.
+    // Affidabilità del nowcast DETERMINISTICO per un lead: esiste nel payload
+    // solo per i lead misurati (30/60/90). Per gli altri lead (e per la vista
+    // frequenza ensemble) non si mostra nessun valore: niente numero inventato.
+    function nowcastReliabilityForLead(lead) {
+        var d = nowcastState.data || {};
+        var l = Number(lead);
+        if (!isFinite(l)) return null;
+        if (d.truncation && isFinite(parseInt(d.truncation.max_lead_min, 10)) &&
+            l > parseInt(d.truncation.max_lead_min, 10)) return null;
+        var arr = d.leads || [];
+        for (var i = 0; i < arr.length; i++) {
+            if (arr[i] && Number(arr[i].lead_min) === l && arr[i].reliability) {
+                return arr[i].reliability;
+            }
+        }
+        var h = d.reliability_by_lead && d.reliability_by_lead.horizons;
+        if (h && h[String(l)]) return h[String(l)];
+        return null;
+    }
+    // Frase di legenda con i NUMERI MISURATI (reliability_by_lead): SOLO il
+    // nowcast deterministico e SOLO i lead misurati e mostrati (30/60/90, entro
+    // truncation.max_lead_min). Nessun +180, nessun 41%: i lead oltre il
+    // troncamento non fanno parte del prodotto. Se il dato manca resta la
+    // frase statica del markup.
     function nowcastReliabilityText(d) {
-        var rel = (d || nowcastState.data || {}).reliability_by_lead;
+        d = d || nowcastState.data || {};
+        var rel = d.reliability_by_lead;
         var h = rel && rel.horizons;
         if (!h) return null;
-        function row(k) {
-            var r = h[String(k)];
-            return (r && nowcastCsiTxt(r.nowcast_csi) && nowcastCsiTxt(r.persistence_csi)) ? r : null;
+        var maxLead = 90;
+        if (d.truncation && isFinite(parseInt(d.truncation.max_lead_min, 10))) {
+            maxLead = parseInt(d.truncation.max_lead_min, 10);
         }
-        var c = row(30), a = row(90), b = row(180);
-        if (!a && !b) return null;
         var parts = [];
-        if (a) parts.push('a +90 min CSI ' + nowcastCsiTxt(a.nowcast_csi) +
-                          ' contro ' + nowcastCsiTxt(a.persistence_csi) + ' della persistenza');
-        if (b) parts.push('a +180 min ' + nowcastCsiTxt(b.nowcast_csi) +
-                          ' contro ' + nowcastCsiTxt(b.persistence_csi) +
-                          (nowcastCsiTxt(b.nowcast_fss) && nowcastCsiTxt(b.persistence_fss)
-                              ? ' (FSS ' + nowcastCsiTxt(b.nowcast_fss) + ' contro ' +
-                                nowcastCsiTxt(b.persistence_fss) + ')'
-                              : ''));
-        var txt = 'Affidabilità misurata (' + (rel.cases || 0) + ' casi): ' + parts.join('; ');
-        if (c && b && b.nowcast_csi && c.nowcast_csi) {
-            var pct = Math.round(100 * b.nowcast_csi / c.nowcast_csi);
-            txt += '. Oltre 90 minuti l\u2019abilità scende a ' + pct +
-                   '% di quella a +30 min';
+        var leads = [30, 60, 90];
+        for (var i = 0; i < leads.length; i++) {
+            var k = leads[i];
+            if (k > maxLead) continue;
+            var r = h[String(k)];
+            if (!r || !nowcastCsiTxt(r.nowcast_csi) || !nowcastCsiTxt(r.persistence_csi)) continue;
+            parts.push('a +' + k + ' min ' + nowcastCsiTxt(r.nowcast_csi) +
+                       ' contro ' + nowcastCsiTxt(r.persistence_csi));
         }
-        if (b && b.nowcast_beats_persistence === false) {
-            txt += ': a +180 min il nowcast \u00e8 PEGGIORE della persistenza';
+        if (!parts.length) return null;
+        var txt = 'Affidabilità misurata su casi storici (' + (rel.cases || 0) + ' casi' +
+            (rel.days ? ', ' + rel.days + ' giornate' : '') +
+            (rel.measured_on ? ', ' + rel.measured_on : '') +
+            '), nowcast deterministico, CSI contro persistenza: ' + parts.join('; ') + '.';
+        if (rel.method && /decay\/orografia spenti/.test(String(rel.method))) {
+            txt += ' Misura con decay/orografia spenti.';
         }
-        return txt + '.';
+        txt += ' La frequenza ensemble (vista manuale) non è una probabilità fisica calibrata.';
+        txt += ' Il nowcast si ferma a +' + maxLead + ' minuti.';
+        return txt;
     }
     function nowcastUpdateReliabilityNote() {
         var el = document.getElementById('nowcast-legend-note');
@@ -34051,8 +34094,9 @@ function toggleForecastMaps() {
         // Le nuvole seguono lo STESSO lead (contesto estrapolato): non sono
         // piu' uno sfondo fermo.
         nowcastCloudsSetLead(leads[nowcastState.frame].lead);
-        // 1.3.0.93 - la VISTA (intensita' o probabilita') e' una funzione del
-        // lead: qui cambia insieme al frame, in modo esplicito.
+        // 1.3.2.10 - la VISTA e' manuale e NON dipende dal lead: qui si
+        // riapplica al frame solo per aggiornare etichetta/legenda/immagine
+        // (la frequenza ensemble, se scelta, resta su tutti i lead).
         nowcastApplyView(leads[nowcastState.frame]);
     }
     // 1.3.2.7 - nota base satellite/IR visibile SOLO se il payload dichiara
@@ -34094,6 +34138,7 @@ function toggleForecastMaps() {
             ncProbOn = false;
             if (typeof ncProbClearLayer === 'function') ncProbClearLayer();
             nowcastView = 'intensity';
+            nowcastViewMode = 'intensity';   // nessuna persistenza: si riparte da Intensità
             nowcastMarkView();
             var lblOff = document.getElementById('nc-view-label');
             if (lblOff) lblOff.style.display = 'none';
@@ -34113,8 +34158,9 @@ function toggleForecastMaps() {
             return;
         }
         nowcastState.on = true;
-        // La vista NON si resetta: 'auto' (default) e' intensita' fino a +45
-        // e probabilita' oltre; una vista forzata dall'utente resta quella.
+        // La vista e' manuale: si parte da Intensita' (default) a ogni
+        // apertura del prodotto; nessuna persistenza (ne' al reload ne' tra
+        // aperture). La scelta manuale resta finche' il prodotto e' aperto.
         ncProbOn = false;
         nowcastMarkView();
         nowcastBackgroundAdd(d);

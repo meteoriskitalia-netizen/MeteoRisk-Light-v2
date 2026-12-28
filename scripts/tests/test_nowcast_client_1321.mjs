@@ -84,7 +84,7 @@ ok('nowcastClientLeads rimappa i lead server > L+60 per valid_time',
   /image: b\.image, valid: b\.valid,\s*\n\s*official: !!\(b\.official \|\| \[15, 30, 60\]\.indexOf\(rel\) !== -1\),\s*\n\s*serverLead: b\.lead/.test(src));
 ok('probabilita\'/ensemble restano server ma con mapping valid_time',
   /function ncProbResolve\(lead\) \{[\s\S]*?nowcastClientServerLeadFor\(lead\)[\s\S]*?var blk = \(ens\.leads \|\| \{\}\)\[String\(lead\)\]/.test(src) &&
-  /function nowcastEffectiveView\(lead\) \{[\s\S]*?NC_PROB_FROM_MIN/.test(src));
+  /function nowcastEffectiveView\(lead\) \{[\s\S]*?return \(nowcastViewMode === 'prob'\) \? 'prob' : 'intensity';/.test(src));
 ok('nuvole restano server ma con mapping valid_time',
   /function nowcastCloudsName\(cl, lead\) \{[\s\S]*?nowcastClientServerLeadFor\(lead\)/.test(src));
 ok('nowcastSlotLabel mostra lo slot del risultato client quando attivo',

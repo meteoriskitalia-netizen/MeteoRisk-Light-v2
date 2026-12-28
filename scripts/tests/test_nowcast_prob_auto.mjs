@@ -1,16 +1,22 @@
 #!/usr/bin/env node
-// TEST 1.3.0.93 — VISTA PROBABILISTICA AUTOMATICA DEL NOWCAST.
+// TEST 1.3.2.10 — VISTA MANUALE DEL NOWCAST (sostituisce l'Auto di 1.3.0.93).
 //
 // Contratto verificato (senza browser, sulle funzioni REALI estratte dall'HTML):
-//   - fino a +45 min la vista effettiva e' INTENSITA'; da +50 in poi PROBABILITA';
-//   - una vista forzata dall'utente resta quella su tutti i lead;
-//   - l'etichetta sopra la mappa dice SEMPRE cosa si guarda, con la virgola
-//     decimale (0,5 mm/h) e «affidabilità misurata» nella vista probabilità;
-//   - la soglia di default e' 0,5 mm/h; la risoluzione dell'immagine usa il
-//     payload (`ensemble.leads[L].images`), non un nome costruito a mano:
-//     a +60 con 0,5 -> nowcast_prob060.webp, con 5 -> nowcast_prob060_t5.webp;
-//   - il markup ha Auto/Intensità/Probabilità, le 5 soglie 0,5/2/5/10/20,
-//     l'etichetta #nc-view-label e le DUE legende (mm/h e 0-100%).
+//   - DEFAULT = INTENSITA' su TUTTI i lead (5..90): nessuno switch automatico
+//     a +45 (NC_PROB_FROM_MIN e il pulsante Auto non esistono piu');
+//   - la vista "Frequenza ensemble (20 membri)" (ex Probabilita') e' un toggle
+//     MANUALE: ora si resta su tutti i lead (nessun cambio da solo col lead);
+//   - l'etichetta sopra la mappa dice SEMPRE cosa si guarda: in intensita'
+//     «Intensità prevista · +N min» (+ affidabilità misurata su casi storici
+//     SOLO per i lead con dato nel payload, 30/60/90); nella frequenza ensemble
+//     «Frequenza ensemble (20 membri) >X mm/h · +N min · incertezza del moto,
+//     non probabilità fisica calibrata» — MAI «affidabilità misurata»;
+//   - la risoluzione dell'immagine usa il payload (`ensemble.leads[L].images`),
+//     non un nome costruito a mano: a +60 con 0,5 -> nowcast_prob060.webp,
+//     con 5 -> nowcast_prob060_t5.webp;
+//   - il markup ha Intensità (default, classe on) + Frequenza ensemble (20 membri),
+//     le 5 soglie 0,5/2/5/10/20, l'etichetta #nc-view-label e le DUE legende
+//     (mm/h e frequenza 0-100% con la dichiarazione onesta).
 'use strict';
 
 import fs from 'fs';
@@ -45,9 +51,11 @@ let pure = '';
 pure += '\nvar nowcastState = { data: null, frame: 0, on: true };';
 pure += '\nvar ncProbThr = 0.5;';
 pure += '\nvar ncProbData = null;';
-pure += '\nvar NC_PROB_FROM_MIN = 45;';
+pure += '\nvar nowcastViewMode = ' + (/var nowcastViewMode = '[a-z]+';/.exec(src) || [])[0]
+  .replace('var nowcastViewMode = ', '').replace(';', '') + ';';
 for (const n of ['function nowcastEffectiveView', 'function ncProbThrKey',
   'function ncProbThrText', 'function ncProbResolve',
+  'function nowcastCsiTxt', 'function nowcastReliabilityForLead',
   'function nowcastUpdateViewLabel']) {
   pure += '\n' + extractFn(n);
 }
@@ -60,46 +68,82 @@ const ctx = {
 };
 vm.runInNewContext(pure, ctx);
 
-// ---------- 1. soglia automatica ----------
-ctx.nowcastState.on = true;
-ctx.nowcastViewMode = 'auto';
-ok('auto: +5 intensità', ctx.nowcastEffectiveView(5) === 'intensity');
-ok('auto: +15 intensità', ctx.nowcastEffectiveView(15) === 'intensity');
-ok('auto: +45 intensità (ultimo lead deterministico)', ctx.nowcastEffectiveView(45) === 'intensity');
-ok('auto: +50 probabilità (primo lead probabilistico)', ctx.nowcastEffectiveView(50) === 'prob');
-ok('auto: +60 probabilità', ctx.nowcastEffectiveView(60) === 'prob');
-ok('auto: +90 probabilità', ctx.nowcastEffectiveView(90) === 'prob');
-
+// ---------- 1. default intensità su tutti i lead; prob solo manuale ----------
+ok('default del client = Intensità', ctx.nowcastViewMode === 'intensity');
+const ALL = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90];
+ok('default: +5…+90 TUTTI intensità (nessun auto-switch a +45/+50)',
+  ALL.every(l => ctx.nowcastEffectiveView(l) === 'intensity'));
+ok('nessuna soglia automatica NC_PROB_FROM_MIN nel sorgente', !/NC_PROB_FROM_MIN/.test(src));
+ok('nessun ramo auto in nowcastEffectiveView',
+  !/nowcastViewMode === 'auto'/.test(src) && !/Number\(lead\) >/.test(src));
 ctx.nowcastViewMode = 'prob';
-ok('forzata prob: +15 probabilità', ctx.nowcastEffectiveView(15) === 'prob');
-ok('forzata prob: +45 probabilità', ctx.nowcastEffectiveView(45) === 'prob');
+ok('scelta manuale prob: +5…+90 TUTTI frequenza ensemble',
+  ALL.every(l => ctx.nowcastEffectiveView(l) === 'prob'));
 ctx.nowcastViewMode = 'intensity';
-ok('forzata intensità: +60 intensità', ctx.nowcastEffectiveView(60) === 'intensity');
-ok('forzata intensità: +90 intensità', ctx.nowcastEffectiveView(90) === 'intensity');
-ctx.nowcastViewMode = 'auto';
 
 // ---------- 2. etichetta sopra la mappa ----------
-const item15 = { lead: 15 }, item45 = { lead: 45 },
-      item60 = { lead: 60 }, item75 = { lead: 75 }, item90 = { lead: 90 };
+const item15 = { lead: 15 }, item30 = { lead: 30 }, item45 = { lead: 45 },
+      item50 = { lead: 50 }, item60 = { lead: 60 }, item75 = { lead: 75 }, item90 = { lead: 90 };
 ctx.nowcastUpdateViewLabel(item15, 'intensity');
 ok('etichetta +15: «Intensità prevista · +15 min»',
   labelEl.textContent === 'Intensità prevista · +15 min', labelEl.textContent);
 ctx.nowcastUpdateViewLabel(item45, 'intensity');
-ok('etichetta +45: intensità, non probabilità',
+ok('etichetta +45: intensità',
   labelEl.textContent === 'Intensità prevista · +45 min', labelEl.textContent);
+ctx.nowcastUpdateViewLabel(item50, 'intensity');
+ok('etichetta +50: intensità (non piu\' probabilità automatica)',
+  labelEl.textContent === 'Intensità prevista · +50 min', labelEl.textContent);
+ctx.nowcastUpdateViewLabel(item90, 'intensity');
+ok('etichetta +90: intensità (nessuna affidabilità senza dato)',
+  labelEl.textContent === 'Intensità prevista · +90 min', labelEl.textContent);
 ctx.nowcastUpdateViewLabel(item60, 'prob');
-ok('etichetta +60: «Probabilità di pioggia >0,5 mm/h · +60 min · affidabilità misurata»',
+ok('etichetta +60 prob: «Frequenza ensemble (20 membri) >0,5 mm/h · +60 min · incertezza del moto, non probabilità fisica calibrata»',
   labelEl.textContent ===
-  'Probabilità di pioggia >0,5 mm/h · +60 min · affidabilità misurata',
+  'Frequenza ensemble (20 membri) >0,5 mm/h · +60 min · incertezza del moto, non probabilità fisica calibrata',
   labelEl.textContent);
 ctx.nowcastUpdateViewLabel(item75, 'prob');
-ok('etichetta +75 con virgola decimale e «affidabilità misurata»',
-  /^Probabilità di pioggia >0,5 mm\/h · \+75 min · affidabilità misurata$/
+ok('etichetta +75 prob: virgola decimale e frase onesta',
+  /^Frequenza ensemble \(20 membri\) >0,5 mm\/h · \+75 min · incertezza del moto, non probabilità fisica calibrata$/
     .test(labelEl.textContent), labelEl.textContent);
 ctx.nowcastUpdateViewLabel(item90, 'prob');
-ok('etichetta +90 resta probabilistica',
-  /^Probabilità di pioggia >0,5 mm\/h · \+90 min/.test(labelEl.textContent),
+ok('etichetta +90 prob: nessuna «affidabilità misurata»',
+  /^Frequenza ensemble \(20 membri\) >0,5 mm\/h · \+90 min · incertezza del moto/.test(labelEl.textContent) &&
+  !/affidabilità/.test(labelEl.textContent), labelEl.textContent);
+
+// affidabilità SOLO dove esiste (lead 30/60/90 del payload) e SOLO in intensità
+ctx.nowcastState.data = {
+  leads: [],
+  truncation: { max_lead_min: 90 },
+  reliability_by_lead: { cases: 24, days: 12, measured_on: '2026-11-25', horizons: {
+    30: { lead_min: 30, nowcast_csi: 0.5522, persistence_csi: 0.4583 },
+    60: { lead_min: 60, nowcast_csi: 0.4228, persistence_csi: 0.3435 },
+    90: { lead_min: 90, nowcast_csi: 0.3513, persistence_csi: 0.2852 },
+  } },
+};
+ctx.nowcastUpdateViewLabel(item15, 'intensity');
+ok('+15 (senza dato): nessuna affidabilità',
+  labelEl.textContent === 'Intensità prevista · +15 min', labelEl.textContent);
+ctx.nowcastUpdateViewLabel(item50, 'intensity');
+ok('+50 (senza dato): nessuna affidabilità',
+  labelEl.textContent === 'Intensità prevista · +50 min', labelEl.textContent);
+ctx.nowcastUpdateViewLabel(item30, 'intensity');
+ok('+30 (dato presente): «affidabilità misurata su casi storici: CSI 0,55 contro 0,46 della persistenza»',
+  labelEl.textContent ===
+  'Intensità prevista · +30 min · affidabilità misurata su casi storici: CSI 0,55 contro 0,46 della persistenza',
   labelEl.textContent);
+ctx.nowcastUpdateViewLabel(item60, 'intensity');
+ok('+60 (dato presente): CSI 0,42 contro 0,34',
+  /affidabilità misurata su casi storici: CSI 0,42 contro 0,34 della persistenza$/.test(labelEl.textContent),
+  labelEl.textContent);
+ctx.nowcastUpdateViewLabel(item90, 'intensity');
+ok('+90 (dato presente): CSI 0,35 contro 0,29',
+  /affidabilità misurata su casi storici: CSI 0,35 contro 0,29 della persistenza$/.test(labelEl.textContent),
+  labelEl.textContent);
+ctx.nowcastUpdateViewLabel(item60, 'prob');
+ok('vista prob a +60: NESSUNA affidabilità (la reliability è del deterministico)',
+  !/affidabilità/.test(labelEl.textContent) && /incertezza del moto, non probabilità fisica calibrata$/.test(labelEl.textContent),
+  labelEl.textContent);
+ctx.nowcastState.data = null;
 
 // ---------- 3. risoluzione immagine dal payload (18 lead x 5 soglie) ----------
 const leads = {};
@@ -131,7 +175,7 @@ ok('+90, soglia 20 -> nowcast_prob090_t20.webp',
   r.name === 'nowcast_prob090_t20.webp' && r.thr === 20 && r.exact === true, JSON.stringify(r));
 ctx.ncProbThr = 0.5;
 r = ctx.ncProbResolve(45);
-ok('+45, soglia default -> nowcast_prob045.webp (immagine disponibile anche se la vista e\' intensità)',
+ok('+45, soglia default -> nowcast_prob045.webp (immagine disponibile, vista manuale)',
   r.name === 'nowcast_prob045.webp', JSON.stringify(r));
 // soglia non disponibile nel payload -> si dichiara la piu' vicina
 ctx.nowcastState.data.ensemble.leads['60'].images = { prob_0p5: 'nowcast_prob060.webp' };
@@ -145,29 +189,39 @@ r = ctx.ncProbResolve(60);
 ok('ensemble spento -> name null con motivo',
   r.name === null && r.reason === 'disabled_by_config', JSON.stringify(r));
 
-// ---------- 4. markup ----------
+// ---------- 4. markup e testi ----------
 ok('esiste #nc-view-label sopra la mappa', /id="nc-view-label"/.test(src));
-ok('tre pulsanti di vista: Auto + Intensità + Probabilità',
-  /id="nc-view-auto"/.test(src) && /id="nc-view-intensity"/.test(src) &&
-  /id="nc-view-prob"/.test(src));
-ok('Auto è il default (classe on su #nc-view-auto)',
-  /id="nc-view-auto"[^>]*class="nc-prob-btn on"|class="nc-prob-btn on"[^>]*id="nc-view-auto"/.test(src));
+ok('pulsanti: Intensità + Frequenza ensemble (20 membri); NIENTE Auto',
+  /id="nc-view-intensity"/.test(src) && /id="nc-view-prob"/.test(src) &&
+  /Frequenza ensemble \(20 membri\)<\/button>/.test(src) &&
+  !/id="nc-view-auto"/.test(src) && !/nowcastSetView\('auto'\)/.test(src));
+ok('Intensità è il default (classe on su #nc-view-intensity)',
+  /id="nc-view-intensity"[^>]*class="nc-prob-btn on"|class="nc-prob-btn on"[^>]*id="nc-view-intensity"/.test(src) &&
+  !/id="nc-view-prob"[^>]*class="nc-prob-btn on"|class="nc-prob-btn on"[^>]*id="nc-view-prob"/.test(src));
 ok('5 soglie selezionabili 0,5/2/5/10/20',
   ['0.5', '2', '5', '10', '20'].every(t => src.indexOf('data-thr="' + t + '"') !== -1));
 ok('0,5 mm/h è la soglia di default (classe on)',
   /data-thr="0.5"[^>]*class="nc-prob-btn on"|class="nc-prob-btn on"[^>]*data-thr="0.5"/.test(src));
 ok('rimosso il selettore lead separato «Entro»', !/id="ncprob-lead-row"/.test(src));
 ok('legenda intensità (mm/h) presente', /id="nowcast-legend-intensity"/.test(src));
-ok('legenda probabilità 0-100% presente', /id="nowcast-legend-prob"/.test(src) &&
+ok('legenda frequenza 0-100% presente', /id="nowcast-legend-prob"/.test(src) &&
   /id="nc-prob-legend-ramp"/.test(src));
+ok('legenda prob dichiara «frequenza dell\'ensemble (20 membri)» e «incertezza del moto, non probabilità fisica calibrata»',
+  /id="nc-prob-legend-note"[^>]*>[^<]*frequenza dell'ensemble \(20 membri\)[^<]*incertezza del moto, non probabilità fisica calibrata/.test(src));
+ok('nota controlli dichiara «frequenza dell\'ensemble (20 membri)» e non probabilità fisica calibrata',
+  /id="ncprob-note"[^>]*>[^<]*frequenza dell'ensemble \(20 membri\)[^<]*incertezza del moto, non probabilità fisica calibrata/.test(src));
+ok('nessuna vecchia etichetta «Probabilità di pioggia >» nel blocco nowcast',
+  !/Probabilità di pioggia >/.test(src.slice(src.indexOf('id="nowcast-panel"'), src.indexOf('id="nowcast-panel"') + 8000)));
 ok('il cambio di vista è esplicito (flash dell\'etichetta)',
   /function nowcastFlashViewLabel/.test(src) && /nc-view-flash/.test(src));
 ok('la vista è applicata a OGNI frame (nowcastApplyFrame -> nowcastApplyView)',
   /nowcastApplyView\(leads\[nowcastState\.frame\]\)/.test(src));
-ok('il default del client è auto',
-  /var nowcastViewMode = 'auto'/.test(src));
+ok('il default del client è intensity',
+  /var nowcastViewMode = 'intensity'/.test(src));
 ok('la soglia di default del client è 0,5',
   /ncProbThr = 0\.5/.test(src));
+ok('nowcastSetView accetta solo prob|intensity (auto -> intensity)',
+  /function nowcastSetView\(mode\) \{[\s\S]*?nowcastViewMode = \(mode === 'prob'\) \? 'prob' : 'intensity';/.test(src));
 
 console.log(`\nRESULT: ${failures === 0 ? 'PASS' : 'FAIL'} (${failures} errori)`);
 process.exit(failures === 0 ? 0 : 1);
