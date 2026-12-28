@@ -633,10 +633,13 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
     /var _showGust = \(_dispAgg && _dispAgg\.pointMaxGusts != null\) \? _dispAgg\.pointMaxGusts : rafficaMax;/.test(ui) &&
     /var _showProb = \(_dispAgg && _dispAgg\.pointMaxProb != null\) \? _dispAgg\.pointMaxProb : prob;/.test(ui) &&
     /var _showRain = \(_dispAgg && _dispAgg\.pointMaxRain != null\) \? _dispAgg\.pointMaxRain/.test(ui));
-  ok('G5: temperature del pannello = componente driver per gelo/caldo (stesso valore del badge), altrimenti punto piu\' basso (tempRef)',
+  ok('G5: pannello zona = driver gelo/caldo (tempRef); pannello provincia 1.3.2.11 = metrica unica oraria tdsBuildDay (stessa della scheda 3g), badge resta su tempRef',
     /_drvCompP\.id === 'cold' \|\| _drvCompP\.id === 'extreme_cold'/.test(zone) && /_tMinShow = _drvCompP\.temp;/.test(zone) &&
     /_drvCompP\.id === 'heat'/.test(zone) && /_tMaxShow = _drvCompP\.temp;/.test(zone) &&
-    /_drvU\.id === 'cold' \|\| _drvU\.id === 'extreme_cold'/.test(ui) && /dMin = _drvU\.temp;/.test(ui) && /dMax = _drvU\.temp;/.test(ui));
+    /var _canonDay = null;/.test(ui) && /_canonDay = tdsBuildDay\(dataSource\.hourly, currentDay/.test(ui) &&
+    /var dMax = \(_canonDay && _canonDay\.tMax\) \? _canonDay\.tMax\.v/.test(ui) &&
+    /var dMin = \(_canonDay && _canonDay\.tMin\) \? _canonDay\.tMin\.v/.test(ui) &&
+    !/dMin = _drvU\.temp;/.test(ui) && !/dMax = _drvU\.temp;/.test(ui));
   ok('G6: riskDriverLine usa il livello del componente driver (non s.level) e riskTempDetail mostra soglia per fascia + persistenza',
     /var head = 'Colore dovuto a: ' \+ driver\.label \+ ' \(livello ' \+ driver\.level \+ '\)';/.test(mainSrc) &&
     /function riskTempDetail\(r\)[\s\S]{0,1400}persistenza 2 giorni/.test(mainSrc) && /soglia ' \+ op \+ thr \+ ' \\u00b0C/.test(mainSrc));
@@ -698,15 +701,15 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
 // I. VERSIONE / RELEASE
 // ===========================================================================
 {
-  ok('I1: versione attiva 1.3.2.10 BUILD 273 (APP_FILE, APP_VERSION, APP_RELEASE_DATE, VERSION head)',
-    APP_VER === '1.3.2.10' && APP_FILE === 'mri-light-1.3.2.10.html' &&
-    src.includes("const APP_VERSION = '1.3.2.10';") &&
-    /^VERSION=1\.3\.2\.10\nBUILD=273\nDATE=2026-12-28\nAPP_FILE=mri-light-1\.3\.2\.10\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.10\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=273\nRELEASE_TYPE=release\nDATE=2026-12-28\nNOTE=Release 1\.3\.2\.10 BUILD=273/.test(versionSrc));
-  ok('I2: sw.js CACHE_NAME = mri-1.3.2.10; nessun mri-light-1.3.2.9 residuo nel build (storico nel VERSION e in APP_CHANGELOG resta)',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.10';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.9.html')) &&
-    /VERSION=1\.3\.2\.9\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=272/.test(versionSrc) && /version: '1\.3\.2\.9', date: '2026-12-28'/.test(src));
+  ok('I1: versione attiva 1.3.2.11 BUILD 274 (APP_FILE, APP_VERSION, APP_RELEASE_DATE, VERSION head)',
+    APP_VER === '1.3.2.11' && APP_FILE === 'mri-light-1.3.2.11.html' &&
+    src.includes("const APP_VERSION = '1.3.2.11';") &&
+    /^VERSION=1\.3\.2\.11\nBUILD=274\nDATE=2026-12-28\nAPP_FILE=mri-light-1\.3\.2\.11\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.11\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=274\nRELEASE_TYPE=release\nDATE=2026-12-28\nNOTE=Release 1\.3\.2\.11 BUILD=274/.test(versionSrc));
+  ok('I2: sw.js CACHE_NAME = mri-1.3.2.11; nessun mri-light-1.3.2.10 residuo nel build (storico nel VERSION e in APP_CHANGELOG resta)',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.11';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.10.html')) &&
+    /VERSION=1\.3\.2\.10\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=273/.test(versionSrc) && /version: '1\.3\.2\.10', date: '2026-12-28'/.test(src));
   ok('I3: APP_CHANGELOG 1.3.2.9 con la revisione (tabella unica, L1 solo badge, finestra giorno 0, pannello, dati mancanti)',
     /\{ version: '1\.3\.2\.9', date: '2026-12-28', changes: \[[\s\S]{0,2600}REVISIONE DELLE SOGLIE DEI RISCHI E COERENZA[\s\S]{0,9000}TABELLA UNICA RISK_LEVEL_THRESHOLDS/.test(src));
 }

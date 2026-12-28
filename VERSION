@@ -1,7 +1,17 @@
-VERSION=1.3.2.10
-BUILD=273
+VERSION=1.3.2.11
+BUILD=274
 DATE=2026-12-28
-APP_FILE=mri-light-1.3.2.10.html
+APP_FILE=mri-light-1.3.2.11.html
+MeteoRisk Light - 1.3.2.11 - LOGICA PREVISIONI P0: metrica unica provincia-giorno (temperatura del pannello = serie oraria 24 h tdsBuildDay come la scheda 3g/7g; icona giornaliera = moda 24 h della serie oraria, prima occorrenza, come weekly.code), ora pioggia H-1..H (Open-Meteo ora precedente), etichetta prob. oraria max (HH:00) con nota 0 mm/prob alta, Notte = 00-06 dello stesso giorno (anche Dopodomani), celle 7g con prob/vento/raffica visibili (raffica n.d. dove gust manca), zona che aggiorna il dettaglio 3g/7g (provincia di riferimento dichiarata), summary che segue il giorno cliccato, weeklyEnsureLoaded con ?v=generated_at, no-store e retry. (BUILD=274, release)
+VERSION=1.3.2.11
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=274
+RELEASE_TYPE=release
+DATE=2026-12-28
+NOTE=Release 1.3.2.11 BUILD=274 (bump dalla 1.3.2.10 BUILD=273). LOGICA PREVISIONI P0. (1) TEMPERATURA: val-temp del pannello = max/min 24 h della serie oraria del punto selezionato (tdsBuildDay, stessa metrica della scheda 3g/7g; prima daily API/tempRef: mismatch 107/321 e 203/321 sul dataset del 28/12); anche Previsioni Tutto il giorno e computeAggregateForStore usano la serie oraria. (2) ICONA: computeDailyWeathercode senza h.time, moda 24 h serie oraria con prima occorrenza = weekly.code (0/321 mismatch; era 245/321 daily, 10/321 col tie-break piu' alto). (3) ORA PIOGGIA: tdsRainBand H-1..H (run 18..21 -> 17:00-21:00; run da 00:00 -> 23:00 giorno prima..). (4) PROBABILITA': etichetta prob. oraria max X% (HH:00), nota per 0 mm con prob oraria alta (non probabilita' del giorno), metrica pannello Prob. oraria max. (5) NOTTE = 00-06 dello stesso giorno (Dopodomani compreso, prima null). (6) CELLE 7G: prob, vento 7/7, raffica giorni 1-3 e raffica n.d. dove gust manca, visibili in cella. (7) ZONA: il dettaglio 3g/7g segue la provincia di riferimento della zona (dichiarata in #tds-source-note); summary sul giorno cliccato (tdsSelectedDay) con nome giorno; weeklyEnsureLoaded rifetcha weekly.json?v=generated_at con cache no-store al cambio dataset, retry dopo errore e su visibilitychange. File: mri-light-1.3.2.11.html (rimosso mri-light-1.3.2.10.html), VERSION BUILD=274, sw.js CACHE_NAME=mri-1.3.2.11; nuovo test scripts/tests/test_fc_logic_1332.mjs; aggiornati test_fascia_slots.mjs, test_forecast_details_13119.mjs, test_soglie_rischi_1329.mjs, test_intro_banner_1328.mjs.
+APP_FILE=mri-light-1.3.2.11.html
 MeteoRisk Light - 1.3.2.10 - NOWCAST A+C-LITE: vista manuale (Intensita' default su tutti i lead +5...+90, Frequenza ensemble 20 membri come toggle manuale, nessuno switch automatico a +45), etichette oneste (frequenza dell'ensemble = incertezza del moto, non probabilita' fisica calibrata), affidabilita' deterministica solo per i lead 30/60/90 (affidabilita' misurata su casi storici, metodo con decay/orografia spenti), legenda senza +180/41%. (BUILD=273, release)
 VERSION=1.3.2.10
 MAJOR=1

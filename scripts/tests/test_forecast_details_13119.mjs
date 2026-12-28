@@ -130,10 +130,21 @@ function pureBlock(begin, end) {
                 { code: 3, tmax: 14, tmin: 8, prcp: 0, pprob: 10, wind: 12, gust: 25 }];
   const html = ctx.wkSeriesCells(recs, ['2026-12-18', '2026-12-19']);
   ok('W1: 2 celle generate', (html.match(/class="wk-day"/g) || []).length === 2);
-  ok('W2: tooltip con prob./vento/raffica', /prob\. 100%/.test(html) && /vento 31 km\/h/.test(html) && /raffica 66 km\/h/.test(html), html.slice(0, 260));
+  ok('W2: tooltip e celle mostrano prob. oraria max/vento/raffica (1.3.2.11 visibili)',
+    /prob\. oraria max 100%/.test(html) && /vento 31 km\/h/.test(html) && /raffica 66 km\/h/.test(html) &&
+    /class="wk-pr"/.test(html) && /class="wk-w"/.test(html) && /class="wk-g"/.test(html), html.slice(0, 420));
   ok('W3: celle mostrano tmax/tmin/prcp come prima', /16°\/12°/.test(html) && /15,7mm/.test(html));
-  const htmlNoGust = ctx.wkSeriesCells([{ code: 3, tmax: 14, tmin: 8, prcp: 0 }], ['2026-12-22']);
-  ok('W4: senza gust/wind/pprob il tooltip non inventa valori', !/raffica|vento|prob\./.test(htmlNoGust), htmlNoGust.slice(0, 200));
+  const htmlNoGust = ctx.wkSeriesCells([{ code: 3, tmax: 14, tmin: 8, prcp: 0, pprob: 100, wind: 12 }], ['2026-12-22']);
+  ok('W4: senza gust la cella dice "raffica n.d." (classe wk-nd), mai 0 inventato; prob/vento restano visibili',
+    /raffica n\.d\./.test(htmlNoGust) && /wk-g wk-nd/.test(htmlNoGust) && /prob\. oraria max 100%/.test(htmlNoGust) &&
+    /vento 12 km\/h/.test(htmlNoGust) && !/raffica 0/.test(htmlNoGust), htmlNoGust.slice(0, 300));
+  const htmlNoExtra = ctx.wkSeriesCells([{ code: 3, tmax: 14, tmin: 8, prcp: 0 }], ['2026-12-22']);
+  ok('W4b: senza gust/wind/pprob la cella dichiara n.d. e non inventa numeri',
+    /raffica n\.d\./.test(htmlNoExtra) && /vento n\.d\./.test(htmlNoExtra) && /prob\. oraria max n\.d\./.test(htmlNoExtra) &&
+    !/\d+\s*km\/h/.test(htmlNoExtra) && !/prob\. oraria max \d/.test(htmlNoExtra), htmlNoExtra.slice(0, 300));
+  const htmlGust = ctx.wkSeriesCells([{ code: 3, tmax: 14, tmin: 8, prcp: 0, pprob: 40, wind: 12, gust: 25 }], ['2026-12-19']);
+  ok('W4c: raffica presente (giorni 0-2) mostrata in cella senza wk-nd',
+    /raffica 25 km\/h/.test(htmlGust) && !/wk-g wk-nd/.test(htmlGust));
 }
 
 // ============ 4. tdsDayName + tdsSourceNoteText + dayLabel ============

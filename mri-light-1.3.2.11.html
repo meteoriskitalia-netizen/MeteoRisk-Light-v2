@@ -549,11 +549,15 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
     .wk-align.is-misaligned { color: #f87171; font-weight: 600; }
         .wk-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; max-width: 100%; }
         .wk-row { display: flex; gap: 5px; min-width: 0; }
-        .wk-day { flex: 1 1 42px; min-width: 42px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 3px 2px; text-align: center; }
+        .wk-day { flex: 1 1 54px; min-width: 54px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 3px 2px; text-align: center; }
         .wk-dow { font-size: 11px; font-weight: 700; color: #e2e8f0; line-height: 1.1; }
         .wk-ico { display: flex; justify-content: center; margin: 1px 0; min-height: 14px; }
         .wk-t { font-size: 11px; font-weight: 600; color: #f1f5f9; line-height: 1.25; white-space: nowrap; }
         .wk-p { font-size: 11px; color: #7dd3fc; line-height: 1.25; white-space: nowrap; }
+    .wk-pr { font-size: 9px; color: #93c5fd; line-height: 1.18; white-space: normal; overflow-wrap: anywhere; }
+    .wk-w { font-size: 9px; color: #cbd5e1; line-height: 1.18; white-space: normal; overflow-wrap: anywhere; }
+    .wk-g { font-size: 9px; color: #cbd5e1; line-height: 1.18; white-space: normal; overflow-wrap: anywhere; }
+    .wk-g.wk-nd { color: #64748b; font-style: italic; }
         .wk-phrase { font-size: 11px; line-height: 1.35; color: #cbd5e1; border-top: 1px solid #334155; padding-top: 5px; }
         .wk-area { margin: 0 0 5px 0; }
         .wk-area:last-child { margin-bottom: 0; }
@@ -3074,7 +3078,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 <option value="morning">🌅 Mattina</option>
                 <option value="afternoon">☀️ Pomeriggio</option>
                 <option value="evening">🌆 Sera</option>
-                <option value="night">🌙 Notte</option>
+                <option value="night">🌙 Notte (00-06)</option>
             </select>
         </div>
         <!-- 1.3.0.93 - ETICHETTA DI VISTA del nowcast, sopra la mappa.
@@ -3767,11 +3771,11 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
         </details>
 
         <div class="metric-grid">
-            <div class="metric"><div class="metric-title">Temperatura</div><div class="metric-value" id="val-temp">-- / -- °C</div></div>
+            <div class="metric" title="Massima/minima delle 24 ore della serie oraria del punto selezionato: stessa metrica della scheda 3 giorni e 7 giorni"><div class="metric-title">Temperatura</div><div class="metric-value" id="val-temp">-- / -- °C</div></div>
             <div class="metric"><div class="metric-title">Umidità Media</div><div class="metric-value" id="val-humidity">-- %</div></div>
             <div class="metric"><div class="metric-title">Pressione (msl)</div><div class="metric-value" id="val-pressure">-- hPa</div></div>
             <div class="metric"><div class="metric-title">Raffiche Vento Max</div><div class="metric-value" id="val-wind">-- km/h</div></div>
-            <div class="metric"><div class="metric-title">Prob. Precipitazioni</div><div class="metric-value" id="val-prob">-- %</div></div>
+            <div class="metric" title="Massimo orario di probabilità di precipitazione (probabilità di una singola ora, non probabilità giornaliera)"><div class="metric-title">Prob. oraria max</div><div class="metric-value" id="val-prob">-- %</div></div>
             <div class="metric"><div class="metric-title">Precipitazioni Tot.</div><div class="metric-value" id="val-rain">-- mm</div></div>
         </div>
 
@@ -5080,9 +5084,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.10';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.11';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-28';
     const APP_CHANGELOG = [
+{ version: '1.3.2.11', date: '2026-12-28', changes: [
+"LOGICA PREVISIONI P0 - METRICA UNICA PROVINCIA-GIORNO, ICONA ORARIA, NOTTE E 7 GIORNI LEGGIBILI. (1) TEMPERATURA: il pannello destro (val-temp) mostra la stessa metrica oraria 24 h della scheda 3 giorni/7 giorni (tdsBuildDay: max/min della serie oraria del punto selezionato); prima usava la daily API (49/321 giorni con differenze nello snapshot del 27/12; 107/321 il 28/12) e con il tempRef della 1.3.2.9 il mismatch era 203/321. Anche Previsioni 'Tutto il giorno' e computeAggregateForStore usano la serie oraria. (2) ICONA: computeDailyWeathercode non richiede piu' h.time (assente nel payload derivato) e calcola la MODA delle 24 ore della serie oraria (weathercode/weather_code), a parita' vince la prima occorrenza come weekly.json: 0/321 mismatch con weekly.code (era 245/321 con la daily; 10/321 col tie-break del codice piu' alto). (3) ORA PIOGGIA: tdsRainBand usa l'ora precedente Open-Meteo H-1..H (run etichette 18..21 -> dalle 17:00 alle 21:00; run che parte da 00:00 -> 23:00 del giorno prima..); niente piu' spostamento di +1 h (36/321 nello snapshot del 27/12). (4) PROBABILITA': etichetta 'prob. oraria max X% (HH:00)' nella scheda 3g e nelle frasi, nota esplicita quando 0 mm con prob. oraria alta (probabilita' di una singola ora, non del giorno), metrica del pannello 'Prob. oraria max' al posto di 'Prob. Precipitazioni', celle 7g con 'prob. oraria max'. (5) NOTTE: fascia 00-06 dello STESSO giorno selezionato (Oggi/Domani/Dopodomani; prima su Dopodomani tornava null), etichetta 'Notte (00-06)'. (6) 7 GIORNI: probabilita', vento (7/7) e raffica (giorni 1-3, 'raffica n.d.' dove gust manca) visibili in cella, non solo nel title. (7) ZONA: selezionando una zona DPC il dettaglio 3g/7g si aggiorna sulla provincia di riferimento (dichiarata in #tds-source-note); il summary segue il giorno cliccato nella scheda (tdsSelectedDay) e lo dichiara; weeklyEnsureLoaded rifetcha weekly.json?v=<generated_at> con cache no-store quando il dataset cambia (prima restava 'tendenza non allineata' fino al reload), con retry dopo errore e su visibilitychange. File: mri-light-1.3.2.11.html (rimosso mri-light-1.3.2.10.html), VERSION BUILD=274, sw.js CACHE_NAME=mri-1.3.2.11; nuovo test scripts/tests/test_fc_logic_1332.mjs; aggiornati test_fascia_slots.mjs, test_forecast_details_13119.mjs, test_soglie_rischi_1329.mjs, test_intro_banner_1328.mjs."
+] },
 { version: '1.3.2.10', date: '2026-12-28', changes: [
 "NOWCAST A+C-LITE - VISTA MANUALE E ETICHETTE ONESTE. (1) DEFAULT INTENSITA' su TUTTI i lead del nowcast (+5...+90): rimosso lo switch automatico che fino alla 1.3.2.9 passava da intensita' a probabilita' oltre +45 minuti (costante di soglia a +45 e pulsante Auto eliminati); etichetta sopra la mappa, timeline e WebP nowcast_leadXXX.webp dell'intensita' restano coerenti a ogni lead; il lock N1 calcolato nel browser (lead 5..60) e i lead 65..90 server restano invariati. (2) FREQUENZA ENSEMBLE (20 MEMBRI) come TOGGLE MANUALE (ex Probabilita', pulsante #nc-view-prob; soglie 0,5/2/5/10/20 invariate): se scelta resta tale anche cambiando lead/frame durante il play, senza cambi automatici; si torna a Intensita' solo a mano o uscendo dal prodotto; nessuna persistenza: al reload e al rientro nel prodotto si riparte da Intensita'. (3) ETICHETTE ONESTE: nella vista ensemble etichetta, titolo legenda, note e tooltip dichiarano «frequenza dell'ensemble (20 membri) - incertezza del moto, non probabilita' fisica calibrata»; nessuna affermazione di calibrazione fisica; nessuna etichetta generica «affidabilita' misurata» sui lead senza dato. (4) AFFIDABILITA': il valore (reliability_by_lead del payload, nowcast deterministico, 24 casi, 12 giornate, 25/11/2026) si mostra solo per i lead misurati 30/60/90 e solo nella vista Intensita' come «affidabilita' misurata su casi storici: CSI x contro y della persistenza»; la legenda cita solo 30/60/90, dichiara il metodo reale (decay/orografia spenti) e che la frequenza ensemble non e' una probabilita' fisica calibrata; rimossi i riferimenti a +180 minuti, al 41% e a FSS. File: mri-light-1.3.2.10.html (rimosso mri-light-1.3.2.9.html), VERSION BUILD=273, sw.js CACHE_NAME=mri-1.3.2.10; nuovo test scripts/tests/test_nowcast_vista_1331.mjs; aggiornati test_nowcast_prob_auto.mjs, test_nowcast_lead_steps.mjs, test_nowcast_client_1320.mjs, test_nowcast_client_1321.mjs, test_cloud_toggle_is_separate.py, test_intro_banner_1328.mjs, test_soglie_rischi_1329.mjs."
 ] },
@@ -37203,16 +37210,24 @@ function toggleForecastMaps() {
         return store;
     }
 
-    // Calcola il worst-point convettivo per una provincia da un rawPointStores
+    // Calcola il worst-point convettivo per una provincia da un rawPointStores.
+    // 1.3.2.11 - METRICA UNICA PROVINCIA-GIORNO: il punto di display e' scelto
+    // SOLO fra i punti REALI, con la stessa regola del builder
+    // (build_meteorisk_dataset: scorePointForProvince, tie-break primo in ordine).
+    // Prima i punti virtuali IDW (densifyVirtualPoints) potevano vincere lo score
+    // interpolando CAPE/weathercode: es. RN 28/12, il client sceglieva il virtuale
+    // (codice orario 0/3) mentre provinces.selected_point/weekly/Simple usavano il
+    // punto reale 105 (codice 45/45). I virtuali restano per la vista continua e
+    // per i massimi di rischio (allPointAggsForProvince), non per il punto mostrato.
     function worstPointForProvince(rawPts, provIdx) {
         var bestData = null, bestScore = -1;
         for (var i = 0; i < provinceSamplePoints.length; i++) {
             var slot = provinceSamplePoints[i];
             if (slot.provinceIdx !== provIdx) continue;
+            if (slot.is_virtual) continue;
             var d = rawPts[slot.index];
             if (!d || !d.daily || !d.hourly) continue;
             var sc = scorePointForProvince(d);
-            if (slot.is_virtual) sc = sc * (0.6 + 0.4 * DENSIFY._confOf(slot));
             if (sc > bestScore) { bestScore = sc; bestData = d; }
         }
         return bestData;
@@ -37738,86 +37753,54 @@ function toggleForecastMaps() {
         if (mode === 'hourly') renderModelHourly(); else renderModelDaily();
     }
 
-    // Calcola un weathercode giornaliero rappresentativo dai dati orari.
-    // Approccio ispirato a meteoblue iday pictograms + met.no/yr.no:
-    //   - meteoblue distingue "Mostly cloudy with rain" (rain minority) da "Overcast with rain" (rain majority)
-    //   - met.no ha "LIGHTRAINSUN" = rovesci con sole (pioggia intermittente minoritaria)
-    //   - La discussione Open-Meteo #228 suggerisce: "use a shower symbol with rain, clouds, and sun,
-    //     instead of just a rain symbol" per giorni con pioggia non dominante
-    //
-    // Logica (rivista — finestra diurna + soglia di prevalenza):
-    //   1. Considera SOLO le ore diurne [DAILY_ICON_HOUR_START, DAILY_ICON_HOUR_END)
-    //      — le ore notturne (0-5) non contano nel riepilogo, non hanno senso per
-    //      un'icona pensata per "che tempo farà oggi mentre sono sveglio".
-    //      Ispirato a Tomorrow.io weatherCodeDay (calcolato sunrise→sunset) e alla
-    //      pratica comune di limitare i riepiloghi giornalieri alle ore diurne.
-    //   2. PRIORITÀ SEVERITÀ: se anche una sola ora diurna ha temporale (95-99),
-    //      quello vince sempre — un temporale anche breve va sempre segnalato,
-    //      non va "diluito" in un'icona variabile (stile priority-order di Visual Crossing:
-    //      la severità batte la prevalenza).
-    //   3. Altrimenti, calcola la quota di ore diurne bagnate (wetShare) sul totale:
-    //      - Se precipitation_sum < 0.1mm o nessuna ora bagnata → ASCIUTTO (moda ore secche)
-    //      - Se wetShare >= 70% → PIOGGIA PIENA (la maggior parte del giorno piove davvero)
-    //      - Se 0% < wetShare < 70% → VARIABILE (codice 80/81/82 o 85/86 per neve):
-    //        comunica "possibilità di pioggia" senza dire che piove tutto il giorno
-    //   4. Fallback: weathercode giornaliero dell'API se hourly non disponibile
-    var DAILY_ICON_HOUR_START = 6;   // esclude ore notturne 0-5
-    var DAILY_ICON_HOUR_END = 24;    // fino a mezzanotte
-    var DAILY_ICON_RAIN_DOMINANT_SHARE = 0.7; // >=70% ore diurne bagnate → pioggia piena
+    // 1.3.2.11 - METRICA UNICA PROVINCIA-GIORNO (icona giornaliera).
+    // Il codice icona giornaliero e' la MODA delle 24 ore della serie oraria
+    // (weathercode/weather_code), a parita' vince la PRIMA occorrenza in ordine
+    // di tempo: la stessa regola di build_weekly._window_mode_int e di
+    // weekly.json (verificato 321/321 sullo snapshot live del 28/12/2026).
+    // Prima questa funzione pretendeva h.time (assente nel payload derivato
+    // MeteoRisk) e cadeva SEMPRE sul fallback daily.weathercode: l'icona
+    // Previsioni differiva da 7g/Simple nel 74% dei giorni-provincia.
+    // Fallback dichiarato: se la serie oraria manca, daily.weathercode[d].
+    var DAILY_ICON_HOUR_START = 6;   // usata solo da commenti storici; la moda giornaliera usa 00-24
+    var DAILY_ICON_HOUR_END = 24;
+    var DAILY_ICON_RAIN_DOMINANT_SHARE = 0.7; // usata da computeSlotWeathercode (fasce 6 h)
     function computeDailyWeathercode(data, d) {
         if (!data) return 0;
-        var h = data.hourly;
-        if (!h || !h.time || !h.weathercode) {
-            return (data.daily.weathercode && data.daily.weathercode[d] != null) ? data.daily.weathercode[d] : 0;
+        var h = data.hourly || null;
+        var codes = null;
+        if (h) {
+            if (Array.isArray(h.weathercode)) codes = h.weathercode;
+            else if (Array.isArray(h.weather_code)) codes = h.weather_code;
         }
-        var dayStart = d * 24;
-        var startIdx = dayStart + DAILY_ICON_HOUR_START;
-        var endIdx = dayStart + DAILY_ICON_HOUR_END;
-        if (endIdx > h.weathercode.length) endIdx = h.weathercode.length;
-        // Raccolta weathercode delle sole ore diurne (nessun peso: la finestra è già filtrata)
-        var dayCodes = [];
-        for (var i = startIdx; i < endIdx; i++) {
-            var wc = h.weathercode[i];
-            if (wc == null) continue;
-            dayCodes.push(wc);
+        var dailyCodes = null;
+        if (data.daily) {
+            if (Array.isArray(data.daily.weathercode)) dailyCodes = data.daily.weathercode;
+            else if (Array.isArray(data.daily.weather_code)) dailyCodes = data.daily.weather_code;
         }
-        if (!dayCodes.length) {
-            return (data.daily.weathercode && data.daily.weathercode[d] != null) ? data.daily.weathercode[d] : 0;
+        var startIdx = d * 24, endIdx = startIdx + 24;
+        if (codes && codes.length) {
+            if (endIdx > codes.length) endIdx = codes.length;
+            var cnt = {}, first = {}, i, wc;
+            for (i = startIdx; i < endIdx; i++) {
+                wc = codes[i];
+                if (typeof wc !== 'number' || !isFinite(wc)) continue;
+                if (!Object.prototype.hasOwnProperty.call(cnt, wc)) { cnt[wc] = 0; first[wc] = i; }
+                cnt[wc]++;
+            }
+            var best = null, bestCount = 0;
+            // Ordine di apparizione = prima occorrenza; si aggiorna solo con conteggio
+            // STRETTAMENTE maggiore (a parita' resta il codice apparso prima).
+            for (i = startIdx; i < endIdx; i++) {
+                wc = codes[i];
+                if (typeof wc !== 'number' || !isFinite(wc)) continue;
+                if (first[wc] !== i) continue;
+                if (cnt[wc] > bestCount) { bestCount = cnt[wc]; best = wc; }
+            }
+            if (best !== null) return best;
         }
-        var wetCodes = [], dryCodes = [], thunderCodes = [];
-        for (var j = 0; j < dayCodes.length; j++) {
-            var c = dayCodes[j];
-            if (wcIsThunder(c)) thunderCodes.push(c);
-            if (wcIsWet(c)) wetCodes.push(c);
-            else dryCodes.push(c);
-        }
-        // PRIORITÀ: un temporale, anche isolato, va sempre segnalato
-        if (thunderCodes.length > 0) return wcMode(thunderCodes);
-
-        var precipSum = (data.daily.precipitation_sum && data.daily.precipitation_sum[d] != null) ? data.daily.precipitation_sum[d] : 0;
-        var hasRain = (precipSum >= 0.1) && (wetCodes.length > 0);
-        if (!hasRain) {
-            // Nessuna pioggia significativa: moda delle ore asciutte
-            return dryCodes.length ? wcMode(dryCodes) : (data.daily.weathercode[d] || 0);
-        }
-        var wetShare = wetCodes.length / dayCodes.length;
-        if (wetShare >= DAILY_ICON_RAIN_DOMINANT_SHARE) {
-            // La maggior parte delle ore diurne è bagnata: pioggia piena, codice reale
-            return wcMode(wetCodes);
-        }
-        // Pioggia presente ma minoritaria: icona VARIABILE (sole/nuvola + pioggia),
-        // mai il codice di pioggia continua "piena"
-        var wetMode = wcMode(wetCodes);
-        if (wcIsSnow(wetMode)) {
-            // Neve minoritaria → rovesci di neve (85 lieve, 86 se il tipo dominante era già intenso)
-            return (wetMode >= 75) ? 86 : 85;
-        }
-        // Pioggia minoritaria (qualsiasi tipo: pioggerella o pioggia) → SEMPRE icona
-        // variabile con sole, mai una nuvola "piena" senza sole — altrimenti visivamente
-        // sembra ancora "pioggia tutto il giorno" anche se l'algoritmo sa che è minoritaria
-        if (precipSum >= 15) return 82;
-        if (precipSum >= 5) return 81;
-        return 80;
+        if (dailyCodes && dailyCodes[d] !== null && dailyCodes[d] !== undefined) return dailyCodes[d];
+        return 0;
     }
 
     // 1.2.4.58 - Giorni EFFETTIVAMENTE presenti nel record (72 h -> 3, 48 h -> 2).
@@ -41083,6 +41066,18 @@ function toggleForecastMaps() {
         try {
             snowIcePayload = buildSnowIcePayload(store, currentDay, currentHour, (_winAgg.active ? _wStart : 0));
         } catch (e) { snowIcePayload = null; }
+        // 1.3.2.11 - max/min 24 h dalla serie oraria (stessa metrica della scheda 3g);
+        // fallback sulla daily solo se l'array orario manca.
+        var _fullTMax = null, _fullTMin = null;
+        if (currentHour === 'all' && _hAgg.temperature_2m) {
+            for (var _ftk = 0; _ftk < 24; _ftk++) {
+                var _ftv = _hAgg.temperature_2m[currentDay * 24 + _ftk];
+                if (_ftv != null && isFinite(_ftv)) {
+                    if (_fullTMax === null || _ftv > _fullTMax) _fullTMax = _ftv;
+                    if (_fullTMin === null || _ftv < _fullTMin) _fullTMin = _ftv;
+                }
+            }
+        }
         var _aggOut = {
             snowIcePayload: snowIcePayload,
             elevation: (store && store.elevation != null && isFinite(store.elevation)) ? Number(store.elevation) : null,
@@ -41093,8 +41088,8 @@ function toggleForecastMaps() {
             wind: aggWind,
             gusts: aggGusts,
             code: aggCode,
-            tempMax: (currentHour === 'all' && _winAgg.active) ? _wTMax : ((daily.temperature_2m_max && daily.temperature_2m_max[currentDay] != null) ? daily.temperature_2m_max[currentDay] : null),
-            tempMin: (currentHour === 'all' && _winAgg.active) ? _wTMin : ((daily.temperature_2m_min && daily.temperature_2m_min[currentDay] != null) ? daily.temperature_2m_min[currentDay] : null),
+            tempMax: (currentHour === 'all' && _winAgg.active) ? _wTMax : ((_fullTMax !== null) ? _fullTMax : ((daily.temperature_2m_max && daily.temperature_2m_max[currentDay] != null) ? daily.temperature_2m_max[currentDay] : null)),
+            tempMin: (currentHour === 'all' && _winAgg.active) ? _wTMin : ((_fullTMin !== null) ? _fullTMin : ((daily.temperature_2m_min && daily.temperature_2m_min[currentDay] != null) ? daily.temperature_2m_min[currentDay] : null)),
             // 1.2.4.92 - riferimento termico della provincia (punto piu' basso):
             // alimenta SOLO i badge caldo/gelo, non le metriche di temperatura mostrate.
             tempMaxRef: _refTMax,
@@ -44061,8 +44056,14 @@ function renderContinuousOverlay() {
 
     // Fascia oraria CONTIGUA con precipitazione > 0,1 mm. Se il giorno ha piu'
     // episodi si mostra quello con la somma piu' alta (a parita' il primo); le ore
-    // piovose fuori da quell'episodio sono dichiarate come "+N h". "to" e' l'ora di
-    // FINE dell'intervallo (ultima ora piovosa + 1): 09-12 = dalle 09:00 alle 12:00.
+    // piovose fuori da quell'episodio sono dichiarate come "+N h".
+    // 1.3.2.11 - ORA PRECEDENTE (Open-Meteo): il valore etichettato all'ora H e'
+    // l'accumulo dell'ora PRECEDENTE (H-1..H). Un run di ore-etichetta i0..i1
+    // copre quindi l'intervallo reale (i0-1)..i1: from=(i0-1) mod 24, to=i1 mod 24
+    // (to=24 quando i1 e' l'etichetta 00:00 = mezzanotte). Prima si mostrava
+    // i0..i1+1, spostato di +1 h (36/321 giorni-provincia nello snapshot del 27/12).
+    // Se il run parte dall'etichetta 00:00 del giorno l'inizio reale e' le 23:00
+    // del giorno prima (fromPrevDay=true).
     function tdsRainBand(arr, start, end) {
         if (!Array.isArray(arr)) return null;
         var runs = [], cur = null;
@@ -44087,14 +44088,26 @@ function renderContinuousOverlay() {
             wetHours += runs[k].hours;
             if (runs[k] !== best) extra += runs[k].hours;
         }
+        var fromLabel = best.from % 24;
+        var fromClock = (fromLabel - 1 + 24) % 24;
+        var endClock = best.to % 24;
+        if (endClock === 0) endClock = 24;
         return {
-            from: best.from % 24,
-            to: (best.to % 24) + 1,
+            from: fromClock,
+            to: endClock,
+            fromPrevDay: (fromLabel === 0),
             total: best.total,
             hours: best.hours,
             extra: extra,
             wetHours: wetHours
         };
+    }
+
+    // Testo della fascia pioggia (intervallo reale H-1..H, ore di orologio).
+    function tdsBandText(band) {
+        if (!band) return '';
+        return 'dalle ' + tdsClock(band.from) + (band.fromPrevDay ? ' del giorno prima' : '') +
+            ' alle ' + tdsClock(band.to);
     }
 
     function tdsDayLabel(day0, d) {
@@ -44227,7 +44240,17 @@ function renderContinuousOverlay() {
             parts.push('Fonte: best_match (modello primario del pannello).' +
                 (covTxt ? ' In modalità Best Match + ECMWF, ECMWF IFS copre ' + covTxt + ' (' + nullTxt + '): dove ECMWF è vuoto il pannello NON è dual, mostra best_match.' : ''));
         }
-        return parts.join(' ');
+        var _zonePrefix = '';
+        try {
+            if (typeof selectedZoneIndex !== 'undefined' && selectedZoneIndex !== null &&
+                !(typeof isCustomCity !== 'undefined' && isCustomCity)) {
+                var _zInfo = (typeof zoneInfoFor === 'function') ? zoneInfoFor(selectedZoneIndex) : null;
+                var _zProv = (typeof selectedIndex === 'number' && typeof regionsData !== 'undefined' && regionsData && regionsData[selectedIndex]) ? regionsData[selectedIndex].prov : '';
+                _zonePrefix = 'Zona ' + ((_zInfo && _zInfo.name) ? _zInfo.name : ('#' + (selectedZoneIndex + 1))) +
+                    (_zProv ? ' → dettaglio della provincia di riferimento: ' + _zProv : '') + '. ';
+            }
+        } catch (eZone) { _zonePrefix = ''; }
+        return _zonePrefix + parts.join(' ');
     }
 
     function tdsUpdateSourceNote() {
@@ -44246,9 +44269,17 @@ function renderContinuousOverlay() {
 
         var pVal = tdsRainText(day.precip.sum === null ? null : day.precip.sum.v);
         var pDetail = [];
-        if (day.precip.probMax) pDetail.push('prob. max ' + Math.round(day.precip.probMax.v) + '%');
+        if (day.precip.probMax) {
+            // 1.3.2.11 - e' il MASSIMO ORARIO, non la probabilita' del giorno: si dice
+            // esplicitamente e si mostra l'ora dell'etichetta Open-Meteo del picco
+            // (valore all'ora H = ora precedente H-1..H).
+            pDetail.push('prob. oraria max ' + Math.round(day.precip.probMax.v) + '% (' + tdsClock(day.precip.probMax.hour) + ')');
+            if (day.precip.probMax.v >= 20 && day.precip.sum !== null && day.precip.sum.v < 0.1) {
+                pDetail.push('0 mm: probabilità di una singola ora, non del giorno');
+            }
+        }
         if (day.precip.band) {
-            pDetail.push('dalle ' + tdsClock(day.precip.band.from) + ' alle ' + tdsClock(day.precip.band.to));
+            pDetail.push(tdsBandText(day.precip.band));
             if (day.precip.band.extra > 0) pDetail.push('+' + day.precip.band.extra + ' h');
         } else if (day.precip.sum !== null) {
             pDetail.push(day.precip.sum.v > 0 ? 'nessuna fascia > 0,1 mm' : 'assente');
@@ -44310,11 +44341,14 @@ function renderContinuousOverlay() {
         } else if (!day.precip.band) {
             s += ', pioggia ' + tdsRainText(day.precip.sum.v) + ' senza fascia contigua';
         } else {
-            s += ', pioggia ' + tdsRainText(day.precip.sum.v) + ' tra le ' +
-                tdsClock(day.precip.band.from) + ' e le ' + tdsClock(day.precip.band.to);
+            s += ', pioggia ' + tdsRainText(day.precip.sum.v) + ' ' + tdsBandText(day.precip.band);
             if (day.precip.band.extra > 0) s += ' (+' + day.precip.band.extra + ' h fuori fascia)';
         }
         s += '. ';
+        if (day.precip.probMax && day.precip.probMax.v >= 20 && day.precip.sum !== null && day.precip.sum.v < 0.1) {
+            s += 'Prob. oraria max ' + Math.round(day.precip.probMax.v) + '% alle ' + tdsClock(day.precip.probMax.hour) +
+                ' (probabilità di una singola ora, non del giorno). ';
+        }
         s += day.gust ? ('Raffiche fino a ' + Math.round(day.gust.v) + ' km/h ' + tdsPeriod(day.gust.hour) + '.') : 'Raffiche n/d.';
         return s;
     }
@@ -44400,6 +44434,9 @@ function renderContinuousOverlay() {
         grid.__tdsStore = store;
         grid.__tdsGen = gen;
         tdsState = cache.data;
+        // 1.3.2.11 - nuovo store/dataset: il giorno selezionato nella scheda parte
+        // dal giorno mappa (currentDay), poi il click nella scheda lo cambia.
+        if (typeof currentDay === 'number' && currentDay >= 0 && currentDay < tdsState.days.length) tdsSelectedDay = currentDay;
         if (tdsSelectedDay >= tdsState.days.length) tdsSelectedDay = 0;
         var html = '';
         for (var d = 0; d < tdsState.days.length; d++) html += tdsDayHtml(tdsState.days[d], d);
@@ -44501,7 +44538,7 @@ function renderContinuousOverlay() {
     var WK_URL = 'data/latest/weekly.json';
     var WK_DOW = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
     var WK_DOW_LONG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
-    var WK_STATE = { status: 'idle', data: null, error: null };
+    var WK_STATE = { status: 'idle', data: null, error: null, loadedGen: '', requestGen: '', retryAt: 0, promise: null };
     var WK_RENDERED_KEY = '';
 
     function wkDate(iso) {
@@ -44545,16 +44582,50 @@ function renderContinuousOverlay() {
         return null;
     }
 
-    function weeklyEnsureLoaded() {
-        if (WK_STATE.status !== 'idle') return;
-        WK_STATE.status = 'loading';
+    // 1.3.2.11 - generazione del dataset che weekly.json deve seguire.
+    function weeklyGenKey() {
+        if (typeof datasetState === 'undefined' || !datasetState) return '';
+        return String(datasetState.generatedAt || '') + '|' + String(datasetState.day0 || '') + '|' + String(datasetState.runKey || '');
+    }
+    function weeklyUrlFor(gen) {
+        return WK_URL + (gen ? ('?v=' + encodeURIComponent(gen)) : '');
+    }
+    // Retry esplicito (visibilitychange / polling): riprova un errore passato il
+    // backoff oppure ricarica se il dataset e' cambiato dopo un caricamento ok.
+    function weeklyRetryNow() {
+        if (WK_STATE.status === 'loading') return;
+        var gen = weeklyGenKey();
+        if (WK_STATE.status === 'error' && Date.now() >= (WK_STATE.retryAt || 0)) { weeklyEnsureLoaded(); return; }
+        if (WK_STATE.status === 'ok' && WK_STATE.loadedGen !== gen) weeklyEnsureLoaded();
+    }
+    // 1.3.2.11 - weekly.json NON e' piu' "una volta per sessione": segue il
+    // dataset. Quando generated_at/day0/run_key cambiano (polling 5 min) il
+    // vecchio WK_STATE non resta 'ok' (che produceva "tendenza non allineata"
+    // fino al reload): si passa a 'loading', si rifetcha con ?v=<gen> e
+    // cache:'no-store', e si ri-allinea. Dopo un errore si riprova dopo 30 s.
+    function weeklyEnsureLoaded(force) {
         if (typeof fetch !== 'function') {
             WK_STATE.status = 'error';
+            WK_STATE.error = 'fetch non disponibile';
+            WK_STATE.retryAt = Date.now() + 30000;
             weeklyRender();
             return;
         }
+        var gen = weeklyGenKey();
+        if (WK_STATE.status === 'loading') return WK_STATE.promise;
+        var now = Date.now();
+        if (force !== true) {
+            if (WK_STATE.status === 'ok' && WK_STATE.loadedGen === gen) return;
+            if (WK_STATE.status === 'error' && now < (WK_STATE.retryAt || 0)) return;
+        }
+        WK_STATE.status = 'loading';
+        WK_STATE.error = null;
+        WK_STATE.requestGen = gen;
+        WK_RENDERED_KEY = '';
+        weeklyRender();
+        var p;
         try {
-            fetch(WK_URL, { cache: 'default' }).then(function (res) {
+            p = fetch(weeklyUrlFor(gen), { cache: 'no-store' }).then(function (res) {
                 if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : '?'));
                 return res.json();
             }).then(function (doc) {
@@ -44565,21 +44636,34 @@ function renderContinuousOverlay() {
                 WK_STATE.data = doc;
                 WK_STATE.status = 'ok';
                 WK_STATE.error = null;
+                WK_STATE.loadedGen = gen;
+                WK_STATE.retryAt = 0;
+                WK_STATE.promise = null;
                 WK_RENDERED_KEY = '';
                 weeklyRender();
+                // Se il dataset e' cambiato mentre il fetch era in volo, riallinea subito.
+                if (weeklyGenKey() !== gen) { try { weeklyEnsureLoaded(); } catch (eRe) {} }
             }).catch(function (err) {
                 WK_STATE.data = null;
                 WK_STATE.status = 'error';
                 WK_STATE.error = (err && err.message) ? err.message : 'errore di rete';
+                WK_STATE.retryAt = Date.now() + 30000;
+                WK_STATE.promise = null;
                 WK_RENDERED_KEY = '';
                 weeklyRender();
             });
         } catch (e) {
             WK_STATE.data = null;
             WK_STATE.status = 'error';
+            WK_STATE.error = (e && e.message) ? e.message : 'errore di rete';
+            WK_STATE.retryAt = Date.now() + 30000;
+            WK_STATE.promise = null;
             WK_RENDERED_KEY = '';
             weeklyRender();
+            return;
         }
+        WK_STATE.promise = p;
+        return p;
     }
 
     // ================= TENDENZA 7 GIORNI PER MACRO-AREE (1.2.4.69) =================
@@ -44959,15 +45043,28 @@ function renderContinuousOverlay() {
             } catch (eIco) {
                 ico = '';
             }
+            var hasProb = rec.pprob !== undefined && rec.pprob !== null && isFinite(rec.pprob);
+            var hasWind = rec.wind !== undefined && rec.wind !== null && isFinite(rec.wind);
+            var hasGust = rec.gust !== undefined && rec.gust !== null && isFinite(rec.gust);
             var _x = '';
-            if (rec.pprob !== undefined && rec.pprob !== null && isFinite(rec.pprob)) _x += ' · prob. ' + Number(rec.pprob).toFixed(0) + '%';
-            if (rec.wind !== undefined && rec.wind !== null && isFinite(rec.wind)) _x += ' · vento ' + wkNum(rec.wind, 0) + ' km/h';
-            if (rec.gust !== undefined && rec.gust !== null && isFinite(rec.gust)) _x += ' · raffica ' + wkNum(rec.gust, 0) + ' km/h';
-            cells += '<div class="wk-day" title="' + wkDow(days[i]) + ' ' + wkShortDate(days[i]) + _x + '">' +
+            if (hasProb) _x += ' · prob. oraria max ' + Number(rec.pprob).toFixed(0) + '%';
+            if (hasWind) _x += ' · vento ' + wkNum(rec.wind, 0) + ' km/h';
+            if (hasGust) _x += ' · raffica ' + wkNum(rec.gust, 0) + ' km/h';
+            // 1.3.2.11 - gli stessi campi sono VISIBILI in cella (come in Simple),
+            // non solo nel tooltip: prob. oraria max, vento (7/7) e raffica
+            // (giorni 0-2; nei giorni 3-6 il payload non ha gust -> "n.d.", mai 0).
+            var probLine = 'prob. oraria max ' + (hasProb ? Math.round(Number(rec.pprob)) + '%' : 'n.d.');
+            var windLine = 'vento ' + (hasWind ? wkNum(rec.wind, 0) + ' km/h' : 'n.d.');
+            var gustLine = 'raffica ' + (hasGust ? wkNum(rec.gust, 0) + ' km/h' : 'n.d.');
+            cells += '<div class="wk-day" title="' + wkDow(days[i]) + ' ' + wkShortDate(days[i]) + _x +
+                ' · probabilità oraria massima (non giornaliera)">' +
                 '<div class="wk-dow">' + wkDow(days[i]) + '</div>' +
                 '<div class="wk-ico">' + ico + '</div>' +
                 '<div class="wk-t">' + wkNum(rec.tmax, 0) + '\u00B0/' + wkNum(rec.tmin, 0) + '\u00B0</div>' +
-                '<div class="wk-p">' + wkNum(rec.prcp, 1) + 'mm</div></div>';
+                '<div class="wk-p">' + wkNum(rec.prcp, 1) + 'mm</div>' +
+                '<div class="wk-pr">' + probLine + '</div>' +
+                '<div class="wk-w">' + windLine + '</div>' +
+                '<div class="wk-g' + (hasGust ? '' : ' wk-nd') + '">' + gustLine + '</div></div>';
         }
         return cells;
     }
@@ -44993,8 +45090,9 @@ function renderContinuousOverlay() {
             sigla = '';
         }
         var key = WK_STATE.status + '|' + (isCustom ? 'C:' + cityName + ':' + sigla : 'P:' + sigla) +
-            '|' + ((typeof datasetState !== 'undefined' && datasetState) ? (datasetState.day0 || '') + '|' + (datasetState.runKey || '') : '') +
+            '|' + ((typeof datasetState !== 'undefined' && datasetState) ? (datasetState.day0 || '') + '|' + (datasetState.runKey || '') + '|' + (datasetState.generatedAt || '') : '') +
             '|' + ((typeof selectedWeatherModel !== 'undefined') ? selectedWeatherModel : '') +
+            '|' + (WK_STATE.loadedGen || '') +
             '|' + (WK_STATE.data && WK_STATE.data.point_rule ? 'new' : 'legacy');
         if (WK_RENDERED_KEY === key) return;
         WK_RENDERED_KEY = key;
@@ -45256,9 +45354,11 @@ function renderContinuousOverlay() {
             ? 'minima ' + italiaTempVal(day.tMin.v) + ' \u00B0C alle ' + tdsClock(day.tMin.hour)
             : 'minima n/d: nessuna ora valida');
         if (day.precip && day.precip.probMax && day.precip.probMax.v !== null && isFinite(day.precip.probMax.v)) {
-            p.push('prob. pioggia max ' + Math.round(day.precip.probMax.v) + '%');
+            p.push('prob. oraria max ' + Math.round(day.precip.probMax.v) + '%' +
+                (day.precip.probMax.hour !== undefined && day.precip.probMax.hour !== null ? ' (ore ' + tdsClock(day.precip.probMax.hour) + ')' : '') +
+                ' (non probabilità giornaliera)');
         } else {
-            p.push('prob. pioggia n/d: campo non nel dataset');
+            p.push('prob. oraria n/d: campo non nel dataset');
         }
         var ps = (day.precip && day.precip.sum && day.precip.sum.v !== null && isFinite(day.precip.sum.v)) ? day.precip.sum.v : null;
         p.push(ps !== null ? 'pioggia ' + italiaNum(ps, ps < 1 ? 1 : 0) + ' mm' : 'pioggia n/d: nessuna ora valida');
@@ -45294,15 +45394,22 @@ function renderContinuousOverlay() {
     function fcUpdateSummary() {
         var el = document.getElementById('fc-summary-text');
         if (!el) return;
-        el.title = '';
         var days = (typeof italiaSynthesis !== 'undefined' && italiaSynthesis && italiaSynthesis.days) ? italiaSynthesis.days : [];
         if (!days.length) {
+            el.title = '';
             el.innerHTML = '\u2014 sintesi non ancora calcolata';
             return;
         }
-        var di = (typeof currentDay === 'number' && currentDay >= 0 && currentDay < days.length) ? currentDay : 0;
+        // 1.3.2.11 - il summary segue il giorno CLICCATO nella scheda 3 giorni
+        // (tdsSelectedDay), non il giorno della mappa (currentDay); il nome del
+        // giorno rende esplicito a quale giornata si riferisce la sintesi.
+        var di = (typeof tdsSelectedDay === 'number' && tdsSelectedDay >= 0 && tdsSelectedDay < days.length) ? tdsSelectedDay
+            : ((typeof currentDay === 'number' && currentDay >= 0 && currentDay < days.length) ? currentDay : 0);
+        var dayTxt = '';
+        try { if (typeof tdsDayName === 'function') dayTxt = tdsDayName(di); } catch (eDay) { dayTxt = ''; }
         var dd = days[di];
-        el.innerHTML = '<b>Sintesi:</b> ' + italiaSynthesisSentence(dd, true);
+        el.title = 'Sintesi nazionale del giorno selezionato nella scheda 3 giorni' + (dayTxt ? ' (' + dayTxt + ')' : '');
+        el.innerHTML = '<b>Sintesi' + (dayTxt ? ' (' + dayTxt + ')' : '') + ':</b> ' + italiaSynthesisSentence(dd, true);
     }
 
     if (typeof document !== 'undefined') {
@@ -46208,6 +46315,15 @@ function renderContinuousOverlay() {
 
         if (!isCustomCity && typeof selectedZoneIndex !== 'undefined' && selectedZoneIndex !== null) {
             updateZonePanel(selectedZoneIndex);
+            // 1.3.2.11 - il dettaglio 3g/7g segue la zona selezionata mostrando la
+            // provincia di riferimento (DPCZ.primaryProv, gia' in selectedIndex):
+            // prima restava la provincia precedente. La scheda dichiara la zona
+            // e la provincia di riferimento in #tds-source-note.
+            if (typeof renderThreeDaySummary === 'function' && weatherStore[selectedIndex]) {
+                try { renderThreeDaySummary(weatherStore[selectedIndex]); } catch (eTds) {}
+            }
+            if (typeof weeklyEnsureLoaded === 'function') { try { weeklyEnsureLoaded(); } catch (eWk) {} }
+            if (typeof weeklyRender === 'function') { try { weeklyRender(); } catch (eWk2) {} }
             return;
         }
         var _zoneMetaEl = document.getElementById('zone-meta');
@@ -46337,21 +46453,27 @@ function renderContinuousOverlay() {
         var zoneName = (!isCustomCity && typeof subLabel === 'string') ? ('Provincia di ' + subLabel) : subLabel;
         document.getElementById('zone-title').innerText = zoneName + (currentHour !== 'all' ? ` (Ore ${String(currentHour).padStart(2, '0')}:00)` : '');
 
-        // 1.3.2.9 - valori mostrati = quelli del punto/modello che generano il
-        // livello nella mappa (aggregato con _zonePointAggs / dual): raffiche,
-        // pioggia e probabilita' = massimo fra i punti; temperature = punto piu'
-        // basso della provincia (tempRef) come per i badge caldo/gelo.
+        // 1.3.2.11 - METRICA UNICA PROVINCIA-GIORNO: la temperatura mostrata e'
+        // la STESSA della scheda 3 giorni/7 giorni: max/min delle 24 ore della
+        // serie ORARIA del punto selezionato (tdsBuildDay). Prima usava la daily
+        // API del punto piu' basso (tempRef) e differiva dalla scheda. I badge
+        // caldo/gelo restano calcolati sul punto piu' basso in computeZoneRiskSummary;
+        // qui si mostra la metrica unica del giorno provincia.
         var _dispAgg = (typeof getAggregateForZone === 'function') ? getAggregateForZone(selectedIndex) : null;
-        var _zrU = (_dispAgg && typeof computeZoneRiskSummary === 'function') ? computeZoneRiskSummary(_dispAgg) : null;
         if (currentHour === 'all') {
-            var dMax = (_dispAgg && _dispAgg.tempMaxRef != null) ? _dispAgg.tempMaxRef : daily.temperature_2m_max?.[currentDay];
-            var dMin = (_dispAgg && _dispAgg.tempMinRef != null) ? _dispAgg.tempMinRef : daily.temperature_2m_min?.[currentDay];
-            var _drvU = (_zrU && _zrU.components && _zrU.components.length) ? _zrU.components[0] : null;
-            if (_drvU && (_drvU.id === 'cold' || _drvU.id === 'extreme_cold') && _drvU.temp != null && isFinite(_drvU.temp)) dMin = _drvU.temp;
-            if (_drvU && _drvU.id === 'heat' && _drvU.temp != null && isFinite(_drvU.temp)) dMax = _drvU.temp;
+            var _canonDay = null;
+            if (typeof tdsBuildDay === 'function') {
+                try {
+                    _canonDay = tdsBuildDay(dataSource.hourly, currentDay,
+                        (typeof datasetState !== 'undefined' && datasetState) ? (datasetState.day0 || '') : '');
+                } catch (eCanon) { _canonDay = null; }
+            }
+            var dMax = (_canonDay && _canonDay.tMax) ? _canonDay.tMax.v : daily.temperature_2m_max?.[currentDay];
+            var dMin = (_canonDay && _canonDay.tMin) ? _canonDay.tMin.v : daily.temperature_2m_min?.[currentDay];
             document.getElementById('val-temp').innerText = (dMax !== null && dMax !== undefined && dMin !== null && dMin !== undefined) ? `${fmtNum(dMax,1)} / ${fmtNum(dMin,1)} °C` : 'N/D';
         } else {
-            var _tHor = (_dispAgg && _dispAgg.singleTempRef != null) ? _dispAgg.singleTempRef : hourData.temp;
+            // Vista oraria: temperatura dell'ora del punto selezionato (stessa serie del grafico).
+            var _tHor = hourData.temp;
             document.getElementById('val-temp').innerText = (_tHor !== null && _tHor !== undefined) ? `${fmtNum(_tHor,1)} °C (Oraria)` : 'N/D';
         }
 
@@ -46507,6 +46629,7 @@ function renderContinuousOverlay() {
             return;
         }
         currentDay = dsIdx;
+        if (typeof tdsSelectedDay !== 'undefined' && dsIdx >= 0 && dsIdx < 3) tdsSelectedDay = dsIdx;
         updateDayButtonLabels();
         document.querySelectorAll('.day-btn').forEach((btn, i) => btn.classList.toggle('active', i === uiIdx));
         updateUI();
@@ -46939,6 +47062,10 @@ function renderContinuousOverlay() {
     // lunghezza degli array orari. Ritorna null se la fascia non è
     // rappresentabile (hourly assenti o finestra fuori range) — MAI un valore
     // inventato: la UI mostra solo le opzioni realmente supportate.
+    // 1.3.2.11 - NOTTE = 00-06 dello STESSO giorno selezionato (partizione 24 h:
+    // 00-06, 06-12, 12-18, 18-24). Prima era il giorno+1 00-06: su "Dopodomani"
+    // cadeva fuori dalle 72 h (null -> nessun marker e nessun messaggio).
+    // Tutte e tre le giornate del dataset hanno ora una fascia Notte valida.
     function hourlyLength(h) {
         if (!h) return 0;
         var m = 0;
@@ -46952,7 +47079,7 @@ function renderContinuousOverlay() {
         if (slotKey === 'morning') { startHr = 6; }
         else if (slotKey === 'afternoon') { startHr = 12; }
         else if (slotKey === 'evening') { startHr = 18; }
-        else if (slotKey === 'night') { startHr = 0; dayOffset = 1; }
+        else if (slotKey === 'night') { startHr = 0; dayOffset = 0; }
         else { return null; }
         if (!hLen) return null;
         var dayIdx = dayIndex + dayOffset;
@@ -47022,13 +47149,13 @@ function renderContinuousOverlay() {
         var hLen = getAvailableHourlyLength();
         var desired = [['all', 'Tutto il giorno']];
         var slotDefs = [['morning', '🌅 Mattina'], ['afternoon', '☀️ Pomeriggio'],
-                        ['evening', '🌆 Sera'], ['night', '🌙 Notte']];
+                        ['evening', '🌆 Sera'], ['night', '🌙 Notte (00-06)']];
         for (var s = 0; s < slotDefs.length; s++) {
             if (canRepresentSlot(slotDefs[s][0], hLen)) desired.push(slotDefs[s]);
         }
         var same = (sel.options.length === desired.length);
         for (var c = 0; same && c < desired.length; c++) {
-            if (sel.options[c].value !== desired[c][0]) same = false;
+            if (sel.options[c].value !== desired[c][0] || sel.options[c].textContent !== desired[c][1]) same = false;
         }
         if (same) return;
         sel.innerHTML = '';
@@ -47080,11 +47207,19 @@ function renderContinuousOverlay() {
         var slot = forecastTimeSlot;
         if (slot === 'all') {
             var allCode = computeDailyWeathercode(store, d);
+            // 1.3.2.11 - stessa metrica oraria 24 h della scheda 3g: max/min
+            // temperatura e vento massimo dalla serie oraria del punto (fallback
+            // dichiarato sulla daily solo se l'array orario manca).
+            var hhAll = store.hourly || {};
+            var _sA = d * 24, _sB = _sA + 24;
+            var _tMaxH = (typeof tdsExtreme === 'function') ? tdsExtreme(hhAll.temperature_2m, _sA, _sB, 'max') : null;
+            var _tMinH = (typeof tdsExtreme === 'function') ? tdsExtreme(hhAll.temperature_2m, _sA, _sB, 'min') : null;
+            var _wMaxH = (typeof tdsExtreme === 'function') ? tdsExtreme(hhAll.windspeed_10m, _sA, _sB, 'max') : null;
             return {
                 code: allCode,
-                tempMax: daily.temperature_2m_max[d] ?? null,
-                tempMin: daily.temperature_2m_min[d] ?? null,
-                wind: daily.windspeed_10m_max[d] ?? 0,
+                tempMax: (_tMaxH && _tMaxH.v !== null) ? _tMaxH.v : (daily.temperature_2m_max[d] ?? null),
+                tempMin: (_tMinH && _tMinH.v !== null) ? _tMinH.v : (daily.temperature_2m_min[d] ?? null),
+                wind: (_wMaxH && _wMaxH.v !== null) ? _wMaxH.v : (daily.windspeed_10m_max[d] ?? 0),
                 useRange: true
             };
         }
@@ -49312,6 +49447,7 @@ syncSelect('lightning-source-select', [
         } finally {
             workflowDataPollBusy = false;
         }
+        if (typeof weeklyRetryNow === 'function') { try { weeklyRetryNow(); } catch (eWkRetry) {} }
     }
     function startWorkflowDataPolling() {
         if (workflowDataPollTimer) return;
@@ -49467,6 +49603,7 @@ initMap();
         // Torna subito a verificare le pubblicazioni dei workflow e aggiorna i
         // sottosistemi live attivi. Si ricaricano solo i relativi dati/layer.
         checkWorkflowDataUpdates();
+        if (typeof weeklyRetryNow === 'function') weeklyRetryNow();
         if (isRadarActive || isSatelliteActive || isLightningActive) refreshLiveData();
         if (typeof scDataActive === 'function' && scDataActive()) refreshScAll();
     }

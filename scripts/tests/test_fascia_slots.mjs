@@ -63,8 +63,10 @@ function include(ctx) {
 
   ok('morning day0 -> {6,6}', JSON.stringify(fasciaIndices('morning', 0, 48)) === JSON.stringify({ startIdx: 6, count: 6 }));
   ok('afternoon day1 -> {36,6}', JSON.stringify(fasciaIndices('afternoon', 1, 60)) === JSON.stringify({ startIdx: 36, count: 6 }));
-  ok('night day0 (offset +24) -> {24,6}', JSON.stringify(fasciaIndices('night', 0, 30)) === JSON.stringify({ startIdx: 24, count: 6 }));
-  ok('night day2 fuori range (startIdx 72, 72+6>60) -> null', fasciaIndices('night', 2, 60) === null);
+  ok('1.3.2.11 night day0 = 00-06 dello stesso giorno -> {0,6}', JSON.stringify(fasciaIndices('night', 0, 30)) === JSON.stringify({ startIdx: 0, count: 6 }));
+  ok('1.3.2.11 night day2 = 00-06 di Dopodomani -> {48,6} (non piu\' null)', JSON.stringify(fasciaIndices('night', 2, 60)) === JSON.stringify({ startIdx: 48, count: 6 }));
+  ok('1.3.2.11 night day2 con 72h -> {48,6}', JSON.stringify(fasciaIndices('night', 2, 72)) === JSON.stringify({ startIdx: 48, count: 6 }));
+  ok('night day0 con 24h -> {0,6}', JSON.stringify(fasciaIndices('night', 0, 24)) === JSON.stringify({ startIdx: 0, count: 6 }));
   ok('morning day2 hLen 40 (48+6>40) -> null', fasciaIndices('morning', 2, 40) === null);
   ok('slotKey ignoto (lunch) -> null', fasciaIndices('lunch', 0, 48) === null);
   ok('hLen 0 -> null', fasciaIndices('morning', 0, 0) === null);
@@ -110,7 +112,7 @@ function baseCtx(sel, stores) {
   ok('rebuild: 1 opzione (all) senza dati orari', JSON.stringify(r3.v) === JSON.stringify(['all']));
   ok('rebuild: forecastTimeSlot resettato a all', r3.t === 'all');
 
-  // 24h reali -> la fascia mattina del giorno 0 è rappresentabile (finestra 06-12).
+  // 1.3.2.11 - Notte = 00-06 dello stesso giorno: con 24h reali anche night e' rappresentabile.
   const sel24 = makeSelect([]);
   const ctx24 = baseCtx(sel24, { weatherStore: { a: { hourly: { temperature_2m: new Array(24) } } } });
   const run24 = include(ctx24);
@@ -118,8 +120,9 @@ function baseCtx(sel, stores) {
     rebuildForecastSlotOptions();
     return Array.from(sel.options).map(o => o.value);
   });
-  ok('rebuild: 24h reali -> all/morning/afternoon/evening (night esclusa)',
-    JSON.stringify(r24) === JSON.stringify(['all', 'morning', 'afternoon', 'evening']), r24.join(','));
+  ok('rebuild: 24h reali -> all/morning/afternoon/evening/night (1.3.2.11)',
+    JSON.stringify(r24) === JSON.stringify(['all', 'morning', 'afternoon', 'evening', 'night']), r24.join(','));
+  ok('etichetta Notte chiara: Notte (00-06)', Array.from(sel24.options).some(o => /Notte \(00-06\)/.test(o.textContent)));
 }
 
 // ---------- getAvailableHourlyLength multi-store (regressione root cause) ----------
@@ -140,7 +143,8 @@ function baseCtx(sel, stores) {
   ok('canRepresentSlot(all, 0) -> false', ctx.canRepresentSlot('all', 0) === false);
   ok('canRepresentSlot(all, 24) -> true', ctx.canRepresentSlot('all', 24) === true);
   ok('canRepresentSlot(afternoon, 17) -> false (18+6>17)', ctx.canRepresentSlot('afternoon', 17) === false);
-  ok('canRepresentSlot(night, 23) -> false (serve giorno 1)', ctx.canRepresentSlot('night', 23) === false);
+  ok('1.3.2.11 canRepresentSlot(night, 23) -> true (00-06 dello stesso giorno, non serve il giorno 1)', ctx.canRepresentSlot('night', 23) === true);
+  ok('canRepresentSlot(night, 5) -> false (6>5)', ctx.canRepresentSlot('night', 5) === false);
   ok('canRepresentSlot(evening, 24) -> true (finestra giorno 0)', ctx.canRepresentSlot('evening', 24) === true);
   ok('canRepresentSlot(evening, 48) -> true', ctx.canRepresentSlot('evening', 48) === true);
 }
