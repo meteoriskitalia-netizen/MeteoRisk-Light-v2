@@ -50,10 +50,10 @@ check('A3: dettaglio DPC chiuso di default (#live-dpc-body hidden), toggle e pul
 check('A4: CSS box DPC compatto presente una volta e classe live-dpc-box usata nel markup',
   (html.match(/\/\* 1\.3\.2\.5 - box Criticita' DPC compatto nel pannello LIVE \*\//g) || []).length === 1 &&
   (html.match(/class="live-legend" id="live-dpc-box"/g) || []).length === 1);
-check('A5: 1.3.2.9 - WIND_GUST_LEVEL_THRESHOLDS (25/40/60/80, scala LIVE uniforme) definita una volta e separata dalle soglie per quota di riskLevelWindValue (tabella unica windByBand)',
+check('A5: WIND_GUST_LEVEL_THRESHOLDS (25/40/60/80, scala LIVE uniforme) definita una volta e separata dalle soglie UNIFORMI 40/60/80/100 di riskLevelWindValue (windByBand identico nelle 3 fasce, 1.3.2.16)',
   (html.match(/var WIND_GUST_LEVEL_THRESHOLDS = \[25, 40, 60, 80\];/g) || []).length === 1 &&
   /function riskLevelWindValue\(gusts, elev\)[\s\S]{0,400}riskWindThresholdsFor\(elev\)/.test(html) &&
-  /windByBand: \{\s*pianura: \[40, 60, 80, 100\],\s*collina: \[60, 80, 100, 120\],\s*montagna: \[80, 100, 150, 200\]\s*\}/.test(html) &&
+  /windByBand: \{\s*pianura: \[40, 60, 80, 100\],\s*collina: \[40, 60, 80, 100\],\s*montagna: \[40, 60, 80, 100\]\s*\}/.test(html) &&
   /function windPrevLevel\(gustKmh\) \{\s*\/\/ 1\.3\.2\.9[\s\S]{0,300}var t = windPrevThresholds\(\);/.test(html));
 check('A6: DPC nel LIVE usa HYDRO_RISKS separati e nessuna somma (nessun totale unico)',
   /var HYDRO_RISKS = \[\n        \{ key: 'hydrogeological', short: 'Idrogeol\.', enc: 'righe diagonali' \},\n        \{ key: 'hydraulic',\s+short: 'Idraulico', enc: 'riempimento pieno' \},\n        \{ key: 'thunderstorm',\s+short: 'Temporali', enc: 'puntini' \}\n    \];/.test(html) &&

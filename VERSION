@@ -1,7 +1,17 @@
-VERSION=1.3.2.15
-BUILD=278
+VERSION=1.3.2.16
+BUILD=279
 DATE=2026-12-28
-APP_FILE=mri-light-1.3.2.15.html
+APP_FILE=mri-light-1.3.2.16.html
+MeteoRisk Light - 1.3.2.16 - LEGENDA COMPATTA (una scala di chip per metrica, L1 nel solo Rischio complessivo in nota, note lunghe e soglie nel <details> '?', elementi dev solo con Sviluppo ON, aria/role) + FIX SOGLIE VENTO (uniformi 40/60/80/100 km/h per ogni quota: 117->L4, 97.2->L3, 70->L2, 45->L1; metrica Vento allineata a risk_wind). (BUILD=279, release)
+VERSION=1.3.2.16
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=279
+RELEASE_TYPE=release
+DATE=2026-12-28
+NOTE=Release 1.3.2.16 BUILD=279 (bump dalla 1.3.2.15 BUILD=278). LEGENDA COMPATTA in div#legend-container: una sola scala di chip per volta, adattata alla metrica. Rischio complessivo: chip Nessuno / L2 Moderato / L3 Forte / L4 Estremo (L1 Attenzione resta solo badge/lista, fuori dalla scala, e vive nella nota); con Sviluppo ON compare anche L5 Mesociclone. Pericolo selezionato (undici pubblici + conv. org.): chip Nessuno / L1 Attenzione / L2 Moderato / L3 Forte / L4 Estremo, coerenti con badge e fill; L5 solo per convezione organizzata e solo con Sviluppo ON. Tutte le note lunghe (massimo non somma, soglie tabella unica, vento uniforme 40/60/80/100, regola temporali possibili L2 con indici convettivi, testo pericolo, soglie sintetiche del pericolo, nota indice nebbia) sono dentro un <details> chiuso di default con summary '?'; fuori restano solo i chip. Metriche meteo: scala esistente in chip compatti, nessuna nota rischi. Accessibilita: role=region, aria-label, aria-describedby su #legend-desc (sr-only), scala role=list, summary con aria-label; renderDpcLegend rimuove classe e attributi quando riusa il contenitore. Misura live 1.3.2.15 prima: Rischio complessivo 208 px desktop / 354 px mobile (5-6 righe, 1458 caratteri), Rischio temporali 104 px / 199 px (667 caratteri), Rischio neve/nebbia 52 px / 121 px (319 caratteri). Dopo 1.3.2.16: Rischio complessivo 24 px / 24 px (OFF, 1 riga) e 24 px / 41 px (ON, 2 righe), pericoli 24 px / 41 px (1-2 righe), note nel solo details. File: mri-light-1.3.2.16.html (rimosso 1.3.2.15), VERSION BUILD=279, sw.js CACHE_NAME=mri-1.3.2.16; nuovo test_legenda_compatta_13216.mjs; aggiornati test pinned, test_soglie_rischi_1329 e test_indici_rischio_metriche_13215. FIX SOGLIE VENTO (stessa release): soglie UNIFORMI 40/60/80/100 km/h per tutte le fasce altimetriche (prima pianura 40/60/80/100, collina 60/80/100/120, montagna 80/100/150/200); 117 km/h -> L4 (era L2 in montagna), 97.2 -> L3 (era L1), 70 -> L2, 45 -> L1; rimossi fascia e riferimento quota da riskWindReason, tooltip, legenda e metrica Vento, ora allineata a risk_wind (117 rosso e 97.2 arancio in entrambe). Finestra giorno 0 invariata (C2 non toccata): con le nuove soglie 97.2 km/h resta L3 visibile. Report work_winddiag/REPORT.md: al 21:42 zona 145/BZ da L1/fill 0 a L3 arancio, zone vento >=L2 da 0 a 5; giorno 0 pieno 15 zone (9 L2, 5 L3, 1 L4) contro 4; 72 h 23 zone contro 4. Legenda risk, note pericolo, disclaimer Aree e note LIVE aggiornati alle soglie uniformi.
+APP_FILE=mri-light-1.3.2.16.html
 MeteoRisk Light - 1.3.2.15 - INDICI SPERIMENTALI NEL CALCOLO DEI RISCHI (regola temporali possibili L2: K-index calcolato, Total Totals, SWEAT, theta-e 850, PWAT, lapse rate 850-700/700-500; BRN descrittore) e PERICOLI COME METRICHE nel selettore metrica (12 voci, Rischio conv. org. solo in Sviluppo); FIX REGRESSIONE LAYOUT 1.3.2.13 (grid minmax(0,1fr), details-card min-width:0, wrapper mobile). (BUILD=278, release)
 VERSION=1.3.2.15
 MAJOR=1

@@ -346,7 +346,7 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
   // C3) computeRisksForAgg: hook zona + regole soglie (tabella unica 1.3.2.9) + coerenza con riskLevelR2
   const RLT = {
     rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60],
-    windByBand: { pianura: [40, 60, 80, 100], collina: [60, 80, 100, 120], montagna: [80, 100, 150, 200] },
+    windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] },
     fogVisM: [1000, 200, 50, 20],
     heatC: [35, 38, 39, 40], heatPersistThresholds: [37, 38, 39],
     thunderstorm: { organizedWms: 800, organizedSrh: 80, organizedCape: 150, organizedScp: 1, publicCap: 3 }
@@ -386,7 +386,9 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     [aggOf({ prob: 61 }), 'rain', 0], [aggOf({ showers: 0.5, prob: 10 }), 'rain', 0],
     [aggOf({ gusts: 41 }), 'wind', 1], [aggOf({ gusts: 61 }), 'wind', 2],
     [aggOf({ gusts: 81 }), 'wind', 3], [aggOf({ gusts: 101 }), 'wind', 4],
-    [aggOf({ gusts: 61, elevation: 500 }), 'wind', 1], [aggOf({ gusts: 150, elevation: 1200 }), 'wind', 2],
+    [aggOf({ gusts: 61, elevation: 500 }), 'wind', 2], [aggOf({ gusts: 150, elevation: 1200 }), 'wind', 4],
+    [aggOf({ gusts: 117, elevation: 2295 }), 'wind', 4], [aggOf({ gusts: 97.2, elevation: 2295 }), 'wind', 3],
+    [aggOf({ gusts: 70, elevation: 500 }), 'wind', 2], [aggOf({ gusts: 45, elevation: 100 }), 'wind', 1],
     [aggOf({ code: 95 }), 'thunderstorm', 2],
     [aggOf({ code: 95, severeIndices: { scp: 0.3 } }), 'thunderstorm', 2],
     [aggOf({ code: 95, cape: 500, hailMetrics: { wmaxshear: 900 } }), 'thunderstorm', 3],
@@ -402,7 +404,7 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     const got = lv(cra.computeRisksForAgg(a), id);
     if (got !== exp) { casesOk = false; bad.push([id, exp, got]); }
   }
-  ok('computeRisksForAgg: soglie pioggia/vento per quota/temporale/grandine/caldo/nebbia (24 casi)', casesOk, JSON.stringify(bad));
+  ok('computeRisksForAgg: soglie pioggia/vento UNIFORMI 40/60/80/100 per ogni quota/temporale/grandine/caldo/nebbia (28 casi)', casesOk, JSON.stringify(bad));
   const infoRain = cra.computeRisksForAgg(aggOf({ prob: 61 })).find((r) => r.id === 'rain');
   ok('computeRisksForAgg: prob>60% o rovescio sotto soglia -> rain info:true (badge grigio, NON L1 attivo)',
     !!infoRain && infoRain.info === true && infoRain.level === 1, JSON.stringify(infoRain));

@@ -382,7 +382,7 @@ function makeProvinceCtx(fixture) {
     currentHour: 'all', currentDay: 0,
     isSviluppoActive: false, isNewIndicesActive: false,
     RISK_LEVEL_THRESHOLDS: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60],
-      windByBand: { pianura: [40, 60, 80, 100], collina: [60, 80, 100, 120], montagna: [80, 100, 150, 200] },
+      windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] },
       fogVisM: [1000, 200, 50, 20], fillMinLevel: 2,
       thunderstorm: { organizedWms: 800, organizedSrh: 80, organizedCape: 150, organizedScp: 1, publicCap: 3 } },
     isThunderstormCode: (c) => c >= 95 && c <= 99,

@@ -96,13 +96,13 @@ check('A12: changelog 1.3.2.6 presente (raffiche centraline osservate, pioggia r
 const thDecl = html.match(/var WIND_GUST_LEVEL_THRESHOLDS = \[[^\]]*\];/)[0];
 const rlwMatch = html.match(/function riskLevelWindValue\(gusts, elev\) \{[\s\S]*?\n    \}/);
 if (!rlwMatch) throw new Error('riskLevelWindValue non trovata');
-// 1.3.2.9 - helper della tabella unica usati da riskLevelWindValue (soglie per quota)
+// 1.3.2.16 - helper della tabella unica usati da riskLevelWindValue (soglie uniformi 40/60/80/100)
 const thFns = ['riskThresholds', 'riskElevBandName', 'riskWindBandOf', 'riskWindThresholdsFor'].map((name) => {
   const m = html.match(new RegExp('function ' + name + '\\([^)]*\\) \\{[\\s\\S]*?\\n    \\}'));
   if (!m) throw new Error(name + ' non trovata');
   return m[0];
 }).join('\n');
-const windTableDecl = 'var RISK_LEVEL_THRESHOLDS = { windByBand: { pianura: [40, 60, 80, 100], collina: [60, 80, 100, 120], montagna: [80, 100, 150, 200] } };';
+const windTableDecl = 'var RISK_LEVEL_THRESHOLDS = { windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] } };';
 // 1.3.2.7 - helper aria-pressed usato dai toggle LIVE.
 const setToggleMatch = html.match(/function mriSetToggleButton\(btn, on\) \{[\s\S]*?\n    \}/);
 if (!setToggleMatch) throw new Error('mriSetToggleButton non trovata');
@@ -203,13 +203,13 @@ function baseData(now) {
 const tests = [];
 function t(name, fn) { tests.push([name, fn]); }
 
-t('B1: 1.3.2.9 - layer LIVE uniforme >25/40/60/80 (windPrevLevel) SEPARATO da riskLevelWindValue per quota (>40/60/80/100 pianura; >80/100/150/200 montagna)', (sb) => {
+t('B1: 1.3.2.16 - layer LIVE >25/40/60/80 (windPrevLevel) separato da riskLevelWindValue UNIFORME >40/60/80/100 per ogni quota (117->4, 97.2->3, 70->2, 45->1)', (sb) => {
   const live = [[25, 0], [25.01, 1], [40, 1], [40.01, 2], [60, 2], [60.01, 3], [80, 3], [80.01, 4]];
-  const pian = [[40, 0], [40.01, 1], [60, 1], [60.01, 2], [80, 2], [80.01, 3], [100, 3], [100.01, 4]];
-  const mont = [[80, 0], [80.01, 1], [100, 1], [100.01, 2], [150, 2], [150.01, 3], [200, 3], [200.01, 4]];
+  const unit = [[40, 0], [40.01, 1], [60, 1], [60.01, 2], [80, 2], [80.01, 3], [100, 3], [100.01, 4]];
   return live.every(([v, lvl]) => sb.windPrevLevel(v) === lvl) &&
-    pian.every(([v, lvl]) => sb.riskLevelWindValue(v, null) === lvl && sb.riskLevelWindValue(v, 100) === lvl) &&
-    mont.every(([v, lvl]) => sb.riskLevelWindValue(v, 1500) === lvl) &&
+    unit.every(([v, lvl]) => [null, 100, 500, 1500].every((el) => sb.riskLevelWindValue(v, el) === lvl)) &&
+    sb.riskLevelWindValue(117, 2295) === 4 && sb.riskLevelWindValue(97.2, 2295) === 3 &&
+    sb.riskLevelWindValue(70, 500) === 2 && sb.riskLevelWindValue(45, 100) === 1 &&
     sb.windPrevLevel(null) === 0 && sb.windPrevThresholds().join(',') === '25,40,60,80' &&
     sb.windPrevMaxAgeMin() === 90;
 });

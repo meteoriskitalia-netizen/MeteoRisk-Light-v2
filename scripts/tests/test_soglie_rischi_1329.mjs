@@ -232,7 +232,7 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
 {
   const exp = {
     rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60],
-    windByBand: { pianura: [40, 60, 80, 100], collina: [60, 80, 100, 120], montagna: [80, 100, 150, 200] },
+    windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] },
     windBandsM: { pianuraMax: 300, collinaMax: 800 },
     fogVisM: [1000, 200, 50, 20],
     snowByBand: { low: [2, 5, 15, 30], high: [5, 15, 30, 50] }, snowBandSplitM: 800,
@@ -243,7 +243,7 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
     convIndices: { kMin: 30, ttMin: 50, sweatMin: 250, minInstabilityCount: 2, pwatMinMm: 25, thetaEMinK: 330, lapse850_700MinCkm: 5.5, lapse700_500MinCkm: 6, possibleThunderLevel: 2 },
     fillMinLevel: 2
   };
-  ok('A1: RISK_LEVEL_THRESHOLDS = tabella attesa (pioggia 24h/1h, vento per quota, nebbia 1000/200/50/20, neve 24h per fascia, gelo per fascia, caldo + persistenza, disgelo 2/6/12/18, ghiaccio, gelicidio, temporali, indici convettivi, fillMinLevel 2)',
+  ok('A1: RISK_LEVEL_THRESHOLDS = tabella attesa (pioggia 24h/1h, vento UNIFORME 40/60/80/100 per ogni quota, nebbia 1000/200/50/20, neve 24h per fascia, gelo per fascia, caldo + persistenza, disgelo 2/6/12/18, ghiaccio, gelicidio, temporali, indici convettivi, fillMinLevel 2)',
     eq(R, exp), JSON.stringify(R).slice(0, 200));
   ok('A2: tabella definita UNA volta (var RISK_THRESHOLDS nel modulo SnowIceBadge) e nessuna vecchia tabella/array sparso nel sorgente',
     (src.match(/var RISK_THRESHOLDS = \{/g) || []).length === 1 &&
@@ -272,25 +272,27 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
   ok('B1: pioggia 24 h >20/50/90/130 mm (stretti)', rv.every(([v, e]) => ctx.riskLevelRainValue(v) === e));
   const rh = [[9.99, 0], [10, 0], [10.01, 1], [25, 1], [25.01, 2], [40, 2], [40.01, 3], [60, 3], [60.01, 4]];
   ok('B2: pioggia 1 h >10/25/40/60 mm/h (finestra separata, non piu\' la scala 24 h)', rh.every(([v, e]) => ctx.riskLevelRainValue(v, true) === e));
-  ok('B3: fasce altimetriche vento: <300 pianura, 300-800 collina, >800 montagna; quota mancante -> pianura (prudente)',
+  ok('B3: fasce altimetriche descrittive (<300 pianura, 300-800 collina, >800 montagna; quota mancante -> pianura) ma soglie vento UNIFORMI 40/60/80/100 per ogni quota (1.3.2.16)',
     ctx.riskWindBandOf(299.9) === 'pianura' && ctx.riskWindBandOf(300) === 'collina' && ctx.riskWindBandOf(800) === 'collina' &&
     ctx.riskWindBandOf(800.1) === 'montagna' && ctx.riskWindBandOf(null) === 'pianura' &&
-    eq(ctx.riskWindThresholdsFor(100), [40, 60, 80, 100]) && eq(ctx.riskWindThresholdsFor(500), [60, 80, 100, 120]) &&
-    eq(ctx.riskWindThresholdsFor(1200), [80, 100, 150, 200]) && eq(ctx.riskWindThresholdsFor(null), [40, 60, 80, 100]));
-  ok('B4: raffiche pianura >40/60/80/100, collina >60/80/100/120, montagna >80/100/150/200',
-    [[40, 0], [40.01, 1], [60, 1], [60.01, 2], [80, 2], [80.01, 3], [100, 3], [100.01, 4]].every(([v, e]) => ctx.riskLevelWindValue(v, 100) === e) &&
-    [[60, 0], [60.01, 1], [80, 1], [80.01, 2], [100, 2], [100.01, 3], [120, 3], [120.01, 4]].every(([v, e]) => ctx.riskLevelWindValue(v, 500) === e) &&
-    [[80, 0], [80.01, 1], [100, 1], [100.01, 2], [150, 2], [150.01, 3], [200, 3], [200.01, 4]].every(([v, e]) => ctx.riskLevelWindValue(v, 1500) === e));
+    eq(ctx.riskWindThresholdsFor(100), [40, 60, 80, 100]) && eq(ctx.riskWindThresholdsFor(500), [40, 60, 80, 100]) &&
+    eq(ctx.riskWindThresholdsFor(1200), [40, 60, 80, 100]) && eq(ctx.riskWindThresholdsFor(null), [40, 60, 80, 100]));
+  ok('B4: raffiche >40/60/80/100 km/h UNIFORMI per ogni quota (stretti) e casi del report: 117->L4, 97.2->L3, 70->L2, 45->L1',
+    [[40, 0], [40.01, 1], [60, 1], [60.01, 2], [80, 2], [80.01, 3], [100, 3], [100.01, 4]].every(([v, e]) => [null, 100, 500, 1500].every((el) => ctx.riskLevelWindValue(v, el) === e)) &&
+    ctx.riskLevelWindValue(117, 2295) === 4 && ctx.riskLevelWindValue(97.2, 2295) === 3 &&
+    ctx.riskLevelWindValue(70, 500) === 2 && ctx.riskLevelWindValue(45, 100) === 1 &&
+    ctx.riskLevelWindValue(117, 100) === 4 && ctx.riskLevelWindValue(97.2, 500) === 3);
   ok('B5: nebbia <1000 (L1) / <200 (L2) / <50 (L3) / <20 (L4) m',
     [[1200, 0], [1000, 0], [999.9, 1], [500, 1], [200, 1], [199.9, 2], [50, 2], [49.9, 3], [20, 3], [19.9, 4], [0, 4]].every(([v, e]) => ctx.fogLevelFromVisibility(v) === e));
   ok('B6: prob>60% da sola = badge informativo (non L1, non fill); solo accumulo genera L1 pioggia',
     ctx.riskLevelRainBadge({ prob: 61, rain: 0 }) === 0 && ctx.riskLevelRainBadge({ rain: 20.01 }) === 1 &&
     ctx.riskLevelRainBadge({ rain: 0.5, showers: 0.5, prob: 80 }) === 0);
-  ok('B7: ragioni con unita\' e fascia (mm/24h, mm/h, km/h pianura/collina/montagna)',
+  ok('B7: ragioni con unita\' (mm/24h, mm/h) e vento SENZA fascia altimetrica (soglie uniformi: 60 km/h a ogni quota)',
     ctx.riskRainReason({}, 2, false) === 'pioggia oltre 50 mm/24h' && ctx.riskRainReason({}, 2, true) === 'pioggia oltre 25 mm/h' &&
-    ctx.riskWindReason(2, 100) === 'raffiche oltre 60 km/h (pianura <300 m)' &&
-    ctx.riskWindReason(2, 500) === 'raffiche oltre 80 km/h (collina 300-800 m)' &&
-    ctx.riskWindReason(2, 1500) === 'raffiche oltre 100 km/h (montagna >800 m)');
+    ctx.riskWindReason(2, 100) === 'raffiche oltre 60 km/h' &&
+    ctx.riskWindReason(2, 500) === 'raffiche oltre 60 km/h' &&
+    ctx.riskWindReason(2, 1500) === 'raffiche oltre 60 km/h' &&
+    ctx.riskWindReason(4, 2295) === 'raffiche oltre 100 km/h' && ctx.riskWindReason(3, 2295) === 'raffiche oltre 80 km/h');
 }
 
 // ===========================================================================
@@ -481,7 +483,7 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
   const cohCases = [
     [{ rain: 20 }, 0], [{ rain: 20.1 }, 1], [{ rain: 51 }, 2], [{ rain: 91 }, 3], [{ rain: 131 }, 4],
     [{ gusts: 40 }, 0], [{ gusts: 41 }, 1], [{ gusts: 61 }, 2], [{ gusts: 81 }, 3], [{ gusts: 101 }, 4],
-    [{ gusts: 61, elevation: 500 }, 1], [{ gusts: 85, elevation: 1500 }, 1], [{ gusts: 121, elevation: 500 }, 4],
+    [{ gusts: 61, elevation: 500 }, 2], [{ gusts: 85, elevation: 1500 }, 3], [{ gusts: 121, elevation: 500 }, 4],
     [{ rain: 51, gusts: 85 }, 3], [{ prob: 80 }, 0], [{ prob: 80, showers: 1 }, 0]
   ];
   let cohOk = true; const bad = [];
@@ -492,7 +494,7 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
     const badgeMax = Math.max(lv(list, 'rain'), lv(list, 'wind'));
     if (rl !== e || badgeMax !== e) { cohOk = false; bad.push([o, e, rl, badgeMax]); }
   }
-  ok('D10: badge pioggia/raffiche e fill R2 coincidono su 16 casi (inclusi quota collina/montagna e info)', cohOk, JSON.stringify(bad));
+  ok('D10: badge pioggia/raffiche e fill R2 coincidono su 16 casi (soglie uniformi 40/60/80/100 anche in quota, piu info)', cohOk, JSON.stringify(bad));
 }
 
 // ===========================================================================
@@ -644,30 +646,38 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
   ok('G6: riskDriverLine usa il livello del componente driver (non s.level) e riskTempDetail mostra soglia per fascia + persistenza',
     /var head = 'Colore dovuto a: ' \+ driver\.label \+ ' \(livello ' \+ driver\.level \+ '\)';/.test(mainSrc) &&
     /function riskTempDetail\(r\)[\s\S]{0,1400}persistenza 2 giorni/.test(mainSrc) && /soglia ' \+ op \+ thr \+ ' \\u00b0C/.test(mainSrc));
-  // tooltip/driver coerente sul punto: raffiche 66.6 collina -> "oltre 60" (non "oltre 80")
+  // tooltip/driver coerente sul punto: raffiche 66.6 -> "oltre 60"; 85 in quota -> "oltre 80" (uniforme, senza fascia)
   const d1 = ctx.riskDriverLine(aggOf({ gusts: 66.6, elevation: 100 }), ctx.computeRisksForAgg(aggOf({ gusts: 66.6, elevation: 100 })));
-  const d1c = ctx.riskDriverLine(aggOf({ gusts: 85, elevation: 500 }), ctx.computeRisksForAgg(aggOf({ gusts: 85, elevation: 500 })));
-  ok('G7: esempio report (raffiche 66.6 in pianura): driver "raffiche oltre 60 km/h (pianura <300 m) (livello 2)", non "oltre 80"; collina 85 -> oltre 80 (livello 2)',
-    /raffiche oltre 60 km\/h \(pianura <300 m\) \(livello 2\)/.test(d1) && !/oltre 80/.test(d1) &&
-    /raffiche oltre 80 km\/h \(collina 300-800 m\) \(livello 2\)/.test(d1c), d1 + ' | ' + d1c);
+  const d1c = ctx.riskDriverLine(aggOf({ gusts: 70, elevation: 500 }), ctx.computeRisksForAgg(aggOf({ gusts: 70, elevation: 500 })));
+  const d1e = ctx.riskDriverLine(aggOf({ gusts: 85, elevation: 500 }), ctx.computeRisksForAgg(aggOf({ gusts: 85, elevation: 500 })));
+  const d1m = ctx.riskDriverLine(aggOf({ gusts: 117, elevation: 2295 }), ctx.computeRisksForAgg(aggOf({ gusts: 117, elevation: 2295 })));
+  ok('G7: esempio report (66.6 km/h): driver "raffiche oltre 60 km/h (livello 2)", non "oltre 80"; 70 km/h -> oltre 60 (livello 2); 85 km/h -> oltre 80 (livello 3); 117 in montagna -> oltre 100 (livello 4), senza fascia',
+    /raffiche oltre 60 km\/h \(livello 2\)/.test(d1) && !/oltre 80|pianura|collina|montagna/.test(d1) &&
+    /raffiche oltre 60 km\/h \(livello 2\)/.test(d1c) && !/pianura|collina|montagna/.test(d1c) &&
+    /raffiche oltre 80 km\/h \(livello 3\)/.test(d1e) &&
+    /raffiche oltre 100 km\/h \(livello 4\)/.test(d1m) && !/montagna/.test(d1m), d1 + ' | ' + d1c + ' | ' + d1e + ' | ' + d1m);
 }
 
 // ===========================================================================
 // H. LEGENDA / TOOLTIP / TESTI
 // ===========================================================================
 {
-  ok('H1: legenda risk: Nessuno / L1 Attenzione (solo badge, non colora) / L2 Moderato / L3 Forte / L4 Estremo (unico vocabolario con i badge)',
-    /\[\[?'#22c55e','Nessuno'\],\['#a3e635','L1 Attenzione \(solo badge, non colora\)'\],\['#eab308','L2 Moderato'\],\['#f97316','L3 Forte'\],\['#ef4444','L4 Estremo'\]/.test(src));
+  ok('H1: legenda compact risk: chip Nessuno / L2 Moderato / L3 Forte / L4 Estremo (L1 solo badge/lista in nota, fuori dalla scala); L5 Mesociclone solo con Sviluppo ON; note nel <details> ?',
+    /risk: \(_isDev\s*\n\s*\? \[\['#22c55e','Nessuno'\],\['#eab308','L2 Moderato'\],\['#f97316','L3 Forte'\],\['#ef4444','L4 Estremo'\],\['#a855f7','L5 Mesociclone'\]\]/.test(src) &&
+    /: \[\['#22c55e','Nessuno'\],\['#eab308','L2 Moderato'\],\['#f97316','L3 Forte'\],\['#ef4444','L4 Estremo'\]\]\)/.test(src) &&
+    !/\['#a3e635','L1 Attenzione/.test(src.slice(src.indexOf('const legends = {'), src.indexOf('};', src.indexOf('const legends = {')) + 2)) &&
+    /class="legend-help"><summary aria-label="Dettagli e soglie della legenda"/.test(src) &&
+    /il livello L1 \(Attenzione\) resta solo nel badge\/lista e non colora la mappa/.test(src));
   ok('H2: nota legenda risk: massimo non somma, L1 solo badge/lista; tabella unica (pioggia 20/50/90/130, nebbia 1000/200/50/20, neve 2/5/15/30 e 5/15/30/50, gelo 0/-8/-12/-20 e -5/-12/-20/-25, caldo 35/38/39/40, disgelo 2/6/12/18, ghiaccio 0.2/1/5/10, gelicidio 0.1/0.5/2/5)',
     /rischio PI\\u00d9 ALTO fra i pericoli \(massimo, non somma\) con livello \\u22652/.test(src) &&
-    /il livello L1 \(lieve\) resta solo nel badge\/lista e non colora la mappa/.test(src) &&
+    /il livello L1 \(Attenzione\) resta solo nel badge\/lista e non colora la mappa/.test(src) &&
     /_RTl\.rainDaily\.join\('\/'\)/.test(src) && /_RTl\.rainHourly\.join\('\/'\)/.test(src) &&
     /_RTl\.fogVisM\.join\('\/'\)/.test(src) && /_RTl\.snowByBand\.low\.join\('\/'\)/.test(src) &&
     /_RTl\.coldByBand\.low\.join\('\/'\)/.test(src) && /_RTl\.heatC\.join\('\/'\)/.test(src) &&
     /_RTl\.freezeThawH\.join\('\/'\)/.test(src) && /_RTl\.iceMm24h\.join\('\/'\)/.test(src) && /_RTl\.freezingRainMmH\.join\('\/'\)/.test(src));
-  ok('H3: legenda risk: regola vento per quota dichiarata (pianura <300 m 40/60/80/100; collina 300-800 m 60/80/100/120; montagna >800 m 80/100/150/200); temporali L3 solo organizzati, nessun L4 pubblico',
-    /Vento \(raffiche\) per quota del punto/.test(src) && /pianura &lt;300 m: ' \+ _RTl\.windByBand\.pianura\.join\('\/'\)/.test(src) &&
-    /collina 300-800 m: ' \+ _RTl\.windByBand\.collina\.join\('\/'\)/.test(src) && /montagna &gt;800 m: ' \+ _RTl\.windByBand\.montagna\.join\('\/'\)/.test(src) &&
+  ok('H3: legenda risk: regola vento UNIFORME 40/60/80/100 per ogni quota (non piu per fascia); temporali L3 solo organizzati, nessun L4 pubblico',
+    /Vento \(raffiche\), soglie valide per ogni quota: ' \+ _RTl\.windByBand\.pianura\.join\('\/'\) \+ ' km\/h \(L1\\u2192L4, soglie strette &gt;\)\. Temporali:/.test(src) &&
+    !/Vento \(raffiche\) per quota del punto/.test(src) &&
     /L3 solo ambiente organizzato \(WMS\\u2265800 o SRH\\u226580\+CAPE\\u2265150 o SCP\\u22651\), nessun L4 pubblico/.test(src));
   ok('H4: legenda nebbia: <1000 m L1 solo badge, <200/<50/<20 m e dichiarazione mono-fonte (visibility ECMWF = best_match)',
     /WMO <1000 m = L1 solo badge; densità <200\/<50\/<20 m = L2\/L3\/L4/.test(src) &&
@@ -693,24 +703,24 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
     sd === '\u2265 5 cm/24 h pianura/collina (<=800 m), \u2265 15 cm/24 h montagna (>800 m)' &&
     windImp === 'Vento moderato: solo lievi raffiche, nessun impatto rilevante.', JSON.stringify(sd));
   const liveNote = src.slice(src.indexOf('id="live-windprev-note"'), src.indexOf('id="live-windprev-credit"'));
-  ok('H8: nota LIVE Raffiche forti (centraline): dichiara che 25/40/60/80 e\' la scala osservativa uniforme del layer, NON le soglie per quota di badge/fill rischi',
-    /scala osservativa uniforme del layer LIVE, non le soglie per quota di badge e fill della mappa dei rischi/.test(liveNote) &&
-    !/gi\\u00e0 usate da badge e fill/.test(liveNote) && !/già usate da badge e fill/.test(liveNote));
+  ok('H8: nota LIVE Raffiche forti (centraline): 25/40/60/80 e\' la scala osservativa del layer, distinta dalle soglie del rischio vento in mappa (>40/60/80/100 per ogni quota)',
+    /scala osservativa uniforme del layer LIVE; il rischio vento in mappa usa soglie proprie &gt;40\/60\/80\/100 km\/h per ogni quota/.test(liveNote) &&
+    !/soglie per quota di badge e fill/.test(liveNote));
 }
 
 // ===========================================================================
 // I. VERSIONE / RELEASE
 // ===========================================================================
 {
-  ok('I1: versione attiva 1.3.2.15 BUILD 278 (APP_FILE, APP_VERSION, APP_RELEASE_DATE, VERSION head)',
-    APP_VER === '1.3.2.15' && APP_FILE === 'mri-light-1.3.2.15.html' &&
-    src.includes("const APP_VERSION = '1.3.2.15';") &&
-    /^VERSION=1\.3\.2\.15\nBUILD=278\nDATE=2026-12-28\nAPP_FILE=mri-light-1\.3\.2\.15\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.15\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=278\nRELEASE_TYPE=release\nDATE=2026-12-28\nNOTE=Release 1\.3\.2\.15 BUILD=278/.test(versionSrc));
-  ok('I2: sw.js CACHE_NAME = mri-1.3.2.15; nessun mri-light-1.3.2.14 residuo nel build (storico nel VERSION e in APP_CHANGELOG resta)',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.15';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.14.html')) &&
-    /VERSION=1\.3\.2\.14\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=277/.test(versionSrc) && /version: '1\.3\.2\.14', date: '2026-12-28'/.test(src));
+  ok('I1: versione attiva 1.3.2.16 BUILD 279 (APP_FILE, APP_VERSION, APP_RELEASE_DATE, VERSION head)',
+    APP_VER === '1.3.2.16' && APP_FILE === 'mri-light-1.3.2.16.html' &&
+    src.includes("const APP_VERSION = '1.3.2.16';") &&
+    /^VERSION=1\.3\.2\.16\nBUILD=279\nDATE=2026-12-28\nAPP_FILE=mri-light-1\.3\.2\.16\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.16\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=279\nRELEASE_TYPE=release\nDATE=2026-12-28\nNOTE=Release 1\.3\.2\.16 BUILD=279/.test(versionSrc));
+  ok('I2: sw.js CACHE_NAME = mri-1.3.2.16; nessun mri-light-1.3.2.15 residuo nel build (storico nel VERSION e in APP_CHANGELOG resta)',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.16';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.15.html')) &&
+    /VERSION=1\.3\.2\.15\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=278/.test(versionSrc) && /version: '1\.3\.2\.15', date: '2026-12-28'/.test(src));
   ok('I3: APP_CHANGELOG 1.3.2.9 con la revisione (tabella unica, L1 solo badge, finestra giorno 0, pannello, dati mancanti)',
     /\{ version: '1\.3\.2\.9', date: '2026-12-28', changes: \[[\s\S]{0,2600}REVISIONE DELLE SOGLIE DEI RISCHI E COERENZA[\s\S]{0,9000}TABELLA UNICA RISK_LEVEL_THRESHOLDS/.test(src));
 }

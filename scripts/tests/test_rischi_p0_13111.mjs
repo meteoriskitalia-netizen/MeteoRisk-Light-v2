@@ -143,7 +143,7 @@ function extractFunc(name) {
     extractFunc('isThunderstormCode'),
     'var RISK_LEVEL_THRESHOLDS = ' + JSON.stringify({
       rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60],
-      windByBand: { pianura: [40, 60, 80, 100], collina: [60, 80, 100, 120], montagna: [80, 100, 150, 200] },
+      windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] },
       fogVisM: [1000, 200, 50, 20]
     }) + ';',
     extractFunc('riskThresholds'),
@@ -172,10 +172,10 @@ function extractFunc(name) {
   const wv = [[40, 0], [40.01, 1], [60, 1], [60.01, 2], [80, 2], [80.01, 3], [100, 3], [100.01, 4]];
   ok('soglie raffiche pianura (<300 m, quota null) = >40/60/80/100',
     wv.every(([v, e]) => ctx.riskLevelWindValue(v) === e && ctx.riskLevelWindValue(v, 100) === e && ctx.riskLevelWindValue(v, null) === e));
-  ok('soglie raffiche collina 300-800 m = >60/80/100/120',
-    [[60, 0], [60.01, 1], [80, 1], [80.01, 2], [100, 2], [100.01, 3], [120, 3], [120.01, 4]].every(([v, e]) => ctx.riskLevelWindValue(v, 500) === e));
-  ok('soglie raffiche montagna >800 m = >80/100/150/200',
-    [[80, 0], [80.01, 1], [100, 1], [100.01, 2], [150, 2], [150.01, 3], [200, 3], [200.01, 4]].every(([v, e]) => ctx.riskLevelWindValue(v, 1500) === e));
+  ok('soglie raffiche UNIFORMI 40/60/80/100 per ogni quota (collina 300-800 m e montagna >800 m comprese): 40/60/80/100 = L1/L2/L3/L4, 117->L4, 97.2->L3, 70->L2, 45->L1',
+    wv.every(([v, e]) => [500, 1500, 2295].every((el) => ctx.riskLevelWindValue(v, el) === e)) &&
+    ctx.riskLevelWindValue(117, 2295) === 4 && ctx.riskLevelWindValue(97.2, 2295) === 3 &&
+    ctx.riskLevelWindValue(70, 500) === 2 && ctx.riskLevelWindValue(45, 100) === 1);
 
   const cases = [
     [{ rain: 21 }, 1], [{ gusts: 43.6 }, 1], [{ rain: 21, gusts: 43.6 }, 1],
@@ -191,9 +191,10 @@ function extractFunc(name) {
     if (got !== e) { allOk = false; bad.push([JSON.stringify(o), e, got]); }
   }
   ok('riskLevelR2 allineato al badge (pioggia 24h/raffiche per quota; prob/rovesci = info, non L1)', allOk, JSON.stringify(bad));
-  ok('riskLevelR2 con quota: collina e montagna abbassano il livello alle stesse raffiche',
-    ctx.riskLevelR2({ gusts: 61 }, false, 500) === 1 && ctx.riskLevelR2({ gusts: 61 }, false, 1500) === 0 &&
-    ctx.riskLevelR2({ gusts: 101 }, false, 500) === 3 && ctx.riskLevelR2({ gusts: 101 }, false, 1500) === 2);
+  ok('riskLevelR2 con quota: soglie uniformi, la quota NON abbassa il livello (61 km/h = L2 a 500/1500 m; 101 = L4; 117 = L4; 97.2 = L3)',
+    ctx.riskLevelR2({ gusts: 61 }, false, 500) === 2 && ctx.riskLevelR2({ gusts: 61 }, false, 1500) === 2 &&
+    ctx.riskLevelR2({ gusts: 101 }, false, 500) === 4 && ctx.riskLevelR2({ gusts: 101 }, false, 1500) === 4 &&
+    ctx.riskLevelR2({ gusts: 117 }, false, 2295) === 4 && ctx.riskLevelR2({ gusts: 97.2 }, false, 2295) === 3);
   ok('reason pioggia usa le stesse soglie (24h >130/>90/>50/>20 mm; 1h >60/>40/>25/>10 mm/h)',
     ctx.riskR2Reason({ rain: 131 }) === 'pioggia oltre 130 mm/24h' &&
     ctx.riskR2Reason({ rain: 91 }) === 'pioggia oltre 90 mm/24h' &&
@@ -201,13 +202,13 @@ function extractFunc(name) {
     ctx.riskR2Reason({ rain: 21 }) === 'pioggia oltre 20 mm/24h' &&
     ctx.riskR2Reason({ rain: 61 }, true) === 'pioggia oltre 60 mm/h' &&
     ctx.riskR2Reason({ rain: 41 }, true) === 'pioggia oltre 40 mm/h');
-  ok('reason raffiche usa le soglie per fascia (pianura >100/>80/>60/>40)',
-    ctx.riskR2Reason({ gusts: 101 }) === 'raffiche oltre 100 km/h (pianura <300 m)' &&
-    ctx.riskR2Reason({ gusts: 81 }) === 'raffiche oltre 80 km/h (pianura <300 m)' &&
-    ctx.riskR2Reason({ gusts: 61 }) === 'raffiche oltre 60 km/h (pianura <300 m)' &&
-    ctx.riskR2Reason({ gusts: 41 }) === 'raffiche oltre 40 km/h (pianura <300 m)' &&
-    ctx.riskR2Reason({ gusts: 85 }, false, 1500) === 'raffiche oltre 80 km/h (montagna >800 m)' &&
-    ctx.riskR2Reason({ gusts: 121 }, false, 500) === 'raffiche oltre 120 km/h (collina 300-800 m)');
+  ok('reason raffiche: soglie uniformi senza fascia (101->oltre 100, 81->oltre 80, 61->oltre 60, 41->oltre 40; 85 a 1500 m -> oltre 80; 121 a 500 m -> oltre 100)',
+    ctx.riskR2Reason({ gusts: 101 }) === 'raffiche oltre 100 km/h' &&
+    ctx.riskR2Reason({ gusts: 81 }) === 'raffiche oltre 80 km/h' &&
+    ctx.riskR2Reason({ gusts: 61 }) === 'raffiche oltre 60 km/h' &&
+    ctx.riskR2Reason({ gusts: 41 }) === 'raffiche oltre 40 km/h' &&
+    ctx.riskR2Reason({ gusts: 85 }, false, 1500) === 'raffiche oltre 80 km/h' &&
+    ctx.riskR2Reason({ gusts: 121 }, false, 500) === 'raffiche oltre 100 km/h');
   ok('probabilita\' >60% da sola NON e\' piu\' L1 (badge informativo): riskLevelR2 = 0',
     ctx.riskLevelR2({ rain: 0.5, prob: 61 }) === 0 && ctx.riskLevelRainBadge({ prob: 61 }) === 0);
 

@@ -254,9 +254,9 @@ const CM = 0; // placeholder per evitare variabili non usate
 {
   const ctx = {
     ITALIA_DAY_NAMES_FALLBACK: ['Oggi', 'Domani', 'Dopodomani'],
-    ITALIA_RISK_FALLBACK: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60], windByBand: { pianura: [40, 60, 80, 100], collina: [60, 80, 100, 120], montagna: [80, 100, 150, 200] } },
+    ITALIA_RISK_FALLBACK: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60], windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] } },
     ITALIA_AREA_RULES: { wetMm: 1, trendStableC: 1.5 },
-    RISK_LEVEL_THRESHOLDS: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60], windByBand: { pianura: [40, 60, 80, 100], collina: [60, 80, 100, 120], montagna: [80, 100, 150, 200] } },
+    RISK_LEVEL_THRESHOLDS: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60], windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] } },
     riskThresholds: function () { return ctx.RISK_LEVEL_THRESHOLDS; },
   };
   vm.runInNewContext(pureBlock('//#pure# BEGIN dayMapping', '//#pure# END dayMapping') + '\n' +
@@ -277,15 +277,19 @@ const CM = 0; // placeholder per evitare variabili non usate
     JSON.stringify(ctx.italiaRiskThresholds().rainDaily) === JSON.stringify([20, 50, 90, 130]));
   ok('A7: fallback locale identico se il modulo manca (stessi numeri condivisi)',
     JSON.stringify(ctx.ITALIA_RISK_FALLBACK.rainDaily) === JSON.stringify([20, 50, 90, 130]) &&
-    JSON.stringify(ctx.ITALIA_RISK_FALLBACK.windByBand.pianura) === JSON.stringify([40, 60, 80, 100]));
-  ok('A8: raffiche per quota (soglie strette >): pianura 45->lieve, 65->moderato, 85->forte, 105->estremo',
+    JSON.stringify(ctx.ITALIA_RISK_FALLBACK.windByBand.pianura) === JSON.stringify([40, 60, 80, 100]) &&
+    JSON.stringify(ctx.ITALIA_RISK_FALLBACK.windByBand.collina) === JSON.stringify([40, 60, 80, 100]) &&
+    JSON.stringify(ctx.ITALIA_RISK_FALLBACK.windByBand.montagna) === JSON.stringify([40, 60, 80, 100]));
+  ok('A8: raffiche UNIFORMI (soglie strette > 40/60/80/100): 45->lieve, 65->moderato, 85->forte, 105->estremo',
     ctx.italiaGustText(45, 100) === 'lieve' && ctx.italiaGustText(65, 100) === 'moderato' &&
     ctx.italiaGustText(85, 100) === 'forte' && ctx.italiaGustText(105, 100) === 'estremo', JSON.stringify([ctx.italiaGustText(45, 100), ctx.italiaGustText(105, 100)]));
-  ok('A9: stessa raffica 85 km/h in montagna (>800 m) = lieve (soglia 80), non forte: quota rispettata',
-    ctx.italiaGustText(85, 1500) === 'lieve' && ctx.italiaGustText(105, 1500) === 'moderato' &&
-    ctx.italiaGustText(160, 1500) === 'forte' && ctx.italiaGustText(210, 1500) === 'estremo');
-  ok('A10: collina 300-800 m: 65->lieve (soglia 60), 85->moderato (soglia 80)',
-    ctx.italiaGustText(65, 500) === 'lieve' && ctx.italiaGustText(85, 500) === 'moderato');
+  ok('A9: stessa scala in montagna (>800 m): 85 km/h = forte (soglia 80), 105 = estremo, 70 = moderato, 45 = lieve (1.3.2.16 soglie uniformi)',
+    ctx.italiaGustText(85, 1500) === 'forte' && ctx.italiaGustText(105, 1500) === 'estremo' &&
+    ctx.italiaGustText(70, 1500) === 'moderato' && ctx.italiaGustText(45, 1500) === 'lieve' &&
+    ctx.italiaGustText(117, 2295) === 'estremo' && ctx.italiaGustText(97.2, 2295) === 'forte');
+  ok('A10: collina 300-800 m: stessa scala uniforme, 65->moderato, 70->moderato, 85->forte, 45->lieve',
+    ctx.italiaGustText(65, 500) === 'moderato' && ctx.italiaGustText(70, 500) === 'moderato' &&
+    ctx.italiaGustText(85, 500) === 'forte' && ctx.italiaGustText(45, 500) === 'lieve');
   // wkPunteMm / wkAreaPhrases usano la tabella condivisa (20/50/90/130, 60 km/h pianura)
   const ctx2 = Object.assign({
     wkDate(iso) { const t = Date.parse(String(iso) + 'T00:00:00Z'); return isFinite(t) ? new Date(t) : null; },

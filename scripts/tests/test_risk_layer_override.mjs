@@ -83,7 +83,15 @@ try {
 }
 
 // ---------- DOM / LEAFLET FINTI ----------
-const legendEl = { style: {}, innerHTML: '', insertAdjacentHTML() { this.innerHTML += '<extra>'; } };
+const legendEl = (function(){
+  const attrs = {}, cls = { legend: true };
+  return {
+    style: {}, innerHTML: '', insertAdjacentHTML() { this.innerHTML += '<extra>'; },
+    classList: { add(c) { cls[c] = true; }, remove(c) { delete cls[c]; }, contains(c) { return !!cls[c]; } },
+    setAttribute(k, v) { attrs[k] = String(v); }, getAttribute(k) { return attrs[k] === undefined ? null : attrs[k]; },
+    removeAttribute(k) { delete attrs[k]; }
+  };
+})();
 const pvInput = { checked: false, parentNode: { style: {} } };
 const riskInput = { checked: true, parentNode: { style: {} } };
 const styledEls = {};
@@ -134,7 +142,7 @@ const sandbox = {
   convCategory: 'thunderstorm',
   hailLevel: 'prob',
   FOG_BAND_COLORS: ['#000000', '#111111', '#222222', '#333333'],
-  RISK_LEVEL_THRESHOLDS: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60], windByBand: { pianura: [40, 60, 80, 100], collina: [60, 80, 100, 120], montagna: [80, 100, 150, 200] }, fogVisM: [1000, 200, 50, 20], snowByBand: { low: [2, 5, 15, 30], high: [5, 15, 30, 50] }, coldByBand: { low: [0, -8, -12, -20], high: [-5, -12, -20, -25] }, heatC: [35, 38, 39, 40], heatPersistThresholds: [37, 38, 39], freezeThawH: [2, 6, 12, 18], iceMm24h: [0.2, 1, 5, 10], freezingRainMmH: [0.1, 0.5, 2, 5] },
+  RISK_LEVEL_THRESHOLDS: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60], windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] }, fogVisM: [1000, 200, 50, 20], snowByBand: { low: [2, 5, 15, 30], high: [5, 15, 30, 50] }, coldByBand: { low: [0, -8, -12, -20], high: [-5, -12, -20, -25] }, heatC: [35, 38, 39, 40], heatPersistThresholds: [37, 38, 39], freezeThawH: [2, 6, 12, 18], iceMm24h: [0.2, 1, 5, 10], freezingRainMmH: [0.1, 0.5, 2, 5] },
   provinceSiglaMap: { TO: 0 },
   zoneFillColor() { return '#ef4444'; },
   provinceGeoJsonLayer: provinceLayer,

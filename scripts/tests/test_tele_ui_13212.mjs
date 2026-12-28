@@ -39,12 +39,12 @@ function failFast(label, cond) {
 
 // ======================= A) STATICI ========================================
 const _vEsc = APP_VER.replace(/\./g, '\\.');
-ok('A1: versione 1.3.2.15 BUILD 278 coerente (APP_VERSION, VERSION head, CACHE_NAME, APP_FILE)',
-  APP_VER === '1.3.2.15' &&
-  html.includes("const APP_VERSION = '1.3.2.15';") &&
-  new RegExp('^VERSION=' + _vEsc + '\\nBUILD=278\\nDATE=2026-12-28\\nAPP_FILE=mri-light-' + _vEsc + '\\.html\\n').test(versionTxt) &&
-  swSrc.includes("var CACHE_NAME = 'mri-1.3.2.15';") &&
-  path.basename(HTML_PATH) === 'mri-light-1.3.2.15.html');
+ok('A1: versione 1.3.2.16 BUILD 279 coerente (APP_VERSION, VERSION head, CACHE_NAME, APP_FILE)',
+  APP_VER === '1.3.2.16' &&
+  html.includes("const APP_VERSION = '1.3.2.16';") &&
+  new RegExp('^VERSION=' + _vEsc + '\\nBUILD=279\\nDATE=2026-12-28\\nAPP_FILE=mri-light-' + _vEsc + '\\.html\\n').test(versionTxt) &&
+  swSrc.includes("var CACHE_NAME = 'mri-1.3.2.16';") &&
+  path.basename(HTML_PATH) === 'mri-light-1.3.2.16.html');
 
 const iPanel = html.indexOf('id="teleconn-panel"');
 const iPanelEnd = html.indexOf('id="synwebp-panel"', iPanel);

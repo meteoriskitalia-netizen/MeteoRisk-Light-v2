@@ -730,6 +730,25 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         .legend-item { display: flex; align-items: center; gap: 4px; }
         .legend-color { width: 10px; height: 10px; border-radius: 50%; }
         .legend-hydro-susp { color: #fbbf24; font-weight: 700; }
+        /* 1.3.2.16 - LEGENDA COMPATTA: una scala di chip + note lunghe chiuse nel <details> "?". */
+        .legend.legend-compact-mode { display: block; text-align: left; margin-top: 8px; font-size: 10px; line-height: 1.25; color: #cbd5e1; }
+        .legend-susp { margin-bottom: 5px; text-align: center; }
+        .legend-compact { position: relative; width: 100%; min-width: 0; }
+        .legend-compact.has-help { min-height: 24px; padding-right: 30px; }
+        .legend-compact.has-help > .legend-scale { min-height: 24px; }
+        .legend-scale { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px; min-width: 0; }
+        .legend-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 7px 2px 5px; border: 1px solid rgba(148,163,184,0.32); border-radius: 999px; background: rgba(15,23,42,0.62); color: #e2e8f0; font-size: 10px; font-weight: 600; line-height: 1.25; white-space: nowrap; }
+        .legend-chip .legend-color { width: 8px; height: 8px; flex: 0 0 8px; }
+        .legend-help { margin: 0; padding: 0; }
+        .legend-help > summary { position: absolute; top: 0; right: 0; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; list-style: none; cursor: pointer; border: 1px solid #475569; border-radius: 50%; background: #0f172a; color: #7dd3fc; font-size: 12px; font-weight: 700; line-height: 1; user-select: none; -webkit-user-select: none; }
+        .legend-help > summary::-webkit-details-marker { display: none; }
+        .legend-help > summary:hover { border-color: #7dd3fc; color: #e2e8f0; }
+        .legend-help > summary:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+        .legend-help[open] > summary { background: #0ea5e9; border-color: #7dd3fc; color: #0b1220; }
+        .legend-help-body { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; padding: 7px 9px; border: 1px solid #334155; border-radius: 6px; background: rgba(15,23,42,0.92); color: #cbd5e1; font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+        .legend-help-body p { margin: 0; }
+        .legend-help-body b { color: #e2e8f0; }
+        .legend-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
         /* 1.2.4.64+Doppler - legenda radar compatta sotto la mappa.
            Visibile SOLO quando il layer radar e' attivo (isRadarActive): il
@@ -1612,6 +1631,7 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
             .forecast-legend-panel .fl-section, .sources-panel .fl-section { flex: 1 1 100%; min-width: 0; }
             .badge-legend-bar { grid-template-columns: 1fr; max-height: 50vh; }
             .legend { justify-content: flex-start; gap: 8px; }
+            .legend.legend-compact-mode .legend-scale { justify-content: flex-start; gap: 4px 5px; }
 
             /* Live Panel + timeline: impilati, slider a larghezza piena */
             .panel-live { padding: 10px 12px; }
@@ -2716,7 +2736,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
              D) Pioggia intensa (radar DPC): OSSERVATO dal radar DPC (SRI) — intensità istantanea.
                 Aree connesse con SRI >= 30 mm/h da data/radar/rain_intense.json. -->
         <button type="button" id="live-toggle-hailest" class="sc-toggle" aria-pressed="false" onclick="toggleLiveHailEst()" title="da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo: strutture convettive con MESH ≥ 19,05 mm da data/radar/convective_structures.json. Soglia 19,05 mm = 3 passi da 6,35 mm (0,75 in), SCELTA INGEGNERISTICA non calibrata sull'Italia; diametro massimo ATTESO stimato dal radar (MESH), non grandine segnalata al suolo. Spento di default.">Grandine (stima)</button>
-        <button type="button" id="live-toggle-windprev" class="sc-toggle" aria-pressed="false" onclick="toggleLiveWindPrev()" title="OSSERVATO — raffiche dalle centraline (osservazione al suolo): raffica massima vento 10 m (wind_gust_10m, m/s convertita in km/h) dalle stazioni di data/stations/index.json (fallback data/stations/latest.json) (MeteoHub / Agenzia ItaliaMeteo, CC BY 4.0), osservazioni entro 90 minuti (STATIONS_MAX_OBS_AGE_MIN). Soglie >25/40/60/80 km/h = scala osservativa uniforme WIND_GUST_LEVEL_THRESHOLDS del layer LIVE, indipendente dalle soglie per quota di badge e fill della mappa dei rischi. Marker per ogni stazione oltre soglia, lista top 20 e click che centra la mappa. Nessuna previsione, nessun modello. Spento di default.">Raffiche forti (centraline)</button>
+        <button type="button" id="live-toggle-windprev" class="sc-toggle" aria-pressed="false" onclick="toggleLiveWindPrev()" title="OSSERVATO — raffiche dalle centraline (osservazione al suolo): raffica massima vento 10 m (wind_gust_10m, m/s convertita in km/h) dalle stazioni di data/stations/index.json (fallback data/stations/latest.json) (MeteoHub / Agenzia ItaliaMeteo, CC BY 4.0), osservazioni entro 90 minuti (STATIONS_MAX_OBS_AGE_MIN). Soglie >25/40/60/80 km/h = scala osservativa uniforme WIND_GUST_LEVEL_THRESHOLDS del layer LIVE, indipendente dalle soglie del rischio vento in mappa (40/60/80/100 km/h, uniformi per ogni quota). Marker per ogni stazione oltre soglia, lista top 20 e click che centra la mappa. Nessuna previsione, nessun modello. Spento di default.">Raffiche forti (centraline)</button>
         <button type="button" id="live-toggle-rainest" class="sc-toggle" aria-pressed="false" onclick="toggleLiveRainEst()" title="OSSERVATO dal radar DPC (SRI) — intensità istantanea: aree connesse con SRI ≥ 30 mm/h da data/radar/rain_intense.json (radar-engine). SRI = Surface Rainfall Intensity (mm/h, Z-R di pioggia DPC): riflettività radar, non una previsione. Soglia 30 mm/h = SCELTA INGEGNERISTICA (fascia 20-50 della rampa SRI 1/5/10/20/50/100 mm/h, non tarata); intensità istantanea osservata dal radar, non un accumulo nel tempo né un'alluvione osservata al suolo; nessuna validazione italiana. Spento di default.">Pioggia intensa (radar DPC)</button>
         <!-- 1.3.0.58 - QUINTO toggle del pannello LIVE: CAMPO OSSERVATO DALLE CENTRALINE.
              Superficie IDW (k=8, raggio 25 km) della variabile e della finestra scelte
@@ -2874,7 +2894,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
          GitHub), campo wind_gust_10m (m/s -> km/h), obs_time entro 90 minuti
          (STATIONS_MAX_OBS_AGE_MIN, stesso filtro delle etichette Centraline), letto da
          stationsLoad(). Soglie >25/40/60/80 km/h = WIND_GUST_LEVEL_THRESHOLDS: scala osservativa
-         uniforme del layer LIVE, indipendente dalle soglie per quota del badge/fill rischi. Lista top 20 + marker per ogni stazione
+         uniforme del layer LIVE, distinta dalle soglie del rischio vento in mappa (40/60/80/100 km/h per ogni quota). Lista top 20 + marker per ogni stazione
          oltre soglia; click centra la mappa; 0 oltre soglia -> testo esplicito con conteggi;
          dati centraline assenti -> «non disponibile / nessun dato». -->
     <div class="live-legend" id="live-windprev-box" style="display:none;">
@@ -2888,7 +2908,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
         </div>
         <div class="legend-row" id="live-windprev-list" style="max-height:160px;overflow-y:auto;"></div>
         <div class="legend-row" id="live-windprev-meta" style="font-size:10px;color:#94a3b8;"></div>
-        <div class="legend-row" id="live-windprev-note" style="font-size:10px;color:#94a3b8;"><span><b>OSSERVATO — raffiche dalle centraline (osservazione al suolo)</b>: raffica massima vento 10 m (<b>wind_gust_10m</b>, m/s convertita in km/h) osservata dalle centraline di <b>data/stations/index.json</b> (fallback <b>data/stations/latest.json</b>) (MeteoHub / Agenzia ItaliaMeteo, CC BY 4.0), filtrate a <b>90 minuti</b> dall'osservazione (<b>STATIONS_MAX_OBS_AGE_MIN</b>, stesso filtro delle etichette Centraline). Soglie &gt;25/40/60/80 km/h = <b>WIND_GUST_LEVEL_THRESHOLDS</b>: scala osservativa uniforme del layer LIVE, non le soglie per quota di badge e fill della mappa dei rischi. Nessuna previsione di modello e nessuna raffica best_match in questo layer. La copertura del campo raffica è parziale: «0 stazioni oltre soglia» non significa assenza di vento forte.</span></div>
+        <div class="legend-row" id="live-windprev-note" style="font-size:10px;color:#94a3b8;"><span><b>OSSERVATO — raffiche dalle centraline (osservazione al suolo)</b>: raffica massima vento 10 m (<b>wind_gust_10m</b>, m/s convertita in km/h) osservata dalle centraline di <b>data/stations/index.json</b> (fallback <b>data/stations/latest.json</b>) (MeteoHub / Agenzia ItaliaMeteo, CC BY 4.0), filtrate a <b>90 minuti</b> dall'osservazione (<b>STATIONS_MAX_OBS_AGE_MIN</b>, stesso filtro delle etichette Centraline). Soglie &gt;25/40/60/80 km/h = <b>WIND_GUST_LEVEL_THRESHOLDS</b>: scala osservativa uniforme del layer LIVE; il rischio vento in mappa usa soglie proprie &gt;40/60/80/100 km/h per ogni quota. Nessuna previsione di modello e nessuna raffica best_match in questo layer. La copertura del campo raffica è parziale: «0 stazioni oltre soglia» non significa assenza di vento forte.</span></div>
         <div class="legend-row" id="live-windprev-credit" style="font-size:10px;color:#94a3b8;"><span>Dati: centraline MeteoHub / Agenzia ItaliaMeteo (CC BY 4.0) · data/stations/index.json (fallback latest.json) (wind_gust_10m, obs_time) — osservazione al suolo.</span></div>
     </div>
     <!-- 1.3.0.58 - CAMPO OSSERVATO DALLE CENTRALINE: comandi e legenda del nuovo layer.
@@ -3975,7 +3995,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                     </div>
                 </div>
                 <div class="fc-pane" id="fc-pane-aree" role="tabpanel" aria-labelledby="fc-tab-aree" hidden>
-                    <div class="italia-synth" id="italia-synth" title="Sintesi dei punti provincia del dataset, non di un campo continuo. Aree amministrative (regioni), non meteo-climatiche e non pesate: una provincia conta 1. Soglie uniche condivise con la mappa rischi (RISK_LEVEL_THRESHOLDS): pioggia 24 h oltre 20/50/90/130 mm; raffiche per quota del punto 40/60/80/100 km/h (pianura &lt;300 m), 60/80/100/120 (collina 300-800 m), 80/100/150/200 (montagna &gt;800 m). Temperature per fascia altimetrica: pianura &lt;300 m, collina 300-800 m, montagna &gt;800 m; le fasce con meno di tre province sono omesse; una provincia può contribuire a più fasce. Fasce orarie 0-6, 6-12, 12-18, 18-24; mm eq. = equivalente acqua. Cielo derivato dal weathercode (0/1/2/3): cloud_cover non è presente nel dataset; neve solo con equivalente acqua &gt; 0 nelle 24 h; raffiche p50-p90, punte oltre 100 km/h solo se p99 &ge; 100; nessun toponimo nel testo, i nomi restano nei tooltip. Rovesci quando la maggioranza dei punti bagnati ha un&rsquo;ora 80-82/95-96/99 e il massimo supera 20 mm; quota neve = freezing level &minus; 500 m, &plusmn;300 m. Regola pratica ARPAV: quota di precipitazione ~90% solida in quota. Inversioni e wet-bulb possono spostarla di centinaia di metri; non e' quota di accumulo al suolo. Temperature e gelate: massime e minime comprese fra le fasce mostrate; gelate indicate solo per le fasce con minima &le; 0 &deg;C (pianura, vallate, montagna); quota neve dalle sole ore con neve, distinta per zona quando la forbice supera 400 m, altrimenti una quota &laquo;circa&raquo;.">
+                    <div class="italia-synth" id="italia-synth" title="Sintesi dei punti provincia del dataset, non di un campo continuo. Aree amministrative (regioni), non meteo-climatiche e non pesate: una provincia conta 1. Soglie uniche condivise con la mappa rischi (RISK_LEVEL_THRESHOLDS): pioggia 24 h oltre 20/50/90/130 mm; raffiche 40/60/80/100 km/h per tutte le quote (soglie uniformi). Temperature per fascia altimetrica: pianura &lt;300 m, collina 300-800 m, montagna &gt;800 m; le fasce con meno di tre province sono omesse; una provincia può contribuire a più fasce. Fasce orarie 0-6, 6-12, 12-18, 18-24; mm eq. = equivalente acqua. Cielo derivato dal weathercode (0/1/2/3): cloud_cover non è presente nel dataset; neve solo con equivalente acqua &gt; 0 nelle 24 h; raffiche p50-p90, punte oltre 100 km/h solo se p99 &ge; 100; nessun toponimo nel testo, i nomi restano nei tooltip. Rovesci quando la maggioranza dei punti bagnati ha un&rsquo;ora 80-82/95-96/99 e il massimo supera 20 mm; quota neve = freezing level &minus; 500 m, &plusmn;300 m. Regola pratica ARPAV: quota di precipitazione ~90% solida in quota. Inversioni e wet-bulb possono spostarla di centinaia di metri; non e' quota di accumulo al suolo. Temperature e gelate: massime e minime comprese fra le fasce mostrate; gelate indicate solo per le fasce con minima &le; 0 &deg;C (pianura, vallate, montagna); quota neve dalle sole ore con neve, distinta per zona quando la forbice supera 400 m, altrimenti una quota &laquo;circa&raquo;.">
                         <div class="is-head">
                             <span class="is-badge" id="italia-synth-badge">in attesa del dataset…</span>
                         </div>
@@ -4189,8 +4209,8 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
    *    espone come globale RISK_LEVEL_THRESHOLDS (root.RISK_LEVEL_THRESHOLDS)
    *    cosi' il resto dell'app usa la STESSA tabella.
    *    - Pioggia: 24 h >20/>50/>90/>130 mm; 1 h >10/>25/>40/>60 mm/h.
-   *    - Vento (raffiche) per quota: pianura <300 m 40/60/80/100;
-   *      collina 300-800 m 60/80/100/120; montagna >800 m 80/100/150/200 km/h.
+   *    - Vento (raffiche): soglie UNIFORMI per tutte le quote 40/60/80/100 km/h
+   *      (1.3.2.16; prima differenziate per fascia, troppo permissive in quota).
    *    - Nebbia (visibilita'): <1000 m (L1 solo badge), <200, <50, <20 m.
    *    - Neve 24 h per quota: pianura/collina <=800 m 2/5/15/30 cm;
    *      montagna >800 m 5/15/30/50 cm.
@@ -4208,8 +4228,8 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     rainHourly: [10, 25, 40, 60],
     windByBand: {
       pianura: [40, 60, 80, 100],
-      collina: [60, 80, 100, 120],
-      montagna: [80, 100, 150, 200]
+      collina: [40, 60, 80, 100],
+      montagna: [40, 60, 80, 100]
     },
     windBandsM: { pianuraMax: 300, collinaMax: 800 },
     fogVisM: [1000, 200, 50, 20],
@@ -5355,9 +5375,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.15';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.16';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-28';
     const APP_CHANGELOG = [
+{ version: '1.3.2.16', date: '2026-12-28', changes: [
+"LEGENDA COMPATTA (div#legend-container): via le note fisse e le etichette lunghe, una sola scala di chip per metrica. Rischio complessivo: chip Nessuno / L2 Moderato / L3 Forte / L4 Estremo (L1 Attenzione solo badge/lista, fuori dalla scala); con Sviluppo ON anche L5 Mesociclone. Pericolo selezionato (Rischio pioggia, vento, temporali, grandine, neve, gelicidio, ghiaccio, disgelo-rigelo, gelo, caldo, nebbia, conv. org.): chip Nessuno / L1 Attenzione / L2 Moderato / L3 Forte / L4 Estremo, coerenti con badge e fill; L5 solo per convezione organizzata e solo con Sviluppo ON. Tutte le note lunghe (massimo non somma, soglie tabella unica, vento uniforme 40/60/80/100 per ogni quota, regola temporali possibili L2 con indici convettivi, testo pericolo, soglie sintetiche del pericolo, nota indice nebbia) stanno dentro un <details> chiuso di default con summary '?': fuori restano solo i chip. Metriche meteo: scala esistente in chip compatti, senza note rischi. Accessibilita: #legend-container role=region, aria-label, aria-describedby su #legend-desc (sr-only), scala role=list, summary con aria-label; renderDpcLegend rimuove classe e attributi quando riusa il contenitore. Misura live 1.3.2.15: Rischio complessivo 208 px desktop / 354 px mobile (5-6 righe, 1458 caratteri), Rischio temporali 104 px / 199 px (667 caratteri), Rischio neve/nebbia 52 px / 121 px (319 caratteri). Dopo 1.3.2.16: Rischio complessivo 24 px / 24 px (OFF, 1 riga) e 24 px / 41 px (ON, 2 righe), pericoli 24 px / 41 px (1-2 righe), note nel solo details. File: mri-light-1.3.2.16.html (rimosso mri-light-1.3.2.15.html), VERSION BUILD=279, sw.js CACHE_NAME=mri-1.3.2.16; nuovo test scripts/tests/test_legenda_compatta_13216.mjs; aggiornati test pinned e test di rischio/indicatori. FIX SOGLIE VENTO (stessa release): soglie UNIFORMI 40/60/80/100 km/h per tutte le fasce altimetriche (prima pianura 40/60/80/100, collina 60/80/100/120, montagna 80/100/150/200): 117 km/h -> L4 (era L2 in montagna), 97.2 -> L3 (era L1), 70 -> L2, 45 -> L1; rimossi fascia e riferimento quota da riskWindReason/tooltip e dalla metrica Vento, ora allineata a risk_wind (117 rosso in entrambe, 97.2 arancio in entrambe). Finestra giorno 0 invariata (C2 non toccata): con le nuove soglie il caso 97,2 km/h resta L3 visibile. Report work_winddiag/REPORT.md: al 21:42 zona 145/BZ da L1/fill 0 a L3 arancio, zone vento >=L2 da 0 a 5; giorno 0 pieno 15 zone (9 L2, 5 L3, 1 L4) contro 4; 72 h 23 zone contro 4. Legenda risk, note pericolo, disclaimer Aree e note LIVE aggiornati alle soglie uniformi."
+] },
 { version: '1.3.2.15', date: '2026-12-28', changes: [
 "INDICI SPERIMENTALI NEL CALCOLO DEI RISCHI + PERICOLI NEL SELETTORE METRICA. (A) REGOLA TEMPORALI POSSIBILI L2 (conservativa, valida anche con Sviluppo OFF): con rovescio convettivo (showers>0.1) e CIN non oltre 150, il temporale possibile diventa rischio ATTIVO L2 (info:false, experimental:true, entra nel fill; mai L3) se e solo se: almeno 2 indicatori di instabilita fra K-index calcolato >=30 (George 1960; Miller 1972), Total Totals >=50 (Miller 1972), SWEAT >=250 (Miller 1972); PIU umidita (PWAT >=25 mm oppure theta-e 850 >=330 K, Bolton 1980); PIU lapse rate (850-700 >=5.5 oppure 700-500 >=6.0 C/km). Soglie ingegneristiche dichiarate, non validate sul Mediterraneo. Altrimenti resta il badge informativo L1 storico (CAPE>=250 e LI<=-3, o CAPE>=500 senza LI), fuori dal fill. BRN (Weisman & Klemp 1982) resta descrittore e non e un gate; nessun L3 dagli indici; ECMWF IFS senza livelli di pressione resta null e non contribuisce. (B) hailMetrics.kIndex usa il K-index CALCOLATO (non piu il campo sorgente k_index, sempre null) in computeAggregateForStore, computeDayMaxForStore e nel pannello provincia; in hailMetrics aggiunti brn, totalTotals, sweat, thetaE850, pwat, lapse850_700, lapse700_500 come descrittori; computeConvectiveIndex, computeThunderProb e getRiskProfileNew leggono il K calcolato. (C) METRICHE PER PERICOLO in select#metric-select: Rischio pioggia, Rischio vento, Rischio temporali, Rischio grandine, Rischio neve, Rischio gelicidio, Rischio ghiaccio, Rischio disgelo-rigelo, Rischio gelo, Rischio caldo, Rischio nebbia (pubbliche) e Rischio conv. org. (solo Sviluppo, come il badge supercell OFF). Colore e badge mostrano lo stesso livello del pericolo (L0-L4; L5 solo Sviluppo; L1 incluso quando si seleziona il pericolo, mentre il Rischio complessivo resta L2+ e L1 solo badge/lista). Badge filtrati al pericolo selezionato in updateRiskBadges, legenda dedicata, filtro Evidenzia zone a rischio coerente; selectMetric e toggleSviluppo aggiornati; Piogge previste e metriche meteo esistenti conservate. (D) Glossario indici, notice pannello, Fonti & Metodologie e legende dichiarano quali indici entrano nel rischio e le soglie; il pannello Indici sperimentali resta un prodotto di Sviluppo. Misura live 28/12/2026 (306 punti, 187 zone, 107 province, 3 giorni, dual model, Sviluppo OFF/ON): 0 variazioni di livelli/fill/badge perche nessuna ora soddisfa la regola (K max 27.6 <30, TT max 52.6, SWEAT max 290.4, PWAT max 23.4 mm, theta-e max 316.5 K; 0 ore con almeno 2 indicatori). File: mri-light-1.3.2.15.html (rimosso mri-light-1.3.2.14.html), VERSION BUILD=278, sw.js CACHE_NAME=mri-1.3.2.15; nuovo test scripts/tests/test_indici_rischio_metriche_13215.mjs; aggiornati test pinned e test di rischio. (E) FIX REGRESSIONE LAYOUT 1.3.2.13 ('mappa grandissima' con 3 figli nel .container: ?dev=1 Sviluppo ON + Mappa dei rischi, oppure prodotto Previsioni): .container grid-template-columns: minmax(0, 1fr) 400px (e minmax(0, 1fr) in media <=950px), .details-card min-width:0, #weather-model-wrapper min-width:0; max-width:100% !important; width:100% !important e select max-width:100%; min-width:0 (overflow mobile 390 px). Misura 1440x950 ?dev=1: map-card 784x983, mappa 754x640, details 784x1260, scrollWidth 1425 (erano 1762x855 / 1732x640 / 1762x1245 / 2306); Previsioni 784x817 / 754x640 / 1425 (erano 1762x769 / 1732x640 / 2291); mobile 390x844 ?dev=1 scrollWidth 390 (era 425). Nuovo test scripts/tests/test_layout_map_13215.mjs."
 ] },
@@ -9101,10 +9124,10 @@ function enabledLightningSourceIds() {
         // getAggregateForZone) — la raffica come rischio specifico vive solo nel badge.
         var windGustActive = (agg.gusts != null ? agg.gusts : agg.wind);
         if (windGustActive == null || !isFinite(windGustActive)) windGustActive = 0;
-        // 1.3.2.9 - soglie per fascia altimetrica del punto (riskLevelWindValue con quota).
+        // 1.3.2.16 - soglie vento uniformi 40/60/80/100 km/h per tutte le quote.
         var windLevel = riskLevelWindValue(windGustActive, _elevAgg);
         if (windLevel > 0) risks.push({ id: 'wind', level: windLevel, value: windGustActive,
-            threshold: riskWindThresholdsFor(_elevAgg)[windLevel - 1], band: riskWindBandOf(_elevAgg) });
+            threshold: riskWindThresholdsFor(_elevAgg)[windLevel - 1] });
         // 1.3.1.11 - NEBBIA DA VISIBILITA' (WMO), visibile di default (non piu'
         // dietro Sviluppo). Livello dal campo visibility previsto ALLA STESSA ORA:
         // L1 <1000 m (nebbia, WMO), L2 <500 m, L3 <200 m, L4 <50 m. Fallback:
@@ -16151,7 +16174,7 @@ if (lightningFilterLayer && map.hasLayer(lightningFilterLayer)) { map.removeLaye
     }
     function windPrevLevel(gustKmh) {
         // 1.3.2.9 - il layer LIVE usa la scala OSSERVATIVA uniforme 25/40/60/80
-        // (WIND_GUST_LEVEL_THRESHOLDS), NON le soglie per quota del badge/fill rischi.
+        // (WIND_GUST_LEVEL_THRESHOLDS), distinta dalle soglie uniformi del rischio vento (40/60/80/100).
         var t = windPrevThresholds();
         var g = (gustKmh === null || gustKmh === undefined || !isFinite(Number(gustKmh))) ? 0 : Number(gustKmh);
         if (g > t[3]) return 4;
@@ -16322,7 +16345,7 @@ if (lightningFilterLayer && map.hasLayer(lightningFilterLayer)) { map.removeLaye
         var gen = (meta && meta.generatedAt) ? Number(meta.generatedAt) : null;
         return 'Centraline: ' + res.total + ' nel file (' + res.fresh + ' valide entro ' + res.maxAgeMin + ' min = STATIONS_MAX_OBS_AGE_MIN, stesso filtro delle etichette Centraline; ' + res.stale + ' oltre). ' +
             'Raffica osservata: wind_gust_10m (m/s -> km/h), presente su ' + res.withGust + '/' + res.fresh + ' valide (' + windPrevNum(res.coveragePct, 1) + '%). ' +
-            'Soglie >' + thr[0] + '/' + thr[1] + '/' + thr[2] + '/' + thr[3] + ' km/h = WIND_GUST_LEVEL_THRESHOLDS: scala osservativa uniforme del layer LIVE, NON le soglie per quota di badge/fill della mappa dei rischi. ' +
+            'Soglie >' + thr[0] + '/' + thr[1] + '/' + thr[2] + '/' + thr[3] + ' km/h = WIND_GUST_LEVEL_THRESHOLDS: scala osservativa uniforme del layer LIVE, distinta dalle soglie del rischio vento in mappa (>40/60/80/100 km/h per ogni quota). ' +
             'Lista: primi ' + WINDPREV_LIST_MAX + ' stazioni per raffica; marker sulla mappa per tutte le stazioni oltre soglia. ' +
             'Ultima lettura ' + (res.latestObs !== null ? windPrevClockUtc(res.latestObs) + ' (' + windPrevAgeMinText((res.now - res.latestObs) / 60000) + ')' : 'n/d') +
             ' \u00b7 file generato ' + (gen ? windPrevClockUtc(gen) + ' (' + windPrevAgeMinText((res.now - gen) / 60000) + ')' : 'n/d') + '.';
@@ -22040,6 +22063,10 @@ if (lightningFilterLayer && map.hasLayer(lightningFilterLayer)) { map.removeLaye
     function renderDpcLegend() {
         var legendEl = document.getElementById('legend-container');
         if (!legendEl) return;
+        legendEl.classList.remove('legend-compact-mode');
+        legendEl.removeAttribute('role');
+        legendEl.removeAttribute('aria-label');
+        legendEl.removeAttribute('aria-describedby');
         legendEl.innerHTML = '<div class="legend-title">Allerte DPC</div>' +
             '<div class="legend-item"><span class="legend-color" style="background:#22c55e"></span> Nessuna allerta</div>' +
             '<div class="legend-item"><span class="legend-color" style="background:#eab308"></span> Gialla (ordinaria)</div>' +
@@ -38976,8 +39003,8 @@ function toggleForecastMaps() {
     // definita nel modulo SnowIceBadge e esposta come globale). Badge, fill,
     // pannello, legenda e testi leggono SOLO questa tabella.
     //   pioggia 24 h >20/50/90/130 mm; 1 h >10/25/40/60 mm/h
-    //   vento (raffiche) per quota: pianura <300 m 40/60/80/100;
-    //     collina 300-800 m 60/80/100/120; montagna >800 m 80/100/150/200 km/h
+    //   vento (raffiche): soglie uniformi 40/60/80/100 km/h per tutte le quote
+    //     (1.3.2.16: rimossa la differenziazione per fascia)
     //   nebbia <1000 (solo badge) / 200 / 50 / 20 m
     //   neve 24 h: pianura-collina <=800 m 2/5/15/30 cm; montagna >800 m 5/15/30/50
     //   gelo: pianura-collina 0/-8/-12/-20 C; montagna -5/-12/-20/-25 C
@@ -38989,7 +39016,7 @@ function toggleForecastMaps() {
     //   fill = massimo dei livelli >=2 (L1 solo badge/lista; massimo, non somma)
     // WIND_GUST_LEVEL_THRESHOLDS resta la scala OSSERVATIVA uniforme dei layer
     // LIVE "Raffiche forti (centraline)" / "Vento forte (stima)" (25/40/60/80):
-    // NON e' piu' la soglia del badge/fill dei rischi (per quota).
+    // NON e' la soglia del badge/fill dei rischi (uniforme 40/60/80/100 dal 1.3.2.16).
     // ========================================================================
     var WIND_GUST_LEVEL_THRESHOLDS = [25, 40, 60, 80];
     function riskThresholds() {
@@ -39005,11 +39032,15 @@ function toggleForecastMaps() {
         return 'montagna';
     }
     function riskWindBandOf(elev) {
-        // quota assente -> fascia pianura (soglie piu' prudenti), dichiarato
+        // 1.3.2.16 - la fascia resta un'etichetta descrittiva del punto; le soglie
+        // vento NON dipendono piu' dalla quota (uniformi 40/60/80/100 km/h).
         return riskElevBandName(elev) || 'pianura';
     }
     function riskWindThresholdsFor(elev) {
-        return riskThresholds().windByBand[riskWindBandOf(elev)];
+        // 1.3.2.16 - soglie uniformi per tutte le fasce altimetriche (stessa scala
+        // della metrica Vento: >40 L1, >60 L2, >80 L3, >100 L4 km/h).
+        var R = riskThresholds();
+        return (R && R.windByBand && R.windByBand.pianura) ? R.windByBand.pianura : [40, 60, 80, 100];
     }
     function riskAggElevation(agg) {
         if (!agg) return null;
@@ -39061,13 +39092,12 @@ function toggleForecastMaps() {
         return 'nessun rischio rilevante';
     }
     function riskWindReason(lvl, elev) {
+        // 1.3.2.16 - soglie uniformi: il motivo non cita piu' la fascia altimetrica.
         var levels = riskWindThresholdsFor(elev);
-        var band = riskWindBandOf(elev);
-        var bandTxt = band === 'pianura' ? 'pianura <300 m' : (band === 'collina' ? 'collina 300-800 m' : 'montagna >800 m');
-        if (lvl >= 4) return 'raffiche oltre ' + levels[3] + ' km/h (' + bandTxt + ')';
-        if (lvl === 3) return 'raffiche oltre ' + levels[2] + ' km/h (' + bandTxt + ')';
-        if (lvl === 2) return 'raffiche oltre ' + levels[1] + ' km/h (' + bandTxt + ')';
-        if (lvl === 1) return 'raffiche oltre ' + levels[0] + ' km/h (' + bandTxt + ')';
+        if (lvl >= 4) return 'raffiche oltre ' + levels[3] + ' km/h';
+        if (lvl === 3) return 'raffiche oltre ' + levels[2] + ' km/h';
+        if (lvl === 2) return 'raffiche oltre ' + levels[1] + ' km/h';
+        if (lvl === 1) return 'raffiche oltre ' + levels[0] + ' km/h';
         return 'nessun rischio rilevante';
     }
     function riskR2Reason(o, hourly, elev) {
@@ -40533,14 +40563,37 @@ function toggleForecastMaps() {
     function riskHazardLegendItems(metric) {
         var dev = (typeof isSviluppoActive !== 'undefined' && isSviluppoActive);
         var items = [
-            ['#22c55e', 'L0 Nessuno'],
-            ['#a3e635', 'L1 Lieve'],
+            ['#22c55e', 'Nessuno'],
+            ['#a3e635', 'L1 Attenzione'],
             ['#eab308', 'L2 Moderato'],
             ['#f97316', 'L3 Forte'],
             ['#ef4444', 'L4 Estremo']
         ];
         if (dev && metric === 'risk_supercell') items.push(['#a855f7', 'L5 Mesociclone']);
         return items;
+    }
+    // 1.3.2.16 - soglie sintetiche del pericolo per il <details> "?" della legenda.
+    function riskHazardThresholdNote(metric) {
+        var R = (typeof riskThresholds === 'function') ? riskThresholds() : null;
+        if (!R) return '';
+        var c = R.convIndices || {};
+        var T = R.thunderstorm || {};
+        function j(a) { return (a || []).join('/'); }
+        switch (metric) {
+            case 'risk_rain': return 'Soglie (L1\u2192L4): pioggia 24 h >' + j(R.rainDaily) + ' mm; 1 h >' + j(R.rainHourly) + ' mm/h.';
+            case 'risk_wind': return 'Soglie raffiche (L1\u2192L4, uniformi per ogni quota): ' + j(R.windByBand.pianura) + ' km/h.';
+            case 'risk_thunderstorm': return 'Temporali: L2 codice 95-99 o regola indici convettivi; L3 solo ambiente organizzato (WMS\u2265' + T.organizedWms + ' o SRH\u2265' + T.organizedSrh + ' con CAPE\u2265' + T.organizedCape + ' o SCP\u2265' + T.organizedScp + '); nessun L4 pubblico.';
+            case 'risk_hail': return 'Grandine: indicatore NWP non validato, senza soglia pubblica validata.';
+            case 'risk_snow': return 'Soglie neve 24 h (L1\u2192L4): pianura/collina \u2264800 m ' + j(R.snowByBand.low) + ' cm; montagna >800 m ' + j(R.snowByBand.high) + ' cm.';
+            case 'risk_freezing_rain': return 'Soglie gelicidio (L1\u2192L4): ' + j(R.freezingRainMmH) + ' mm/h.';
+            case 'risk_ice': return 'Soglie ghiaccio (L1\u2192L4): ' + j(R.iceMm24h) + ' mm/24 h.';
+            case 'risk_freeze_thaw': return 'Soglie disgelo-rigelo (L1\u2192L4): ' + j(R.freezeThawH) + ' h.';
+            case 'risk_cold': return 'Soglie gelo (L1\u2192L4): pianura/collina \u2264800 m ' + j(R.coldByBand.low) + ' \u00b0C; montagna >800 m ' + j(R.coldByBand.high) + ' \u00b0C.';
+            case 'risk_heat': return 'Soglie caldo (L1\u2192L4): ' + j(R.heatC) + ' \u00b0C; persistenza ' + R.heatPersistDays + ' giorni a ' + j(R.heatPersistThresholds) + ' \u00b0C.';
+            case 'risk_fog': return 'Soglie nebbia (L1\u2192L4): visibilit\u00e0 <' + j(R.fogVisM) + ' m.';
+            case 'risk_supercell': return 'Convezione organizzata: indicatore NWP non validato' + ((typeof isSviluppoActive !== 'undefined' && isSviluppoActive) ? '; L5 solo in Sviluppo.' : '.');
+            default: return '';
+        }
     }
     function riskFilterRisksForHazardMetric(risks, metric) {
         if (!isRiskHazardMetric(metric)) return risks || [];
@@ -40643,7 +40696,7 @@ function toggleForecastMaps() {
             case 'pressure':
                 return value < 1000 ? '#ef4444' : value < 1013 ? '#f97316' : value < 1020 ? '#eab308' : '#22c55e';
             case 'wind': {
-                // 1.3.2.9 - stessa scala del badge/fill (fascia pianura, tabella unica).
+                // 1.3.2.16 - stessa scala uniforme del rischio vento (40/60/80/100 km/h).
                 var _wlv = riskLevelWindValue(value, null);
                 return RISK_BAND_COLORS[Math.max(0, Math.min(4, _wlv))];
             }
@@ -42349,10 +42402,11 @@ function renderContinuousOverlay() {
             else if (!_legendForeign) _legendEl.style.display = 'none';
         }
         if (!isRiskProductActive()) return;
+        var _isDev = (typeof isSviluppoActive !== 'undefined' && isSviluppoActive);
         const legends = {
-            risk: (isSviluppoActive
-                ? [['#22c55e','Nessuno'],['#a3e635','L1 Attenzione (solo badge, non colora)'],['#eab308','L2 Moderato'],['#f97316','L3 Forte'],['#ef4444','L4 Estremo'],['#a855f7','Mesociclone']]
-                : [['#22c55e','Nessuno'],['#a3e635','L1 Attenzione (solo badge, non colora)'],['#eab308','L2 Moderato'],['#f97316','L3 Forte'],['#ef4444','L4 Estremo']]),
+            risk: (_isDev
+                ? [['#22c55e','Nessuno'],['#eab308','L2 Moderato'],['#f97316','L3 Forte'],['#ef4444','L4 Estremo'],['#a855f7','L5 Mesociclone']]
+                : [['#22c55e','Nessuno'],['#eab308','L2 Moderato'],['#f97316','L3 Forte'],['#ef4444','L4 Estremo']]),
             tempmax: [['#3b82f6','≤-10°C'],['#38bdf8','-10/-5°C'],['#22c55e','-5/5°C'],['#84cc16','5-15°C'],['#bef264','15-18°C'],['#eab308','18-22°C'],['#f59e0b','22-25°C'],['#f97316','25-28°C'],['#fb923c','28-30°C'],['#ef4444','30-35°C'],['#dc2626','35-38°C'],['#92400e','38-40°C'],['#a21caf','40-42°C'],['#7c1d6f','42-45°C'],['#3b0764','>45°C']],
             tempmin: [['#7c3aed','≤-10°C'],['#3b82f6','-10/-5°C'],['#38bdf8','-5/0°C'],['#22c55e','0-5°C'],['#84cc16','5-10°C'],['#eab308','10-15°C'],['#f59e0b','15-20°C'],['#f97316','20-25°C'],['#ef4444','25-30°C'],['#a21caf','>30°C']],
             humidity: [['#22c55e','<40%'],['#eab308','40-65%'],['#f97316','65-85%'],['#ef4444','>85%']],
@@ -42381,50 +42435,78 @@ function renderContinuousOverlay() {
         }
         if (currentMetric === 'hail') legendKey = (hailLevel === 'size') ? 'hail_size' : 'hail_prob';
         var _legendItems = legends[legendKey] || legends.risk;
-        if (typeof isRiskHazardMetric === 'function' && isRiskHazardMetric(currentMetric)) {
+        var _hazard = (typeof isRiskHazardMetric === 'function' && isRiskHazardMetric(currentMetric));
+        if (_hazard) {
             _legendItems = riskHazardLegendItems(currentMetric);
         }
         const items = _legendItems;
-        var hydroSusp = (typeof window !== 'undefined' && window.hydroRiskSuspended);
-        var legendHtml = items.map(([color, label]) =>
-            `<div class="legend-item"><div class="legend-color" style="background:${color}"></div> ${label}</div>`
-        ).join('');
-        if (hydroSusp) {
-            legendHtml = '<div class="legend-item legend-hydro-susp">colorazione dei rischi sospesa: attivo il layer Criticità DPC</div>' + legendHtml;
-        }
-        document.getElementById('legend-container').innerHTML = legendHtml;
-        // 1.2.4.69 - la mappa e' un RIASSUNTO: il colore e' il massimo fra tutti i pericoli.
+        var _esc = (typeof escapeHtml === 'function') ? escapeHtml : function(v) {
+            var x = String(v === null || v === undefined ? '' : v), out = '';
+            for (var i = 0; i < x.length; i++) {
+                var ch = x.charAt(i);
+                if (ch === '&') out += '&amp;';
+                else if (ch === '<') out += '&lt;';
+                else if (ch === '>') out += '&gt;';
+                else if (ch === '"') out += '&quot;';
+                else if (ch === "'") out += '&#39;';
+                else out += ch;
+            }
+            return out;
+        };
+        var _hydroSusp = (typeof window !== 'undefined' && window.hydroRiskSuspended);
+        var _legendTitle = 'Scala metrica';
+        var _helpParas = [];
         if (currentMetric === 'risk') {
+            _legendTitle = 'Rischio complessivo';
+            _helpParas.push('<p>' + ('Il colore della mappa \u00e8 il rischio PI\u00d9 ALTO fra i pericoli (massimo, non somma) con livello \u22652; il livello L1 (Attenzione) resta solo nel badge/lista e non colora la mappa. Il colore non \u00e8 un\u0027allerta ufficiale: \u00e8 un indicatore sintetico MeteoRisk.') + '</p>');
             var _RTl = riskThresholds();
-            document.getElementById('legend-container').insertAdjacentHTML('beforeend',
-                '<div class="legend-item" style="font-style:italic;">Il colore della mappa \u00e8 il rischio PI\u00d9 ALTO fra i pericoli (massimo, non somma) con livello \u22652; il livello L1 (lieve) resta solo nel badge/lista e non colora la mappa. Il colore non \u00e8 un\u0027allerta ufficiale: \u00e8 un indicatore sintetico MeteoRisk.</div>');
-            document.getElementById('legend-container').insertAdjacentHTML('beforeend',
-                '<div class="legend-item" style="font-size:10px;color:#94a3b8;">Soglie (tabella unica): pioggia 24 h &gt;' + _RTl.rainDaily.join('/') + ' mm, 1 h &gt;' + _RTl.rainHourly.join('/') + ' mm/h \u00b7 nebbia &lt;' + _RTl.fogVisM.join('/') + ' m (L1 solo badge) \u00b7 neve 24 h ' + _RTl.snowByBand.low.join('/') + ' cm (pianura/collina \u2264800 m) e ' + _RTl.snowByBand.high.join('/') + ' cm (montagna &gt;800 m) \u00b7 gelo pianura/collina ' + _RTl.coldByBand.low.join('/') + ' \u00b0C, montagna ' + _RTl.coldByBand.high.join('/') + ' \u00b0C \u00b7 caldo ' + _RTl.heatC.join('/') + ' \u00b0C + persistenza 2 giorni \u00b7 disgelo-rigelo ' + _RTl.freezeThawH.join('/') + ' h \u00b7 ghiaccio ' + _RTl.iceMm24h.join('/') + ' mm/24 h \u00b7 gelicidio ' + _RTl.freezingRainMmH.join('/') + ' mm/h.</div>');
-            document.getElementById('legend-container').insertAdjacentHTML('beforeend',
-                '<div class="legend-item" style="font-size:10px;color:#94a3b8;">Vento (raffiche) per quota del punto \u2014 pianura &lt;300 m: ' + _RTl.windByBand.pianura.join('/') + ' km/h \u00b7 collina 300-800 m: ' + _RTl.windByBand.collina.join('/') + ' km/h \u00b7 montagna &gt;800 m: ' + _RTl.windByBand.montagna.join('/') + ' km/h (L1\u2192L4, soglie strette &gt;). Temporali: L2 codice 95-99, L3 solo ambiente organizzato (WMS\u2265800 o SRH\u226580+CAPE\u2265150 o SCP\u22651), nessun L4 pubblico. Grandine e convezione organizzata restano indicatori NWP non validati.</div>');
-            document.getElementById('legend-container').insertAdjacentHTML('beforeend',
-                '<div class="legend-item" style="font-size:10px;color:#94a3b8;">Temporali possibili L2 (1.3.2.15, indici convettivi sperimentali, anche con Sviluppo OFF): rovescio convettivo + almeno 2 fra K-index &ge;30, Total Totals &ge;50, SWEAT &ge;250 + umidit&agrave; (PWAT &ge;25 mm o theta-e 850 &ge;330 K) + lapse (850-700 &ge;5,5 o 700-500 &ge;6,0 &deg;C/km); CIN |&gt;150 inibisce. BRN resta descrittore. Soglie ingegneristiche non validate sul Mediterraneo.</div>');
-        }
-        // 1.3.2.15 - legenda delle metriche per pericolo: stesso livello di badge/fill.
-        if (typeof isRiskHazardMetric === 'function' && isRiskHazardMetric(currentMetric)) {
+            _helpParas.push('<p>' + ('Soglie (tabella unica): pioggia 24 h &gt;' + _RTl.rainDaily.join('/') + ' mm, 1 h &gt;' + _RTl.rainHourly.join('/') + ' mm/h \u00b7 nebbia &lt;' + _RTl.fogVisM.join('/') + ' m (L1 solo badge) \u00b7 neve 24 h ' + _RTl.snowByBand.low.join('/') + ' cm (pianura/collina \u2264800 m) e ' + _RTl.snowByBand.high.join('/') + ' cm (montagna &gt;800 m) \u00b7 gelo pianura/collina ' + _RTl.coldByBand.low.join('/') + ' \u00b0C, montagna ' + _RTl.coldByBand.high.join('/') + ' \u00b0C \u00b7 caldo ' + _RTl.heatC.join('/') + ' \u00b0C + persistenza 2 giorni \u00b7 disgelo-rigelo ' + _RTl.freezeThawH.join('/') + ' h \u00b7 ghiaccio ' + _RTl.iceMm24h.join('/') + ' mm/24 h \u00b7 gelicidio ' + _RTl.freezingRainMmH.join('/') + ' mm/h.') + '</p>');
+            _helpParas.push('<p>' + ('Vento (raffiche), soglie valide per ogni quota: ' + _RTl.windByBand.pianura.join('/') + ' km/h (L1\u2192L4, soglie strette &gt;). Temporali: L2 codice 95-99, L3 solo ambiente organizzato (WMS\u2265800 o SRH\u226580+CAPE\u2265150 o SCP\u22651), nessun L4 pubblico. Grandine e convezione organizzata restano indicatori NWP non validati.') + '</p>');
+            _helpParas.push('<p>' + ('Temporali possibili L2 (1.3.2.15, indici convettivi sperimentali, anche con Sviluppo OFF): rovescio convettivo + almeno 2 fra K-index &ge;30, Total Totals &ge;50, SWEAT &ge;250 + umidit&agrave; (PWAT &ge;25 mm o theta-e 850 &ge;330 K) + lapse (850-700 &ge;5,5 o 700-500 &ge;6,0 &deg;C/km); CIN |&gt;150 inibisce. BRN resta descrittore. Soglie ingegneristiche non validate sul Mediterraneo.') + '</p>');
+            if (_isDev) _helpParas.push('<p>In Sviluppo \u00e8 attivo anche L5 Mesociclone (solo convezione organizzata).</p>');
+        } else if (_hazard) {
             var _hzLab = riskHazardLabel(currentMetric);
-            document.getElementById('legend-container').insertAdjacentHTML('beforeend',
-                '<div class="legend-item" style="font-style:italic;">Mappa del pericolo selezionato: <b>' + escapeHtml(_hzLab) + '</b>. Colore e badge mostrano lo stesso livello (L0-L4; L5 solo Sviluppo per la convezione organizzata). L1 colora solo quando selezioni il pericolo: nel Rischio complessivo L1 resta solo badge/lista. Il tooltip elenca tutti i rischi.</div>');
+            _legendTitle = 'Rischio ' + String(_hzLab || '').toLowerCase();
+            _helpParas.push('<p>Mappa del pericolo selezionato: <b>' + _esc(_hzLab) + '</b>. Colore e badge mostrano lo stesso livello (L0-L4). L1 colora solo quando selezioni il pericolo: nel Rischio complessivo L1 resta solo badge/lista. Il tooltip elenca tutti i rischi.' + (_isDev ? ' In Sviluppo \u00e8 attivo anche L5 Mesociclone (solo convezione organizzata).' : '') + '</p>');
+            if (typeof riskHazardThresholdNote === 'function') {
+                var _hzThr = riskHazardThresholdNote(currentMetric);
+                if (_hzThr) _helpParas.push('<p>' + _esc(_hzThr) + '</p>');
+            }
             if (currentMetric === 'risk_thunderstorm') {
                 var _Cz = riskThresholds().convIndices;
-                document.getElementById('legend-container').insertAdjacentHTML('beforeend',
-                    '<div class="legend-item" style="font-size:10px;color:#94a3b8;">Temporali possibili L2 (indici convettivi sperimentali, anche con Sviluppo OFF): rovescio convettivo + almeno 2 fra K-index &ge;' + _Cz.kMin + ', Total Totals &ge;' + _Cz.ttMin + ', SWEAT &ge;' + _Cz.sweatMin + ' + umidit&agrave; (PWAT &ge;' + _Cz.pwatMinMm + ' mm o theta-e 850 &ge;' + _Cz.thetaEMinK + ' K) + lapse (850-700 &ge;' + String(_Cz.lapse850_700MinCkm).replace('.', ',') + ' o 700-500 &ge;' + String(_Cz.lapse700_500MinCkm).replace('.', ',') + ' &deg;C/km); CIN |&gt;150 inibisce. Soglie ingegneristiche non validate sul Mediterraneo; BRN resta descrittore.</div>');
+                _helpParas.push('<p>' + ('Temporali possibili L2 (indici convettivi sperimentali, anche con Sviluppo OFF): rovescio convettivo + almeno 2 fra K-index &ge;' + _Cz.kMin + ', Total Totals &ge;' + _Cz.ttMin + ', SWEAT &ge;' + _Cz.sweatMin + ' + umidit&agrave; (PWAT &ge;' + _Cz.pwatMinMm + ' mm o theta-e 850 &ge;' + _Cz.thetaEMinK + ' K) + lapse (850-700 &ge;' + String(_Cz.lapse850_700MinCkm).replace('.', ',') + ' o 700-500 &ge;' + String(_Cz.lapse700_500MinCkm).replace('.', ',') + ' &deg;C/km); CIN |&gt;150 inibisce. Soglie ingegneristiche non validate sul Mediterraneo; BRN resta descrittore.') + '</p>');
             }
+        } else if (currentMetric === 'fog') {
+            _legendTitle = 'Indice nebbia';
+            _helpParas.push('<p>' + ('Indice ambientale euristico basato su T−Td, vento e umidità: <b>non</b> è una probabilità e non misura la visibilità. Il badge Nebbia usa la visibilità prevista alla stessa ora (WMO <1000 m = L1 solo badge; densità <200/<50/<20 m = L2/L3/L4); fallback codice WMO 45/48 dove la visibilità non è disponibile. Nel dataset la visibilità di ECMWF IFS coincide con best_match: la nebbia è di fatto mono-fonte.') + '</p>');
+        } else {
+            var _legendTitles = {
+                tempmax: 'Temperatura massima', tempmin: 'Temperatura minima', humidity: 'Umidit\u00e0',
+                pressure: 'Pressione', wind: 'Vento (raffiche)', thermalrisk: 'Rischio termico',
+                conv: 'Convezione', thunderprob: 'Probabilit\u00e0 temporali', mesocicloni: 'Mesocicloni',
+                vorticosi: 'Vorticosi', downburst: 'Downburst', hail_prob: 'Grandine (probabilit\u00e0)',
+                hail_size: 'Grandine (dimensione)'
+            };
+            _legendTitle = _legendTitles[legendKey] || 'Scala metrica';
         }
-        // 1.2.4.43: la nebbia NON e' visibilita' misurata. Senza questa riga la scala sembra
-        // una misura e chi la confronta con la propria finestra pensa a un errore. Riusa la
-        // legenda che c'e' gia': nessun pannello nuovo.
-        if (currentMetric === 'fog') {
-            document.getElementById('legend-container').insertAdjacentHTML('beforeend',
-                '<div class="legend-item" style="font-style:italic;">Indice ambientale euristico basato su T−Td, vento e umidità: <b>non</b> è una probabilità e non misura la visibilità. Il badge Nebbia usa la visibilità prevista alla stessa ora (WMO <1000 m = L1 solo badge; densità <200/<50/<20 m = L2/L3/L4); fallback codice WMO 45/48 dove la visibilità non è disponibile. Nel dataset la visibilità di ECMWF IFS coincide con best_match: la nebbia è di fatto mono-fonte.</div>');
+        // 1.3.2.16 - LEGENDA COMPATTA: una sola scala di chip e note lunghe nel <details> "?".
+        var _chips = items.map(function(it) {
+            return '<span class="legend-chip" role="listitem"><span class="legend-color" style="background:' + it[0] + '" aria-hidden="true"></span>' + _esc(String(it[1])) + '</span>';
+        }).join('');
+        var _helpHtml = '';
+        if (_helpParas.length) {
+            _helpHtml = '<details class="legend-help"><summary aria-label="Dettagli e soglie della legenda" title="Dettagli e soglie">?</summary><div class="legend-help-body">' + _helpParas.join('') + '</div></details>';
+        }
+        if (_legendEl) {
+            _legendEl.classList.add('legend-compact-mode');
+            _legendEl.setAttribute('role', 'region');
+            _legendEl.setAttribute('aria-label', 'Legenda: ' + _legendTitle);
+            _legendEl.setAttribute('aria-describedby', 'legend-desc');
+            var _suspHtml = _hydroSusp ? '<div class="legend-susp legend-hydro-susp">colorazione dei rischi sospesa: attivo il layer Criticit\u00e0 DPC</div>' : '';
+            var _srTxt = _legendTitle + ': ' + items.map(function(it) { return it[1]; }).join(', ') + (_helpParas.length ? '. Apri ? per soglie e note.' : '.');
+            _legendEl.innerHTML = _suspHtml + '<div class="legend-compact' + (_helpParas.length ? ' has-help' : '') + '" data-legend-kind="' + (_hazard ? 'pericolo' : (currentMetric === 'risk' ? 'rischio' : 'meteo')) + '" data-legend-metric="' + _esc(String(currentMetric || '')) + '"><div class="legend-scale" role="list" aria-label="Scala: ' + _esc(_legendTitle) + '">' + _chips + '</div>' + _helpHtml + '</div><span id="legend-desc" class="legend-sr">' + _esc(_srTxt) + '</span>';
         }
     }
-
     // Legenda BADGE sotto la mappa. Nascosta di default: si apre col pulsante.
     // Per OGNI badge mostra TUTTI i suoi livelli (Liv.1-4 o quanti raggiunge), ciascuno
     // colorato col colore del livello (coincide con la scala colore dell'app), così si
@@ -45077,7 +45159,7 @@ function renderContinuousOverlay() {
                 var r = italiaRiskThresholds();
                 legEl.hidden = false;
                 legEl.textContent = 'Valori principali = punto più convettivo selezionato. Estremi, media e badge neve = tutti i punti della provincia (reali + virtuali IDW): T max/min e pioggia da serie oraria 24 h; badge neve con le stesse soglie della mappa rischi (massimo livello per pericolo: pioggia 24 h >' +
-                    r.rainDaily.join('/') + ' mm; neve 24 h per quota; raffiche per quota).';
+                    r.rainDaily.join('/') + ' mm; neve 24 h per fascia; raffiche 40/60/80/100 km/h per ogni quota).';
             }
         }
     }
@@ -45778,7 +45860,7 @@ function renderContinuousOverlay() {
             for (var gd = 0; gd < stats.length; gd++) if (stats[gd].nGust > 0) gustDays.push(gd);
             var above = [];
             var strongestG = null;
-            var _wkGustMod = italiaRiskThresholds().windByBand.pianura[1]; // weekly non ha quota: soglia pianura (60 km/h), dichiarato
+            var _wkGustMod = italiaRiskThresholds().windByBand.pianura[1]; // soglia uniforme 60 km/h (L2) per ogni quota
             for (var gw = 0; gw < stats.length; gw++) {
                 if (stats[gw].nGust > 0 && stats[gw].maxG !== null && stats[gw].maxG > _wkGustMod) {
                     above.push(gw);
@@ -50192,16 +50274,16 @@ syncSelect('lightning-source-select', [
     var ITALIA_CONV_CODES = { 80: 1, 81: 1, 82: 1, 95: 1, 96: 1, 99: 1 };
     // 1.3.2.13 - SOGLIE AREE CENTRALIZZATE E CONDIVISE CON LA MAPPA RISCHI.
     // Unica fonte: RISK_LEVEL_THRESHOLDS del modulo SnowIceBadge (globale riskThresholds()).
-    // Pioggia 24 h >20/50/90/130 mm; raffiche per quota del punto (pianura 40/60/80/100,
-    // collina 60/80/100/120, montagna 80/100/150/200 km/h). Fallback locale IDENTICO
-    // usato solo se il modulo non e' caricato (non avviene nell'app).
+    // Pioggia 24 h >20/50/90/130 mm; raffiche 40/60/80/100 km/h per tutte le quote
+    // (1.3.2.16, soglie uniformi). Fallback locale IDENTICO usato solo se il modulo
+    // non e' caricato (non avviene nell'app).
     var ITALIA_RISK_FALLBACK = {
         rainDaily: [20, 50, 90, 130],
         rainHourly: [10, 25, 40, 60],
         windByBand: {
             pianura: [40, 60, 80, 100],
-            collina: [60, 80, 100, 120],
-            montagna: [80, 100, 150, 200]
+            collina: [40, 60, 80, 100],
+            montagna: [40, 60, 80, 100]
         }
     };
     var ITALIA_AREA_RULES = {
@@ -50805,7 +50887,7 @@ syncSelect('lightning-source-select', [
                 st.tip = st.nData + ' province con dato; ' + st.nWet + ' bagnate; ' + st.nConvWet + ' con ora convettiva; ' +
                     'fasce: ' + bandTip + '; ' +
                     'max ' + italiaNum(st.maxP, 1) + ' mm' + (tipProv ? ' (' + tipProv + ', ' + tipRegion + ')' : '') + '; ' +
-                    'livello vento max (soglie per quota) L' + st.gustRiskMax + '; ' +
+                    'livello vento max (soglie uniformi) L' + st.gustRiskMax + '; ' +
                     'raffiche best_match p50 ' + italiaNum(st.p50Gust, 0) + ', p90 ' + italiaNum(st.p90Gust, 0) +
                     ', p99 ' + italiaNum(st.p99Gust, 0) + ', max ' + italiaNum(st.maxGust, 0) + ' km/h' + (tipGustBM ? ' (' + tipGustBM + ')' : '') + '; ' +
                     'ecmwf_ifs p50 ' + italiaNum(st.p50GustEC, 0) + ', p90 ' + italiaNum(st.p90GustEC, 0) +
@@ -51072,7 +51154,7 @@ syncSelect('lightning-source-select', [
         if (disc) {
             var _rt = italiaRiskThresholds();
             disc.textContent = ITALIA_AREA_RULES.nonWeightedNote + '. Soglie uniche condivise con la mappa rischi (RISK_LEVEL_THRESHOLDS): pioggia 24 h >' +
-                _rt.rainDaily.join('/') + ' mm; raffiche per quota del punto 40/60/80/100 km/h (pianura <300 m), 60/80/100/120 (collina 300-800 m), 80/100/150/200 (montagna >800 m); ' +
+                _rt.rainDaily.join('/') + ' mm; raffiche 40/60/80/100 km/h per tutte le quote; ' +
                 'temperature per fasce altimetriche; neve solo con equivalente acqua > 0. Le percentuali/p50-p90 sono sulle province dell\'area, senza pesatura per punti, area o popolazione.';
         }
         var html = '';
