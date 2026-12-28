@@ -108,7 +108,10 @@ CAMPI_STORICI_49 = [
 ]
 
 NUOVI = ["cloud_cover", "snowfall_water_equivalent"]
-NUOVI_SET = frozenset(NUOVI)
+# 1.3.2.14: quarto opzionale in coda (PWAT / acqua precipitabile)
+PWAT = ["total_column_integrated_water_vapour"]
+NUOVI_13214 = NUOVI + PWAT
+NUOVI_SET = frozenset(NUOVI_13214)
 N_STORICI = len(CAMPI_STORICI_49)          # 49
 N_OPZIONALI_STORICI = 1                    # visibility
 
@@ -143,10 +146,10 @@ def test_la_stringa_dei_campi_obbligatori_non_cambia():
 # ---------------------------------------------------------------------------
 # 2. I 2 nuovi campi: in coda, opzionali, con le unita' dichiarate
 # ---------------------------------------------------------------------------
-def test_i_due_nuovi_campi_sono_in_coda():
-    assert common.HOURLY_FIELDS[N_STORICI:] == NUOVI
-    assert len(common.HOURLY_FIELDS) == N_STORICI + 2 == 51
-    assert common.HOURLY_PARAMS.rstrip().endswith("snowfall_water_equivalent")
+def test_i_nuovi_campi_sono_in_coda():
+    assert common.HOURLY_FIELDS[N_STORICI:] == NUOVI + PWAT
+    assert len(common.HOURLY_FIELDS) == N_STORICI + 3 == 52
+    assert common.HOURLY_PARAMS.rstrip().endswith("total_column_integrated_water_vapour")
 
 
 def test_i_due_nuovi_campi_sono_opzionali_con_unita_dichiarata():
@@ -156,13 +159,18 @@ def test_i_due_nuovi_campi_sono_opzionali_con_unita_dichiarata():
         assert nome not in common.HOURLY_FIELDS_REQUIRED
     assert common.HOURLY_OPTIONAL_UNITS["cloud_cover"] == ("%",)
     assert common.HOURLY_OPTIONAL_UNITS["snowfall_water_equivalent"] == ("mm",)
+    assert common.HOURLY_OPTIONAL_UNITS["total_column_integrated_water_vapour"] == ("kg/m\u00b2",)
+    for nome in PWAT:
+        assert nome in common.HOURLY_OPTIONAL_SET
+        assert nome in common.HOURLY_OPTIONAL_PARAMS
+        assert nome not in common.HOURLY_FIELDS_REQUIRED
     # l'opzionale storico resta il primo della coda: nessun riordino
     assert common.HOURLY_OPTIONAL_PARAMS[N_OPZIONALI_STORICI - 1] == "visibility"
-    assert common.HOURLY_OPTIONAL_PARAMS[N_OPZIONALI_STORICI:] == tuple(NUOVI)
+    assert common.HOURLY_OPTIONAL_PARAMS[N_OPZIONALI_STORICI:] == tuple(NUOVI + PWAT)
 
 
 def test_nomi_nuovi_entrano_in_richiesta():
-    for nome in NUOVI:
+    for nome in NUOVI_13214:
         assert nome in common.HOURLY_PARAMS.split(",")
 
 
@@ -218,7 +226,7 @@ def test_entrambi_null_vengono_omessi_senza_toccare_gli_altri():
                         snowfall_water_equivalent=[None] * 72)
     fields, dropped = common.hourly_record_fields(h, _units())
     assert dropped == NUOVI
-    assert list(fields) == CAMPI_STORICI_49
+    assert list(fields) == CAMPI_STORICI_49 + PWAT
 
 
 def test_unita_sbagliata_viene_omessa():
@@ -309,7 +317,7 @@ def _http_error(code, message):
                                   io.BytesIO(message.encode("utf-8")))
 
 
-@pytest.mark.parametrize("nome", NUOVI)
+@pytest.mark.parametrize("nome", NUOVI_13214)
 def test_400_sul_campo_nuovo_ripete_senza_gli_opzionali(nome):
     calls = []
 
@@ -332,7 +340,7 @@ def test_400_sul_campo_nuovo_ripete_senza_gli_opzionali(nome):
     q2 = urllib.parse.parse_qs(urllib.parse.urlparse(calls[1]).query)
     h1 = q1["hourly"][0].split(",")
     h2 = q2["hourly"][0].split(",")
-    for nuovo in NUOVI:
+    for nuovo in NUOVI_13214:
         assert nuovo in h1, "la richiesta iniziale deve chiedere i nuovi campi"
         assert nuovo not in h2, "il retry deve escludere i nuovi campi"
     # il fallback e' quello storico: TUTTI gli opzionali fuori, obbligatori intatti
@@ -348,7 +356,7 @@ def test_400_sul_nome_nuovo_non_fa_fallire_il_fetch_completo():
              "lats": [41.9], "lons": [12.5]}
     senza_nuovi = _response_elements(1)
     for el in senza_nuovi:
-        for f in NUOVI:
+        for f in NUOVI_13214:
             el["hourly"].pop(f, None)
 
     chiamate = {"n": 0}
@@ -363,7 +371,7 @@ def test_400_sul_nome_nuovo_non_fa_fallire_il_fetch_completo():
     assert err is None
     assert chiamate["n"] == 2          # un leg per modello
     h = records[0]["best_match"]["hourly"]
-    assert set(NUOVI).isdisjoint(h)
+    assert set(NUOVI_13214).isdisjoint(h)
     assert list(h) == CAMPI_STORICI_49
 
 
@@ -385,7 +393,7 @@ def _raw_payload(points, con_nuovi):
         rec = gen_fixture_raw.synth_point(p["lat"], p["lon"], elev)
         if not con_nuovi:
             for model in ("best_match", "ecmwf_ifs"):
-                for f in NUOVI:
+                for f in NUOVI_13214:
                     rec[model]["hourly"].pop(f, None)
         out["points"].append([p["index"], rec])
     return out
@@ -446,12 +454,13 @@ def test_end_to_end_dataset_valido_con_i_nuovi_campi(tmp_path):
             h = punto["models"][model]["hourly"]
             # (a) i 49 storici: stessi nomi, stesso ordine, posizioni 0..48
             assert list(h)[:N_STORICI] == CAMPI_STORICI_49
-            # (b) i 2 nuovi: esattamente in coda
-            assert list(h)[N_STORICI:] == NUOVI
-            assert len(h) == 51
+            # (b) i nuovi: esattamente in coda (cloud, snow, PWAT)
+            assert list(h)[N_STORICI:] == NUOVI + PWAT
+            assert len(h) == 52
             # i nuovi hanno davvero dei valori nel fixture (non tutti null)
             assert any(v is not None for v in h["cloud_cover"])
             assert any(v is not None for v in h["snowfall_water_equivalent"])
+            assert any(v is not None for v in h["total_column_integrated_water_vapour"])
 
 
 def test_end_to_end_dataset_valido_senza_i_nuovi_campi(tmp_path):
@@ -465,5 +474,5 @@ def test_end_to_end_dataset_valido_senza_i_nuovi_campi(tmp_path):
     for punto in dataset["points"]:
         for model in ("best_match", "ecmwf_ifs"):
             h = punto["models"][model]["hourly"]
-            assert set(NUOVI).isdisjoint(h)
+            assert set(NUOVI_13214).isdisjoint(h)
             assert list(h) == CAMPI_STORICI_49

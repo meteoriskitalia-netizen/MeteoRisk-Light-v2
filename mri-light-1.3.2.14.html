@@ -1995,6 +1995,45 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
             .syn-field { flex: 1 1 100%; }
             .syn-viewbar select { flex: 1 1 auto; width: 100%; }
         }
+        /* 1.3.2.14 - INDICI SPERIMENTALI (modalita' Sviluppo): pannello compatto,
+           tabella scrollabile dentro il proprio contenitore (mai overflow pagina). */
+        .indici-head { display:flex; align-items:baseline; gap:6px 12px; flex-wrap:wrap; margin-bottom:8px; }
+        .indici-exp-badge { display:inline-block; font-size:10px; font-weight:700; color:#111827; background:#fbbf24; border-radius:999px; padding:1px 8px; white-space:normal; }
+        .indici-controls { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin-bottom:8px; min-width:0; }
+        .indici-field { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1 1 150px; max-width:100%; }
+        .indici-field label { font-size:10px; color:#94a3b8; }
+        .indici-field select { width:100%; max-width:100%; min-width:0; box-sizing:border-box; font-size:11px; padding:3px 6px; background:#0f172a; color:#e2e8f0; border:1px solid #334155; border-radius:6px; }
+        .indici-info { font-size:11px; color:#cbd5e1; margin:0 0 4px 0; overflow-wrap:anywhere; }
+        .indici-valid { font-size:10px; color:#94a3b8; margin:0 0 6px 0; overflow-wrap:anywhere; }
+        .indici-msg { font-size:11px; color:#fbbf24; margin:0 0 6px 0; overflow-wrap:anywhere; }
+        .indici-msg[hidden] { display:none; }
+        .indici-scroll { overflow-x:auto; max-width:100%; -webkit-overflow-scrolling:touch; border:1px solid #334155; border-radius:8px; }
+        .indici-table { width:100%; min-width:560px; border-collapse:collapse; font-size:11px; line-height:1.4; }
+        .indici-table thead th { text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.4px; color:#7dd3fc; background:#0f172a; padding:5px 7px; border-bottom:1px solid #334155; }
+        .indici-table tbody th, .indici-table tbody td { vertical-align:top; padding:5px 7px; border-bottom:1px solid #1e293b; text-align:left; }
+        .indici-table tbody th { font-weight:600; color:#e2e8f0; width:30%; }
+        .indici-table tbody tr:last-child th, .indici-table tbody tr:last-child td { border-bottom:0; }
+        .indici-val { font-variant-numeric:tabular-nums; font-weight:700; color:#f8fafc; white-space:nowrap; }
+        .indici-unit { color:#94a3b8; white-space:nowrap; }
+        .indici-note { color:#cbd5e1; overflow-wrap:anywhere; }
+        .indici-nr { color:#fbbf24; }
+        .indici-nr code, .indici-gloss code { color:#fde68a; font-size:10px; }
+        .indici-exp-tag { display:inline-block; font-size:8.5px; font-weight:700; color:#fbbf24; border:1px solid #854d0e; border-radius:4px; padding:0 3px; margin-left:3px; white-space:nowrap; }
+        .indici-context { font-size:10.5px; color:#94a3b8; margin:6px 0 0 0; overflow-wrap:anywhere; }
+        .indici-gloss { margin-top:10px; border:1px solid #334155; border-radius:8px; background:#0f172a; padding:6px 8px; }
+        .indici-gloss > summary { cursor:pointer; font-size:11.5px; font-weight:700; color:#7dd3fc; padding:2px 0; }
+        .indici-gloss > summary:focus-visible { outline:2px solid #38bdf8; outline-offset:2px; }
+        .indici-gloss-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:8px; margin-top:8px; }
+        .indici-gloss-item { background:#1e293b; border:1px solid #334155; border-radius:6px; padding:7px 8px; font-size:10.5px; line-height:1.45; color:#cbd5e1; overflow-wrap:anywhere; }
+        .indici-gloss-item h4 { margin:0 0 3px 0; font-size:11px; color:#e2e8f0; }
+        .indici-gloss-item p { margin:0 0 3px 0; }
+        .indici-gloss-item .indici-ref { color:#94a3b8; }
+        .indici-gloss-note { font-size:10px; color:#fbbf24; margin:8px 0 0 0; overflow-wrap:anywhere; }
+        @media (max-width: 600px) {
+            #indici-panel { padding:8px; max-width:100%; }
+            .indici-field { flex:1 1 100%; }
+            .indici-table { min-width:520px; }
+        }
         /* === 1.2.4.85 - LAYER CRITICITA' IDROGEOLOGICA/IDRAULICA UFFICIALE (DPC) ===
            Pannello e voci di legenda del layer "Criticita' DPC". Colori dei 4
            livelli: sono quelli ufficiali del bollettino (style JSON del DPC:
@@ -2511,6 +2550,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             <option value="live">Pannello LIVE</option>
             <option value="sources">Fonti e metodologie</option>
             <option value="teleconn">Teleconnessioni e indici</option>
+            <option value="indici" data-dev="1" title="Indici sperimentali (solo modalità Sviluppo): PWAT, K-index, Total Totals, SWEAT, Theta-e 850 hPa, BRN, lapse rate 850-700 e 700-500 da best_match. SPERIMENTALE — non validato; n.d. con motivo dove non calcolabile.">Indici sperimentali</option>
         </select>
         <!-- FIX 1.3.0.7 - #btn-high-risk subito dopo il selettore prodotto (non in fondo).
              Il wrapper e' comandato da syncContextualToggles(); handler storico invariato. -->
@@ -3562,6 +3602,112 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
     
 
     <!-- Pannello Fonti & Metodologie — fonti dati + metodologie dalla letteratura + disclaimer -->
+    <!-- ===================================================================
+         1.3.2.14 - INDICI SPERIMENTALI (modalita' Sviluppo): prodotto dev
+         (data-dev=1) visibile solo con Sviluppo ON. Nessuna richiesta di rete:
+         legge i campi orari del dataset (best_match/ecmwf_ifs). Ogni voce e'
+         SPERIMENTALE - non validato; se non calcolabile mostra n.d. + motivo.
+         =================================================================== -->
+    <div id="indici-panel" class="syn-panel indici-panel" role="region" aria-label="Indici sperimentali (Sviluppo)">
+      <div class="indici-head syn-head">
+        <span class="syn-title">Indici sperimentali</span>
+        <span class="indici-exp-badge" id="indici-badge">SPERIMENTALE — non validato</span>
+      </div>
+      <div class="syn-notice" id="indici-notice" role="note">
+        <b>SPERIMENTALE — non validato.</b> Valori calcolati lato client dai campi orari del dataset Open-Meteo (nessuna richiesta di rete, nessun dato inventato).
+        Solo <b>best_match</b> espone i livelli di pressione 850/700/500 hPa: su <b>ECMWF IFS</b> K-index, Total Totals, SWEAT, Theta-e, BRN e lapse rate sono <b>n.d.</b> con motivo <code>ecmwf_pressure_levels_missing</code>; PWAT è disponibile su entrambi i modelli se presente nel dataset.
+        Le soglie sono indicative e non tarate sul bacino mediterraneo.
+      </div>
+      <div class="indici-controls" role="group" aria-label="Controlli indici sperimentali">
+        <div class="indici-field">
+          <label for="indici-prov-select">Provincia</label>
+          <select id="indici-prov-select" class="hour-select" onchange="indiciSetProvince(this.value)" aria-label="Provincia per gli indici sperimentali"></select>
+        </div>
+        <div class="indici-field">
+          <label for="indici-model-select">Modello</label>
+          <select id="indici-model-select" class="hour-select" onchange="indiciSetModel(this.value)" aria-label="Modello per gli indici sperimentali">
+            <option value="best_match">Best Match (livelli 850/700/500 hPa)</option>
+            <option value="ecmwf_ifs">ECMWF IFS (livelli di pressione non coperti)</option>
+          </select>
+        </div>
+        <div class="indici-field">
+          <label for="indici-day-select">Giorno</label>
+          <select id="indici-day-select" class="hour-select" onchange="indiciSetDay(this.value)" aria-label="Giorno per gli indici sperimentali"></select>
+        </div>
+        <div class="indici-field">
+          <label for="indici-hour-select">Ora</label>
+          <select id="indici-hour-select" class="hour-select" onchange="indiciSetHour(this.value)" aria-label="Ora per gli indici sperimentali"></select>
+        </div>
+      </div>
+      <p class="indici-info" id="indici-info" role="status" aria-live="polite"></p>
+      <p class="indici-valid" id="indici-valid"></p>
+      <div class="indici-msg" id="indici-msg" role="status" hidden></div>
+      <div class="indici-scroll" tabindex="0" aria-label="Tabella indici sperimentali, scorrevole orizzontalmente su mobile">
+        <table class="indici-table" id="indici-table" aria-label="Indici sperimentali: valore, unità, soglie indicative o motivo n.d.">
+          <caption class="indici-valid" style="text-align:left;">Tutti i valori sono SPERIMENTALE — non validato; n.d. = non calcolabile con motivo esplicito.</caption>
+          <thead><tr><th scope="col">Indice</th><th scope="col">Valore</th><th scope="col">Unità</th><th scope="col">Soglie indicative / motivo n.d.</th></tr></thead>
+          <tbody id="indici-table-body"><tr><td colspan="4" class="indici-note">Apri il pannello e seleziona provincia/giorno/ora.</td></tr></tbody>
+        </table>
+      </div>
+      <p class="indici-context" id="indici-context"></p>
+      <details class="indici-gloss" id="indici-glossario">
+        <summary>Glossario indici sperimentali — definizioni, formule, soglie, fonti, null_reason</summary>
+        <div class="indici-gloss-grid">
+          <div class="indici-gloss-item" data-gloss="pwat">
+            <h4>PWAT / Acqua precipitabile <span class="indici-exp-tag">SPERIMENTALE</span></h4>
+            <p><b>Definizione:</b> acqua precipitabile totale in colonna (vapore acqueo integrato). <b>Unità:</b> mm (kg/m² = mm).</p>
+            <p><b>Formula:</b> valore diretto del modello <code>total_column_integrated_water_vapour</code> (non calcolato).</p>
+            <p><b>Soglie indicative (non validate):</b> &lt;20 mm aria secca; 20-30 mm umida; ≥30 mm molto umida (possibili piogge intense); &gt;45-50 mm estrema.</p>
+            <p class="indici-ref"><b>Fonte:</b> Open-Meteo hourly; uso PWAT in preTEMP (30-32 mm). <b>null_reason:</b> <code>pwat_missing</code>, <code>ecmwf_pwat_missing</code>.</p>
+          </div>
+          <div class="indici-gloss-item" data-gloss="k_index">
+            <h4>K-index (K) <span class="indici-exp-tag">SPERIMENTALE</span></h4>
+            <p><b>Definizione:</b> indice di instabilità convettiva da gradiente termico e umidità a 850/700/500 hPa. <b>Unità:</b> °C (indice).</p>
+            <p><b>Formula:</b> K = (T850 − T500) + Td850 − (T700 − Td700); Td da <code>dew_point_850/700hPa</code> oppure da RH con Magnus (17.67 / 243.5).</p>
+            <p><b>Soglie indicative (non validate):</b> K&lt;20 stabile; 20-30 temporali isolati possibili; 30-40 diffusi possibili; &gt;40 severi possibili.</p>
+            <p class="indici-ref"><b>Fonte:</b> Miller (1972) AFGWC; George (1960). <b>null_reason:</b> <code>ecmwf_pressure_levels_missing</code>, <code>temperature_missing</code>, <code>dew_point_missing</code>.</p>
+          </div>
+          <div class="indici-gloss-item" data-gloss="total_totals">
+            <h4>Total Totals (TT) <span class="indici-exp-tag">SPERIMENTALE</span></h4>
+            <p><b>Definizione:</b> indice combinato di stabilità e umidità bassa. <b>Unità:</b> °C (indice).</p>
+            <p><b>Formula:</b> TT = T850 + Td850 − 2·T500.</p>
+            <p><b>Soglie indicative (non validate):</b> &lt;44 non favorevole; 44-49 temporali isolati; 50-54 sparsi; ≥55 severi possibili.</p>
+            <p class="indici-ref"><b>Fonte:</b> Miller (1972) AFGWC. <b>null_reason:</b> <code>ecmwf_pressure_levels_missing</code>, <code>temperature_missing</code>, <code>dew_point_missing</code>.</p>
+          </div>
+          <div class="indici-gloss-item" data-gloss="sweat">
+            <h4>SWEAT <span class="indici-exp-tag">SPERIMENTALE</span></h4>
+            <p><b>Definizione:</b> Severe Weather Threat Index (energia, umidità, vento e shear direzionale 850-500 hPa). <b>Unità:</b> indice (adimensionale).</p>
+            <p><b>Formula (Miller 1972):</b> SWEAT = 12·Td850 + 20·(TT − 49) + 2·f850 + f500 + 125·[sin(dd500 − dd850) + 0,2], con vento in nodi (km/h / 1,852) e direzioni in gradi.</p>
+            <p><b>Regole standard:</b> termine 12·Td850 omesso se Td850 &lt; 0 °C; termine 20·(TT − 49) omesso se TT &lt; 49; nessun gate sui 15 nodi applicato (assunzione dichiarata).</p>
+            <p><b>Soglie indicative (non validate):</b> &lt;250 basso; 250-300 possibili temporali severi; ≥300 possibili tornadici.</p>
+            <p class="indici-ref"><b>Fonte:</b> Miller (1972) AFGWC. <b>null_reason:</b> <code>ecmwf_pressure_levels_missing</code>, <code>dew_point_missing</code>, <code>wind_missing</code>.</p>
+          </div>
+          <div class="indici-gloss-item" data-gloss="theta_e_850">
+            <h4>Theta-e 850 hPa (θe) <span class="indici-exp-tag">SPERIMENTALE</span></h4>
+            <p><b>Definizione:</b> temperatura potenziale equivalente pseudo-adiabatica a 850 hPa. <b>Unità:</b> K.</p>
+            <p><b>Formula (Bolton 1980):</b> e = 6,112·exp(17,67·Td/(Td+243,5)); w = 0,622·e/(850−e); T_L = 1/[1/(Td_K−56) + ln(T_K/Td_K)/800] + 56; θ = T_K·(1000/850)^0,2854; θe = θ·exp[(3,376/T_L − 0,00254)·w_g·(1 + 0,81e−3·w_g)] con w_g = w·1000 g/kg; Td da dew point 850 hPa o da RH con Magnus.</p>
+            <p><b>Soglie indicative (non validate):</b> &lt;320 K bassa; 320-330 K moderata; ≥330 K elevata (aria calda e umida).</p>
+            <p class="indici-ref"><b>Fonte:</b> Bolton (1980) MWR 108:1046. <b>null_reason:</b> <code>ecmwf_pressure_levels_missing</code>, <code>dew_point_missing</code>.</p>
+          </div>
+          <div class="indici-gloss-item" data-gloss="brn">
+            <h4>BRN (Bulk Richardson Number) <span class="indici-exp-tag">SPERIMENTALE</span></h4>
+            <p><b>Definizione:</b> rapporto tra CAPE e shear verticale profondo. <b>Unità:</b> adimensionale.</p>
+            <p><b>Formula:</b> BRN = CAPE / (0,5·shear²), con shear 0-6 km = differenza vettoriale tra vento a 10 m e a 500 hPa (m/s), stessa formula di <code>computeSevereIndices</code> (il dataset non ha un campo <code>wind_shear_0_6km</code>).</p>
+            <p><b>Soglie indicative:</b> BRN &lt; 50 ambiente favorevole a celle organizzate (Weisman &amp; Klemp 1982); &lt;10 shear dominante; 10-50 equilibrio; &gt;50 shear debole.</p>
+            <p class="indici-ref"><b>Fonte:</b> Weisman &amp; Klemp (1982) MWR 110:504. <b>null_reason:</b> <code>ecmwf_pressure_levels_missing</code>, <code>cape_missing</code>, <code>shear_missing</code>, <code>shear_zero</code>.</p>
+          </div>
+          <div class="indici-gloss-item" data-gloss="lapse">
+            <h4>Lapse rate 850-700 e 700-500 hPa <span class="indici-exp-tag">SPERIMENTALE</span></h4>
+            <p><b>Definizione:</b> gradiente verticale di temperatura (°C/km) tra i livelli di pressione. <b>Unità:</b> °C/km.</p>
+            <p><b>Formula:</b> LR = (T_livello_basso − T_livello_alto) / spessore(km); spessore da geopotenziale 850/700/500 hPa convertito in quota geometrica (stessa conversione di computeHailFromParams/SHIP), spessore ≤ 0,1 km rifiutato.</p>
+            <p><b>Soglie indicative (non validate):</b> 850-700: &lt;5,5 stabile; 5,5-7,0 instabile; &gt;7,0 molto instabile; downburst ≥6,0-6,5 °C/km. 700-500: &lt;6,0; 6,0-7,5; &gt;7,5.</p>
+            <p class="indici-ref"><b>Fonte:</b> stessa formula di MWPI/SHIP (Pryor &amp; Ellrod); soglie indicative non validate. <b>null_reason:</b> <code>ecmwf_pressure_levels_missing</code>, <code>temperature_missing</code>, <code>geopotential_missing</code>, <code>geopotential_thickness_invalid</code>.</p>
+          </div>
+        </div>
+        <p class="indici-gloss-note">SPERIMENTALE — non validato. Calcolo client-side sui campi orari Open-Meteo già presenti nel dataset (nessun dato ESWD, nessuna previsione ufficiale, nessun valore inventato). Motivi n.d. comuni: <code>ecmwf_pressure_levels_missing</code> (ECMWF IFS 0% livelli di pressione), <code>pwat_missing</code>, <code>shear_missing</code>, <code>geopotential_missing</code>, <code>hour_out_of_range</code>, <code>store_missing</code>. Pannello visibile solo con Sviluppo ON. Spunto editoriale: glossario PRETEMP (CC BY 4.0).</p>
+      </details>
+      <p class="syn-stamp" id="indici-stamp">Fonte dati: Open-Meteo (dataset derivato MeteoRisk) · calcolo lato client · SPERIMENTALE — non validato · nessuna richiesta di rete.</p>
+    </div>
     <div id="sources-panel" class="forecast-legend-panel sources-panel">
         <div class="fl-title" role="button" tabindex="0" title="Apri o chiudi il pannello con fonti dati e metodologie" onclick="toggleSourcesPanelCollapse()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleSourcesPanelCollapse();}">
             <span class="fl-chevron">▼</span>
@@ -3574,7 +3720,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 <div class="src-list">
                     <div class="src-item"><b>Open-Meteo API</b> — <a href="https://api.open-meteo.com/v1/forecast" title="Apri api.open-meteo.com in una nuova scheda" target="_blank" rel="noopener">api.open-meteo.com</a><br>Dati orari e giornalieri ad alta precisione: T2m, umidità relativa, pressione al livello del mare (msl), vento a 10 e 100 m con raffiche, precipitazioni totali e convective (rovesci), probabilità di precipitazione, codice meteo WMO, indici convettivi (CAPE, Lifted Index, K-Index, CIN), quota dello zero termico (freezing level) e profili in quota (vento, temperatura e geopotenziale a 925/850/700/500 hPa, umidità a 850/700 hPa). I dati vengono serviti sia via fetch live, sia tramite dataset statico centralizzato pre-calcolato (pipeline di consolidamento orario). Servizio Open-Meteo con licenza CC BY 4.0; supporto opzionale ad API key personalizzata (<a href="https://customer-api.open-meteo.com/v1/forecast" title="Apri customer-api.open-meteo.com in una nuova scheda" target="_blank" rel="noopener">customer-api</a>) configurabile in modalità Sviluppo.</div>
                     <div class="src-item"><b>Modelli previsionali puntuali</b>:<br>
-                    • <b>Best Match + ECMWF (Dual-Model, ECMWF parziale)</b>: analisi combinata a conservazione del massimo fattore di rischio tra il modello locale e quello sinottico globale. ECMWF IFS NON copre 33 dei 51 campi orari (quota zero termico, livelli di pressione 1000-500 hPa, lifted/k index, CIN parziale): dove ECMWF è vuoto la fonte è il solo Best Match (la dinamica severa e la scheda Provincia usano best_match; nessun valore ECMWF inventato).<br>
+                    • <b>Best Match + ECMWF (Dual-Model, ECMWF parziale)</b>: analisi combinata a conservazione del massimo fattore di rischio tra il modello locale e quello sinottico globale. ECMWF IFS NON copre 32 dei 52 campi orari (PWAT incluso, coperto su entrambi i modelli) (quota zero termico, livelli di pressione 1000-500 hPa, lifted/k index, CIN parziale): dove ECMWF è vuoto la fonte è il solo Best Match (la dinamica severa e la scheda Provincia usano best_match; nessun valore ECMWF inventato).<br>
                     • <b>Best Match</b>: composito continuo DWD/COSMO (ICON-EU 7 km per le prime 132h + ICON Global 11 km fino a 168h).<br>
                     • <b>ECMWF IFS</b>: modello globale europeo ad alta risoluzione (9 km).<br>
                     • <b>NOAA GFS</b>: modello globale americano (13 km seamless).<br>
@@ -5164,9 +5310,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.13';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.14';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-28';
     const APP_CHANGELOG = [
+{ version: '1.3.2.14', date: '2026-12-28', changes: [
+"INDICI SPERIMENTALI IN MODALITA SVILUPPO + PWAT NEL DATASET. (1) Nuovo prodotto DEV 'Indici sperimentali' (visibile solo con Sviluppo ON, data-dev=1): pannello dedicato al posto della mappa con provincia/modello/giorno/ora e tabella SPERIMENTALE - non validato per PWAT (mm), K-index, Total Totals, SWEAT, Theta-e 850 hPa (K), BRN, lapse rate 850-700 e 700-500 (C/km). (2) Formule dichiarate: K=(T850-T500)+Td850-(T700-Td700); TT=T850+Td850-2*T500; SWEAT=12*Td850+20*(TT-49)+2*f850+f500+125*[sin(dd500-dd850)+0,2] con vento in nodi e termini omessi se Td850<0 C o TT<49 (nessun gate 15 kt, dichiarato); Theta-e Bolton 1980 eq.15/43 con Td da dew point o RH (Magnus); BRN=CAPE/(0,5*shear^2) con shear 0-6 km da vento 10 m e 500 hPa; lapse rate con geopotenziale 850/700/500 convertito come computeHailFromParams (SHIP). (3) Onesta: ogni riga etichettata SPERIMENTALE - non validato; valori solo se calcolabili, altrimenti n.d. con null_reason esplicito (ecmwf_pressure_levels_missing su ECMWF IFS che ha 0% livelli di pressione; pwat_missing, shear_missing, geopotential_missing, dew_point_missing, cape_missing, temperature_missing, hour_out_of_range, store_missing, shear_zero). Su ECMWF IFS restano n.d. K/TT/SWEAT/Theta-e/BRN/lapse; PWAT disponibile se presente. (4) PWAT: aggiunto total_column_integrated_water_vapour (kg/m2 = mm, unita API con U+00B2) a HOURLY_PARAMS client e server (scripts/common.py) come OPZIONALE in coda: 48 obbligatori invariati, 52 campi totali (49 storici + cloud_cover + snowfall_water_equivalent + PWAT). Omesso se tutto null o unita non ammessa. Aggiornati test Python contratto fetch/dataset e fixture sintetica. (5) Glossario in-app <details> con definizione, formula, soglie indicative (non validate), unita, fonte/riferimento e null_reason per ogni indice; nota che le soglie non sono tarate sul bacino mediterraneo. (6) UI: controlli etichettati con label/for e aria-label, role=group, tabella con caption e scope, area scrollabile interna (mobile 390x844 senza overflow pagina), stato role=status, focus-visible sul glossario; prodotto spento automaticamente quando Sviluppo passa a OFF. (7) Copertura ECMWF aggiornata a 32/52 campi mancanti (PWAT coperto su entrambi i modelli, misurato 24/24). File: mri-light-1.3.2.14.html (rimosso mri-light-1.3.2.13.html), VERSION BUILD=277, sw.js CACHE_NAME=mri-1.3.2.14; nuovo test scripts/tests/test_indici_sperimentali_13214.mjs e scripts/tests/test_indici_sperimentali_data_13214.py; aggiornati common.py, gen_fixture_raw.py, test_points_additive_fields.py, test_visibility_points.py, test_forecast_details_13119.mjs, test_soglie_rischi_1329.mjs, test_intro_banner_1328.mjs, test_tele_ui_13212.mjs."
+] },
 { version: '1.3.2.13', date: '2026-12-28', changes: [
 "LOGICA PREVISIONI P1 - NEVE E MEDIA MULTI-PUNTO, AREE DA DAY0 CON SOGLIE CONDIVISE, COPERTURA ECMWF, ORARIO DA ADESSO.  (1) NEVE SU TUTTI I PUNTI DELLA PROVINCIA: la scheda 3g affianca al valore del punto piu' convettivo (selected_point) il massimo SWE e i badge neve su TUTTI i punti della provincia (reali + virtuali IDW),  usando la stessa decisione della mappa rischi (buildSnowIcePayload + snowIceBadgeResultForAgg con _zonePointAggs, massimo livello per pericolo); dichiara 'su N punti'.  Snapshot 27/12: 10 province con SWE>0 altrove e selected_point 0/10 (scheda 'Neve assente' in 14 celle) -> ora 10/10 province mostrano la neve (14/14 celle). Snapshot live 28/12: 7 province (5 mai visibili col solo punto selezionato) -> 7/7.  (2) ESTREMI/MEDIA PROVINCIA: per Tmax, Tmin e pioggia ogni giorno mostra min-max e media su tutti i punti con il conteggio punti (es. 'Estremi su 9 punti (di cui 4 virtuali IDW)'); il valore principale resta quello del punto piu' convettivo, dichiarato in legenda.  (3) AREE DAY0-AWARE E DICHIARATE: etichette Oggi/Domani/Dopodomani derivate da datasetState.day0 (giorno settimana se diverso); disclaimer visibile 'Aree amministrative (regioni), non meteo-climatiche e non pesate'; soglie centralizzate su RISK_LEVEL_THRESHOLDS (pioggia 24 h >20/50/90/130 mm; raffiche per quota 40/60/80/100 - 60/80/100/120 - 80/100/150/200 km/h), rimosse 14.5/39.3/28.6/52.9/94.1; wkAreaPhrases usa 60 km/h pianura e 20/50/90/130 mm.  (4) ECMWF IFS: box copertura visibile in dual/ECMWF con 18/51 campi orari, 65,2% celle nulle, 33/51 campi vuoti e l'elenco di cosa manca (zero termico, 10 livelli di pressione, T/RH/dew/geopotenziale 850/700/500, lifted/K); in vista ECMWF la scheda zero termico dice 'campo non coperto da ECMWF IFS'; in dual resta best_match.  (5) GRAFICO E STRISCIA ORARIA DA ADESSO: finestre 24/48/72h dall'ora corrente Europe/Roma per il giorno 0 e dal giorno selezionato per Domani/Dopodomani; striscia oraria con ora 'adesso' evidenziata, cambio data gg/mm, auto-scroll e caption; grafico Chart.js allineato alla stessa finestra (sostituita la finestra fissa 00-23); troncamento a fine serie dichiarato.  (6) 7 GIORNI: raffica n.d. nei giorni 4-7 dove gust manca (gia' P0), ET0 n.d. visibile in tutte le celle (et0 assente dal dataset a punti), nota dedicata; nessun valore inventato.  (7) RESIDUI: fascia pioggia di fcSummaryCityDetail allineata H-1..H; confermati computeDailyWeathercode (moda oraria, fallback daily), summary sul giorno cliccato e zona->dettaglio.  File: mri-light-1.3.2.13.html (rimosso mri-light-1.3.2.12.html), VERSION BUILD=276, sw.js CACHE_NAME=mri-1.3.2.13; nuovo test scripts/tests/test_fc_logic_p1_1333.mjs; aggiornati test_forecast_details_13119.mjs, test_soglie_rischi_1329.mjs, test_intro_banner_1328.mjs, test_tele_ui_13212.mjs."
 ] },
@@ -10422,7 +10571,7 @@ satLoadedFrames.clear();
         return '&forecast_days=3';
     }
 
-        const HOURLY_PARAMS = "temperature_2m,relativehumidity_2m,dew_point_2m,pressure_msl,cape,precipitation_probability,windspeed_10m,winddirection_10m,windspeed_100m,winddirection_100m,windgusts_10m,weathercode,precipitation,showers,freezing_level_height,wind_speed_1000hPa,wind_direction_1000hPa,wind_speed_975hPa,wind_direction_975hPa,wind_speed_950hPa,wind_direction_950hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_900hPa,wind_direction_900hPa,wind_speed_850hPa,wind_direction_850hPa,wind_speed_800hPa,wind_direction_800hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_600hPa,wind_direction_600hPa,wind_speed_500hPa,wind_direction_500hPa,temperature_850hPa,temperature_700hPa,temperature_500hPa,relative_humidity_850hPa,relative_humidity_700hPa,dew_point_850hPa,dew_point_700hPa,geopotential_height_850hPa,geopotential_height_700hPa,geopotential_height_500hPa,convective_inhibition,lifted_index,k_index,visibility,cloud_cover,snowfall_water_equivalent";
+        const HOURLY_PARAMS = "temperature_2m,relativehumidity_2m,dew_point_2m,pressure_msl,cape,precipitation_probability,windspeed_10m,winddirection_10m,windspeed_100m,winddirection_100m,windgusts_10m,weathercode,precipitation,showers,freezing_level_height,wind_speed_1000hPa,wind_direction_1000hPa,wind_speed_975hPa,wind_direction_975hPa,wind_speed_950hPa,wind_direction_950hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_900hPa,wind_direction_900hPa,wind_speed_850hPa,wind_direction_850hPa,wind_speed_800hPa,wind_direction_800hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_600hPa,wind_direction_600hPa,wind_speed_500hPa,wind_direction_500hPa,temperature_850hPa,temperature_700hPa,temperature_500hPa,relative_humidity_850hPa,relative_humidity_700hPa,dew_point_850hPa,dew_point_700hPa,geopotential_height_850hPa,geopotential_height_700hPa,geopotential_height_500hPa,convective_inhibition,lifted_index,k_index,visibility,cloud_cover,snowfall_water_equivalent,total_column_integrated_water_vapour";
 const DAILY_PARAMS = "weathercode,temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max,precipitation_probability_max";
 
     // Fonti tile: in questa edizione attiva SOLO OSM (ESRI Dark/Satellite rimosso da 1.2.4.1)
@@ -32533,12 +32682,16 @@ function productDefs() {
            legge solo data/climate/teleconnections.json, lazy, zero fetch al boot. */
         'teleconn':      { run: toggleTeleconn, off: toggleTeleconn, dev: false,
             on: function () { var p = document.getElementById('teleconn-panel'); return !!(p && p.classList.contains('active')); }, label: 'Teleconnessioni e indici' },
+        /* 1.3.2.14 - INDICI SPERIMENTALI: prodotto DEV (visibile solo con Sviluppo ON),
+           pannello dedicato al posto della mappa. Stessi pattern di Teleconnessioni. */
+        'indici':        { run: toggleIndici, off: toggleIndici, dev: true,
+            on: function () { var p = document.getElementById('indici-panel'); return !!(p && p.classList.contains('active')); }, label: 'Indici sperimentali' },
         /* 1.3.0.18 — vista dedicata dei WebP sinottici, SPERIMENTALE dichiarato. */
         'synwebp':       { disabled: true, run: toggleSynWebp, off: toggleSynWebp, dev: false,
             on: function () { var p = document.getElementById('synwebp-panel'); return !!(p && p.classList.contains('active')); }, label: 'Analisi sinottica WebP (sperimentale)' }
     };
 }
-function isDevProduct(id) { return id === 'newindices'; }
+function isDevProduct(id) { return id === 'newindices' || id === 'indici'; }
 function setProductStatus(txt) { var s = document.getElementById('product-status'); if (s) s.textContent = txt || ''; }
 // FIX 1.3.0.4 - i tre toggle "standalone" NON sono piu' sempre visibili:
 // Radar Timeline + Satellite compaiono solo con «Radar Player» attivo,
@@ -32592,7 +32745,7 @@ function syncMapCardForProduct(productId) {
         mapCard.style.overflow = '';
         return;
     }
-    var hide = (productId === 'teleconn' || productId === 'synwebp');
+    var hide = (productId === 'teleconn' || productId === 'synwebp' || productId === 'indici');
     mapCard.style.display = hide ? 'none' : '';
     mapCard.style.height = hide ? '0px' : '';
     mapCard.style.minHeight = hide ? '0px' : '';
@@ -32634,6 +32787,7 @@ function syncRadarProductVisuals() {
 function syncProductUI() {
     syncContextualToggles();
     syncTeleconnMapCard();
+    if (typeof indiciSyncPanelVisibility === "function") indiciSyncPanelVisibility();
     if (typeof syncSynWebpMapCard === 'function') syncSynWebpMapCard();
     if (typeof syncRadarProductVisuals === 'function') syncRadarProductVisuals();
     // 1.3.0.76 - il nowcast pioggia e' un layer radar-derivato: fuori da radar/LIVE
@@ -32673,6 +32827,7 @@ function rebuildProductSelect() {
         o.value = def.value;
         o.textContent = def.label;
         if (def.title) o.title = def.title;
+        if (def.dev) o.setAttribute('data-dev', '1');
         frag.appendChild(o);
     });
     sel.innerHTML = '';
@@ -36521,7 +36676,7 @@ function toggleForecastMaps() {
         // superficie
         'temperature_2m', 'relativehumidity_2m', 'dew_point_2m', 'pressure_msl', 'cape',
         'precipitation_probability', 'windspeed_10m', 'windspeed_100m', 'windgusts_10m',
-        'precipitation', 'showers', 'cloud_cover', 'freezing_level_height',
+        'precipitation', 'showers', 'cloud_cover', 'total_column_integrated_water_vapour', 'freezing_level_height',
         // livelli pressione (vento scala + temperature/umidità/dew/geopotenziale)
         'wind_speed_1000hPa', 'wind_speed_975hPa', 'wind_speed_950hPa', 'wind_speed_925hPa',
         'wind_speed_900hPa', 'wind_speed_850hPa', 'wind_speed_800hPa', 'wind_speed_700hPa',
@@ -45018,8 +45173,8 @@ function renderContinuousOverlay() {
     // Nessuna eccezione se il file manca (404), non e' JSON o non ha lo schema:
     // WK_STATE passa a 'error' e la riga mostra "tendenza non disponibile".
     // 1.3.1.19 - COPERTURA ORARIA ECMWF IFS sul dataset (misurata, non stimata).
-    // ECMWF IFS non copre 33/51 campi orari (quota zero termico, livelli di
-    // pressione, lifted/k index): il client non deve presentarlo come "dual"
+    // ECMWF IFS non copre 32/52 campi orari (quota zero termico, livelli di
+    // pressione, lifted/k index; PWAT e' coperto su entrambi i modelli): il client non deve presentarlo come "dual"
     // dove il dato e' vuoto. Conteggio eseguito una volta sul payload.
     function ecmwfHourlyCoverage(points) {
         var out = { fields_total: 0, fields_full: 0, fields_partial: 0, fields_null: 0,
@@ -47518,7 +47673,555 @@ function renderContinuousOverlay() {
         return true;
     }
 
+    //#pure# BEGIN indiciSperimentali
+    // 1.3.2.14 - INDICI SPERIMENTALI (modalita' Sviluppo). Blocco PURO:
+    // nessun DOM, nessuna richiesta di rete, nessun valore inventato.
+    // Ogni indice: value (o null) + unit + null_reason motivato + soglie
+    // indicative + fonte/riferimento. TUTTO e' "SPERIMENTALE - non validato".
+    var INDICI_SPERIMENTALI_VERSION = "indici-sperimentali/1";
+    var INDICI_SPERIMENTALI_WARNING = "SPERIMENTALE - non validato";
+    var INDICI_NULL_REASON_TEXT = {
+        ecmwf_pressure_levels_missing: "ECMWF IFS non espone i livelli di pressione (0% di T/Td/RH/vento/geopotenziale 850-700-500 hPa nel dataset)",
+        ecmwf_pwat_missing: "PWAT non presente per ECMWF IFS in questo dato",
+        pwat_missing: "total_column_integrated_water_vapour assente nel dato",
+        pressure_levels_missing: "livelli di pressione 850/700/500 hPa mancanti",
+        temperature_missing: "temperatura a 850/700/500 hPa mancante",
+        dew_point_missing: "dew point e umidita relativa mancanti (serve Td o RH per ricavare Td)",
+        wind_missing: "vento 850 o 500 hPa mancante",
+        shear_missing: "shear 0-6 km non calcolabile: vento 10 m o 500 hPa mancante",
+        shear_zero: "shear 0-6 km nullo: BRN non definito (divisione per zero)",
+        cape_missing: "CAPE mancante o non numerico",
+        geopotential_missing: "geopotenziale 850/700/500 hPa mancante",
+        geopotential_thickness_invalid: "spessore geopotenziale non valido (<= 0)",
+        hour_out_of_range: "ora fuori dalla serie disponibile",
+        store_missing: "nessun dato per provincia/modello selezionati",
+        not_computable: "non calcolabile con i campi disponibili"
+    };
+    function indiciNullReasonText(code) {
+        if (!code) return "";
+        return INDICI_NULL_REASON_TEXT[code] || String(code);
+    }
+    function indiciFinite(v) {
+        return (typeof v === "number" && isFinite(v)) ? v : null;
+    }
+    function indiciNumFrom(hourly, key, idx) {
+        if (!hourly || typeof hourly !== "object") return null;
+        var arr = hourly[key];
+        if (!arr || typeof arr.length !== "number") return null;
+        if (idx < 0 || idx >= arr.length) return null;
+        return indiciFinite(arr[idx]);
+    }
+    // Td da T e RH (Magnus-Tetens, stesse costanti di dewpointFromRH).
+    function indiciDewPointMagnus(t, rh) {
+        if (t === null || rh === null) return null;
+        if (!isFinite(t) || !isFinite(rh) || rh <= 0) return null;
+        var es = 6.112 * Math.exp(17.67 * t / (t + 243.5));
+        var e = Math.max(es * rh / 100, 1e-6);
+        var ln = Math.log(e / 6.112);
+        var td = 243.5 * ln / (17.67 - ln);
+        return isFinite(td) ? td : null;
+    }
+    // Geopotenziale (m) -> quota geometrica (m): stessa conversione di geoToMetres.
+    function indiciGeoToMetres(gph) {
+        if (gph === null || gph === undefined || !isFinite(gph)) return null;
+        var R = 6371000;
+        var ratio = 1.00122;
+        return R * gph / (ratio * R - gph);
+    }
+    // Vento (km/h, direzione meteorologica "from" in gradi) -> [u, v] m/s.
+    function indiciWindUVms(speedKmh, dirDeg) {
+        var ms = speedKmh / 3.6;
+        var rad = dirDeg * Math.PI / 180;
+        return [-ms * Math.sin(rad), -ms * Math.cos(rad)];
+    }
+    // Shear 0-6 km: differenza vettoriale 10 m -> 500 hPa (stessa formula di
+    // computeSevereIndices: il dataset NON ha un campo wind_shear_0_6km).
+    function indiciShear06(hourly, idx) {
+        var w10 = indiciNumFrom(hourly, "windspeed_10m", idx);
+        var d10 = indiciNumFrom(hourly, "winddirection_10m", idx);
+        var w500 = indiciNumFrom(hourly, "wind_speed_500hPa", idx);
+        var d500 = indiciNumFrom(hourly, "wind_direction_500hPa", idx);
+        if (w10 === null || d10 === null || w500 === null || d500 === null) return null;
+        var s = indiciWindUVms(w10, d10);
+        var l = indiciWindUVms(w500, d500);
+        return Math.hypot(l[0] - s[0], l[1] - s[1]);
+    }
+    // Theta-e (K) a 850 hPa - Bolton (1980) eq. 15 (T_L approssimato) + eq. 43.
+    function indiciThetaE850(T, Td) {
+        if (T === null || Td === null) return null;
+        if (!isFinite(T) || !isFinite(Td)) return null;
+        var p = 850;
+        var e = 6.112 * Math.exp(17.67 * Td / (Td + 243.5));
+        if (!isFinite(e) || e <= 0 || e >= p) return null;
+        var w = 0.622 * e / (p - e);
+        var Tk = T + 273.15, TdK = Td + 273.15;
+        if (TdK <= 56) return null;
+        var TL = 1 / (1 / (TdK - 56) + Math.log(Tk / TdK) / 800) + 56;
+        var th = Tk * Math.pow(1000 / p, 0.2854);
+        var wg = w * 1000;
+        var te = th * Math.exp((3.376 / TL - 0.00254) * wg * (1 + 0.81e-3 * wg));
+        return isFinite(te) ? te : null;
+    }
+    function computeIndiciSperimentali(hourly, idx, opts) {
+        opts = opts || {};
+        var model = opts.model || "best_match";
+        var h = (hourly && typeof hourly === "object") ? hourly : {};
+        var out = {
+            version: INDICI_SPERIMENTALI_VERSION,
+            model: model,
+            idx: idx,
+            experimental: true,
+            warning: INDICI_SPERIMENTALI_WARNING,
+            valid_time: (h.time && typeof h.time[idx] === "string") ? h.time[idx] : null,
+            items: [],
+            by_id: {},
+            context: {}
+        };
+        function addItem(id, label, value, unit, nullReason, thresholds, source, reference, decimals) {
+            var ok = (value !== null && value !== undefined && typeof value === "number" && isFinite(value));
+            var it = {
+                id: id,
+                label: label,
+                value: ok ? value : null,
+                unit: unit,
+                null_reason: ok ? null : (nullReason || "not_computable"),
+                thresholds: thresholds,
+                source: source,
+                reference: reference,
+                decimals: decimals,
+                experimental: true
+            };
+            out.items.push(it);
+            out.by_id[id] = it;
+            return it;
+        }
+        var t850 = indiciNumFrom(h, "temperature_850hPa", idx);
+        var t700 = indiciNumFrom(h, "temperature_700hPa", idx);
+        var t500 = indiciNumFrom(h, "temperature_500hPa", idx);
+        var td850 = indiciNumFrom(h, "dew_point_850hPa", idx);
+        var td700 = indiciNumFrom(h, "dew_point_700hPa", idx);
+        var rh850 = indiciNumFrom(h, "relative_humidity_850hPa", idx);
+        var rh700 = indiciNumFrom(h, "relative_humidity_700hPa", idx);
+        var td850Derived = false, td700Derived = false;
+        if (td850 === null && t850 !== null && rh850 !== null) {
+            td850 = indiciDewPointMagnus(t850, rh850); td850Derived = (td850 !== null);
+        }
+        if (td700 === null && t700 !== null && rh700 !== null) {
+            td700 = indiciDewPointMagnus(t700, rh700); td700Derived = (td700 !== null);
+        }
+        var ws850 = indiciNumFrom(h, "wind_speed_850hPa", idx);
+        var wd850 = indiciNumFrom(h, "wind_direction_850hPa", idx);
+        var ws500 = indiciNumFrom(h, "wind_speed_500hPa", idx);
+        var wd500 = indiciNumFrom(h, "wind_direction_500hPa", idx);
+        var cape = indiciNumFrom(h, "cape", idx);
+        var z850 = indiciNumFrom(h, "geopotential_height_850hPa", idx);
+        var z700 = indiciNumFrom(h, "geopotential_height_700hPa", idx);
+        var z500 = indiciNumFrom(h, "geopotential_height_500hPa", idx);
+        var lvlReason = (model === "ecmwf_ifs") ? "ecmwf_pressure_levels_missing" : "pressure_levels_missing";
+        var tempReason = (model === "ecmwf_ifs") ? "ecmwf_pressure_levels_missing" : "temperature_missing";
+        var sourceBM = "calcolo client da campi orari Open-Meteo best_match (T/Td/RH/vento/geopotenziale)";
+
+        // 1) PWAT / acqua precipitabile (valore diretto, non calcolato)
+        var pwat = indiciNumFrom(h, "total_column_integrated_water_vapour", idx);
+        addItem("pwat", "PWAT / Acqua precipitabile", pwat, "mm",
+            pwat === null ? (model === "ecmwf_ifs" ? "ecmwf_pwat_missing" : "pwat_missing") : null,
+            "Indicative (non validate): <20 mm aria secca; 20-30 umida; >=30 molto umida (possibili piogge intense); >45-50 estrema",
+            "Open-Meteo hourly total_column_integrated_water_vapour (kg/m2 = mm)",
+            "Valore diretto del modello (non calcolato); uso PWAT in preTEMP (30-32 mm); soglie indicative non validate",
+            1);
+
+        // 2) K-index = (T850 - T500) + Td850 - (T700 - Td700)
+        var kVal = null, kReason = null;
+        if (t850 === null || t700 === null || t500 === null) kReason = tempReason;
+        else if (td850 === null || td700 === null) kReason = "dew_point_missing";
+        else kVal = (t850 - t500) + td850 - (t700 - td700);
+        addItem("k_index", "K-index (K)", kVal, "°C (indice)",
+            kVal === null ? kReason : null,
+            "Indicative (non validate): K<20 stabile; 20-30 temporali isolati possibili; 30-40 diffusi possibili; >40 severi possibili",
+            sourceBM + (td850Derived || td700Derived ? " (Td da RH con Magnus)" : ""),
+            "Miller (1972) AFGWC; George (1960); soglie indicative non validate sul bacino mediterraneo",
+            1);
+
+        // 3) Total Totals = T850 + Td850 - 2*T500
+        var ttVal = null, ttReason = null;
+        if (t850 === null || t500 === null) ttReason = tempReason;
+        else if (td850 === null) ttReason = "dew_point_missing";
+        else ttVal = t850 + td850 - 2 * t500;
+        addItem("total_totals", "Total Totals (TT)", ttVal, "°C (indice)",
+            ttVal === null ? ttReason : null,
+            "Indicative (non validate): <44 non favorevole; 44-49 temporali isolati; 50-54 sparsi; >=55 severi possibili",
+            sourceBM,
+            "Miller (1972) AFGWC; soglie indicative non validate",
+            1);
+
+        // 4) SWEAT (Miller 1972): 12*Td850 + 20*(TT-49) + 2*f850 + f500 + 125*[sin(dd500-dd850)+0.2]
+        var swVal = null, swReason = null;
+        if (ttVal === null || td850 === null) swReason = (t850 === null || t700 === null || t500 === null) ? tempReason : "dew_point_missing";
+        else if (ws850 === null || wd850 === null || ws500 === null || wd500 === null) swReason = "wind_missing";
+        else {
+            var f850kt = ws850 / 1.852, f500kt = ws500 / 1.852;
+            var termTd = (td850 < 0) ? 0 : 12 * td850;
+            var termTT = (ttVal < 49) ? 0 : 20 * (ttVal - 49);
+            var dirDiff = (wd500 - wd850) * Math.PI / 180;
+            swVal = termTd + termTT + 2 * f850kt + f500kt + 125 * (Math.sin(dirDiff) + 0.2);
+        }
+        addItem("sweat", "SWEAT (Miller 1972)", swVal, "indice",
+            swVal === null ? swReason : null,
+            "Indicative (non validate): <250 basso; 250-300 possibili temporali severi; >=300 possibili tornadici",
+            sourceBM + " (vento km/h -> nodi /1.852, direzioni in gradi)",
+            "Miller (1972) AFGWC; regole standard: termine 12*Td850 omesso se Td850<0 °C, termine 20*(TT-49) omesso se TT<49; nessun gate sui 15 kt applicato (dichiarato)",
+            0);
+
+        // 5) Theta-e a 850 hPa (Bolton 1980)
+        var teVal = null, teReason = null;
+        if (t850 === null) teReason = tempReason;
+        else if (td850 === null) teReason = "dew_point_missing";
+        else {
+            teVal = indiciThetaE850(t850, td850);
+            if (teVal === null) teReason = "not_computable";
+        }
+        addItem("theta_e_850", "Theta-e 850 hPa (θe)", teVal, "K",
+            teVal === null ? teReason : null,
+            "Indicative (non validate): <320 K bassa; 320-330 K moderata; >=330 K elevata (aria calda e umida)",
+            sourceBM + (td850Derived ? " (Td da RH con Magnus)" : ""),
+            "Bolton (1980) MWR 108:1046 (T_L eq. 15 approssimato, theta-e eq. 43)",
+            1);
+
+        // 6) BRN = CAPE / (0.5 * shear06^2)
+        var shear06 = indiciShear06(h, idx);
+        var brnVal = null, brnReason = null;
+        if (cape === null) brnReason = "cape_missing";
+        else if (shear06 === null) brnReason = (model === "ecmwf_ifs") ? "ecmwf_pressure_levels_missing" : "shear_missing";
+        else if (shear06 <= 0) brnReason = "shear_zero";
+        else brnVal = cape / (0.5 * shear06 * shear06);
+        addItem("brn", "BRN (Bulk Richardson Number)", brnVal, "adimensionale",
+            brnVal === null ? brnReason : null,
+            "Indicativo: BRN<50 ambiente da cella organizzata (Weisman & Klemp 1982); <10 shear dominante; 10-50 equilibrio; >50 shear debole",
+            sourceBM + " (CAPE + shear 0-6 km da vento 10 m e 500 hPa)",
+            "Weisman & Klemp (1982) MWR 110:504; il dataset non ha un campo wind_shear_0_6km: shear calcolato come in computeSevereIndices",
+            1);
+
+        // 7) Lapse rate 850-700 e 700-500 (°C/km) con spessore geopotenziale
+        function lapseRate(tLow, tHigh, zLow, zHigh) {
+            if (tLow === null || tHigh === null) return { value: null, reason: "temperature_missing" };
+            if (zLow === null || zHigh === null) return { value: null, reason: "geopotential_missing" };
+            var hLow = indiciGeoToMetres(zLow), hHigh = indiciGeoToMetres(zHigh);
+            if (hLow === null || hHigh === null) return { value: null, reason: "geopotential_missing" };
+            var dzKm = (hHigh - hLow) / 1000;
+            if (!(dzKm > 0.1)) return { value: null, reason: "geopotential_thickness_invalid" };
+            return { value: (tLow - tHigh) / dzKm, reason: null };
+        }
+        var lr85Reason = null, lr85Val = null;
+        if (t850 === null || t700 === null) {
+            lr85Reason = tempReason;
+        } else if (z850 === null || z700 === null) {
+            lr85Reason = (model === "ecmwf_ifs") ? "ecmwf_pressure_levels_missing" : "geopotential_missing";
+        } else {
+            var lr85 = lapseRate(t850, t700, z850, z700);
+            lr85Val = lr85.value; lr85Reason = lr85.reason;
+        }
+        addItem("lapse_850_700", "Lapse rate 850-700 hPa", lr85Val, "°C/km",
+            lr85Val === null ? lr85Reason : null,
+            "Indicative (non validate): <5,5 stabile; 5,5-7,0 instabile; >7,0 molto instabile; downburst: >=6,0-6,5 °C/km",
+            sourceBM + " (spessore 850-700 hPa)",
+            "Stessa conversione geopotenziale->geometrico di computeHailFromParams (SHIP); soglie indicative non validate",
+            2);
+        var lr75Reason = null, lr75Val = null;
+        if (t700 === null || t500 === null) {
+            lr75Reason = tempReason;
+        } else if (z700 === null || z500 === null) {
+            lr75Reason = (model === "ecmwf_ifs") ? "ecmwf_pressure_levels_missing" : "geopotential_missing";
+        } else {
+            var lr75 = lapseRate(t700, t500, z700, z500);
+            lr75Val = lr75.value; lr75Reason = lr75.reason;
+        }
+        addItem("lapse_700_500", "Lapse rate 700-500 hPa", lr75Val, "°C/km",
+            lr75Val === null ? lr75Reason : null,
+            "Indicative (non validate): <6,0 stabile; 6,0-7,5 instabile; >7,5 molto instabile",
+            sourceBM + " (spessore 700-500 hPa)",
+            "Stessa formula e conversione di computeHailFromParams (SHIP, lapse rate 700-500); soglie indicative non validate",
+            2);
+
+        out.context = {
+            cape: cape,
+            shear06: shear06,
+            lifted_index: indiciNumFrom(h, "lifted_index", idx),
+            k_index_source: indiciNumFrom(h, "k_index", idx)
+        };
+        return out;
+    }
+    //#pure# END indiciSperimentali
+
+    // ================= INDICI SPERIMENTALI: UI (modalita' Sviluppo) =================
+    // 1.3.2.14 - pannello "Indici sperimentali": prodotto dev (visibile solo con
+    // Sviluppo ON) che sostituisce la mappa come Teleconnessioni. Legge i campi
+    // gia' presenti nel dataset (nessuna richiesta di rete) e mostra:
+    // PWAT, K-index, Total Totals, SWEAT, Theta-e 850 hPa, BRN, lapse rate
+    // 850-700 e 700-500 per provincia/modello/giorno/ora. Ogni valore e'
+    // SPERIMENTALE - non validato; se non calcolabile mostra n.d. + null_reason.
+    var indiciState = { provIdx: null, model: null, day: null, hour: null, lastSelected: -1, lastMainDay: null, lastMainHour: null };
+
+    function indiciEsc(s) {
+        if (typeof escapeHtml === "function") return escapeHtml(String(s === null || s === undefined ? "" : s));
+        return String(s === null || s === undefined ? "" : s)
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    function indiciFmtNumber(v, dec) {
+        if (v === null || v === undefined || !isFinite(v)) return "n.d.";
+        var d = (typeof dec === "number" && dec >= 0) ? dec : 1;
+        return Number(v).toFixed(d).replace(".", ",");
+    }
+    function indiciModelLabel(m) {
+        if (m === "ecmwf_ifs") return "ECMWF IFS";
+        return "Best Match";
+    }
+    function indiciRomeHour() {
+        try {
+            var parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", hour12: false }).formatToParts(new Date());
+            for (var i = 0; i < parts.length; i++) {
+                if (parts[i].type === "hour") {
+                    var h = parseInt(parts[i].value, 10);
+                    if (h === 24) h = 0;
+                    if (h >= 0 && h <= 23) return h;
+                }
+            }
+        } catch (e) { }
+        return new Date().getHours();
+    }
+    function indiciDatasetDays() {
+        var days = (typeof datasetState !== "undefined" && datasetState && datasetState.days) ? datasetState.days : 0;
+        if (!days) days = 3;
+        days = Math.floor(days);
+        if (days < 1) days = 1;
+        if (days > 7) days = 7;
+        return days;
+    }
+    function indiciRowHtml(it) {
+        var isNull = (it.value === null || it.value === undefined);
+        var valTxt = isNull ? "n.d." : indiciFmtNumber(it.value, it.decimals);
+        var valAttr = isNull ? "" : String(it.value);
+        var note;
+        if (isNull) {
+            var code = it.null_reason || "not_computable";
+            note = '<span class="indici-nr">motivo: <code>' + indiciEsc(code) + '</code> — ' + indiciEsc(indiciNullReasonText(code)) + '</span>';
+        } else {
+            note = indiciEsc(it.thresholds || "");
+        }
+        return '<tr data-indice="' + indiciEsc(it.id) + '" data-experimental="true" data-value="' + indiciEsc(valAttr) +
+            '" data-null-reason="' + indiciEsc(isNull ? (it.null_reason || "") : "") +
+            '" title="SPERIMENTALE — non validato: ' + indiciEsc(it.reference || "") + '">' +
+            '<th scope="row">' + indiciEsc(it.label) + ' <span class="indici-exp-tag">SPERIMENTALE</span></th>' +
+            '<td class="indici-val">' + indiciEsc(valTxt) + '</td>' +
+            '<td class="indici-unit">' + indiciEsc(it.unit || "") + '</td>' +
+            '<td class="indici-note">' + note + '</td></tr>';
+    }
+    function indiciGetStore(provIdx, model) {
+        var ms = (typeof modelStores !== "undefined" && modelStores) ? modelStores : null;
+        if (ms && ms[model] && ms[model][provIdx]) return ms[model][provIdx];
+        var raw = (typeof rawPointStores !== "undefined" && rawPointStores) ? rawPointStores : null;
+        if (raw && raw[model] && raw[model][provIdx]) return raw[model][provIdx];
+        if (model === "best_match" && ms && ms.dual_best_ecmwf && ms.dual_best_ecmwf[provIdx]) return ms.dual_best_ecmwf[provIdx];
+        return null;
+    }
+    function indiciDayLabel(day, store) {
+        var iso = "";
+        if (store && store.hourly && store.hourly.time && store.hourly.time[day * 24]) iso = String(store.hourly.time[day * 24]).slice(0, 10);
+        else if (typeof datasetDateKey === "function") iso = datasetDateKey(day);
+        var ddmm = (iso && iso.length >= 10) ? (iso.slice(8, 10) + "/" + iso.slice(5, 7)) : "";
+        var tag = "";
+        if (typeof datasetIndexForDayLabel === "function") {
+            if (datasetIndexForDayLabel(0) === day) tag = "Oggi ";
+            else if (datasetIndexForDayLabel(1) === day) tag = "Domani ";
+            else if (datasetIndexForDayLabel(2) === day) tag = "Dopodomani ";
+        }
+        var out = (tag + ddmm).trim();
+        return out || ("Giorno " + (day + 1));
+    }
+    function indiciPopulateControls() {
+        if (typeof document === "undefined") return;
+        var provSel = document.getElementById("indici-prov-select");
+        var modelSel = document.getElementById("indici-model-select");
+        var daySel = document.getElementById("indici-day-select");
+        var hourSel = document.getElementById("indici-hour-select");
+        var regs = (typeof regionsData !== "undefined" && Array.isArray(regionsData)) ? regionsData : [];
+        if (provSel) {
+            if (!provSel.getAttribute || provSel.getAttribute("data-built") !== "1") {
+                var ph = "";
+                for (var i = 0; i < regs.length; i++) {
+                    var r = regs[i] || {};
+                    var txt = (r.prov || r.sigla || ("#" + i)) + (r.region ? " — " + r.region : "");
+                    ph += '<option value="' + i + '">' + indiciEsc(txt) + '</option>';
+                }
+                provSel.innerHTML = ph;
+                if (provSel.setAttribute) provSel.setAttribute("data-built", "1");
+            }
+            provSel.value = String(indiciState.provIdx === null ? 0 : indiciState.provIdx);
+        }
+        if (modelSel) modelSel.value = indiciState.model || "best_match";
+        var days = indiciDatasetDays();
+        if (daySel) {
+            var dkey = "d" + days;
+            if (!daySel.getAttribute || daySel.getAttribute("data-built") !== dkey) {
+                var dh = "";
+                for (var d = 0; d < days; d++) {
+                    var iso = (typeof datasetDateKey === "function") ? datasetDateKey(d) : "";
+                    var ddmm = (iso && iso.length >= 10) ? (iso.slice(8, 10) + "/" + iso.slice(5, 7)) : ("Giorno " + (d + 1));
+                    var lab = "";
+                    if (typeof datasetIndexForDayLabel === "function") {
+                        if (datasetIndexForDayLabel(0) === d) lab = "Oggi ";
+                        else if (datasetIndexForDayLabel(1) === d) lab = "Domani ";
+                        else if (datasetIndexForDayLabel(2) === d) lab = "Dopodomani ";
+                    }
+                    dh += '<option value="' + d + '">' + indiciEsc(lab + ddmm) + '</option>';
+                }
+                daySel.innerHTML = dh;
+                if (daySel.setAttribute) daySel.setAttribute("data-built", dkey);
+            }
+            daySel.value = String(indiciState.day === null ? 0 : indiciState.day);
+        }
+        if (hourSel) {
+            if (!hourSel.getAttribute || hourSel.getAttribute("data-built") !== "1") {
+                var hh = "";
+                for (var h = 0; h < 24; h++) hh += '<option value="' + h + '">' + (h < 10 ? "0" + h : String(h)) + ':00</option>';
+                hourSel.innerHTML = hh;
+                if (hourSel.setAttribute) hourSel.setAttribute("data-built", "1");
+            }
+            hourSel.value = String(indiciState.hour === null ? 0 : indiciState.hour);
+        }
+    }
+    function indiciRender() {
+        if (typeof document === "undefined") return;
+        var panel = document.getElementById("indici-panel");
+        if (!panel || !panel.classList || !panel.classList.contains("active")) return;
+        var msgEl = document.getElementById("indici-msg");
+        var tbody = document.getElementById("indici-table-body");
+        var infoEl = document.getElementById("indici-info");
+        var validEl = document.getElementById("indici-valid");
+        var ctxEl = document.getElementById("indici-context");
+        if (typeof datasetState === "undefined" || !datasetState || !datasetState.loaded) {
+            if (msgEl) { msgEl.hidden = false; msgEl.textContent = "Dataset non ancora caricato: indici disponibili appena il dataset e pronto."; }
+            if (tbody) tbody.innerHTML = "";
+            return;
+        }
+        indiciPopulateControls();
+        var provIdx = indiciState.provIdx;
+        var model = indiciState.model || "best_match";
+        var day = indiciState.day === null ? 0 : indiciState.day;
+        var hour = (indiciState.hour === null || indiciState.hour === undefined) ? 0 : indiciState.hour;
+        var reg = (typeof regionsData !== "undefined" && regionsData && regionsData[provIdx]) ? regionsData[provIdx] : null;
+        var store = indiciGetStore(provIdx, model);
+        if (infoEl) infoEl.textContent = (reg ? reg.prov : ("provincia #" + provIdx)) + " · " + indiciModelLabel(model) + " · " + indiciDayLabel(day, store) + " · ore " + (hour < 10 ? "0" + hour : String(hour)) + ":00";
+        if (!store || !store.hourly) {
+            if (msgEl) { msgEl.hidden = false; msgEl.textContent = "n.d. — " + indiciNullReasonText("store_missing") + " (" + model + ")."; }
+            if (tbody) tbody.innerHTML = "";
+            if (validEl) validEl.textContent = "";
+            if (ctxEl) ctxEl.textContent = "";
+            return;
+        }
+        var idx = day * 24 + hour;
+        var res = computeIndiciSperimentali(store.hourly, idx, { model: model, elevation: store.elevation });
+        var capeLen = store.hourly.cape ? store.hourly.cape.length : (store.hourly.time ? store.hourly.time.length : 0);
+        var outRange = (idx < 0 || idx >= capeLen);
+        if (outRange) {
+            for (var oi = 0; oi < res.items.length; oi++) { res.items[oi].value = null; res.items[oi].null_reason = "hour_out_of_range"; }
+        }
+        if (msgEl) {
+            if (outRange) { msgEl.hidden = false; msgEl.textContent = "n.d. — " + indiciNullReasonText("hour_out_of_range") + " (serie di " + capeLen + " ore)."; }
+            else { msgEl.hidden = true; msgEl.textContent = ""; }
+        }
+        var html = "";
+        for (var i = 0; i < res.items.length; i++) html += indiciRowHtml(res.items[i]);
+        if (tbody) tbody.innerHTML = html;
+        if (validEl) {
+            var vt = res.valid_time ? String(res.valid_time).replace("T", " ") : "";
+            if (!vt && typeof datasetDateKey === "function") {
+                var dIso = datasetDateKey(day);
+                if (dIso && dIso.length >= 10) vt = dIso.slice(8, 10) + "/" + dIso.slice(5, 7) + " " + (hour < 10 ? "0" + hour : String(hour)) + ":00";
+            }
+            validEl.textContent = vt ? ("Validità dato: " + vt + (outRange ? " (fuori serie)" : "")) : ("Validità dato: ora indice " + idx);
+        }
+        if (ctxEl) {
+            var c = res.context || {};
+            function fmtCtx(v, dec) { return (v === null || v === undefined || !isFinite(v)) ? "n.d." : indiciFmtNumber(v, dec); }
+            ctxEl.textContent = "Contesto (campi già presenti, non indici nuovi): CAPE " + fmtCtx(c.cape, 0) + " J/kg · shear 0-6 km " + fmtCtx(c.shear06, 1) + " m/s · LI " + fmtCtx(c.lifted_index, 1);
+        }
+    }
+    function indiciSetProvince(v) {
+        var n = parseInt(v, 10);
+        if (isFinite(n) && n >= 0) indiciState.provIdx = n;
+        indiciRender();
+    }
+    function indiciSetModel(v) {
+        indiciState.model = (v === "ecmwf_ifs") ? "ecmwf_ifs" : "best_match";
+        indiciRender();
+    }
+    function indiciSetDay(v) {
+        var n = parseInt(v, 10);
+        var days = indiciDatasetDays();
+        if (isFinite(n) && n >= 0 && n < days) indiciState.day = n;
+        indiciRender();
+    }
+    function indiciSetHour(v) {
+        var n = parseInt(v, 10);
+        if (isFinite(n) && n >= 0 && n <= 23) indiciState.hour = n;
+        indiciRender();
+    }
+    function indiciOnUiUpdate() {
+        if (typeof document === "undefined") return;
+        var panel = document.getElementById("indici-panel");
+        if (!panel || !panel.classList || !panel.classList.contains("active")) return;
+        if (typeof datasetState === "undefined" || !datasetState || !datasetState.loaded) return;
+        var sel = (typeof selectedIndex === "number") ? selectedIndex : null;
+        if (sel !== null && sel !== indiciState.lastSelected) {
+            indiciState.lastSelected = sel;
+            indiciState.provIdx = sel;
+        }
+        var md = (typeof currentDay === "number") ? currentDay : null;
+        if (md !== null && md !== indiciState.lastMainDay) {
+            indiciState.lastMainDay = md;
+            var days = indiciDatasetDays();
+            if (md >= 0 && md < days) indiciState.day = md;
+        }
+        var mh = (typeof currentHour !== "undefined" && currentHour !== null && currentHour !== "all" && currentHour !== "") ? parseInt(currentHour, 10) : null;
+        if (mh !== null && mh >= 0 && mh <= 23) {
+            if (mh !== indiciState.lastMainHour) {
+                indiciState.lastMainHour = mh;
+                indiciState.hour = mh;
+            }
+        } else {
+            indiciState.lastMainHour = null;
+        }
+        indiciRender();
+    }
+    function indiciSyncPanelVisibility() {
+        if (typeof document === "undefined") return;
+        var panel = document.getElementById("indici-panel");
+        if (!panel || !panel.classList) return;
+        var active = (typeof activeProductId !== "undefined" && activeProductId === "indici");
+        if (!active && panel.classList.contains("active")) panel.classList.remove("active");
+    }
+    function toggleIndici() {
+        var panel = document.getElementById("indici-panel");
+        if (!panel) return;
+        if (panel.classList.contains("active")) { panel.classList.remove("active"); return; }
+        panel.classList.add("active");
+        var regs = (typeof regionsData !== "undefined" && regionsData) ? regionsData : [];
+        indiciState.provIdx = (typeof selectedIndex === "number" && selectedIndex >= 0 && selectedIndex < regs.length) ? selectedIndex : 0;
+        indiciState.model = (typeof tdsPanelModel === "function" && tdsPanelModel() === "ecmwf_ifs") ? "ecmwf_ifs" : "best_match";
+        var days = indiciDatasetDays();
+        indiciState.day = (typeof currentDay === "number" && currentDay >= 0 && currentDay < days) ? currentDay : 0;
+        var ch = (typeof currentHour !== "undefined" && currentHour !== null && currentHour !== "all" && currentHour !== "") ? parseInt(currentHour, 10) : NaN;
+        if (!(ch >= 0 && ch <= 23)) ch = indiciRomeHour();
+        indiciState.hour = ch;
+        indiciState.lastSelected = (typeof selectedIndex === "number") ? selectedIndex : -1;
+        indiciState.lastMainDay = (typeof currentDay === "number") ? currentDay : null;
+        indiciState.lastMainHour = (ch === parseInt(currentHour, 10) && currentHour !== "all") ? ch : null;
+        indiciRender();
+    }
+
     function updateUI() {
+        if (typeof indiciOnUiUpdate === "function") { try { indiciOnUiUpdate(); } catch (eIndici) { } }
         updateMapColors();
         // Aggiorna i marker previsioni se la modalità è attiva
         if (forecastActive) updateForecastMarkers();

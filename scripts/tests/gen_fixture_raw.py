@@ -126,6 +126,15 @@ def synth_point(lat, lon, elev):
                     base += 12.0
                 arr.append(round(_clip(base + rnd.uniform(-15, 15), 0, 100), 0))
             hourly[f] = arr
+        elif f == "total_column_integrated_water_vapour":
+            # MILLIMETRI (kg/m2 = mm): PWAT plausibile, piu' alto nella cella
+            # convettiva, con ciclo giornaliero. Fixture sintetica, non dato.
+            arr = []
+            for h in range(72):
+                hour = h % 24
+                base = 14.0 + 8.0 * conv + 2.5 * math.sin((hour - 6) / 24.0 * 2 * math.pi)
+                arr.append(round(max(5.0, base + rnd.uniform(-1.5, 1.5)), 1))
+            hourly[f] = arr
         elif f == "snowfall_water_equivalent":
             # MILLIMETRI di acqua equivalente (Open-Meteo dichiara unit "mm").
             # Fixture: neve solo in quota (>= 1200 m) e con temperatura <= 1 C.

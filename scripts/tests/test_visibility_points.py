@@ -61,8 +61,9 @@ def test_visibility_e_in_coda_e_non_obbligatoria():
     # opzionale contiene anche cloud_cover e snowfall_water_equivalent): resta
     # fuori dai campi obbligatori, quindi la stringa storica della richiesta
     # obbligatoria non cambia.
-    assert common.HOURLY_FIELDS[-3] == "visibility"
-    assert "visibility" in common.HOURLY_PARAMS.rstrip().split(",")[-3:]
+    n_opt = len(common.HOURLY_OPTIONAL_PARAMS)
+    assert common.HOURLY_FIELDS[-n_opt] == "visibility"
+    assert "visibility" in common.HOURLY_PARAMS.rstrip().split(",")[-n_opt:]
     assert common.HOURLY_OPTIONAL_PARAMS[:1] == ("visibility",)
     assert "visibility" not in common.HOURLY_FIELDS_REQUIRED
     assert "visibility" not in common.HOURLY_PARAMS_REQUIRED

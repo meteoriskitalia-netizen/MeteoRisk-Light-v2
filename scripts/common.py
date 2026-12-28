@@ -150,7 +150,16 @@ HOURLY_PARAMS = (
     # e dichiarato in `hourly_optional` (`dropped` di hourly_record_fields).
     # IN CODA: i 49 campi pubblicati prima di questa modifica restano nelle
     # stesse posizioni 0..48 (nessun campo rimosso, rinominato o riordinato).
-    "visibility,cloud_cover,snowfall_water_equivalent"
+    # 1.3.2.14: in coda anche PWAT / acqua precipitabile
+    # (`total_column_integrated_water_vapour`, kg/m2 = mm). MISURATO il
+    # 2026-12-28 su api.open-meteo.com/v1/forecast (Milano, 24 h, single model):
+    #   best_match  -> hourly_units = "kg/m2" (U+00B2), 24/24 valori (13.9-17.0)
+    #   ecmwf_ifs   -> hourly_units = "kg/m2", 24/24 valori
+    # e' OPZIONALE come visibility/cloud_cover/snowfall_water_equivalent: un
+    # modello che non lo espone restituisce [null x N] o unita' "undefined" e
+    # il campo viene omesso dal record (mai una serie di null pubblicata).
+    "visibility,cloud_cover,snowfall_water_equivalent,"
+    "total_column_integrated_water_vapour"
 )
 DAILY_PARAMS = (
     "weathercode,temperature_2m_max,temperature_2m_min,"
@@ -211,16 +220,21 @@ DAILY_FIELDS = DAILY_PARAMS.split(",")
 # [null x72] con hourly_units.visibility = "undefined". Il ramo 400 resta come
 # difesa (una versione futura dell'API puo' rifiutare il nome) ed e' coperto dal
 # test dedicato.
-HOURLY_OPTIONAL_PARAMS = ("visibility", "cloud_cover", "snowfall_water_equivalent")
+HOURLY_OPTIONAL_PARAMS = ("visibility", "cloud_cover", "snowfall_water_equivalent",
+                          "total_column_integrated_water_vapour")
 HOURLY_OPTIONAL_SET = frozenset(HOURLY_OPTIONAL_PARAMS)
-# Unita' ammesse per un parametro opzionale (Open-Meteo dichiara "m", "%" e
-# "mm"; per i modelli che non hanno il campo dichiara la stringa "undefined").
+# Unita' ammesse per un parametro opzionale (Open-Meteo dichiara "m", "%",
+# "mm" e "kg/m²" con U+00B2; per i modelli che non hanno il campo dichiara la
+# stringa "undefined"). MISURATO il 2026-12-28: PWAT -> "kg/m²" su best_match
+# ed ecmwf_ifs (24/24).
 HOURLY_OPTIONAL_UNITS = {"visibility": ("m",),
                          "cloud_cover": ("%",),
-                         "snowfall_water_equivalent": ("mm",)}
+                         "snowfall_water_equivalent": ("mm",),
+                         "total_column_integrated_water_vapour": ("kg/m\u00b2",)}
 # Campi OBBLIGATORI (tutti tranne gli opzionali) e stringa `hourly` ridotta:
 # l'ordine storico dei campi e' PRESERVATO, gli opzionali sono IN CODA
-# (visibility, cloud_cover, snowfall_water_equivalent: 49 storici + 2 nuovi).
+# (visibility, cloud_cover, snowfall_water_equivalent,
+#  total_column_integrated_water_vapour: 49 storici + 3 del 2026-11-10 + PWAT).
 HOURLY_FIELDS_REQUIRED = [f for f in HOURLY_FIELDS
                           if f not in HOURLY_OPTIONAL_SET]
 HOURLY_PARAMS_REQUIRED = ",".join(HOURLY_FIELDS_REQUIRED)
