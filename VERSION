@@ -1,7 +1,17 @@
-VERSION=1.3.2.11
-BUILD=274
+VERSION=1.3.2.12
+BUILD=275
 DATE=2026-12-28
-APP_FILE=mri-light-1.3.2.11.html
+APP_FILE=mri-light-1.3.2.12.html
+MeteoRisk Light - 1.3.2.12 - UI TELECONNESSIONI: renderer SVG unico interattivo (tick temporali adattivi giorni/mesi/anni, tooltip data+valore su pointer/touch/tastiera, max/min datati), finestre 30g/90g/120g/12m/5y/full su TUTTE le schede serie compreso NAM/AO CDAS osservato (prima fisso a 120 giorni), NAM/AO 1000 hPa (CDAS osservato, GEFS lead 0, mensile CPC), NAO osservata CDAS, selettore a gruppi, ultimo dato datato distinto dal file sorgente (TNH/PT parziali), avviso CPC 15/02/2027, legenda DJF PNA, ARIA/label, fix overflow mobile 390 px, ao_cdas.json caricato solo alla scelta della scheda. (BUILD=275, release)
+VERSION=1.3.2.12
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=275
+RELEASE_TYPE=release
+DATE=2026-12-28
+NOTE=Release 1.3.2.12 BUILD=275 (bump dalla 1.3.2.11 BUILD=274). UI TELECONNESSIONI. (1) NAM/AO 1000 hPa: scheda 'NAM / AO 1000 hPa — CPC CDAS (osservato)', nota che il NAM a 1000 hPa e' l'AO e il NAM stratosferico 10 hPa non e' disponibile; ao_daily 'NAM / AO 1000 hPa — giornaliera (GEFS lead 0)', aggiunti ao_monthly (923 mesi 1950-01..2026-11) e nao_cdas_daily (28.116 giorni 1950-01-01..2026-12-25) con TELE_LABELS e TELE_FAMILY. (2) RIFERIMENTI TEMPORALI: renderer SVG unico (teleVizChartHtml) per serie e scheda NAM/AO CDAS, tick X adattivi, tick Y, zero line, punto finale e max/min datati, aria-label/desc con periodo/ultimo/max/min, riga Periodo/ultimo/max/min, 'ultimo dato' distinto da 'file sorgente aggiornato', serie parziali TNH/PT dichiarate. (3) INTERATTIVITA': crosshair+tooltip data+valore (pointer/touch/tastiera, pin al click, Esc), finestre 30g/90g/120g/12m/5y/full ovunque compresa NAM/AO CDAS (default 120g, max 17/09, min 12/11), selettore a gruppi optgroup, timeline SSW con tick e tooltip. (4) DIFETTI: overflow mobile 390 px, legenda DJF PNA con rombi, label for/ARIA, avviso metodologia CPC dal 15/02/2027, immagini di contesto con stagione/data di caricamento/link/onerror. (5) PESO: teleconnections.json lazy all'apertura del pannello (1.482.410 B); ao_cdas.json (988.355 B) solo quando si sceglie la scheda. File: mri-light-1.3.2.12.html (rimosso mri-light-1.3.2.11.html), VERSION BUILD=275, sw.js CACHE_NAME=mri-1.3.2.12; nuovo test scripts/tests/test_tele_ui_13212.mjs; aggiornati test_intro_banner_1328.mjs e test_soglie_rischi_1329.mjs.
+APP_FILE=mri-light-1.3.2.12.html
 MeteoRisk Light - 1.3.2.11 - LOGICA PREVISIONI P0: metrica unica provincia-giorno (temperatura del pannello = serie oraria 24 h tdsBuildDay come la scheda 3g/7g; icona giornaliera = moda 24 h della serie oraria, prima occorrenza, come weekly.code), ora pioggia H-1..H (Open-Meteo ora precedente), etichetta prob. oraria max (HH:00) con nota 0 mm/prob alta, Notte = 00-06 dello stesso giorno (anche Dopodomani), celle 7g con prob/vento/raffica visibili (raffica n.d. dove gust manca), zona che aggiorna il dettaglio 3g/7g (provincia di riferimento dichiarata), summary che segue il giorno cliccato, weeklyEnsureLoaded con ?v=generated_at, no-store e retry. (BUILD=274, release)
 VERSION=1.3.2.11
 MAJOR=1

@@ -1933,10 +1933,28 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         .syn-ctx-img { display: block; width: 100%; max-width: 100%; height: auto; }
         .syn-tele-cap { font-size: 10px; line-height: 1.4; color: #94a3b8; overflow-wrap: anywhere; margin-top: 2px; }
         .syn-burian { margin-top: 6px; font-size: 10.5px; line-height: 1.4; color: #fbbf24; overflow-wrap: anywhere; }
+        .syn-viewbar { max-width: 100%; min-width: 0; }
+        .syn-field { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; flex: 0 1 auto; }
+        .syn-label { font-size: 11px; color: #94a3b8; flex: 0 0 auto; }
+        .syn-viewbar select { max-width: 100%; min-width: 0; flex: 0 1 230px; width: auto; box-sizing: border-box; }
+        .syn-viewbar select:disabled { opacity: 0.55; cursor: not-allowed; }
+        .syn-chart-wrap { position: relative; min-width: 0; max-width: 100%; }
+        .syn-chart-tip { position: absolute; pointer-events: none; display: none; background: rgba(15,23,42,0.97); border: 1px solid #38bdf8; border-radius: 6px; padding: 4px 7px; font-size: 10.5px; line-height: 1.4; color: #e2e8f0; white-space: nowrap; z-index: 30; }
+        .syn-tele-range { font-size: 11px; line-height: 1.45; color: #cbd5e1; margin-top: 5px; overflow-wrap: anywhere; }
+        .syn-tele-legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 10px; color: #94a3b8; margin-top: 3px; }
+        .syn-djf-mark { color: #fbbf24; font-weight: 700; }
+        .syn-notice { font-size: 10.5px; line-height: 1.45; color: #fbbf24; border: 1px solid #854d0e; background: #0b1220; border-radius: 6px; padding: 6px 8px; margin: 0 0 8px 0; overflow-wrap: anywhere; }
+        .syn-notice[hidden] { display: none; }
+        .syn-tele-svg { touch-action: pan-y; cursor: crosshair; }
+        .syn-tele-svg:focus { outline: 2px solid #7dd3fc; outline-offset: 2px; }
+        .syn-tele-cap a { color: #38bdf8; }
         @media (max-width: 600px) {
-            .syn-panel { padding: 10px; }
-            .syn-card { flex: 1 1 100%; }
+            .syn-panel { padding: 8px; max-width: 100%; }
+            .syn-card { flex: 1 1 100%; padding: 8px; }
             .syn-title { font-size: 12px; }
+            .syn-viewbar { gap: 6px; }
+            .syn-field { flex: 1 1 100%; }
+            .syn-viewbar select { flex: 1 1 auto; width: 100%; }
         }
         /* === 1.2.4.85 - LAYER CRITICITA' IDROGEOLOGICA/IDRAULICA UFFICIALE (DPC) ===
            Pannello e voci di legenda del layer "Criticita' DPC". Colori dei 4
@@ -3455,9 +3473,12 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
 
     <!-- ===================================================================
          1.3.0.11 - TELECONNESSIONI E INDICI: prodotto separato, FUORI dalla
-         mappa sinottica. Legge SOLO data/climate/teleconnections.json con
-         caricamento LAZY (zero richieste al boot). Nessuno stile nuovo:
+         mappa sinottica. Legge data/climate/teleconnections.json con
+         caricamento LAZY (zero richieste al boot) e data/climate/ao_cdas.json
+         SOLO quando si sceglie la scheda NAM/AO CDAS. Nessuno stile nuovo:
          riutilizza le classi .syn-* gia' presenti. No emoji/gradienti/ombre.
+         1.3.2.12 - label e ARIA descrittive, finestre 30g/90g/12m/5y/full,
+         avviso CPC sul cambio di metodologia.
          =================================================================== -->
     <div id="teleconn-panel" class="syn-panel" aria-label="Teleconnessioni e indici">
         <div class="syn-head">
@@ -3465,20 +3486,29 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             <span class="syn-badge" id="tele-badge">in caricamento…</span>
         </div>
         <div id="tele-body" hidden>
-            <div class="syn-viewbar">
-                <span class="syn-badge">Indice</span>
-                <select id="tele-index-select" class="hour-select" onchange="teleSetIndex(this.value)" title="Un solo indice alla volta: la finestra temporale usa il default della famiglia. Nessuna nuova richiesta di rete: i dati sono gia in teleconnections.json.">
-                    <option value="">— scegli un indice —</option>
-                </select>
-                <select id="tele-view-select" class="hour-select" onchange="teleSetView(this.value)" title="Finestra temporale: di default quella consigliata per la famiglia dell indice scelto. Filtra solo i valori gia in memoria, zero richieste di rete.">
-                    <option value="auto">Default per famiglia</option>
-                    <option value="full">Storico completo</option>
-                    <option value="5y">5 anni</option>
-                    <option value="12m">12 mesi</option>
-                    <option value="ssw">Timeline SSW</option>
-                </select>
-                <span class="syn-badge" id="tele-view-note">scegli un indice: la finestra si adatta alla sua famiglia — zero richieste di rete</span>
+            <div class="syn-viewbar" role="group" aria-label="Controlli del pannello teleconnessioni">
+                <div class="syn-field">
+                    <label class="syn-label" for="tele-index-select">Indice</label>
+                    <select id="tele-index-select" class="hour-select" onchange="teleSetIndex(this.value)" aria-label="Indice o scheda di teleconnessione, organizzato a gruppi" aria-describedby="tele-view-note" title="Un solo indice alla volta, organizzato a gruppi. La finestra temporale usa il default della famiglia. Nessuna nuova richiesta di rete: i dati sono gia in teleconnections.json.">
+                        <option value="">— scegli un indice —</option>
+                    </select>
+                </div>
+                <div class="syn-field">
+                    <label class="syn-label" for="tele-view-select">Finestra</label>
+                    <select id="tele-view-select" class="hour-select" onchange="teleSetView(this.value)" aria-label="Finestra temporale del grafico" aria-describedby="tele-view-note" title="Finestra temporale: 30 giorni, 90 giorni, 120 giorni, 12 mesi, 5 anni, storico completo o default per famiglia. Filtra solo i valori gia in memoria, zero richieste di rete.">
+                        <option value="auto">Default per famiglia</option>
+                        <option value="30g">30 giorni</option>
+                        <option value="90g">90 giorni</option>
+                        <option value="120g">120 giorni</option>
+                        <option value="12m">12 mesi</option>
+                        <option value="5y">5 anni</option>
+                        <option value="full">Storico completo</option>
+                        <option value="ssw">Timeline SSW</option>
+                    </select>
+                </div>
+                <span class="syn-badge" id="tele-view-note" role="status" aria-live="polite">scegli un indice: la finestra si adatta alla sua famiglia — zero richieste di rete</span>
             </div>
+            <div class="syn-notice" id="tele-method-notice" role="note" hidden></div>
             <div class="syn-grid" id="tele-grid"></div>
             <p class="syn-stamp" id="tele-stamp"></p>
         </div>
@@ -5084,9 +5114,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.11';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.12';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-28';
     const APP_CHANGELOG = [
+{ version: '1.3.2.12', date: '2026-12-28', changes: [
+"UI TELECONNESSIONI - GRAFICI INTERATTIVI, RIFERIMENTI TEMPORALI, NAM/AO 1000 hPa, NAO CDAS E AO MENSILE. (1) NAM/AO 1000 hPa: la scheda CDAS diventa 'NAM / AO 1000 hPa — CPC CDAS (osservato)' (il NAM a 1000 hPa e' l'AO CPC; non e' il NAM stratosferico a 10 hPa, non disponibile senza rianalisi/ERA5) e la frase contraddittoria 'NON e il NAM' e' rimossa; ao_daily diventa 'NAM / AO 1000 hPa — giornaliera (GEFS lead 0)'; aggiunti ao_monthly (NAM/AO 1000 hPa mensile, 923 mesi) e nao_cdas_daily (NAO osservata CDAS 500 hPa, 28.116 giorni) con etichette e finestre di famiglia proprie. (2) RIFERIMENTI TEMPORALI: renderer SVG unico per tutte le serie (24 + scheda NAM/AO CDAS): tick X adattivi (giorni/mesi/anni), tick Y con griglia e linea dello zero, punto finale datato, max/min datati, aria-label con periodo/ultimo/max/min e desc; riga 'Periodo ... ultimo ... max ... min ...'; 'ultimo dato' distinto da 'file sorgente aggiornato' (TNH 01/02/2026 e PT 01/09/2026 dichiarate parziali con source_status_note); immagini di contesto con stagione nell'URL e in didascalia, data di caricamento dichiarata (CPC non espone header CORS), link alla fonte e onerror con messaggio esplicito. (3) INTERATTIVITA': crosshair + tooltip data/valore su pointer, touch e tastiera (frecce, Home/End, Esc, click per fissare il punto), un solo strato di interazione per grafici e timeline SSW; finestre 30g/90g/120g/12m/5y/full funzionanti ovunque, compresa la scheda NAM/AO CDAS (prima fissa a 120 giorni con il selettore inerte; default 120g = 28/08-25/12/2026, max 17/09, min 12/11), disattivate solo sulle immagini di contesto; selettore indice a gruppi (optgroup). (4) DIFETTI: overflow mobile 390 px riparato (label+select con max-width/min-width 0, media query), PNA con legenda DJF nel grafico e rombi gialli (non solo colore), label for e aria-label/aria-describedby sui select, avviso CPC del cambio di metodologia dal 15/02/2027 letto da methodology_notice e mostrato in UI. (5) PESO: teleconnections.json (1.482.410 B) resta lazy all'apertura del pannello (zero fetch al boot); ao_cdas.json (988.355 B) si scarica solo scegliendo la scheda NAM/AO CDAS (prima a ogni apertura). File: mri-light-1.3.2.12.html (rimosso mri-light-1.3.2.11.html), VERSION BUILD=275, sw.js CACHE_NAME=mri-1.3.2.12; nuovo test scripts/tests/test_tele_ui_13212.mjs; aggiornati test_intro_banner_1328.mjs e test_soglie_rischi_1329.mjs."
+] },
 { version: '1.3.2.11', date: '2026-12-28', changes: [
 "LOGICA PREVISIONI P0 - METRICA UNICA PROVINCIA-GIORNO, ICONA ORARIA, NOTTE E 7 GIORNI LEGGIBILI. (1) TEMPERATURA: il pannello destro (val-temp) mostra la stessa metrica oraria 24 h della scheda 3 giorni/7 giorni (tdsBuildDay: max/min della serie oraria del punto selezionato); prima usava la daily API (49/321 giorni con differenze nello snapshot del 27/12; 107/321 il 28/12) e con il tempRef della 1.3.2.9 il mismatch era 203/321. Anche Previsioni 'Tutto il giorno' e computeAggregateForStore usano la serie oraria. (2) ICONA: computeDailyWeathercode non richiede piu' h.time (assente nel payload derivato) e calcola la MODA delle 24 ore della serie oraria (weathercode/weather_code), a parita' vince la prima occorrenza come weekly.json: 0/321 mismatch con weekly.code (era 245/321 con la daily; 10/321 col tie-break del codice piu' alto). (3) ORA PIOGGIA: tdsRainBand usa l'ora precedente Open-Meteo H-1..H (run etichette 18..21 -> dalle 17:00 alle 21:00; run che parte da 00:00 -> 23:00 del giorno prima..); niente piu' spostamento di +1 h (36/321 nello snapshot del 27/12). (4) PROBABILITA': etichetta 'prob. oraria max X% (HH:00)' nella scheda 3g e nelle frasi, nota esplicita quando 0 mm con prob. oraria alta (probabilita' di una singola ora, non del giorno), metrica del pannello 'Prob. oraria max' al posto di 'Prob. Precipitazioni', celle 7g con 'prob. oraria max'. (5) NOTTE: fascia 00-06 dello STESSO giorno selezionato (Oggi/Domani/Dopodomani; prima su Dopodomani tornava null), etichetta 'Notte (00-06)'. (6) 7 GIORNI: probabilita', vento (7/7) e raffica (giorni 1-3, 'raffica n.d.' dove gust manca) visibili in cella, non solo nel title. (7) ZONA: selezionando una zona DPC il dettaglio 3g/7g si aggiorna sulla provincia di riferimento (dichiarata in #tds-source-note); il summary segue il giorno cliccato nella scheda (tdsSelectedDay) e lo dichiara; weeklyEnsureLoaded rifetcha weekly.json?v=<generated_at> con cache no-store quando il dataset cambia (prima restava 'tendenza non allineata' fino al reload), con retry dopo errore e su visibilitychange. File: mri-light-1.3.2.11.html (rimosso mri-light-1.3.2.10.html), VERSION BUILD=274, sw.js CACHE_NAME=mri-1.3.2.11; nuovo test scripts/tests/test_fc_logic_1332.mjs; aggiornati test_fascia_slots.mjs, test_forecast_details_13119.mjs, test_soglie_rischi_1329.mjs, test_intro_banner_1328.mjs."
 ] },
@@ -45448,39 +45481,62 @@ function renderContinuousOverlay() {
     // 1.3.0.11 - TELECONNESSIONI E INDICI (prodotto separato, fuori mappa).
     // Legge SOLO TELE_URL, lazy, zero richieste al boot. Condivide la cache
     // con il pannello sinottico senza fare un secondo GET. Nessun dato
-    // simulato: ogni pannello mostra fonte, licenza, ultimo aggiornamento.
+    // simulato: ogni pannello mostra fonte, licenza, ultimo dato datato.
+    // 1.3.2.12 - UI TELECONNESSIONI: renderer SVG UNICO interattivo (tick
+    // temporali adattivi, crosshair + tooltip data/valore, max/min datati),
+    // finestre 30g/90g/12m/5y/full su TUTTE le schede con serie (NAM/AO CDAS
+    // osservato compreso), selettore a gruppi, etichette NAM/AO 1000 hPa,
+    // NAO CDAS e AO mensile, ultimo dato distinto dal file sorgente, avviso
+    // CPC 15/02/2027, fix overflow mobile e ARIA. Zero nuove librerie.
     // ===================================================================
     var teleState = { promise: null, data: null, error: '' };
-    // 1.3.0.14 - PERIODO con finestre per famiglia. Il selettore ha 4 valori
-    // ('full' | '5y' | '12m' | 'ssw'); lo stato iniziale e' 'auto', cioe'
-    // la finestra consigliata PER SERIE. Ogni cambio filtra solo i punti GIA'
-    // in memoria: nessuna richiesta di rete, nessun dato inventato.
-    var teleView = 'auto';   // 'auto' | 'full' | '5y' | '12m' | 'ssw'
-    var teleIndex = '';      // 1.3.0.17: UN solo indice alla volta (id della serie in teleconnections.json)
+    // 1.3.0.14 - PERIODO con finestre per famiglia; 1.3.2.12 aggiunge 30g/90g
+    // e applica la finestra anche alla scheda NAM/AO CDAS osservato.
+    var teleView = 'auto';   // 'auto' | '30g' | '90g' | '12m' | '5y' | 'full' | 'ssw'
+    var teleIndex = '';      // id della serie in teleconnections.json o scheda extra
     var TELE_DAY = 86400000;
     var TELE_FAMILY = {
         'qbo30_monthly': '5y', 'qbo50_monthly': '5y',
         'amo_monthly': 'full',
         'nao_daily': '12m', 'nao_monthly': '12m', 'ao_daily': '12m',
+        'ao_monthly': '5y', 'nao_cdas_daily': '12m',
         'nino12_weekly': '5y', 'nino3_weekly': '5y', 'nino34_weekly': '5y',
         'nino4_weekly': '5y', 'soi_monthly': '5y',
         'pna_monthly': '5y', 'pna_daily': '5y'
     };
     var TELE_WINDOW_LABEL = {
-        'auto': 'finestra consigliata per famiglia', 'full': 'Storico completo',
-        '5y': '5 anni', '12m': '12 mesi', 'ssw': 'Timeline SSW'
+        'auto': 'finestra consigliata per famiglia', '30g': '30 giorni', '90g': '90 giorni',
+        '120g': '120 giorni', '12m': '12 mesi', '5y': '5 anni', 'full': 'Storico completo', 'ssw': 'Timeline SSW'
     };
-    // 1.3.0.20-FIX - AO CDAS, ITCZ/ITF e vento zonale 60N/10 hPa erano
-    // schede APPese SEMPRE in teleRenderPanel(). Diventano voci del selettore
-    // #tele-index-select accanto alle 22 serie: una sola alla volta.
-    // Nessun dato inventato: riusano gli stessi JSON/URL di prima.
+    var TELE_WINDOW_LABEL_SHORT = {
+        'auto': 'default famiglia', '30g': '30 gg', '90g': '90 gg', '120g': '120 gg',
+        '12m': '12 mesi', '5y': '5 anni', 'full': 'storico completo', 'ssw': 'timeline SSW'
+    };
+    // 1.3.0.20-FIX - schede extra del selettore. 1.3.2.12: nome esplicito
+    // NAM/AO 1000 hPa per la scheda CDAS (il NAM a 1000 hPa e' l'AO CPC),
+    // family = finestra di default della scheda, window:false per le immagini
+    // di contesto (la finestra temporale non si applica).
     var TELE_EXTRA_VIEWS = [
-        { id: 'ao_cdas_observed', name: 'AO CDAS — indice OSSERVATO',
-          note: 'Serie osservata NOAA CPC da data/climate/ao_cdas.json; non previsione, non NAM.' },
-        { id: 'itcz_itf_position', name: 'Posizione ITCZ/ITF',
-          note: 'Immagine NOAA CPC, aggiornamento DEKADALE; nessun valore numerico estratto.' },
-        { id: 'nam_zonwind_10hpa', name: 'Vento zonale 60N · 10 hPa',
-          note: 'Immagine NOAA CPC, aggiornamento giornaliero; segnale di contesto, non l indice NAM.' }
+        { id: 'ao_cdas_observed', name: 'NAM / AO 1000 hPa — CPC CDAS (osservato)', family: '120g',
+          note: 'NAM/AO a 1000 hPa: il Northern Annular Mode a 1000 hPa e\' l\'Arctic Oscillation CPC (EOF1 di Z1000 a nord di 20N). Serie OSSERVATA CDAS 1950->oggi; non previsione. NON e\' il NAM stratosferico a 10 hPa.' },
+        { id: 'itcz_itf_position', name: 'Posizione ITCZ/ITF', window: false,
+          note: 'Immagine NOAA CPC, aggiornamento ogni ~10 giorni; nessun valore numerico estratto.' },
+        { id: 'nam_zonwind_10hpa', name: 'Vento zonale 60N · 10 hPa', window: false,
+          note: 'Immagine NOAA CPC, aggiornamento giornaliero; segnale di contesto, non l\'indice NAM a 10 hPa.' }
+    ];
+    // 1.3.2.12 - selettore a GRUPPI (optgroup): ordine dei gruppi = ordine
+    // visualizzato; le voci non elencate finiscono in "Altri".
+    var TELE_GROUPS = [
+        { label: 'Artico / Atlantico',
+          ids: ['ao_daily', 'ao_monthly', 'nao_daily', 'nao_monthly', 'ea_monthly', 'wp_monthly', 'eawr_monthly', 'scand_monthly', 'poleur_monthly'] },
+        { label: 'Pacifico / Nord America',
+          ids: ['pna_daily', 'pna_monthly', 'epnp_monthly', 'tnh_monthly', 'pt_monthly'] },
+        { label: 'ENSO / SOI',
+          ids: ['nino12_weekly', 'nino3_weekly', 'nino34_weekly', 'nino4_weekly', 'soi_monthly'] },
+        { label: 'Stratosfera',
+          ids: ['qbo30_monthly', 'qbo50_monthly', 'ssw_events', 'nam_zonwind_10hpa'] },
+        { label: 'Osservati CDAS e clima',
+          ids: ['ao_cdas_observed', 'nao_cdas_daily', 'amo_monthly', 'itcz_itf_position'] }
     ];
     function teleIsExtra(id) {
         for (var i = 0; i < TELE_EXTRA_VIEWS.length; i++) {
@@ -45502,18 +45558,36 @@ function renderContinuousOverlay() {
         // non hanno una finestra di ricerca dedicata: storico completo.
         return 'full';
     }
-    function teleEffectiveView(s) {
-        return (teleView === 'auto') ? teleFamilyWindow(s) : teleView;
+    function teleExtraFamilyWindow(ex) {
+        return (ex && ex.family) ? ex.family : '';
     }
-    function teleWindowSpan(w) {
-        if (w === '5y') return 365.25 * 5 * TELE_DAY;
-        if (w === '12m') return 365.25 * TELE_DAY;
+    function teleEffectiveView(s) {
+        if (teleView !== 'auto') return teleView;
+        if (s) return teleFamilyWindow(s);
+        var ex = teleSelectedExtra();
+        if (ex) return teleExtraFamilyWindow(ex) || 'full';
+        return 'full';
+    }
+    function teleWindowDays(w) {
+        if (w === '30g') return 30;
+        if (w === '90g') return 90;
+        if (w === '120g') return 120;
+        if (w === '12m') return 365.25;
+        if (w === '5y') return 365.25 * 5;
         return 0;
     }
-    function teleWindowValues(s) {
-        var vals = (s && Array.isArray(s.values)) ? s.values.slice() : [];
-        var span = teleWindowSpan(teleEffectiveView(s));
-        if (!span) return vals;
+    function teleWindowSpan(w) {
+        var d = teleWindowDays(w);
+        if (!d) return 0;
+        // "N giorni" = ultimo giorno + N-1 precedenti (come il vecchio slice(-N)
+        // della scheda AO: 120 giorni = 28/08-25/12/2026, 120 valori).
+        if (w === '30g' || w === '90g' || w === '120g') return (d - 1) * TELE_DAY;
+        return d * TELE_DAY;
+    }
+    function teleFilterVals(vals, w) {
+        vals = Array.isArray(vals) ? vals : [];
+        var span = teleWindowSpan(w);
+        if (!span) return vals.slice();
         var last = -Infinity, i;
         for (i = 0; i < vals.length; i++) {
             var t = Number(vals[i] && vals[i][0]);
@@ -45525,14 +45599,27 @@ function renderContinuousOverlay() {
             return Array.isArray(v) && isFinite(Number(v[0])) && Number(v[0]) >= from;
         });
     }
+    function teleWindowValues(s) {
+        return teleFilterVals((s && Array.isArray(s.values)) ? s.values : [], teleEffectiveView(s));
+    }
+    function teleCleanVals(vals) {
+        var out = [], i;
+        vals = Array.isArray(vals) ? vals : [];
+        for (i = 0; i < vals.length; i++) {
+            var p = vals[i];
+            if (Array.isArray(p) && isFinite(Number(p[0])) && isFinite(Number(p[1]))) out.push([Number(p[0]), Number(p[1])]);
+        }
+        out.sort(function (a, b) { return a[0] - b[0]; });
+        return out;
+    }
     function teleWindowSuffix(s) {
         var w = teleEffectiveView(s);
         var lab = TELE_WINDOW_LABEL[w] || w;
-        return ' · periodo: ' + lab + (teleView === 'auto' ? ' (default per famiglia)' : ' (scelta globale)');
+        return ' · periodo: ' + lab + (teleView === 'auto' ? ' (default per famiglia)' : ' (scelta manuale)');
     }
     function teleCoverageNote(s, vals) {
         if (!vals || vals.length < 2) return '';
-        var spanDays = teleWindowSpan(teleEffectiveView(s)) / TELE_DAY;
+        var spanDays = teleWindowDays(teleEffectiveView(s));
         if (!spanDays) return '';
         var ts = vals.map(function (v) { return Number(v[0]); }).filter(function (t) { return isFinite(t); });
         if (!ts.length) return '';
@@ -45542,25 +45629,62 @@ function renderContinuousOverlay() {
               ' richiesti: finestra ridotta ai dati disponibili'
             : '';
     }
+    function teleCurrentIsEvents() {
+        var s = teleSelectedSeries();
+        return !!(s && (s.kind === 'events' || Array.isArray(s.events)));
+    }
     function teleUpdateViewNote() {
         var note = document.getElementById('tele-view-note');
         if (!note) return;
         var ex0 = (typeof teleSelectedExtra === 'function') ? teleSelectedExtra() : null;
         if (ex0) {
-            note.textContent = 'scheda: ' + ex0.name + ' · ' + ex0.note + ' — zero richieste di rete';
+            if (ex0.window === false) {
+                note.textContent = 'scheda: ' + ex0.name + ' · immagine di contesto: la finestra temporale non si applica · ' + ex0.note;
+            } else {
+                var w0 = teleEffectiveView(null);
+                note.textContent = 'scheda: ' + ex0.name + ' · finestra: ' + (TELE_WINDOW_LABEL[w0] || w0) +
+                    (teleView === 'auto' ? ' (default per famiglia)' : ' (scelta manuale)') + ' — zero richieste di rete';
+            }
             return;
         }
         var s = teleSelectedSeries();
         var w = teleEffectiveView(s);
         note.textContent = s
-            ? ('indice: ' + (s.label || s.id) + ' · finestra: ' + (TELE_WINDOW_LABEL[w] || w) +
+            ? ('indice: ' + (teleLabel(s).name || s.label || s.id) + ' · finestra: ' + (TELE_WINDOW_LABEL[w] || w) +
                (teleView === 'auto' ? ' (default per famiglia)' : ' (scelta manuale)') + ' — zero richieste di rete')
             : 'scegli un indice: la finestra si adatta alla sua famiglia — zero richieste di rete';
     }
+    function teleSyncViewControls() {
+        var vs = document.getElementById('tele-view-select');
+        var ex = teleSelectedExtra();
+        var isStatic = !!(ex && ex.window === false);
+        if (vs) {
+            vs.disabled = isStatic;
+            vs.title = isStatic
+                ? 'Finestra temporale non applicabile a una immagine di contesto'
+                : 'Finestra temporale (30g/90g/120g/12m/5y/full): filtra solo i valori gia in memoria, zero richieste di rete.';
+            var allowSsw = teleCurrentIsEvents();
+            if (vs.options) {
+                for (var i = 0; i < vs.options.length; i++) {
+                    var o = vs.options[i];
+                    if (o && o.value === 'ssw') { o.hidden = !allowSsw; o.disabled = !allowSsw; }
+                }
+            }
+            if (!isStatic && teleView && vs.value !== teleView) {
+                try { vs.value = teleView; } catch (e) { /* opzione non presente */ }
+            }
+        }
+    }
     function teleSetView(v) {
-        teleView = (v === 'full' || v === '5y' || v === '12m' || v === 'ssw') ? v : 'auto';
+        var ok = { 'auto': 1, '30g': 1, '90g': 1, '120g': 1, '12m': 1, '5y': 1, 'full': 1, 'ssw': 1 };
+        v = ok[v] ? v : 'auto';
+        if (v === 'ssw' && !teleCurrentIsEvents()) v = 'auto';
+        teleView = v;
         var sel = document.getElementById('tele-view-select');
-        if (sel && teleView !== 'auto' && sel.value !== teleView) sel.value = teleView;
+        if (sel) {
+            try { sel.value = teleView; } catch (e) { /* noop */ }
+        }
+        teleSyncViewControls();
         teleUpdateViewNote();
         if (teleState.data) teleRenderPanel();
     }
@@ -45573,12 +45697,13 @@ function renderContinuousOverlay() {
         if (isel) isel.value = '';
         teleEnsureIndexOptions();
         teleChooseDefaultIndex();
+        teleSyncViewControls();
         teleUpdateViewNote();
         if (teleState.data) teleRenderPanel();
     }
     // 1.3.0.17 - UN INDICE ALLA VOLTA. Le opzioni della tendina nascono dalle
     // serie GIA presenti in teleconnections.json (nessuna lista cablata, zero
-    // richieste di rete nuove). La finestra di default e' quella della famiglia.
+    // richieste di rete nuove). 1.3.2.12: opzioni raggruppate (optgroup).
     function teleAllSeries() {
         var d = teleState.data;
         return (d && Array.isArray(d.series)) ? d.series : [];
@@ -45588,29 +45713,58 @@ function renderContinuousOverlay() {
         for (var i = 0; i < all.length; i++) if (all[i] && all[i].id === teleIndex) return all[i];
         return null;
     }
+    function teleGroupedOptions(all, extras) {
+        var byId = {}, order = [], i;
+        all = Array.isArray(all) ? all : [];
+        extras = Array.isArray(extras) ? extras : [];
+        for (i = 0; i < all.length; i++) {
+            var sid = (all[i] && all[i].id) ? String(all[i].id) : ('serie_' + i);
+            byId[sid] = { value: sid, text: teleLabel(all[i]).name || (all[i] && all[i].label) || sid };
+            order.push(sid);
+        }
+        for (i = 0; i < extras.length; i++) {
+            var ex = extras[i];
+            if (!ex || !ex.id) continue;
+            byId[ex.id] = { value: ex.id, text: ex.name || ex.id };
+            order.push(ex.id);
+        }
+        var used = {}, out = [];
+        for (var gi = 0; gi < TELE_GROUPS.length; gi++) {
+            var grp = TELE_GROUPS[gi], items = [];
+            for (var k = 0; k < grp.ids.length; k++) {
+                var id = grp.ids[k];
+                if (byId[id] && !used[id]) { items.push(byId[id]); used[id] = 1; }
+            }
+            if (items.length) out.push({ label: grp.label, items: items });
+        }
+        var left = [];
+        for (i = 0; i < order.length; i++) if (!used[order[i]]) left.push(byId[order[i]]);
+        if (left.length) out.push({ label: 'Altri', items: left });
+        return out;
+    }
     function teleEnsureIndexOptions() {
         var sel = document.getElementById('tele-index-select');
         if (!sel) return;
         var all = teleAllSeries();
         if (!all.length) return;
-        if (sel.options.length === all.length + 1 + TELE_EXTRA_VIEWS.length) return;   // dati immutabili: già costruita
+        if (sel.getAttribute && sel.getAttribute('data-tele-built') === '1') return;   // dati immutabili: gia' costruita
+        var groups = teleGroupedOptions(all, TELE_EXTRA_VIEWS);
         var frag = document.createDocumentFragment();
         var ph = document.createElement('option');
         ph.value = ''; ph.textContent = '— scegli un indice —'; frag.appendChild(ph);
-        for (var i = 0; i < all.length; i++) {
-            var lb = teleLabel(all[i]);
-            var o = document.createElement('option');
-            o.value = all[i].id || '';
-            o.textContent = lb.name || all[i].id || ('serie ' + i);
-            frag.appendChild(o);
-        }
-        for (var j = 0; j < TELE_EXTRA_VIEWS.length; j++) {
-            var eo = document.createElement('option');
-            eo.value = TELE_EXTRA_VIEWS[j].id;
-            eo.textContent = TELE_EXTRA_VIEWS[j].name;
-            frag.appendChild(eo);
+        for (var gi = 0; gi < groups.length; gi++) {
+            var og = document.createElement('optgroup');
+            og.label = groups[gi].label;
+            for (var k = 0; k < groups[gi].items.length; k++) {
+                var it = groups[gi].items[k];
+                var o = document.createElement('option');
+                o.value = it.value; o.textContent = it.text;
+                og.appendChild(o);
+            }
+            frag.appendChild(og);
         }
         sel.innerHTML = ''; sel.appendChild(frag);
+        if (sel.setAttribute) sel.setAttribute('data-tele-built', '1');
         if (teleIndex) sel.value = teleIndex;
     }
     function teleChooseDefaultIndex() {
@@ -45625,9 +45779,12 @@ function renderContinuousOverlay() {
     }
     function teleSetIndex(id) {
         teleIndex = id || '';
-        teleView = teleFamilyWindow(teleSelectedSeries());   // default per famiglia
+        var s = teleSelectedSeries();
+        var ex = teleSelectedExtra();
+        teleView = s ? teleFamilyWindow(s) : (ex ? (teleExtraFamilyWindow(ex) || 'full') : 'auto');
         var vs = document.getElementById('tele-view-select');
-        if (vs) vs.value = teleView;
+        if (vs) { try { vs.value = teleView; } catch (e) { /* noop */ } }
+        teleSyncViewControls();
         teleUpdateViewNote();
         if (teleState.data) teleRenderPanel();
     }
@@ -45638,6 +45795,11 @@ function renderContinuousOverlay() {
           'qbo50_monthly': 'La fase del QBO a 50 hPa e il riferimento classico per l accoppiamento stratosfera-troposfera. Anche qui: contesto statistico, non deterministico.',
           'amo_monthly': 'AMO positiva modula il clima dell Atlantico e del Mediterraneo su scale multidecadali. NON e un indicatore stagionale e NON va usata per prevedere singoli eventi sull Italia.',
           'nao_monthly': 'NAO negativa: piu blocking nord-atlantico, con Centro-Sud italiano piu freddo e piovoso in media. Media statistica, non certezza per la singola giornata.',
+          'nao_daily': 'NAO giornaliera GEFS lead=0 (modello): distinta dalla NAO osservata CDAS (nao_cdas_daily, 1950->oggi). Non e una previsione e non e il NAM: il NAM a 1000 hPa e l AO CPC.',
+          'nao_cdas_daily': 'NAO OSSERVATA CDAS (Z500, 1950->oggi, baseline 1950-2000): proiezione delle anomalie di geopotenziale a 500 mb sull emisfero nord sul pattern NAO. Distinta dalla NAO GEFS lead=0 (prodotto diverso). La NAO non e il NAM (il NAM a 1000 hPa e l AO CPC).',
+          'ao_daily': 'NAM / AO a 1000 hPa (giornaliera, GEFS lead=0): il Northern Annular Mode a 1000 hPa e l Arctic Oscillation CPC (EOF1 di Z1000 a nord di 20N). Questa e l analisi del modello GEFS (lead=0, member=0), NON la serie osservata CDAS (scheda dedicata): se i valori differiscono non e un errore. Non e il NAM stratosferico a 10 hPa (serve rianalisi/ERA5).',
+          'ao_monthly': 'NAM / AO a 1000 hPa (mensile, CPC 1950->oggi): il Northern Annular Mode a 1000 hPa e l Arctic Oscillation CPC. Non e il NAM stratosferico a 10 hPa (profilo verticale non disponibile senza rianalisi/ERA5 con token).',
+          'ao_cdas_observed': 'NAM / AO a 1000 hPa OSSERVATO CDAS (Z1000, 1950->oggi, baseline 1979-2000): il NAM a 1000 hPa e l Arctic Oscillation CPC. NON e il NAM stratosferico a 10 hPa.',
           'pna_daily': 'PNA e un modo del Pacifico-Nord America: per l Italia e SOLO contesto teleconnettivo, non un predittore diretto.',
           'ssw_events': 'Date centrali degli SSW maggiori dal 1958. Lacuna real-time dichiarata: il catalogo CSL/SSWC e storico e non fornisce eventi in tempo reale.'
         };
@@ -45690,12 +45852,16 @@ function renderContinuousOverlay() {
         return null;
     }
     // 1.3.0.14 - nome in maiuscolo/minuscolo normale + riga di significato
-    // in italiano per TUTTE le 22 serie (non solo le 6 schede dedicate).
+    // in italiano per TUTTE le serie (non solo le 6 schede dedicate).
     var TELE_LABELS = {
-        ao_daily: { name: 'Oscillazione Artica (AO) — giornaliera',
-            meaning: 'Fase positiva: vortice polare piu compatto e aria fredda contenuta a nord; fase negativa: piu blocking e irruzioni fredde verso l Europa. Indice standardizzato, non previsione.' },
-        nao_daily: { name: 'Oscillazione Nord Atlantica (NAO) — giornaliera',
-            meaning: 'NAO negativa: piu blocking nord-atlantico, con Centro-Sud italiano piu freddo e piovoso in media. Media statistica, non certezza per la singola giornata.' },
+        ao_daily: { name: 'NAM / AO 1000 hPa — giornaliera (GEFS lead 0)',
+            meaning: 'Il Northern Annular Mode (NAM) a 1000 hPa e\' l\'Arctic Oscillation (AO) CPC (EOF1 di Z1000 a nord di 20N). Questa serie e\' l\'analisi GEFS lead=0 (modello), distinta dalla serie osservata CDAS. Non e\' il NAM stratosferico a 10 hPa (serve rianalisi/ERA5).' },
+        ao_monthly: { name: 'NAM / AO 1000 hPa — mensile (CPC)',
+            meaning: 'NAM / AO a 1000 hPa mensile (CPC, 1950->oggi): il Northern Annular Mode a 1000 hPa e\' l\'Arctic Oscillation CPC. Non e\' il NAM stratosferico a 10 hPa.' },
+        nao_daily: { name: 'NAO — giornaliera (GEFS lead 0)',
+            meaning: 'NAO giornaliera dal modello GEFS lead=0 (non osservata): distinta dalla NAO osservata CDAS. NAO negativa: piu blocking nord-atlantico, Centro-Sud italiano piu freddo e piovoso in media. Media statistica, non certezza per la singola giornata.' },
+        nao_cdas_daily: { name: 'NAO osservata — giornaliera (CPC CDAS, 500 hPa)',
+            meaning: 'NAO OSSERVATA CDAS (Z500, 1950->oggi, baseline 1950-2000): distinta dalla NAO GEFS lead=0. NAO negativa: piu blocking nord-atlantico, Centro-Sud italiano piu freddo e piovoso in media. Media statistica, non previsione.' },
         nao_monthly: { name: 'Oscillazione Nord Atlantica (NAO) — mensile',
             meaning: 'NAO negativa: piu blocking nord-atlantico, con Centro-Sud italiano piu freddo e piovoso in media. Media statistica, non certezza per la singola giornata.' },
         ea_monthly: { name: 'Modello East Atlantic (EA) — mensile',
@@ -45705,7 +45871,7 @@ function renderContinuousOverlay() {
         epnp_monthly: { name: 'Modello East Pacific / North Pacific (EP-NP) — mensile',
             meaning: 'Modello del Pacifico orientale e settentrionale: contesto per la circolazione nord-americana, non un predittore diretto per l Italia.' },
         pna_monthly: { name: 'Modello Pacifico / Nord America (PNA) — mensile',
-            meaning: 'Modello del Pacifico-Nord America: per l Italia e solo contesto teleconnettivo. I punti dicembre-febbraio sono evidenziati e la loro media e indicata in didascalia.' },
+            meaning: 'Modello del Pacifico-Nord America: per l Italia e solo contesto teleconnettivo. I punti dicembre-febbraio sono evidenziati (rombo giallo) e la loro media e indicata nella legenda del grafico.' },
         eawr_monthly: { name: 'Modello East Atlantic / West Russia (EAWR) — mensile',
             meaning: 'Modello Atlantico orientale / Russia occidentale: influenza su temperature e precipitazioni europee tramite blocking. Contesto statistico.' },
         scand_monthly: { name: 'Modello Scandinavia (SCAND) — mensile',
@@ -45733,7 +45899,7 @@ function renderContinuousOverlay() {
         amo_monthly: { name: 'Oscillazione Multidecadale Atlantica (AMO)',
             meaning: 'AMO positiva modula il clima dell Atlantico e del Mediterraneo su scale multidecadali. NON e un indicatore stagionale e NON va usata per prevedere singoli eventi sull Italia.' },
         pna_daily: { name: 'Modello Pacifico / Nord America (PNA) — giornaliero',
-            meaning: 'PNA e un modo del Pacifico-Nord America: per l Italia e SOLO contesto teleconnettivo, non un predittore diretto. I giorni DJF sono evidenziati.' },
+            meaning: 'PNA e un modo del Pacifico-Nord America: per l Italia e SOLO contesto teleconnettivo, non un predittore diretto. I giorni DJF sono evidenziati (rombo giallo).' },
         ssw_events: { name: 'Riscaldamenti stratosferici improvvisi (SSW) — eventi maggiori',
             meaning: 'Date centrali degli SSW maggiori dal 1958: catalogo storico CSL/SSWC, non fornisce eventi in tempo reale.' }
     };
@@ -45790,6 +45956,15 @@ function renderContinuousOverlay() {
             provenance: raw ? ('unità dichiarata dal JSON: ' + raw) : 'unità NON dichiarata dal JSON'
         };
     }
+    function teleUnitShort(s) {
+        var u = teleUnit(s);
+        var t = (u && u.text) ? String(u.text) : '';
+        if (t.indexOf('σ') === 0) return 'σ';
+        if (t.indexOf('°C') === 0) return '°C';
+        if (t === 'm/s') return 'm/s';
+        if (t === 'eventi') return 'eventi';
+        return t || '';
+    }
     function teleUnitForId(id) {
         var s = teleSeries(id);
         if (s) return teleUnit(s);
@@ -45816,71 +45991,480 @@ function renderContinuousOverlay() {
             (s && s.source ? ' · fonte: ' + s.source : '') +
             (u.note ? ' · ' + u.note : '');
     }
+    // 1.3.2.12 - date leggibili (UTC) e formattazione valori.
+    var TELE_MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+    function telePad2(n) { return (n < 10 ? '0' : '') + n; }
+    function teleDateParts(ts) {
+        var d = new Date(Number(ts));
+        return {
+            dd: telePad2(d.getUTCDate()), mm: telePad2(d.getUTCMonth() + 1),
+            yyyy: String(d.getUTCFullYear()), yy: String(d.getUTCFullYear()).slice(-2),
+            mmm: TELE_MONTHS[d.getUTCMonth()]
+        };
+    }
+    function teleFmtDay(ts) {
+        if (!isFinite(Number(ts))) return 'n/d';
+        var p = teleDateParts(ts); return p.dd + '/' + p.mm + '/' + p.yyyy;
+    }
+    function teleFmtDayMonth(ts) { var p = teleDateParts(ts); return p.dd + '/' + p.mm; }
+    function teleFmtMonthNum(ts) { var p = teleDateParts(ts); return p.mm + '/' + p.yyyy; }
+    function teleFmtMonthShort(ts) { var p = teleDateParts(ts); return p.mmm + ' ' + p.yy; }
+    function teleFmtIsoDay(str) {
+        if (!str) return 'n/d';
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(str));
+        return m ? (m[3] + '/' + m[2] + '/' + m[1]) : String(str);
+    }
+    function teleFmtSigned(v, digits) {
+        var n = Number(v);
+        if (!isFinite(n)) return 'n/d';
+        var d = (digits === undefined) ? 2 : digits;
+        var p = Math.pow(10, d);
+        var r = Math.round(n * p) / p;
+        if (r === 0) r = 0;
+        return (r > 0 ? '+' : '') + r.toFixed(d);
+    }
+    // 1.3.2.12 - "ultimo dato" (dato) distinto da "file sorgente aggiornato".
+    function teleLastTsOf(s) {
+        var arr = (s && Array.isArray(s.values)) ? s.values : [];
+        var last = null;
+        for (var i = 0; i < arr.length; i++) {
+            var t = Number(arr[i] && arr[i][0]);
+            if (isFinite(t) && (last === null || t > last)) last = t;
+        }
+        return last;
+    }
     function teleStamp(s) {
         var d = teleState.data || {};
-        var u = teleUnit(s || {});
+        s = s || {};
+        var u = teleUnit(s);
+        var lastDay = '';
+        if (s.last_valid_date) lastDay = teleFmtIsoDay(s.last_valid_date);
+        else {
+            var lt = teleLastTsOf(s);
+            if (lt !== null) lastDay = teleFmtDay(lt);
+        }
+        var partial = !!(s.source_status && s.source_status !== 'current');
+        var lm = s.last_modified ? synFmtIso(s.last_modified) : 'non dichiarato dalla fonte';
         return 'fonte ' + synEsc(s.source || d.source || 'n/d') +
             ' · licenza ' + synEsc(s.license || d.license || 'n/d') +
-            ' · ultimo aggiornamento ' + synEsc(s.last_modified || 'n/d') +
+            ' · <b>ultimo dato</b> ' + synEsc(lastDay || 'n/d') +
+            (partial ? ' <span class="syn-discard">(serie parziale: ' + synEsc(s.source_status_note || s.source_status) + ')</span>' : '') +
+            ' · <b>file sorgente aggiornato</b> ' + synEsc(lm) +
             ' · unità ' + synEsc(u.text) +
             (u.raw ? ' (JSON: ' + synEsc(u.raw) + ')' : '') +
             (u.baseline ? ' · baseline ' + synEsc(u.baseline) : '') +
-            (u.note ? ' · ' + synEsc(u.note) : '');
+            (u.note ? ' · ' + synEsc(u.note) : '') +
+            (s.source_url ? ' · <a href="' + synEsc(s.source_url) + '" target="_blank" rel="noopener">sorgente</a>' : '');
+    }
+    // ===================================================================
+    // 1.3.2.12 - RENDERER SVG UNICO PER TUTTI I GRAFICI A SERIE.
+    // Un solo costruttore (teleVizChartHtml) per le 24 serie di
+    // teleconnections.json e per la scheda NAM/AO CDAS osservato; la timeline
+    // SSW usa lo stesso strato di interazione (teleVizCharts/teleVizShow).
+    // Tick X adattivi (giorni/mesi/anni), tick Y "belli", zero line, punto
+    // finale datato, max/min datati, aria-label con dati, tooltip su
+    // pointer/touch e tastiera (frecce/Home/End/Esc).
+    // ===================================================================
+    var TELE_VIZ_W = 640, TELE_VIZ_H = 234, TELE_VIZ_L = 54, TELE_VIZ_R = 14, TELE_VIZ_T = 18, TELE_VIZ_B = 46;
+    var teleVizCharts = {};
+    function teleNiceStep(range, target) {
+        if (!(range > 0)) return 1;
+        var raw = range / (target || 4);
+        var mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+        var norm = raw / mag;
+        var step = norm <= 1 ? 1 : (norm <= 2 ? 2 : (norm <= 2.5 ? 2.5 : (norm <= 5 ? 5 : 10)));
+        return step * mag;
+    }
+    function teleYScale(vals) {
+        var minY = vals[0][1], maxY = vals[0][1], i;
+        for (i = 1; i < vals.length; i++) {
+            if (vals[i][1] < minY) minY = vals[i][1];
+            if (vals[i][1] > maxY) maxY = vals[i][1];
+        }
+        if (maxY - minY < 1e-9) { minY -= 1; maxY += 1; }
+        var pad = (maxY - minY) * 0.08;
+        var step = teleNiceStep((maxY - minY) * 1.16, 4);
+        var yMin = Math.floor((minY - pad) / step) * step;
+        var yMax = Math.ceil((maxY + pad) / step) * step;
+        var ticks = [];
+        for (var k = 0; k < 14; k++) {
+            var v = Math.round((yMin + k * step) * 1e9) / 1e9;
+            if (v > yMax + 1e-9) break;
+            ticks.push(v);
+        }
+        return { yMin: yMin, yMax: yMax, step: step, ticks: ticks };
+    }
+    function teleAxisNum(v, step) {
+        var d = 0;
+        if (step >= 1) d = (Math.abs(step - Math.round(step)) < 1e-9) ? 0 : 1;
+        else if (step >= 0.1) d = 1;
+        else d = 2;
+        var r = Math.round(v * Math.pow(10, d)) / Math.pow(10, d);
+        if (r === 0) r = 0;
+        return r.toFixed(d);
+    }
+    function teleTickList(minX, maxX) {
+        if (!(maxX > minX)) return [];
+        var cands = [
+            { u: 'd', n: 1 }, { u: 'd', n: 2 }, { u: 'd', n: 7 }, { u: 'd', n: 14 },
+            { u: 'm', n: 1 }, { u: 'm', n: 2 }, { u: 'm', n: 3 }, { u: 'm', n: 6 },
+            { u: 'y', n: 1 }, { u: 'y', n: 2 }, { u: 'y', n: 5 }, { u: 'y', n: 10 },
+            { u: 'y', n: 20 }, { u: 'y', n: 25 }, { u: 'y', n: 50 }, { u: 'y', n: 100 }
+        ];
+        var spanDays = (maxX - minX) / TELE_DAY;
+        function build(c) {
+            var out = [], t, d, k;
+            if (c.u === 'd') {
+                var step = c.n * TELE_DAY;
+                t = Math.ceil(minX / step) * step;
+                for (; t <= maxX + 1; t += step) out.push(t);
+            } else if (c.u === 'm') {
+                d = new Date(minX);
+                var y = d.getUTCFullYear(), mo = d.getUTCMonth();
+                if (Date.UTC(y, mo, 1) < minX) { mo += 1; if (mo > 11) { mo = 0; y += 1; } }
+                var idx = y * 12 + mo;
+                var rem = idx % c.n;
+                if (rem !== 0) idx += (c.n - rem);
+                for (k = 0; k < 500; k++) {
+                    t = Date.UTC(Math.floor(idx / 12), idx % 12, 1);
+                    if (t > maxX) break;
+                    if (t >= minX) out.push(t);
+                    idx += c.n;
+                }
+            } else {
+                d = new Date(minX);
+                var y0 = d.getUTCFullYear();
+                if (Date.UTC(y0, 0, 1) < minX) y0 += 1;
+                y0 = Math.ceil(y0 / c.n) * c.n;
+                for (var yy = y0; Date.UTC(yy, 0, 1) <= maxX; yy += c.n) out.push(Date.UTC(yy, 0, 1));
+            }
+            return out;
+        }
+        function label(t, c) {
+            if (c.u === 'd') {
+                if (spanDays <= 120) return teleFmtDayMonth(t);
+                var p = teleDateParts(t);
+                return p.dd + '/' + p.mm + '/' + p.yy;
+            }
+            if (c.u === 'm') {
+                if (c.n === 1 && spanDays <= 200) return teleDateParts(t).mmm;
+                return teleFmtMonthShort(t);
+            }
+            return teleDateParts(t).yyyy;
+        }
+        for (var i = 0; i < cands.length; i++) {
+            var cc = cands[i];
+            var ts = build(cc);
+            if (ts.length >= 2 && ts.length <= 7) {
+                return ts.map(function (t) { return { t: t, label: label(t, cc) }; });
+            }
+        }
+        return [{ t: minX, label: teleDateParts(minX).yyyy }, { t: maxX, label: teleDateParts(maxX).yyyy }];
+    }
+    function teleVizSummary(vals, gran, unitShort) {
+        var n = vals.length, maxI = 0, minI = 0, i;
+        for (i = 1; i < n; i++) {
+            if (vals[i][1] > vals[maxI][1]) maxI = i;
+            if (vals[i][1] < vals[minI][1]) minI = i;
+        }
+        var lastI = n - 1;
+        function date(t) { return gran === 'month' ? teleFmtMonthNum(t) : teleFmtDay(t); }
+        var u = unitShort ? (' ' + unitShort) : '';
+        var period;
+        if (gran === 'month') {
+            period = teleFmtMonthNum(vals[0][0]) + '–' + teleFmtMonthNum(vals[lastI][0]);
+        } else {
+            var y0 = teleDateParts(vals[0][0]).yyyy, y1 = teleDateParts(vals[lastI][0]).yyyy;
+            period = (y0 === y1)
+                ? (teleFmtDayMonth(vals[0][0]) + '–' + teleFmtDay(vals[lastI][0]))
+                : (teleFmtDay(vals[0][0]) + '–' + teleFmtDay(vals[lastI][0]));
+        }
+        return {
+            n: n, maxI: maxI, minI: minI, lastI: lastI, period: period,
+            last: teleFmtSigned(vals[lastI][1]) + u + ' il ' + date(vals[lastI][0]),
+            max: teleFmtSigned(vals[maxI][1]) + u + ' il ' + date(vals[maxI][0]),
+            min: teleFmtSigned(vals[minI][1]) + u + ' il ' + date(vals[minI][0]),
+            lastDate: date(vals[lastI][0]), maxDate: date(vals[maxI][0]), minDate: date(vals[minI][0])
+        };
+    }
+    function teleVizChartHtml(key, vals, opts) {
+        opts = opts || {};
+        vals = teleCleanVals(vals);
+        if (!vals.length) return '';
+        var n = vals.length;
+        var gran = opts.granularity === 'month' ? 'month' : 'day';
+        var unitShort = opts.unitShort || '';
+        var g = { W: TELE_VIZ_W, H: TELE_VIZ_H, L: TELE_VIZ_L, R: TELE_VIZ_R, T: TELE_VIZ_T, B: TELE_VIZ_B };
+        g.minX = vals[0][0]; g.maxX = vals[n - 1][0];
+        if (!(g.maxX > g.minX)) g.maxX = g.minX + TELE_DAY;
+        var ys = teleYScale(vals);
+        g.yMin = ys.yMin; g.yMax = ys.yMax;
+        var X = function (t) { return g.L + ((t - g.minX) / (g.maxX - g.minX)) * (g.W - g.L - g.R); };
+        var Y = function (v) { return g.T + ((g.yMax - v) / (g.yMax - g.yMin)) * (g.H - g.T - g.B); };
+        var sum = teleVizSummary(vals, gran, unitShort);
+        var hits = [], i;
+        for (i = 0; i < n; i++) hits.push(X(vals[i][0]).toFixed(1) + ',' + Y(vals[i][1]).toFixed(1));
+        var poly = hits.join(' ');
+        var aria = (opts.title || key) + ', ' + sum.period + ', ' + n + ' valori: ultimo ' + sum.last +
+            '; massimo ' + sum.max + '; minimo ' + sum.min + '.';
+        var s = '<div class="syn-chart-wrap">' +
+            '<svg class="syn-tele-svg" viewBox="0 0 ' + g.W + ' ' + g.H + '" role="img" tabindex="0" data-tele-chart="' + synEsc(key) +
+            '" data-tele-pts="' + n + '" aria-label="' + synEsc(aria) + '"' +
+            ' onpointermove="teleVizPointer(event,this)" onpointerdown="teleVizPointer(event,this)"' +
+            ' onclick="teleVizPin(event,this)" onpointerleave="teleVizLeave(this)" onblur="teleVizLeave(this)"' +
+            ' onfocus="teleVizFocus(this)" onkeydown="teleVizKey(event,this)">' +
+            '<title>' + synEsc(opts.tooltipMeta || aria) + '</title>' +
+            '<desc>' + synEsc(aria) + '</desc>' +
+            '<rect x="' + g.L + '" y="' + g.T + '" width="' + (g.W - g.L - g.R) + '" height="' + (g.H - g.T - g.B) + '" fill="#0b1220" stroke="#334155"/>';
+        for (var yi = 0; yi < ys.ticks.length; yi++) {
+            var yv = ys.ticks[yi], yp = Y(yv);
+            var zero = (Math.abs(yv) < 1e-9);
+            s += '<line x1="' + g.L + '" y1="' + yp.toFixed(1) + '" x2="' + (g.W - g.R) + '" y2="' + yp.toFixed(1) +
+                '" stroke="' + (zero ? '#64748b' : '#1e293b') + '" stroke-width="1"' + (zero ? ' stroke-dasharray="4 3"' : '') + '/>';
+            s += '<text x="' + (g.L - 5) + '" y="' + (yp + 3.5).toFixed(1) + '" fill="#94a3b8" font-size="10" text-anchor="end">' +
+                synEsc(teleAxisNum(yv, ys.step)) + '</text>';
+        }
+        s += '<text x="' + g.L + '" y="' + (g.T - 6) + '" fill="#94a3b8" font-size="10">unità: ' +
+            synEsc(unitShort || opts.unitText || 'n/d') + '</text>';
+        var tx = teleTickList(g.minX, g.maxX);
+        for (var xi = 0; xi < tx.length; xi++) {
+            var xp = X(tx[xi].t);
+            s += '<line x1="' + xp.toFixed(1) + '" y1="' + g.T + '" x2="' + xp.toFixed(1) + '" y2="' + (g.H - g.B) +
+                '" stroke="#1e293b" stroke-width="1"/>';
+            var anch = 'middle';
+            if (xp < g.L + 18) anch = 'start';
+            if (xp > g.W - g.R - 18) anch = 'end';
+            s += '<text x="' + xp.toFixed(1) + '" y="' + (g.H - g.B + 15) + '" fill="#94a3b8" font-size="10" text-anchor="' + anch +
+                '" data-tele-tick="1">' + synEsc(tx[xi].label) + '</text>';
+        }
+        s += '<text x="' + ((g.L + g.W - g.R) / 2).toFixed(1) + '" y="' + (g.H - 6) + '" fill="#94a3b8" font-size="10" text-anchor="middle">tempo (UTC)</text>';
+        s += '<polyline points="' + poly + '" fill="none" stroke="' + (opts.color || '#7dd3fc') + '" stroke-width="2"/>';
+        if (opts.djf) {
+            for (var di = 0; di < n; di++) {
+                var md = new Date(vals[di][0]).getUTCMonth() + 1;
+                if (md === 12 || md === 1 || md === 2) {
+                    var dx = X(vals[di][0]), dy = Y(vals[di][1]);
+                    s += '<polygon points="' + dx.toFixed(1) + ',' + (dy - 3.6).toFixed(1) + ' ' + (dx + 3.6).toFixed(1) + ',' +
+                        dy.toFixed(1) + ' ' + dx.toFixed(1) + ',' + (dy + 3.6).toFixed(1) + ' ' + (dx - 3.6).toFixed(1) + ',' +
+                        dy.toFixed(1) + '" fill="#fbbf24" stroke="#0f172a" stroke-width="1"/>';
+                }
+            }
+        }
+        // annotazioni datate: max, min, ultimo (etichette brevi gg/mm; le date
+        // complete sono nella riga "Periodo ..." e in aria-label).
+        function ann(idx, color, lab) {
+            var px = X(vals[idx][0]), py = Y(vals[idx][1]);
+            s += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="3" fill="' + color + '" stroke="#0f172a" stroke-width="1"/>';
+            var dshort = (gran === 'month') ? teleFmtMonthShort(vals[idx][0]) : teleFmtDayMonth(vals[idx][0]);
+            var txt = dshort + ' ' + teleFmtSigned(vals[idx][1], 2);
+            var cx = Math.max(g.L + 30, Math.min(g.W - g.R - 30, px));
+            var cy = py + (lab === 'min' ? 14 : -7);
+            if (cy < g.T + 11) cy = py + 14;
+            if (cy > g.H - g.B - 2) cy = py - 6;
+            s += '<text x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" fill="' + color + '" font-size="10" font-weight="600" text-anchor="middle">' +
+                synEsc(txt) + '</text>';
+        }
+        ann(sum.maxI, '#fbbf24', 'max');
+        if (sum.minI !== sum.maxI) ann(sum.minI, '#fb7185', 'min');
+        if (sum.lastI !== sum.maxI && sum.lastI !== sum.minI) ann(sum.lastI, '#7dd3fc', 'last');
+        s += '<g data-tele-hover="1" style="display:none">' +
+            '<line data-tele-cross="1" x1="' + g.L + '" y1="' + g.T + '" x2="' + g.L + '" y2="' + (g.H - g.B) + '" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3"/>' +
+            '<circle data-tele-dot="1" cx="0" cy="0" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>' +
+            '<text data-tele-label="1" x="0" y="0" fill="#f8fafc" font-size="10" font-weight="600"></text></g>';
+        s += '</svg><div class="syn-chart-tip" data-tele-tip="1"></div></div>';
+        teleVizCharts[key] = {
+            key: key, kind: 'line', vals: vals, times: vals.map(function (p) { return p[0]; }),
+            geo: g, granularity: gran, unitShort: unitShort, title: opts.title || '',
+            maxI: sum.maxI, minI: sum.minI, lastI: sum.lastI
+        };
+        return s;
+    }
+    function teleVizModelFromEl(el) {
+        if (!el || !el.getAttribute) return null;
+        var key = el.getAttribute('data-tele-chart');
+        return key ? (teleVizCharts[key] || null) : null;
+    }
+    function teleNearestIndex(times, t) {
+        var lo = 0, hi = times.length - 1;
+        if (!times.length) return -1;
+        if (t <= times[0]) return 0;
+        if (t >= times[hi]) return hi;
+        while (hi - lo > 1) {
+            var mid = (lo + hi) >> 1;
+            if (times[mid] <= t) lo = mid; else hi = mid;
+        }
+        return (t - times[lo] <= times[hi] - t) ? lo : hi;
+    }
+    function teleVizIndexForX(m, x) {
+        var g = m.geo;
+        var frac = (x - g.L) / ((g.W - g.L - g.R) || 1);
+        if (frac < 0) frac = 0;
+        if (frac > 1) frac = 1;
+        var t = g.minX + frac * (g.maxX - g.minX);
+        return teleNearestIndex(m.times, t);
+    }
+    function teleVizTipText(m, idx) {
+        if (!m || !m.vals || !m.vals[idx]) return '';
+        if (m.kind === 'events') {
+            var ev = m.events[idx] || {};
+            return teleFmtDay(ev.ts) + ' · ' + (ev.name || 'evento') + (ev.reanalysis ? ' · ' + ev.reanalysis : '');
+        }
+        var p = m.vals[idx];
+        var d = (m.granularity === 'month') ? teleFmtMonthNum(p[0]) : teleFmtDay(p[0]);
+        return d + ' · ' + teleFmtSigned(p[1]) + (m.unitShort ? ' ' + m.unitShort : '');
+    }
+    function teleVizCoords(m, idx) {
+        var g = m.geo;
+        var p = m.vals[idx];
+        var x = g.L + ((p[0] - g.minX) / ((g.maxX - g.minX) || 1)) * (g.W - g.L - g.R);
+        var y = (m.kind === 'events') ? m.baseY : (g.T + ((g.yMax - p[1]) / ((g.yMax - g.yMin) || 1)) * (g.H - g.T - g.B));
+        return { x: x, y: y };
+    }
+    function teleVizShow(el, idx, clientY) {
+        var m = teleVizModelFromEl(el);
+        if (!m || !m.vals || !m.vals.length) return;
+        idx = Number(idx);
+        if (!isFinite(idx)) idx = m.vals.length - 1;
+        idx = Math.max(0, Math.min(m.vals.length - 1, Math.round(idx)));
+        var c = teleVizCoords(m, idx);
+        var hover = el.querySelector ? el.querySelector('[data-tele-hover]') : null;
+        if (hover && hover.style) hover.style.display = '';
+        var cross = el.querySelector ? el.querySelector('[data-tele-cross]') : null;
+        if (cross && cross.setAttribute) { cross.setAttribute('x1', c.x.toFixed(1)); cross.setAttribute('x2', c.x.toFixed(1)); }
+        var dot = el.querySelector ? el.querySelector('[data-tele-dot]') : null;
+        if (dot && dot.setAttribute) { dot.setAttribute('cx', c.x.toFixed(1)); dot.setAttribute('cy', c.y.toFixed(1)); }
+        // 1.3.2.12: il testo del punto attivo vive SOLO nel tooltip HTML
+        // (.syn-chart-tip): l'eventuale <text data-tele-label> resta vuoto
+        // per non sovrapporre due etichette nello stesso punto.
+        var lab = el.querySelector ? el.querySelector('[data-tele-label]') : null;
+        if (lab && lab.textContent !== undefined) lab.textContent = '';
+        var txt = teleVizTipText(m, idx);
+        if (el.setAttribute) el.setAttribute('data-tele-active', String(idx));
+        var wrap = el.parentNode;
+        var tip = (wrap && wrap.querySelector) ? wrap.querySelector('[data-tele-tip]') : null;
+        if (tip) {
+            tip.textContent = txt;
+            if (tip.style) tip.style.display = 'block';
+            if (wrap && typeof wrap.getBoundingClientRect === 'function' && typeof tip.offsetWidth === 'number') {
+                var wr = wrap.getBoundingClientRect();
+                var sr = (typeof el.getBoundingClientRect === 'function') ? el.getBoundingClientRect() : wr;
+                var sx = (sr.left - wr.left) + (c.x / m.geo.W) * sr.width;
+                var sy = (typeof clientY === 'number') ? (clientY - wr.top) : ((sr.top - wr.top) + (c.y / m.geo.H) * sr.height);
+                var tipX = sx + 10;
+                if (tipX + tip.offsetWidth > wr.width - 2) tipX = sx - tip.offsetWidth - 10;
+                if (tipX < 2) tipX = 2;
+                var tipY = sy - tip.offsetHeight - 10;
+                if (tipY < 2) tipY = sy + 14;
+                if (tip.style) {
+                    tip.style.left = Math.max(2, tipX).toFixed(0) + 'px';
+                    tip.style.top = Math.max(2, Math.min(wr.height - tip.offsetHeight - 2, tipY)).toFixed(0) + 'px';
+                }
+            }
+        }
+    }
+    function teleVizHide(el) {
+        if (!el) return;
+        var hover = el.querySelector ? el.querySelector('[data-tele-hover]') : null;
+        if (hover && hover.style) hover.style.display = 'none';
+        var wrap = el.parentNode;
+        var tip = (wrap && wrap.querySelector) ? wrap.querySelector('[data-tele-tip]') : null;
+        if (tip && tip.style) tip.style.display = 'none';
+        if (el.removeAttribute) el.removeAttribute('data-tele-active');
+    }
+    function teleVizPointer(e, el) {
+        if (!e || !el) return;
+        var m = teleVizModelFromEl(el);
+        if (!m) return;
+        var cx = (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
+        var cy = (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY;
+        if (typeof cx !== 'number') return;
+        var r = (typeof el.getBoundingClientRect === 'function') ? el.getBoundingClientRect() : null;
+        if (!r || !r.width) return;
+        var x = (cx - r.left) / r.width * m.geo.W;
+        var idx = teleVizIndexForX(m, x);
+        teleVizShow(el, idx, cy);
+    }
+    function teleVizLeave(el) {
+        if (!el) return;
+        var pin = el.getAttribute ? el.getAttribute('data-tele-pin') : null;
+        if (pin !== null && pin !== '') teleVizShow(el, Number(pin));
+        else teleVizHide(el);
+    }
+    function teleVizPin(e, el) {
+        if (!el) return;
+        var m = teleVizModelFromEl(el);
+        if (!m) return;
+        var idx;
+        var cx = e ? e.clientX : null;
+        if (typeof cx === 'number' && typeof el.getBoundingClientRect === 'function') {
+            var r = el.getBoundingClientRect();
+            if (r && r.width) idx = teleVizIndexForX(m, (cx - r.left) / r.width * m.geo.W);
+        }
+        if (idx === undefined) {
+            idx = Number(el.getAttribute ? el.getAttribute('data-tele-active') : '');
+            if (!isFinite(idx)) idx = m.vals.length - 1;
+        }
+        if (el.setAttribute) el.setAttribute('data-tele-pin', String(idx));
+        teleVizShow(el, idx);
+    }
+    function teleVizFocus(el) {
+        if (!el) return;
+        var m = teleVizModelFromEl(el);
+        if (!m) return;
+        var pin = el.getAttribute ? el.getAttribute('data-tele-pin') : null;
+        var idx = (pin !== null && pin !== '') ? Number(pin) : Number(el.getAttribute ? el.getAttribute('data-tele-active') : '');
+        if (!isFinite(idx)) idx = m.vals.length - 1;
+        teleVizShow(el, idx);
+    }
+    function teleVizKey(e, el) {
+        if (!e || !el) return;
+        var m = teleVizModelFromEl(el);
+        if (!m) return;
+        var pin = el.getAttribute ? el.getAttribute('data-tele-pin') : null;
+        var cur = (pin !== null && pin !== '') ? Number(pin) : Number(el.getAttribute ? el.getAttribute('data-tele-active') : '');
+        if (!isFinite(cur)) cur = m.vals.length - 1;
+        var next = cur, k = e.key;
+        if (k === 'ArrowRight') next = Math.min(m.vals.length - 1, cur + 1);
+        else if (k === 'ArrowLeft') next = Math.max(0, cur - 1);
+        else if (k === 'Home') next = 0;
+        else if (k === 'End') next = m.vals.length - 1;
+        else if (k === 'Escape') {
+            if (el.removeAttribute) el.removeAttribute('data-tele-pin');
+            teleVizHide(el);
+            return;
+        } else return;
+        if (e.preventDefault) e.preventDefault();
+        if (el.setAttribute) el.setAttribute('data-tele-pin', String(next));
+        teleVizShow(el, next);
     }
     function teleChart(s) {
         if (!s) return '<div class="syn-msg">non disponibile — motivo: serie assente dal JSON.</div>';
-        var vals = teleWindowValues(s).filter(function (v) {
-            return Array.isArray(v) && isFinite(Number(v[0])) && isFinite(Number(v[1]));
-        });
+        var vals = teleCleanVals(teleWindowValues(s));
         if (!vals.length) return '<div class="syn-msg">non disponibile — motivo: nessun valore valido nella serie.</div>';
         if (vals.length < 2) {
             return '<div class="syn-msg">' + vals.length + ' punto nella finestra selezionata (' + synEsc(s.id || 'n/d') +
                 '): la vista completa e piu informativa. Nessun grafico a un solo punto.</div>';
         }
-        var xs = vals.map(function (v) { return Number(v[0]); });
-        var ys = vals.map(function (v) { return Number(v[1]); });
-        var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
-        var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
-        if (minY === maxY) { minY -= 1; maxY += 1; }
-        // 1.3.0.17 - grafico PIU LEGGIBILE: mosaicatura maggiore, font 11-12,
-        // etichette d'asse esplicite e valore dell'ultimo punto in evidenza.
-        // Formule, scala e dati INVARIATI: cambia solo la resa.
-        var W = 640, H = 210, L = 58, R = 14, T = 16, B = 42;
-        function X(v) { return L + ((v - minX) / ((maxX - minX) || 1)) * (W - L - R); }
-        function Y(v) { return T + ((maxY - v) / (maxY - minY)) * (H - T - B); }
+        var id = String(s.id || 'serie');
+        var lb = teleLabel(s);
         var u = teleUnit(s);
-        // 1.3.0.36 - tooltip nativo SVG: unita', provenienza e baseline.
-        var svg = '<svg class="syn-tele-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
-            synEsc(s.label || s.id || '') + ' — unità ' + synEsc(u.text) + '"><title>' + synEsc(teleTooltip(s)) + '</title>';
-        svg += '<rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '" fill="#0b1220" stroke="#334155"/>';
-        if (minY < 0 && maxY > 0) {
-            svg += '<line x1="' + L + '" y1="' + Y(0).toFixed(1) + '" x2="' + (W - R) + '" y2="' + Y(0).toFixed(1) + '" stroke="#64748b" stroke-width="1" stroke-dasharray="4 3"/>';
-        }
-        var poly = vals.map(function (v) { return X(Number(v[0])).toFixed(1) + ',' + Y(Number(v[1])).toFixed(1); }).join(' ');
-        svg += '<polyline points="' + poly + '" fill="none" stroke="#7dd3fc" stroke-width="2"/>';
-        var djf = (String(s.id || '').indexOf('pna_') === 0) ? teleDjfMean(vals) : null;
-        if (djf) {
-            for (var d = 0; d < vals.length; d++) {
-                var md = new Date(Number(vals[d][0])).getUTCMonth() + 1;
-                if (md === 12 || md === 1 || md === 2) {
-                    svg += '<circle cx="' + X(Number(vals[d][0])).toFixed(1) + '" cy="' + Y(Number(vals[d][1])).toFixed(1) +
-                        '" r="3" fill="#fbbf24" stroke="none"/>';
-                }
-            }
-        }
-        // etichette asse + valori (font 11-12)
-        svg += '<text x="2" y="' + (T + 11) + '" fill="#94a3b8" font-size="11">' + synEsc(maxY.toFixed(2)) + '</text>';
-        svg += '<text x="2" y="' + (H - B + 11) + '" fill="#94a3b8" font-size="11">' + synEsc(minY.toFixed(2)) + '</text>';
-        svg += '<text x="2" y="' + (T - 4) + '" fill="#94a3b8" font-size="11">asse Y: ' + synEsc(u.text) + '</text>';
-        svg += '<text x="' + L + '" y="' + (H - 22) + '" fill="#94a3b8" font-size="11">' + synFmtIso(minX).slice(0, 10) + '</text>';
-        svg += '<text x="' + (W - R) + '" y="' + (H - 22) + '" fill="#94a3b8" font-size="11" text-anchor="end">' + synFmtIso(maxX).slice(0, 10) + '</text>';
-        svg += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 5) + '" fill="#94a3b8" font-size="11" text-anchor="middle">tempo (UTC)</text>';
-        var lastV = Number(vals[vals.length - 1][1]);
-        svg += '<text x="' + (W - R - 4).toFixed(1) + '" y="' + (Y(lastV) - 7).toFixed(1) + '" fill="#7dd3fc" font-size="12" font-weight="600" text-anchor="end">' + lastV.toFixed(2) + ' ' + synEsc(u.text) + '</text>';
-        svg += '</svg>';
-        return svg + '<div class="syn-tele-cap">Indice OSSERVATO — non previsione · ' + synEsc(s.label || s.id || '') + ' · ' + teleStamp(s) +
-            teleWindowSuffix(s) + teleCoverageNote(s, vals) +
-            (djf ? ' · media DJF (dic-feb) ' + djf.mean.toFixed(2) + ' su ' + djf.n + ' punti evidenziati' : '') + '</div>';
+        var us = teleUnitShort(s);
+        var djf = (id.indexOf('pna_') === 0) ? teleDjfMean(vals) : null;
+        var gran = /_monthly$/.test(id) ? 'month' : 'day';
+        var chart = teleVizChartHtml('s:' + id, vals, {
+            granularity: gran, color: '#7dd3fc', unitShort: us, unitText: u.text,
+            title: (lb && lb.name) || s.label || id, tooltipMeta: teleTooltip(s), djf: djf
+        });
+        var sm = teleVizSummary(vals, gran, us);
+        var rangeTxt = '<div class="syn-tele-range"><b>Periodo</b> ' + synEsc(sm.period) + ' · ' + vals.length +
+            ' valori · <b>ultimo</b> ' + synEsc(sm.last) + ' · <b>max</b> ' + synEsc(sm.max) + ' · <b>min</b> ' + synEsc(sm.min) + '</div>';
+        var legend = djf
+            ? '<div class="syn-tele-legend"><span class="syn-djf-mark" aria-hidden="true">◆</span> DJF (dic-feb): ' +
+              djf.n + ' punti evidenziati (rombo giallo) · media DJF ' + teleFmtSigned(djf.mean) + ' ' + synEsc(us) + '</div>'
+            : '';
+        var cap = '<div class="syn-tele-cap">Indice OSSERVATO — non previsione · ' + synEsc(s.label || id) + ' · ' + teleStamp(s) +
+            teleWindowSuffix(s) + teleCoverageNote(s, vals) + '</div>';
+        return chart + rangeTxt + legend + cap;
     }
     function teleTimeline(s) {
         if (!s) return '<div class="syn-msg">non disponibile — motivo: timeline SSW assente dal JSON.</div>';
@@ -45888,38 +46472,66 @@ function renderContinuousOverlay() {
             return '<div class="syn-msg">Formato SSW dichiarato: ' + synEsc(String(s.kind || 'conteggi')) +
                 ' (' + ((s.values && s.values.length) || 0) + ' valori numerici). Nessun evento ricostruito o inventato: serve una timeline di eventi.</div>';
         }
-        var ev = s.events.slice().sort(function (a, b) { return a.ts - b.ts; });
-        if (!ev.length) return '<div class="syn-msg">non disponibile — motivo: nessun evento SSW nella timeline.</div>';
-        var span = teleWindowSpan(teleEffectiveView(s));
+        var allEv = s.events.slice().sort(function (a, b) { return a.ts - b.ts; });
+        if (!allEv.length) return '<div class="syn-msg">non disponibile — motivo: nessun evento SSW nella timeline.</div>';
+        var w = teleEffectiveView(s);
+        var span = teleWindowSpan(w);
+        var ev = allEv;
         if (span) {
-            var lastEv = ev[ev.length - 1].ts;
-            ev = ev.filter(function (e) { return e.ts >= lastEv - span; });
-            if (!ev.length) return '<div class="syn-msg">nessun evento SSW nella finestra selezionata (ultimo evento storico: ' +
-                synEsc(String(ev0Date(s))) + '). Nessuna timeline inventata.</div>';
+            var lastEv = allEv[allEv.length - 1].ts;
+            ev = allEv.filter(function (e) { return e.ts >= lastEv - span; });
+            if (!ev.length) return '<div class="syn-msg">nessun evento SSW nella finestra selezionata (' + synEsc(TELE_WINDOW_LABEL[w] || w) +
+                '; ultimo evento storico: ' + synEsc(String(ev0Date(s))) + '). Nessuna timeline inventata.</div>';
         }
         var min = ev[0].ts, max = ev[ev.length - 1].ts;
-        var W = 640, H = 150, L = 58, R = 14, YY = 78;
+        var W = 640, H = 170, L = 54, R = 14, T = 18, B = 40, YY = 84;
         function X(v) { return L + ((v - min) / ((max - min) || 1)) * (W - L - R); }
         var uT = teleUnit(s);
-        var svg = '<svg class="syn-tele-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Timeline storica SSW — unità ' +
-            synEsc(uT.text) + '"><title>' + synEsc(teleTooltip(s)) + '</title>';
+        var key = 'ev:' + String(s.id || 'ssw');
+        var lastEvObj = ev[ev.length - 1];
+        var aria = 'Timeline SSW, ' + ev.length + ' eventi dal ' + teleFmtDay(min) + ' al ' + teleFmtDay(max) +
+            '; ultimo evento ' + (lastEvObj.date || lastEvObj.name || 'n/d') + '.';
+        var svg = '<svg class="syn-tele-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" tabindex="0" data-tele-chart="' + synEsc(key) +
+            '" data-tele-pts="' + ev.length + '" aria-label="' + synEsc(aria) + '"' +
+            ' onpointermove="teleVizPointer(event,this)" onpointerdown="teleVizPointer(event,this)"' +
+            ' onclick="teleVizPin(event,this)" onpointerleave="teleVizLeave(this)" onblur="teleVizLeave(this)"' +
+            ' onfocus="teleVizFocus(this)" onkeydown="teleVizKey(event,this)">' +
+            '<title>' + synEsc(teleTooltip(s)) + '</title><desc>' + synEsc(aria) + '</desc>';
+        svg += '<rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '" fill="#0b1220" stroke="#334155"/>';
+        var tks = teleTickList(min, max);
+        for (var ti = 0; ti < tks.length; ti++) {
+            var txp = X(tks[ti].t);
+            svg += '<line x1="' + txp.toFixed(1) + '" y1="' + T + '" x2="' + txp.toFixed(1) + '" y2="' + (H - B) + '" stroke="#1e293b" stroke-width="1"/>';
+            svg += '<text x="' + txp.toFixed(1) + '" y="' + (H - B + 15) + '" fill="#94a3b8" font-size="10" text-anchor="middle" data-tele-tick="1">' +
+                synEsc(tks[ti].label) + '</text>';
+        }
         svg += '<line x1="' + L + '" y1="' + YY + '" x2="' + (W - R) + '" y2="' + YY + '" stroke="#64748b" stroke-width="1"/>';
         for (var i = 0; i < ev.length; i++) {
             var x = X(ev[i].ts).toFixed(1);
-            svg += '<line x1="' + x + '" y1="' + (YY - 12) + '" x2="' + x + '" y2="' + (YY + 12) + '" stroke="#7dd3fc" stroke-width="2"><title>' +
+            svg += '<line x1="' + x + '" y1="' + (YY - 14) + '" x2="' + x + '" y2="' + (YY + 14) + '" stroke="#7dd3fc" stroke-width="2"><title>' +
                 synEsc(String(ev[i].date || ev[i].name || '')) + '</title></line>';
         }
-        for (var k = 0; k < 4 && k < ev.length; k++) {
-            var idx = Math.floor(k * (ev.length - 1) / 3);
-            svg += '<text x="' + X(ev[idx].ts).toFixed(1) + '" y="' + (YY + 34) + '" fill="#94a3b8" font-size="11" text-anchor="middle">' +
-                new Date(ev[idx].ts).getUTCFullYear() + '</text>';
-        }
-        svg += '</svg>';
+        svg += '<text x="' + ((L + W - R) / 2).toFixed(1) + '" y="' + (H - 6) + '" fill="#94a3b8" font-size="10" text-anchor="middle">anno (UTC)</text>';
+        svg += '<g data-tele-hover="1" style="display:none">' +
+            '<line data-tele-cross="1" x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + (H - B) + '" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3"/>' +
+            '<circle data-tele-dot="1" cx="0" cy="' + YY + '" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>' +
+            '<text data-tele-label="1" x="0" y="0" fill="#f8fafc" font-size="10" font-weight="600"></text></g>';
+        svg += '</svg><div class="syn-chart-tip" data-tele-tip="1"></div>';
+        teleVizCharts[key] = {
+            key: key, kind: 'events', events: ev,
+            vals: ev.map(function (e) { return [e.ts, 0]; }),
+            times: ev.map(function (e) { return e.ts; }),
+            geo: { W: W, H: H, L: L, R: R, T: T, B: B, minX: min, maxX: max, yMin: 0, yMax: 1 },
+            baseY: YY, granularity: 'day', unitShort: '', title: 'SSW'
+        };
         var now = Date.now();
         var zoomN = ev.filter(function (e) { return e.ts >= now - 60 * TELE_DAY && e.ts <= now + 60 * TELE_DAY; }).length;
         var zoom = ' · zoom ' + teleSeasonLabel() + ' ±60 gg: ' +
             (zoomN ? zoomN + ' eventi' : 'nessun evento (catalogo storico, ultimo ' + synEsc(String(ev0Date(s))) + ')');
-        return svg + '<div class="syn-tele-cap">Timeline storica · ' + ev.length + ' eventi · definizione ' + synEsc(s.definition || 'n/d') +
+        return '<div class="syn-chart-wrap">' + svg + '</div>' +
+            '<div class="syn-tele-range"><b>Eventi</b> ' + ev.length + ' · <b>ultimo evento</b> ' + synEsc(teleFmtDay(max)) +
+            ' · periodo ' + synEsc(teleFmtDay(min)) + '–' + synEsc(teleFmtDay(max)) + '</div>' +
+            '<div class="syn-tele-cap">Timeline storica · ' + ev.length + ' eventi · definizione ' + synEsc(s.definition || 'n/d') +
             ' · citazione ' + synEsc(s.citation || 'n/d') + ' · ' + teleStamp(s) + teleWindowSuffix(s) + zoom + '</div>';
     }
     function ev0Date(s) {
@@ -45931,31 +46543,52 @@ function renderContinuousOverlay() {
             '<div class="syn-tele-block">' + chart + '</div>' +
             '<p class="syn-stamp">' + text + '</p></div>';
     }
-    // 1.3.0.12-DEDUP - MAPPE DI CONTESTO (immagini NOAA CPC, public domain).
-    // Le due immagini SOSTITUISCONO le schede di degrado: nessuna scheda
-    // "non disponibile" e nessun valore numerico estratto. Il dettaglio
-    // tecnico (perche' non e' l'indice NAM) vive solo nel title della scheda.
     function teleSeasonLabel() {
         var d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1;
         // Stagione stratosferica luglio-giugno: a novembre 2026 -> 2026-2027.
         return (m >= 7) ? (y + '-' + (y + 1)) : ((y - 1) + '-' + y);
     }
+    function teleNowStamp() {
+        var t = Date.now(), d = new Date(t);
+        return teleFmtDay(t) + ' ' + telePad2(d.getUTCHours()) + ':' + telePad2(d.getUTCMinutes()) + ' UTC';
+    }
+    function teleCtxImgError(img) {
+        try {
+            if (!img || img.getAttribute('data-ctx-err') === '1') return;
+            img.setAttribute('data-ctx-err', '1');
+            img.style.display = 'none';
+            var d = img.ownerDocument || document;
+            var p = d.createElement('p');
+            p.className = 'syn-msg';
+            p.textContent = 'Immagine CPC non disponibile in questo momento (rete o file spostato). Apri la fonte CPC dalla didascalia.';
+            if (img.parentNode) img.parentNode.appendChild(p);
+        } catch (e) { /* noop */ }
+    }
+    // 1.3.0.12-DEDUP - MAPPE DI CONTESTO (immagini NOAA CPC, public domain).
+    // 1.3.2.12: stagione nell'URL e nella didascalia, data di caricamento
+    // dichiarata (il browser non puo' leggere Last-Modified: CPC non espone
+    // header CORS), link alla fonte, onerror con messaggio esplicito.
     function teleContextImages(onlyId) {
-        var namUrl = 'https://www.cpc.ncep.noaa.gov/products/stratosphere/SSW/gif_files/U_10mb_60N_' + teleSeasonLabel() + '.png';
+        var season = teleSeasonLabel();
+        var namUrl = 'https://www.cpc.ncep.noaa.gov/products/stratosphere/SSW/gif_files/U_10mb_60N_' + season + '.png';
         var itczUrl = 'https://www.cpc.ncep.noaa.gov/products/international/itf/itcz.jpg';
-        var namTitle = 'Vento zonale 60°N · 10 hPa — NOAA CPC, aggiornamento giornaliero. Segnale di contesto per il vortice polare; non è il valore dell\'indice NAM (serve ERA5 con token).';
-        var itczTitle = 'Posizione ITCZ/ITF — NOAA CPC, aggiornamento ogni 10 giorni. · unità non dichiarata dalla fonte (immagine di posizione; nessun valore numerico estratto).';
-        var namCap = 'Vento zonale 60°N · 10 hPa — NOAA CPC, aggiornamento giornaliero. Segnale di contesto per il vortice polare. · unità: m/s (vento zonale).';
+        var namSrc = 'https://www.cpc.ncep.noaa.gov/products/stratosphere/SSW/';
+        var itczSrc = 'https://www.cpc.ncep.noaa.gov/products/international/itf/';
+        var nowTxt = teleNowStamp();
+        var namTitle = 'Vento zonale 60°N · 10 hPa — NOAA CPC, stagione ' + season + ', aggiornamento giornaliero. Segnale di contesto per il vortice polare; non è il NAM stratosferico a 10 hPa.';
+        var itczTitle = 'Posizione ITCZ/ITF — NOAA CPC, aggiornamento ogni ~10 giorni. Immagine di posizione: nessun valore numerico estratto.';
+        var namCap = 'Vento zonale 60°N · 10 hPa — NOAA CPC, stagione ' + season + ' (dall URL del file), aggiornamento giornaliero. Segnale di contesto per il vortice polare; NON è il NAM stratosferico a 10 hPa. · unità: m/s (vento zonale). · data del frame non esposta dalla fonte (CPC non invia header leggibili dal browser): immagine richiesta il ' + nowTxt + '. · ';
+        var itczCap = 'Posizione ITCZ/ITF — NOAA CPC, aggiornamento ogni ~10 giorni; immagine di posizione, nessun valore numerico estratto. · data del frame non esposta dalla fonte (CPC non invia header leggibili dal browser): immagine richiesta il ' + nowTxt + '. · ';
         var h = '';
         if (!onlyId || onlyId === 'nam_zonwind_10hpa') {
-            h += '<div class="syn-card" title="' + synEsc(namTitle) + '"><div class="syn-card-head">Vento zonale 60&deg;N · 10 hPa</div>' +
-                 '<div class="syn-tele-block"><img class="syn-ctx-img" src="' + namUrl + '" alt="Vento zonale 60°N · 10 hPa — NOAA CPC"></div>' +
-                 '<p class="syn-stamp">' + synEsc(namCap) + '</p></div>';
+            h += '<div class="syn-card" title="' + synEsc(namTitle) + '"><div class="syn-card-head">Vento zonale 60&deg;N · 10 hPa — stagione ' + synEsc(season) + '</div>' +
+                 '<div class="syn-tele-block"><img class="syn-ctx-img" src="' + namUrl + '" alt="Vento zonale 60 gradi N, 10 hPa, stagione ' + synEsc(season) + ' — NOAA CPC" onerror="teleCtxImgError(this)"></div>' +
+                 '<p class="syn-stamp">' + synEsc(namCap) + '<a href="' + namSrc + '" target="_blank" rel="noopener">apri originale CPC</a></p></div>';
         }
         if (!onlyId || onlyId === 'itcz_itf_position') {
             h += '<div class="syn-card" title="' + synEsc(itczTitle) + '"><div class="syn-card-head">Posizione ITCZ/ITF</div>' +
-                 '<div class="syn-tele-block"><img class="syn-ctx-img" src="' + itczUrl + '" alt="Posizione ITCZ/ITF — NOAA CPC"></div>' +
-                 '<p class="syn-stamp">' + synEsc(itczTitle) + '</p></div>';
+                 '<div class="syn-tele-block"><img class="syn-ctx-img" src="' + itczUrl + '" alt="Posizione ITCZ/ITF — NOAA CPC" onerror="teleCtxImgError(this)"></div>' +
+                 '<p class="syn-stamp">' + synEsc(itczCap) + '<a href="' + itczSrc + '" target="_blank" rel="noopener">apri originale CPC</a></p></div>';
         }
         return h;
     }
@@ -45976,26 +46609,47 @@ function renderContinuousOverlay() {
         if (msg) msg.hidden = true;
         if (body) body.hidden = false;
         var all = teleAllSeries();
-        if (badge) badge.textContent = 'aggiornato ' + synFmtIso(d.generated_at) + ' · ' + all.length + ' serie disponibili · 1 alla volta';
+        if (badge) badge.textContent = 'file generato ' + synFmtIso(d.generated_at) + ' · ' + all.length + ' serie · 1 alla volta';
+        var notice = document.getElementById('tele-method-notice');
+        if (notice) {
+            var mn = d.methodology_notice;
+            if (mn && mn.statement) {
+                notice.hidden = false;
+                notice.textContent = 'Avviso CPC — cambio di metodologia dal ' + teleFmtIsoDay(mn.effective_from) + ': ' + mn.statement +
+                    (mn.requires_reverification ? ' (serie da riverificare dopo quella data)' : '');
+            } else {
+                notice.hidden = true;
+                notice.textContent = '';
+            }
+        }
         teleEnsureIndexOptions();
         teleChooseDefaultIndex();
         var s = teleSelectedSeries();
+        teleSyncViewControls();
         teleUpdateViewNote();
         // 1.3.0.20-FIX - le tre schede non sono piu' SEMPRE in grid: solo
-        // quella scelta nel selettore, esattamente come le 22 serie.
+        // quella scelta nel selettore, esattamente come le 24 serie.
         var ex = (typeof teleSelectedExtra === 'function') ? teleSelectedExtra() : null;
         if (ex) {
-            grid.innerHTML = (ex.id === 'ao_cdas_observed')
-                ? ((typeof aoCardHtml === 'function') ? aoCardHtml() : '')
-                : teleContextImages(ex.id);
+            if (ex.id === 'ao_cdas_observed') {
+                // 1.3.2.12 - caricamento LAZY: ao_cdas.json (~1 MB) solo qui.
+                if (!aoState.data && !aoState.promise) {
+                    aoEnsureLoaded().then(function () { if (teleIndex === 'ao_cdas_observed') teleRenderPanel(); });
+                }
+                grid.innerHTML = (typeof aoCardHtml === 'function') ? aoCardHtml() : '';
+            } else {
+                grid.innerHTML = teleContextImages(ex.id);
+            }
             var exStamp = document.getElementById('tele-stamp');
-            if (exStamp) exStamp.textContent = 'Scheda di contesto selezionata: ' + ex.name + '. ' + ex.note +
+            if (exStamp) exStamp.textContent = 'Scheda selezionata: ' + ex.name + '. ' + ex.note +
                 ' Unità: ' + teleUnitForId(ex.id).text + ' (' + teleUnitForId(ex.id).provenance + ').' +
                 ' Nessun valore numerico inventato.';
             return;
         }
         if (!s) {
             grid.innerHTML = '<div class="syn-msg">Nessun indice selezionato.</div>';
+            var st0 = document.getElementById('tele-stamp');
+            if (st0) st0.textContent = '';
             return;
         }
         var lb = teleLabel(s);
@@ -46017,8 +46671,9 @@ function renderContinuousOverlay() {
         panel.classList.add('active');
         teleResetView();   // ogni apertura ripristina la finestra consigliata per famiglia
         teleEnsureLoaded().then(function () { teleRenderPanel(); });
-        // 1.3.0.18 — AO osservato: secondo fetch LAZY, solo all apertura.
-        if (typeof aoEnsureLoaded === 'function') aoEnsureLoaded().then(function () { teleRenderPanel(); });
+        // 1.3.2.12 - NAM/AO CDAS (data/climate/ao_cdas.json ~1 MB) si scarica
+        // SOLO quando si sceglie la scheda (teleRenderPanel -> aoEnsureLoaded),
+        // non piu' a ogni apertura del pannello: zero richieste al boot.
     }
 
     // ===================================================================
@@ -46091,7 +46746,10 @@ function renderContinuousOverlay() {
         if (panel && !on && panel.classList.contains('active')) panel.classList.remove('active');
     }
 
-    // ---------- (B) AO CDAS osservato, dentro Teleconnessioni ----------
+    // ---------- (B) NAM / AO 1000 hPa osservato CDAS (data/climate/ao_cdas.json) ----------
+    // 1.3.2.12 - caricamento LAZY: il file (~988 KB) si scarica SOLO quando si
+    // sceglie la scheda 'ao_cdas_observed' (non piu' a ogni apertura del
+    // pannello). Renderer SVG unico + finestre 30g/90g/12m/5y/full.
     var aoState = { promise: null, data: null, error: '' };
     function aoEnsureLoaded() {
         if (aoState.promise) return aoState.promise;
@@ -46103,44 +46761,55 @@ function renderContinuousOverlay() {
         });
         return aoState.promise;
     }
+    function aoCdasVals(d) {
+        var w = teleEffectiveView(null);
+        return teleCleanVals(teleFilterVals((d && Array.isArray(d.series)) ? d.series : [], w));
+    }
     function aoCardHtml() {
         var _au = (typeof teleUnitForId === 'function')
             ? teleUnitForId('ao_cdas_observed')
             : { text: 'unità non dichiarata dalla fonte', provenance: '' };
+        var ex = (typeof teleSelectedExtra === 'function') ? teleSelectedExtra() : null;
+        var title = (ex && ex.name) || 'NAM / AO 1000 hPa — CPC CDAS (osservato)';
         var head = '<div class="syn-card"><div class="syn-card-head" title="' + synEsc(_au.provenance) +
-            '">AO CDAS — Indice OSSERVATO — non previsione · unità: ' + synEsc(_au.text) + '</div>';
+            '">' + synEsc(title) + ' · unità: ' + synEsc(_au.text) + '</div>';
         if (!aoState.data) {
-            return head + '<div class="syn-tele-block"><p class="syn-msg">AO non disponibile: ' + synEsc(aoState.error || 'dato assente') + '</p></div></div>';
+            if (aoState.error) {
+                return head + '<div class="syn-tele-block"><p class="syn-msg">NAM/AO CDAS non disponibile: ' + synEsc(aoState.error) + '</p></div></div>';
+            }
+            return head + '<div class="syn-tele-block"><p class="syn-msg">Caricamento NAM/AO CDAS (data/climate/ao_cdas.json)… il file si scarica solo quando si sceglie questa scheda.</p></div></div>';
         }
         var d = aoState.data;
-        var meta = '<p class="syn-stamp">Fonte: NOAA CPC · licenza: NOAA public domain con attribuzione · baseline ' + synEsc(d.baseline) + ' · ultimo aggiornamento ' + synFmtIso(d.generated_at) + ' · ultima osservazione ' + synEsc(d.last_observation_date || 'n/d') + '</p>';
+        var lastObs = d.last_observation_date ? teleFmtIsoDay(d.last_observation_date) : 'n/d';
+        var meta = '<p class="syn-stamp">Fonte: NOAA CPC · licenza: NOAA public domain con attribuzione · baseline ' + synEsc(d.baseline || 'n/d') +
+            ' · <b>ultimo dato</b> ' + synEsc(lastObs) + ' · <b>file generato</b> ' + synFmtIso(d.generated_at) +
+            (d.source_url ? ' · <a href="' + synEsc(d.source_url) + '" target="_blank" rel="noopener">sorgente CSV</a>' : '') + '</p>';
         if (d.status !== 'ok' || !d.series || d.series.length < 2) {
-            return head + '<div class="syn-tele-block"><p class="syn-msg">AO non disponibile: ' + synEsc(d.null_reason || d.status || 'dato assente') + '</p></div>' + meta + '</div>';
+            return head + '<div class="syn-tele-block"><p class="syn-msg">NAM/AO CDAS non disponibile: ' + synEsc(d.null_reason || d.status || 'dato assente') + '</p></div>' + meta + '</div>';
         }
-        var vals = d.series.slice(-120);
-        var xs = vals.map(function (v) { return Number(v[0]); });
-        var ys = vals.map(function (v) { return Number(v[1]); });
-        var lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys);
-        if (hi - lo < 0.01) { hi = lo + 0.5; lo = lo - 0.5; }
-        var W = 640, H = 150, PL = 6, PR = 6, PT = 8, PB = 14;
-        var t0 = xs[0], t1 = xs[xs.length - 1], span = (t1 - t0) || 1;
-        var pts = vals.map(function (v) {
-            var x = PL + (Number(v[0]) - t0) / span * (W - PL - PR);
-            var y = PT + (hi - Number(v[1])) / (hi - lo) * (H - PT - PB);
-            return x.toFixed(1) + ',' + y.toFixed(1);
-        }).join(' ');
-        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="150" role="img" aria-label="Serie AO osservata">' +
-            '<line x1="' + PL + '" y1="' + (H - PB) + '" x2="' + (W - PR) + '" y2="' + (H - PB) + '" stroke="#64748b" stroke-width="1"/>' +
-            '<polyline points="' + pts + '" fill="none" stroke="#0284c7" stroke-width="2"/>' +
-            '<text x="' + PL + '" y="10" fill="#94a3b8" font-size="10">max ' + hi.toFixed(2) + '</text>' +
-            '<text x="' + PL + '" y="' + (H - 3) + '" fill="#94a3b8" font-size="10">min ' + lo.toFixed(2) + '</text>' +
-            '</svg>';
-        var last = vals[vals.length - 1][1];
-        var note = '<p class="syn-stamp">Indice OSSERVATO — non previsione · ' + vals.length + ' giorni · ultimo valore ' + Number(last).toFixed(4) +
-            ' ' + synEsc(_au.text) + ' · NON e il NAM (serve EOF emisferica).</p>';
+        var w = teleEffectiveView(null);
+        var vals = aoCdasVals(d);
+        var wlab = TELE_WINDOW_LABEL[w] || w;
+        if (vals.length < 2) {
+            return head + '<div class="syn-tele-block"><p class="syn-msg">' + vals.length +
+                ' punto nella finestra selezionata (' + synEsc(wlab) + '): allarga la finestra per vedere il grafico.</p></div>' + meta + '</div>';
+        }
+        var chart = teleVizChartHtml('x:ao_cdas', vals, {
+            granularity: 'day', color: '#38bdf8', unitShort: 'σ', unitText: _au.text,
+            title: title, tooltipMeta: (d.note || '') + ' · ' + (d.method || '')
+        });
+        var sm = teleVizSummary(vals, 'day', 'σ');
+        var rangeTxt = '<div class="syn-tele-range"><b>Periodo</b> ' + synEsc(sm.period) + ' · ' + vals.length +
+            ' giorni (finestra: ' + synEsc(wlab) + ') · <b>ultimo</b> ' + synEsc(sm.last) + ' · <b>max</b> ' + synEsc(sm.max) +
+            ' · <b>min</b> ' + synEsc(sm.min) + '</div>';
+        var note = '<p class="syn-stamp">Indice OSSERVATO — non previsione · NAM/AO a 1000 hPa = Arctic Oscillation CPC (EOF1 di Z1000 a nord di 20N). ' +
+            'Il NAM a 1000 hPa e\' l\'AO: questa serie e\' il NAM/AO a 1000 hPa osservato CDAS (1950->oggi). ' +
+            '<b>NON e\' il NAM stratosferico a 10 hPa</b>: il profilo verticale richiede rianalisi/ERA5 con token e non e\' disponibile qui.</p>';
         var prof = d.profile_10hpa || {};
-        var pnote = '<p class="syn-stamp">Profilo 10 hPa: ' + synEsc(prof.status || 'non disponibile') + ' — ' + synEsc(prof.null_reason || 'non corrente') + ' · ' + synEsc(prof.label || '') + '</p>';
-        return head + '<div class="syn-tele-block">' + svg + '</div>' + note + pnote + meta + '</div>';
+        var pnote = '<p class="syn-stamp">NAM stratosferico 10 hPa (profilo verticale): ' + synEsc(prof.status || 'non disponibile') + ' — ' +
+            synEsc(prof.null_reason_text || prof.null_reason || 'non corrente') + (prof.label ? ' · ' + synEsc(prof.label) : '') + '</p>';
+        var method = '<p class="syn-stamp">' + synEsc(d.note || '') + (d.method ? ' Metodo: ' + synEsc(d.method) : '') + '</p>';
+        return head + '<div class="syn-tele-block">' + chart + '</div>' + rangeTxt + note + pnote + meta + method + '</div>';
     }
 
     // ================= PANNELLO DELLA ZONA =================
@@ -50587,7 +51256,9 @@ window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: 
             </div>
             <div class="help-sec">
                 <h3>6. Teleconnessioni: un indice alla volta</h3>
-                <p>La tendina <b>Indice</b> contiene le serie gia' presenti in <code>teleconnections.json</code>: se ne sceglie <b>una sola alla volta</b>. La finestra temporale parte dal default della famiglia (QBO/ENSO/PNA 5 anni, AMO storico, NAO/AO 12 mesi, SSW timeline) ed e' modificabile. Sono indici <b>osservati</b>, non previsioni: cambiare indice o finestra non fa nuove richieste di rete.</p>
+                <p>La tendina <b>Indice</b>, organizzata a gruppi (Artico/Atlantico, Pacifico/Nord America, ENSO/SOI, Stratosfera, Osservati CDAS e clima), contiene le serie di <code>teleconnections.json</code> e le schede di contesto: se ne sceglie <b>una sola alla volta</b>. La <b>finestra</b> (Default per famiglia, 30 giorni, 90 giorni, 120 giorni, 12 mesi, 5 anni, Storico completo; Timeline SSW solo per gli eventi) filtra i valori gia' in memoria, zero richieste di rete; e' disattivata sulle immagini di contesto, dove non si applica.</p>
+                <p>Ogni grafico e' un SVG interattivo con <b>tick temporali adattivi</b> (giorni, mesi, anni), linea dello zero, punto finale e max/min <b>datati</b>: passando il mouse o toccando compare <b>data e valore</b>; da tastiera (focus sul grafico) frecce sinistra/destra, Home/End, Esc. Sotto il grafico: periodo, ultimo valore, max e min con data. In didascalia il <b>ultimo dato</b> e' distinto dal <b>file sorgente aggiornato</b> (per TNH e PT la serie e' dichiarata parziale). L'avviso CPC sul cambio di metodologia dal 15/02/2027 e' mostrato in alto quando presente nel JSON.</p>
+                <p><b>NAM / AO a 1000 hPa</b>: il Northern Annular Mode a 1000 hPa e' l'Arctic Oscillation (AO) CPC. La scheda <b>NAM / AO 1000 hPa — CPC CDAS (osservato)</b> e' la serie osservata 1950-oggi (carica <code>data/climate/ao_cdas.json</code> solo quando la si sceglie); <b>NAM / AO 1000 hPa — giornaliera (GEFS lead 0)</b> e <b>mensile (CPC)</b> sono prodotti distinti (stesso id diverso nel JSON). La <b>NAO osservata CDAS</b> (500 hPa, 1950-oggi) e' distinta dalla NAO GEFS lead 0. Il <b>NAM stratosferico a 10 hPa</b> non e' disponibile (serve rianalisi/ERA5 con token): l'immagine del vento zonale 60N a 10 hPa e' solo contesto.</p>
             </div>
             <div class="help-sec">
                 <h3>7. Tracking SOI e limiti Doppler</h3>
