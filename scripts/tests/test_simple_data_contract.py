@@ -18,7 +18,11 @@ Copre:
     a 72 ore (skip dichiarato se il file non c'e');
   - criticality.json: 187 zone, 4 codici di livello, disclaimer e licenza;
   - radar/latest.json: stato, timestamp, celle (per il layer Radar);
-  - stations/latest.json: elenco stazioni e campi per le 4 variabili;
+  - radar/convective_structures.json + storm_tracks.json: overlay celle/tracce
+    (Simple 2.1 Fase 2A, caricato solo nel layer Radar);
+  - stations/index.json: fonte primaria delle centraline (schema
+    stations-index/1, stesse stazioni di latest.json) + daily_summary.json;
+  - stations/latest.json: fallback dichiarato e campi per le variabili;
   - province_italiane.geojson: 107 feature con SIGLA e geometria.
 """
 import io
@@ -37,7 +41,10 @@ HOURLY = os.path.join(LATEST, "simple_hourly.json")
 EXTENDED = os.path.join(LATEST, "hourly_extended.json")
 HYDRO = os.path.join(ROOT, "data", "hydro", "criticality.json")
 RADAR = os.path.join(ROOT, "data", "radar", "latest.json")
+RADAR_STRUCTURES = os.path.join(ROOT, "data", "radar", "convective_structures.json")
+RADAR_TRACKS = os.path.join(ROOT, "data", "radar", "storm_tracks.json")
 STATIONS = os.path.join(ROOT, "data", "stations", "latest.json")
+STATIONS_INDEX = os.path.join(ROOT, "data", "stations", "index.json")
 DAILY_SUMMARY = os.path.join(ROOT, "data", "stations", "daily_summary.json")
 GEO = os.path.join(ROOT, "data", "geography", "province_italiane.geojson")
 
@@ -59,7 +66,9 @@ def test_simple_html_exists_and_loads_the_expected_files():
         html = fh.read()
     for name in ("meteorisk-provinces.json", "province_italiane.geojson",
                  "weekly.json", "simple_hourly.json", "criticality.json",
-                 "radar/latest.json", "stations/latest.json",
+                 "radar/latest.json", "radar/history/index.json",
+                 "radar/convective_structures.json", "radar/storm_tracks.json",
+                 "stations/index.json", "stations/latest.json",
                  "data/stations/daily_summary.json"):
         assert name in html, "simple/index.html non referenzia %s" % name
     assert "daily_series.json" not in html, "la Simple non deve più chiedere il blob daily_series (16 MB)"
@@ -194,6 +203,50 @@ def test_stations_contract_for_simple_variables():
     # Almeno una delle variabili "derivate" deve avere copertura, altrimenti
     # le opzioni Pioggia 3h / Vento / Raffica sarebbero sempre vuote.
     assert any(present[f] > 0 for f in ("rain_3h_mm", "wind_mean_1h_ms", "gust_max_1h_ms"))
+
+
+@pytest.mark.skipif(not os.path.exists(STATIONS_INDEX), reason="stations/index.json assente")
+def test_stations_index_contract_simple_primary_source():
+    """Simple 2.1 Fase 2A: index.json e' la fonte primaria (senza serie orarie,
+    valori identici a latest.json per gli stessi id)."""
+    idx = _load(STATIONS_INDEX)
+    assert idx["schema"] == "stations-index/1"
+    fields = idx["station_fields"]
+    assert isinstance(fields, list) and len(fields) == 65
+    for need in ("id", "lat", "lon", "name", "network", "obs_time", "temperature_2m",
+                 "relative_humidity_2m", "rain_1h_mm", "rain_3h_mm", "wind_mean_1h_ms",
+                 "wind_mean_3h_ms", "gust_max_1h_ms", "gust_max_3h_ms"):
+        assert need in fields, "index.json senza campo %s" % need
+    assert idx["count"] == len(idx["stations"]) and idx["count"] > 1000
+    assert all(isinstance(row, list) and len(row) == len(fields) for row in idx["stations"][:500])
+    if os.path.exists(STATIONS):
+        latest = _load(STATIONS)
+        assert idx["count"] == len(latest["stations"])
+        raw_ratio = os.path.getsize(STATIONS_INDEX) / max(1, os.path.getsize(STATIONS))
+        assert raw_ratio < 0.5, "index.json troppo pesante vs latest.json: %.3f" % raw_ratio
+
+
+@pytest.mark.skipif(not (os.path.exists(RADAR_STRUCTURES) and os.path.exists(RADAR_TRACKS)),
+                    reason="overlay celle/tracce non pubblicato")
+def test_radar_cells_overlay_contract():
+    cs = _load(RADAR_STRUCTURES)
+    st = _load(RADAR_TRACKS)
+    assert isinstance(cs.get("structures"), list)
+    assert cs["summary"]["structures"] == len(cs["structures"])
+    for s in cs["structures"]:
+        pos = s.get("position")
+        assert isinstance(pos, list) and len(pos) == 2
+        assert isinstance(s.get("soi"), (int, float))
+        assert "intensity" in s and "motion" in s
+    tracks = st.get("tracks") or []
+    assert isinstance(tracks, list)
+    ids = {t.get("track_id") for t in tracks}
+    for s in cs["structures"]:
+        # la traccia puo' mancare (struttura senza track corrispondente): si
+        # verifica solo che l'id, se presente nei track, abbia punti validi.
+        if s.get("track_id") in ids:
+            t = next(x for x in tracks if x.get("track_id") == s["track_id"])
+            assert isinstance(t.get("points"), list)
 
 
 @pytest.mark.skipif(not os.path.exists(DAILY_SUMMARY), reason="daily_summary.json non pubblicato")

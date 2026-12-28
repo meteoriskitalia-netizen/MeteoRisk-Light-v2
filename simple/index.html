@@ -150,6 +150,35 @@ table.hourly td.ic{text-align:center}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{border:none;border-radius:0;background:transparent;font-size:10px;padding:2px 7px}
 .seg button.on{background:#1d4ed8;color:#fff}
+/* Simple 2.1 Fase 2A: controlli radar, slider frame, dettaglio celle, marker centraline */
+.radar-wrap{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.radar-wrap label{font-size:11px;color:var(--muted)}
+#radar-play{min-height:28px;padding:2px 10px;font-size:11px;white-space:nowrap}
+#radar-play[aria-pressed="true"]{background:#1d4ed8;border-color:#3b82f6;color:#fff}
+#radar-frame-slider{width:120px;height:28px;accent-color:#38bdf8;cursor:pointer}
+.radar-time{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.radar-cells-toggle{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);white-space:nowrap;cursor:pointer}
+.radar-cells-toggle input{accent-color:#38bdf8;width:16px;height:16px}
+.radar-detail{position:absolute;left:10px;bottom:10px;z-index:1000;width:min(340px,calc(100vw - 24px));
+  max-height:calc(100% - 20px);overflow:auto;background:rgba(15,23,42,.97);border:1px solid var(--line);
+  border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.45);padding:9px 11px;font-size:11px;line-height:1.5;display:none}
+.radar-detail.open{display:block}
+.radar-detail-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:4px}
+.radar-detail-head h3{margin:0;font-size:12px;line-height:1.25;flex:1 1 auto;word-break:break-word}
+.radar-detail-close{border:none;background:transparent;color:var(--muted);font-size:18px;line-height:1;
+  padding:0 4px;min-width:28px;min-height:28px}
+.radar-detail .kv{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;margin:4px 0}
+.radar-detail .kv dt{color:var(--muted)}
+.radar-detail .kv dd{margin:0;color:var(--txt)}
+.radar-detail .disc{margin:6px 0 0;padding-top:5px;border-top:1px solid var(--line2);color:var(--warn);font-size:10px;line-height:1.4}
+.radar-legend{max-width:520px}
+.radar-cells-legend{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:9px;color:var(--muted)}
+.radar-cells-note{font-size:9px;line-height:1.4;color:var(--dim)}
+.st-pop{font-size:12px;line-height:1.45}
+.st-pop small{color:#94a3b8}
+.st-near{font-size:11px;line-height:1.45}
+.st-near table{border-collapse:collapse;width:100%}
+.st-near td{padding:1px 3px;border-bottom:1px solid rgba(100,116,139,.25)}
 /* legend + footer */
 .legend-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:7px 12px;
   background:var(--panel2);border-top:1px solid var(--line2);font-size:11px;color:var(--muted)}
@@ -168,6 +197,7 @@ table.hourly td.ic{text-align:center}
    province stanno in overlayPane e non vengono toccati. */
 .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.95)}
 .leaflet-control-attribution{font-size:9px!important}
+.leaflet-tooltip{max-width:min(280px,calc(100vw - 24px));white-space:normal}
 @media (max-width:760px){
   .app-header{gap:6px;padding:7px 9px}
   .app-title{font-size:13px}
@@ -185,6 +215,8 @@ table.hourly td.ic{text-align:center}
   .week .w{padding:3px 1px}
   .hourly-wrap{max-height:min(240px,38dvh)}
   .radar-legend{max-width:none;flex:1 1 100%}
+  #radar-frame-slider{width:96px}
+  .radar-detail{left:8px;right:8px;bottom:8px;width:auto;max-height:46dvh}
 }
 @media (max-width:420px){
   .app-mode-select{font-size:10px;max-width:92px}
@@ -246,15 +278,26 @@ table.hourly td.ic{text-align:center}
       <option value="rain1h">Pioggia 1h</option>
       <option value="rain3h">Pioggia 3h</option>
       <option value="wind">Vento medio</option>
-      <option value="gust">Raffica</option>
+      <option value="gust" selected>Raffica</option>
     </select>
     <label for="station-window-select">Finestra</label>
     <select id="station-window-select" onchange="stationsWindowChanged(this.value)"
-            title="Finestra della variabile delle centraline: oggi dalla mezzanotte (per massima e minima), 1 ora o 3 ore. Non si applica a temperatura e umidità istantanee">
+            title="Finestra della variabile delle centraline: oggi dalla mezzanotte (per massima e minima), 1 ora o 3 ore. All'apertura: Raffica 3 ore. Non si applica a temperatura e umidità istantanee">
       <option value="day">Oggi (dalle 00:00)</option>
-      <option value="1h" selected>1 ora</option>
-      <option value="3h">3 ore</option>
+      <option value="1h">1 ora</option>
+      <option value="3h" selected>3 ore</option>
     </select>
+  </span>
+  <span id="radar-wrap" class="radar-wrap" style="display:none">
+    <button type="button" id="radar-play" onclick="toggleRadarPlay()" aria-pressed="false"
+            title="Riproduci o metti in pausa l'animazione degli ultimi frame radar VMI (archivio rolling history/index.json)">▶ Riproduci</button>
+    <label for="radar-frame-slider">Frame</label>
+    <input id="radar-frame-slider" type="range" min="0" max="0" step="1" value="0"
+           oninput="setRadarFrame(this.value)"
+           aria-label="Frame radar: scorri l'archivio degli ultimi frame VMI"
+           title="Scorri i frame radar disponibili: il più recente è a destra" />
+    <span id="radar-time" class="radar-time" aria-live="polite">—</span>
+    <label class="radar-cells-toggle" title="Mostra o nascondi celle e tracce convettive (convective_structures.json + storm_tracks.json, caricati solo quando apri il layer Radar)"><input id="radar-cells-toggle" type="checkbox" checked onchange="toggleRadarCells(this.checked)" /> Celle/tracce</label>
   </span>
   <span class="hint" id="layer-hint">mm cumulati previsti nella giornata di oggi, per provincia.</span>
 </div>
@@ -262,6 +305,7 @@ table.hourly td.ic{text-align:center}
 <div id="map-wrap">
   <div id="map"></div>
   <div class="map-note" id="map-note">Clicca una provincia per il dettaglio</div>
+  <aside id="radar-detail" class="radar-detail" role="region" aria-label="Dettaglio cella o struttura convettiva" aria-live="polite"></aside>
   <aside id="card" role="dialog" aria-label="Dettaglio provincia">
     <div class="card-head">
       <div class="card-head-row">
@@ -299,9 +343,9 @@ table.hourly td.ic{text-align:center}
   <p class="row disclaimer" id="dpc-disclaimer">Criticità DPC: il disclaimer ufficiale del bollettino (Dipartimento della Protezione Civile) compare quando si apre il layer «Criticità DPC».</p>
   <p class="row"><b>Fonti e licenze</b> — Previsioni: <a href="https://open-meteo.com/" target="_blank" rel="noopener" title="Open-Meteo: previsioni del modello best_match usate in questa pagina (licenza CC BY 4.0)">Open-Meteo</a> (CC BY 4.0), modello <span id="ft-model">best_match</span>. Radar e bollettini di criticità: <a href="https://www.protezionecivile.gov.it/" target="_blank" rel="noopener" title="Dipartimento della Protezione Civile: bollettini di criticità e Radar-DPC (CC BY-SA 4.0)">Dipartimento della Protezione Civile</a> (Radar-DPC CC BY-SA 4.0). Centraline: <a href="https://meteohub.agenziaitaliameteo.it/" target="_blank" rel="noopener" title="MeteoHub / Agenzia ItaliaMeteo: osservazioni delle centraline (CC BY 4.0)">MeteoHub / Agenzia ItaliaMeteo</a> (CC BY 4.0, attribuzione per rete). Cartografia: OpenStreetMap (ODbL). Libreria mappe: Leaflet 1.9.4 (BSD-2-Clause).</p>
   <p class="row"><b>Questa pagina non registra un Service Worker</b>: la modalità offline è gestita dalla versione completa (<a href="../" title="Apri la versione completa (Pro)">Pro</a>). I valori nulli sono mostrati come “—” e non vengono sostituiti da zero.</p>
-  <p class="row"><b>Aggiornamento automatico</b> — i dati vengono riletti ogni 12 minuti (e quando la pagina torna visibile) senza cache: scheda, legenda e layer attivo si ridisegnano senza ricaricare la pagina; al cambio di giorno «Oggi» diventa il nuovo giorno. Le centraline nella finestra «oggi» leggono il riepilogo leggero <code>daily_summary.json</code>. Le soglie dei badge sono semplici e dichiarate, non calibrate.</p>
+  <p class="row"><b>Aggiornamento automatico</b> — i dati vengono riletti ogni 12 minuti (e quando la pagina torna visibile) senza cache: scheda, legenda e layer attivo si ridisegnano senza ricaricare la pagina; al cambio di giorno «Oggi» diventa il nuovo giorno. Le variabili correnti delle centraline leggono <code>data/stations/index.json</code> (stesse stazioni di <code>latest.json</code> senza serie orarie; fallback dichiarato su <code>latest.json</code>), mentre la finestra «oggi» di massima/minima legge il riepilogo leggero <code>daily_summary.json</code>. Le soglie dei badge sono semplici e dichiarate, non calibrate.</p>
   <p class="row"><b>Ricerca comune</b> — Geocoding su richiesta: <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener" title="Documentazione dell'API di geocoding Open-Meteo (licenza CC BY 4.0)">Open-Meteo Geocoding API</a> (CC BY 4.0), dati di località da <a href="https://www.geonames.org/" target="_blank" rel="noopener" title="GeoNames: base di dati delle località usata dal geocoding (CC BY 4.0)">GeoNames</a> (CC BY 4.0). La chiamata parte solo quando scrivi nel campo (nessun dato aggiuntivo al boot) ed è filtrata all'Italia. La scheda che si apre è la <b>previsione della provincia</b> che contiene il comune: questa versione non interroga un modello puntuale e non inventa valori per il punto.</p>
-  <p class="row"><b>Radar</b> — il tile DPC porta il valore nel solo canale R (VMI dBZ = R × 60 / 255) e viene ricolorato nel browser con la stessa palette Universal Blue della versione completa; il tile è lossy (±1-2 dBZ) e la VMI è il massimo sulla verticale.</p>
+  <p class="row"><b>Radar</b> — il tile DPC porta il valore nel solo canale R (VMI dBZ = R × 60 / 255) e viene ricolorato nel browser con la stessa palette Universal Blue della versione completa; il tile è lossy (±1-2 dBZ) e la VMI è il massimo sulla verticale. L'animazione usa gli ultimi 12 frame dell'archivio rolling <code>data/radar/history/index.json</code> e i tile VMI storici del bucket DPC (se l'archivio non risponde resta il solo ultimo frame, dichiarato). L'overlay leggero «Celle/tracce» legge <code>convective_structures.json</code> (381 KB) e <code>storm_tracks.json</code> (672 KB) — ~1,05 MB raw / ~107 KB gzip — solo quando si apre il layer Radar: SOI, classi e moto sono un <b>descrittore morfologico, non una probabilità</b>, e la rotazione non è misurabile dalla VMI 2D DPC.</p>
   <p class="row">MeteoRisk · Simple — uso educativo e sperimentale. Non sostituisce i bollettini ufficiali.</p>
 </footer>
 
@@ -1019,6 +1063,224 @@ var SimpleFmt = (function () {
     if (code === 3) return "Tempo scaduto per ottenere la posizione: riprova.";
     return "Geolocalizzazione non riuscita (codice " + (code == null ? "—" : code) + ").";
   }
+
+  /* --- Simple 2.1 Fase 2A: centraline da index.json, marker, radar animato --- */
+  function escHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fmtUtcClock(iso) {
+    var d = new Date(iso == null ? "" : iso);
+    if (isNaN(d.getTime())) return "—";
+    var h = d.getUTCHours(), m = d.getUTCMinutes();
+    return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+  }
+  function fmtDateTimeRome(iso) {
+    var d = new Date(iso == null ? "" : iso);
+    if (isNaN(d.getTime())) return "—";
+    try {
+      var fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", day: "2-digit",
+        month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      if (fmt.formatToParts) {
+        var parts = fmt.formatToParts(d), o = {};
+        for (var i = 0; i < parts.length; i++) o[parts[i].type] = parts[i].value;
+        return o.day + "/" + o.month + " " + o.hour + ":" + o.minute;
+      }
+    } catch (e) {}
+    return String(iso).slice(0, 16).replace("T", " ");
+  }
+  var STATION_INDEX_SCHEMA = "stations-index/1";
+  // index.json: doc compatto {schema, station_fields[65], stations[[...]]}. Si
+  // ricostruiscono oggetti con gli stessi nomi di campo di latest.json; il
+  // numero di campi per riga deve combaciare (una riga troncata non entra).
+  function indexStationRows(doc) {
+    if (!doc || doc.schema !== STATION_INDEX_SCHEMA) return [];
+    var fields = doc.station_fields, rows = doc.stations;
+    if (!Array.isArray(fields) || !Array.isArray(rows)) return [];
+    var need = ["id", "lat", "lon", "name", "network", "obs_time"];
+    for (var n = 0; n < need.length; n++) if (fields.indexOf(need[n]) < 0) return [];
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!Array.isArray(r) || r.length !== fields.length) continue;
+      var o = {};
+      for (var j = 0; j < fields.length; j++) o[fields[j]] = r[j];
+      out.push(o);
+    }
+    return out;
+  }
+  // Spec della variabile adattata alla fonte: index.json NON pubblica i campi
+  // *_coverage_frac, quindi con fonte index il gate copertura >=0,5 non e'
+  // applicabile lato client (resta dichiarato); con latest.json (fallback) o
+  // daily_summary (finestra day) i campi di copertura restano attivi.
+  function stationSpecForSource(varKey, winWanted, datasetSource) {
+    var spec = stationSpec(varKey, winWanted);
+    spec.dataset = datasetSource === "index" ? "index" : "latest";
+    if (datasetSource === "index" && spec.source !== "daily") {
+      spec.coverageField = null;
+      spec.partialField = null;
+      spec.coverageGate = false;
+      spec.coverageNote = "index.json non pubblica i campi di copertura: il gate copertura >= 0,5 non è applicabile lato client";
+    } else {
+      spec.coverageNote = null;
+    }
+    return spec;
+  }
+  function stationColorHex(spec, v) {
+    if (!isNum(v) || !spec) return "#475569";
+    if (spec.scale === "thermal") {
+      var c = thermalColor(v);
+      return "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")";
+    }
+    if (spec.scale === "rain") {
+      var r = rainColor(v);
+      return r ? ("rgb(" + r[0] + "," + r[1] + "," + r[2] + ")") : "#334155";
+    }
+    if (spec.scale === "humidity") return humidityColor(v);
+    return WIND_CLASSES[windClass(v)].color;
+  }
+  function stationPopupHtml(item, spec, networkName) {
+    if (!item || !spec) return "";
+    var name = item.name || item.id || "stazione";
+    var net = networkName || item.network || item.net || "—";
+    var when = fmtDateTimeRome(item.obs_time);
+    var rawIso = item.obs_time ? (" (" + escHtml(item.obs_time) + ")") : "";
+    return '<div class="st-pop"><b>' + escHtml(name) + '</b><br>' +
+      escHtml(spec.label) + ': <b>' + escHtml(fmtNum(item.value, spec.decimals) + " " + spec.unit) + '</b><br>' +
+      'Ora: ' + escHtml(when) + rawIso + '<br>' +
+      'Rete: ' + escHtml(net) + '</div>';
+  }
+  function stationNearest(points, lat, lon, limit) {
+    var n = (typeof limit === "number" && limit > 0) ? Math.floor(limit) : 5;
+    var out = [];
+    if (!points || !points.length || !isNum(lat) || !isNum(lon)) return out;
+    for (var i = 0; i < points.length; i++) {
+      var p = points[i];
+      if (!p || !isNum(p.lat) || !isNum(p.lon)) continue;
+      out.push({ p: p, d: haversineKm(lat, lon, p.lat, p.lon) });
+    }
+    out.sort(function (a, b) { return a.d - b.d; });
+    return out.slice(0, n).map(function (x) {
+      var o = {};
+      for (var k in x.p) if (Object.prototype.hasOwnProperty.call(x.p, k)) o[k] = x.p[k];
+      o.distanceKm = x.d;
+      return o;
+    });
+  }
+  var RADAR_LEVELS = {
+    organized: { label: "organizzata", color: "#facc15" },
+    strong: { label: "forte", color: "#f97316" },
+    intense: { label: "intensa", color: "#dc2626" },
+    unorganized: { label: "non organizzata", color: "#94a3b8" }
+  };
+  function radarLevelInfo(level) {
+    var x = RADAR_LEVELS[level];
+    return x || { label: String(level == null ? "n.d." : level), color: "#94a3b8" };
+  }
+  function radarSlotToIso(slot) {
+    var m = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-\d{2}Z$/.exec(String(slot == null ? "" : slot));
+    return m ? (m[1] + "T" + m[2] + ":" + m[3] + ":00Z") : null;
+  }
+  function radarIsoNorm(iso) {
+    var t = Date.parse(iso == null ? "" : iso);
+    if (!isFinite(t)) return null;
+    return new Date(t).toISOString().replace(/\.\d{3}Z$/, "Z");
+  }
+  // Frame dell'animazione: ultimi `maxFrames` slot di history/index.json piu'
+  // il radar_timestamp di latest.json (che resta l'ultimo frame); niente slot
+  // inventati, niente frame piu' recenti del timestamp pubblicato in latest.
+  function radarFramesFrom(radar, history, maxFrames) {
+    var limit = (typeof maxFrames === "number" && maxFrames > 0) ? Math.floor(maxFrames) : 12;
+    var latest = radar && radar.radar_timestamp ? radarIsoNorm(radar.radar_timestamp) : null;
+    var slots = history && Array.isArray(history.slots) ? history.slots : [];
+    var cand = [], seen = {};
+    function add(iso) {
+      var x = radarIsoNorm(iso);
+      if (!x || seen[x]) return;
+      seen[x] = 1; cand.push(x);
+    }
+    for (var i = 0; i < slots.length; i++) add(radarSlotToIso(slots[i]));
+    if (latest) add(latest);
+    cand.sort();
+    if (latest) {
+      var lt = Date.parse(latest);
+      cand = cand.filter(function (x) { return Date.parse(x) <= lt; });
+      if (cand.indexOf(latest) < 0) cand.push(latest);
+    }
+    if (cand.length > limit) cand = cand.slice(cand.length - limit);
+    return cand;
+  }
+  function radarTimeLabel(iso) {
+    if (!iso || !isFinite(Date.parse(iso))) return "—";
+    return fmtUtcClock(iso) + " UTC (" + fmtClockRome(iso) + " a Roma)";
+  }
+  function radarTileStatus(stats) {
+    if (!stats || !stats.active) return "nessuna immagine richiesta";
+    var l = stats.loaded || 0, e = stats.errored || 0;
+    if (l > 0 && e === 0) return "tile VMI caricati (" + l + ")";
+    if (l > 0 && e > 0) return "tile VMI parziali: " + l + " caricati, " + e + " non disponibili";
+    if (e > 0) return "tile VMI non disponibili (" + e + " errori): resta lo stato testuale";
+    return "tile VMI in caricamento…";
+  }
+  function radarTooltipText(s) {
+    if (!s) return "";
+    var kind = s.track_type === "cell" ? "Cella" : "Struttura";
+    var lvl = radarLevelInfo(s.level);
+    var soi = isNum(s.soi) ? ("SOI " + fmtNum(s.soi, 0) + " (" + lvl.label + ")") : "SOI n.d.";
+    var inten = (s.intensity && isNum(s.intensity.max_dbz)) ? ("intensità max " + fmtNum(s.intensity.max_dbz, 1) + " dBZ") : "intensità n.d.";
+    var mo = s.motion || {};
+    var motion = isNum(mo.velocity_kmh)
+      ? ("moto " + fmtNum(mo.velocity_kmh, 1) + " km/h" + (isNum(mo.direction_toward_deg) ? " verso " + fmtNum(mo.direction_toward_deg, 0) + "°" : ""))
+      : ("moto n.d." + (mo.motion_null_reason ? " (" + mo.motion_null_reason + ")" : ""));
+    return kind + " " + (s.structure_id || "—") + " · " + soi + " · " + inten + " · " + motion +
+      (s.on_latest_frame === false ? " · non sull'ultimo frame" : "");
+  }
+  function radarDetailHtml(s) {
+    if (!s) return "";
+    var lvl = radarLevelInfo(s.level);
+    var kind = s.track_type === "cell" ? "Cella" : "Struttura";
+    var inten = s.intensity || {};
+    var mo = s.motion || {};
+    var rows = [
+      ["SOI (0-100)", isNum(s.soi) ? (fmtNum(s.soi, 0) + " · " + lvl.label) : "n.d."],
+      ["Intensità", isNum(inten.max_dbz) ? ("max " + fmtNum(inten.max_dbz, 1) + " dBZ · medio " + fmtNum(inten.mean_dbz, 1) + " dBZ") : "n.d."],
+      ["Moto", isNum(mo.velocity_kmh) ? (fmtNum(mo.velocity_kmh, 1) + " km/h verso " + fmtNum(mo.direction_toward_deg, 0) + "°" + (mo.motion_quality ? " (" + mo.motion_quality + ")" : "")) : ("n.d." + (mo.motion_null_reason ? " (" + mo.motion_null_reason + ")" : ""))],
+      ["Fase", (s.phase || "—") + (s.lifecycle_phase ? " · " + s.lifecycle_phase : "")],
+      ["Area", isNum(s.area_km2) ? (fmtNum(s.area_km2, 0) + " km²") : "n.d."],
+      ["Track", (s.track_type || "—") + " #" + (s.track_id != null ? s.track_id : "—")],
+      ["Ultimo frame", (s.on_latest_frame === false ? "no" : "sì") + (s.last_seen ? " · " + s.last_seen : "")]
+    ];
+    var dl = rows.map(function (r) { return "<dt>" + escHtml(r[0]) + "</dt><dd>" + escHtml(r[1]) + "</dd>"; }).join("");
+    return '<div class="radar-detail-head"><h3>' + escHtml(kind + " " + (s.structure_id || "—")) + '</h3>' +
+      '<button type="button" class="radar-detail-close" onclick="hideRadarDetail()" aria-label="Chiudi il dettaglio della struttura" title="Chiudi il dettaglio">×</button></div>' +
+      '<dl class="kv">' + dl + '</dl>' +
+      '<p class="disc">Descrittore morfologico, non probabilità: SOI, classi e moto sono euristiche, nessuna validazione locale; la rotazione non è misurabile dalla VMI 2D DPC.</p>';
+  }
+  function radarTrackForStructure(s, tracksDoc) {
+    if (!s || !tracksDoc || !Array.isArray(tracksDoc.tracks)) return null;
+    var keys = [];
+    if (s.track_id != null) keys.push(String(s.track_id));
+    if (s.storm_object_id != null) keys.push(String(s.storm_object_id));
+    if (s.system_key) keys.push(String(s.system_key).replace(/^[^:]+:/, ""));
+    for (var k = 0; k < keys.length; k++) {
+      for (var i = 0; i < tracksDoc.tracks.length; i++) {
+        var t = tracksDoc.tracks[i];
+        if (t && String(t.track_id) === keys[k]) return t;
+      }
+    }
+    return null;
+  }
+  function radarTrackPolyline(track, maxPoints) {
+    var n = (typeof maxPoints === "number" && maxPoints > 0) ? Math.floor(maxPoints) : 12;
+    var pts = track && Array.isArray(track.points) ? track.points : [];
+    var out = [];
+    for (var i = 0; i < pts.length; i++) {
+      var ll = pts[i] && pts[i].lonlat;
+      if (Array.isArray(ll) && ll.length === 2 && isNum(ll[0]) && isNum(ll[1])) out.push([ll[1], ll[0]]);
+    }
+    return out.length > n ? out.slice(out.length - n) : out;
+  }
   return {
     WMO: WMO, PRECIP_CLASSES: PRECIP_CLASSES, THERMAL: THERMAL, RAIN_STOPS: RAIN_STOPS,
     WIND_CLASSES: WIND_CLASSES, isNum: isNum, fmtNum: fmtNum, fmtInt: fmtInt,
@@ -1042,7 +1304,14 @@ var SimpleFmt = (function () {
     stationValueOf: stationValueOf, stationPeakHourLabel: stationPeakHourLabel,
     stationFieldStats: stationFieldStats, stationAgeMinutes: stationAgeMinutes,
     stationIsFresh: stationIsFresh,
-    HUMIDITY_CLASSES: HUMIDITY_CLASSES, humidityClass: humidityClass, humidityColor: humidityColor
+    HUMIDITY_CLASSES: HUMIDITY_CLASSES, humidityClass: humidityClass, humidityColor: humidityColor,
+    fmtUtcClock: fmtUtcClock, fmtDateTimeRome: fmtDateTimeRome, STATION_INDEX_SCHEMA: STATION_INDEX_SCHEMA,
+    indexStationRows: indexStationRows, stationSpecForSource: stationSpecForSource,
+    stationColorHex: stationColorHex, stationPopupHtml: stationPopupHtml, stationNearest: stationNearest,
+    RADAR_LEVELS: RADAR_LEVELS, radarLevelInfo: radarLevelInfo, radarSlotToIso: radarSlotToIso,
+    radarIsoNorm: radarIsoNorm, radarFramesFrom: radarFramesFrom, radarTimeLabel: radarTimeLabel,
+    radarTileStatus: radarTileStatus, radarTooltipText: radarTooltipText, radarDetailHtml: radarDetailHtml,
+    radarTrackForStructure: radarTrackForStructure, radarTrackPolyline: radarTrackPolyline
   };
 })();
 if (typeof window !== "undefined") { window.SimpleFmt = SimpleFmt; }
@@ -1082,19 +1351,36 @@ var DATA = {
   hourly: "../data/latest/simple_hourly.json",
   hydro: "../data/hydro/criticality.json",
   radar: "../data/radar/latest.json",
+  radarHistory: "../data/radar/history/index.json",
+  radarStructures: "../data/radar/convective_structures.json",
+  radarTracks: "../data/radar/storm_tracks.json",
+  stationsIndex: "../data/stations/index.json",
   stations: "../data/stations/latest.json",
   stationsDaily: "../data/stations/daily_summary.json"
 };
+// Archivio radar: ultimi 12 frame (di 25 slot rolling) e overlay celle/tracce
+// caricato solo quando si apre il layer Radar. Pesi dichiarati nella legenda.
+var RADAR_MAX_FRAMES = 12;
+var RADAR_PLAY_MS = 900;
+var RADAR_OVERLAY_WEIGHT_NOTE = "convective_structures.json 381 KB + storm_tracks.json 672 KB = ~1,05 MB raw / ~107 KB gzip, caricati solo aprendo il layer Radar";
 // Bounding box della mappa (Italia + isole). Dichiarata: non e' un fit calcolato.
 var ITALY_BOUNDS = [[35.2, 5.8], [47.8, 19.2]];
 var DPC_COLORS = { none: "#475569", yellow: "#facc15", orange: "#f97316", red: "#dc2626", unknown: "#a855f7" };
 var DPC_LABELS = { none: "Nessuna", yellow: "Gialla", orange: "Arancione", red: "Rossa", unknown: "Non prevista" };
 
 var state = {
-  layer: "precip", stationsVar: "temp", stationsWindow: "1h", map: null, base: null,
+  layer: "precip", stationsVar: "gust", stationsWindow: "3h", map: null, base: null,
   provLayer: null, hydroLayer: null, radarLayer: null, stationOverlay: null,
+  stationMarkers: null, stationRenderer: null, stationPopup: null, stationsUsedPts: [],
+  stationsSource: null, stationsIndexError: null,
   provinces: null, provBySigla: {}, geo: null, weekly: null, weeklyBySigla: {},
-  hourly: null, hydro: null, radar: null, stations: null, stationsMeta: null,
+  hourly: null, hydro: null, radar: null, radarHistory: null, radarHistoryError: null,
+  radarFrames: [], radarFrameIdx: -1, radarPlaying: false, radarTimer: null,
+  radarTileStats: { active: false, loaded: 0, errored: 0, frameIso: null },
+  radarStructures: null, radarStructuresError: null, radarTracks: null, radarTracksError: null,
+  radarOverlayPromise: null, radarOverlayOn: true, radarOverlayLayer: null,
+  radarOverlayTracksDrawn: 0, radarDetailId: null, radarMarkerClickAt: 0, stationMarkerClickAt: 0,
+  stations: null, stationsMeta: null,
   stationsUsed: null, stationStats: null, stationSpecUsed: null,
   stationsDaily: null, stationsDailyError: null, stationsDailyPromise: null,
   selected: null, hourlyLimit: 24, statusEl: null, noteEl: null,
@@ -1144,7 +1430,33 @@ function initMap() {
   state.map = map;
   state.base = L.layerGroup().addTo(map);
   state.noteEl = q("map-note");
+  map.on("click", onMapClick);
   return map;
+}
+// Click sulla mappa: in Radar chiude il dettaglio celle; in Centraline apre le
+// 5 stazioni più vicine (i marker fermano il bubbling e aprono il proprio popup).
+function onMapClick(ev) {
+  // I click sui marker arrivano qui solo se il renderer non ha fermato il
+  // bubbling: la finestra di 180 ms evita di chiudere il dettaglio o aprire il
+  // popup "5 più vicine" subito dopo il click su un marker.
+  if (state.layer === "radar") {
+    if (Date.now() - (state.radarMarkerClickAt || 0) < 180) return;
+    if (state.radarDetailId) hideRadarDetail();
+    return;
+  }
+  if (state.layer !== "stations" || !state.stationsUsedPts || !state.stationsUsedPts.length) return;
+  if (Date.now() - (state.stationMarkerClickAt || 0) < 180) return;
+  var spec = currentStationSpec();
+  var near = F.stationNearest(state.stationsUsedPts, ev.latlng.lat, ev.latlng.lng, 5);
+  if (!near.length) return;
+  var rows = near.map(function (p) {
+    return '<tr><td><b>' + esc(p.name || p.id || "stazione") + '</b><br><small>' + esc(stationNetworkLabel(p.net)) +
+      ' · ' + num(p.distanceKm, 1) + ' km</small></td><td style="text-align:right;white-space:nowrap"><b>' +
+      esc(num(p.v, spec.decimals) + " " + spec.unit) + '</b><br><small>' + esc(F.fmtClockRome(p.obs_time)) + '</small></td></tr>';
+  }).join("");
+  openStationPopup(ev.latlng, '<div class="st-near"><b>5 stazioni più vicine</b> · ' + esc(spec.label) + ' (' +
+    esc(spec.unit) + ')<br><small>Clicca un marker per il dettaglio completo (nome, valore, ora, rete).</small><table>' +
+    rows + '</table></div>');
 }
 
 function findProv(sigla) { return state.provBySigla[sigla] || null; }
@@ -1251,10 +1563,30 @@ function scenarioLegend() {
     // equivalenti (stima Z=200·R^1,6). Il tile e' ricolorato nel browser.
     var r = state.radar;
     items.innerHTML = radarLegendHtml();
-    src.textContent = r ? ("Radar-DPC VMI · ricolorazione client Universal Blue (identica alla Pro) · frame " +
-      (r.radar_timestamp || "—") + " · latenza " + num(r.data_latency_minutes, 1) + " min · " +
-      num(r.cells_count, 0) + " celle") :
-      "Radar-DPC: stato non disponibile";
+    var bits = [];
+    if (r) {
+      var isoF = radarFrameIso();
+      var nF = state.radarFrames ? state.radarFrames.length : 0;
+      bits.push("Radar-DPC VMI · ricolorazione client Universal Blue (identica alla Pro)");
+      if (isoF && nF) bits.push("frame " + (state.radarFrameIdx + 1) + "/" + nF + " · " + isoF + " (" + F.fmtClockRome(isoF) + " a Roma)");
+      bits.push("latenza " + num(r.data_latency_minutes, 1) + " min · " + num(r.cells_count, 0) + " celle");
+      if (!state.radarHistory) bits.push("archivio history non disponibile: solo ultimo frame" + (state.radarHistoryError ? " (" + state.radarHistoryError + ")" : ""));
+      else bits.push("archivio history: " + ((state.radarHistory.slots || []).length) + " slot, mostrati gli ultimi " + nF);
+      if (state.radarOverlayOn) {
+        if (state.radarStructures && state.radarStructures.summary) {
+          bits.push("celle/tracce: " + ((state.radarStructures.structures || []).length) + " strutture (" +
+            (state.radarStructures.summary.on_latest_frame != null ? state.radarStructures.summary.on_latest_frame : "—") +
+            " sull'ultimo frame), " + (state.radarOverlayTracksDrawn || 0) + " tracce disegnate" +
+            (state.radarTracksError && !state.radarTracks ? " · tracce non disponibili: " + state.radarTracksError : "") +
+            " · SOI descrittore morfologico, non probabilità");
+        } else if (state.radarStructuresError) {
+          bits.push("celle/tracce non disponibili: " + state.radarStructuresError + " (nessun dato inventato)");
+        } else {
+          bits.push("celle/tracce in caricamento su richiesta (" + RADAR_OVERLAY_WEIGHT_NOTE + ")");
+        }
+      } else bits.push("celle/tracce nascoste (nessun file caricato)");
+    } else bits.push("Radar-DPC: stato non disponibile");
+    src.textContent = bits.join(" · ");
   } else if (state.layer === "stations") {
     var spec = currentStationSpec();
     if (spec.scale === "thermal") {
@@ -1289,12 +1621,18 @@ function scenarioLegend() {
     } else {
       bits.push("valore istantaneo");
     }
-    bits.push((st ? st.used : 0) + " stazioni usate su " + n + " (" +
-      (st ? st.total : 0) + " con il campo " + (spec.field || "—") + ")");
+    var pct = n ? ((st ? st.used : 0) / n * 100) : 0;
+    bits.push((st ? st.used : 0) + " stazioni usate su " + n + " (" + (st ? st.total : 0) +
+      " con il campo " + (spec.field || "—") + ") · copertura " + F.fmtNum(pct, 1) + "%");
     if (st && st.coverageAvg != null && spec.coverageField) {
       bits.push("copertura media " + Math.round(st.coverageAvg * 100) + "%");
     }
+    if (spec.coverageNote) bits.push(spec.coverageNote);
     if (st && st.partial) bits.push(st.partial + " stazioni parziali (" + spec.partialField + ")");
+    if (st && st.used === 0) bits.push("0 stazioni usate: nessun marker né interpolazione (nessun valore inventato)");
+    if (state.stationsSource === "index") bits.push("fonte index.json");
+    else if (state.stationsSource === "latest") bits.push("fonte latest.json (fallback" + (state.stationsIndexError ? ": " + state.stationsIndexError : "") + ")");
+    if (st && st.used > 0) bits.push("● marker = stazioni usate (clicca per nome, valore, ora, rete) · clic sulla mappa = 5 più vicine");
     if (st && !st.available) {
       bits.push("NON DISEGNATO: " + st.reason);
     } else if (!st && spec.source === "daily") {
@@ -1312,29 +1650,34 @@ function setLayer(name) {
   var layerSel = q("layer-select");
   if (layerSel && layerSel.value !== name) layerSel.value = name;
   q("var-wrap").style.display = name === "stations" ? "" : "none";
+  var rw = q("radar-wrap");
+  if (rw) rw.style.display = name === "radar" ? "" : "none";
   var hw = q("hydro-day-wrap");
   if (hw) hw.style.display = name === "hydro" ? "" : "none";
   var hs = q("hydro-day-select");
   if (hs) hs.value = String(state.hydroDay || 0);
+  if (name !== "precip" && state.selected) closeCard();
+  if (name !== "radar") { stopRadarPlay(); hideRadarDetail(); }
   var notes = {
     precip: "Clicca una provincia per il dettaglio",
     hydro: "Clicca una zona per il dettaglio",
-    radar: "Ultimo frame VMI · ricolorazione Universal Blue (identica alla Pro) · clicca per il dettaglio provincia",
-    stations: "Interpolazione IDW k=6, raggio 30 km · trasparente dove mancano stazioni"
+    radar: "Play/pausa o slider sugli ultimi 12 frame VMI · clicca una cella/struttura per il dettaglio",
+    stations: "● marker = stazioni usate · clicca un marker o la mappa per le 5 stazioni più vicine"
   };
   q("map-note").textContent = notes[name] || "";
   var hints = {
     precip: "mm cumulati previsti nella giornata di oggi, per provincia.",
     hydro: "criticità idrogeologica/idraulica/temporali prevista dal bollettino DPC (non è un avviso emesso da MeteoRisk).",
-    radar: "ultimo frame radar DPC disponibile, sovrapposto alla mappa.",
-    stations: "osservazioni delle centraline con variabile e finestra selezionabili, interpolate; dove non ci sono stazioni la mappa resta trasparente."
+    radar: "ultimi 12 frame VMI da history/index.json (se disponibile), ricoloriti nel browser; celle/tracce caricate solo in questo layer (~1,05 MB raw / ~107 KB gzip): SOI = descrittore morfologico, non probabilità.",
+    stations: "osservazioni delle centraline da index.json (fallback latest.json), variabile e finestra selezionabili; all'apertura Raffica 3 ore. Marker cliccabili e interpolazione IDW; dove non ci sono stazioni la mappa resta trasparente."
   };
   q("layer-hint").textContent = hints[name] || "";
   if (state.map) {
     applyProvinceLayer();
     if (state.hydroLayer && name !== "hydro") { state.map.removeLayer(state.hydroLayer); }
-    if (state.radarLayer && name !== "radar") { state.map.removeLayer(state.radarLayer); }
-    if (state.stationOverlay && name !== "stations") { state.map.removeLayer(state.stationOverlay); }
+    if (name !== "radar") clearRadarLayers();
+    if (name !== "stations") clearStationLayers();
+    if (state.map) state.map.closePopup();
   }
   scenarioLegend();
   if (name === "hydro") loadHydro();
@@ -1893,8 +2236,9 @@ function renderHydro() {
   });
   state.hydroLayer = layer.addTo(state.map);
   if (state.provLayer) { state.map.removeLayer(state.provLayer); }
-  if (state.stationOverlay) state.map.removeLayer(state.stationOverlay);
-  if (state.radarLayer) state.map.removeLayer(state.radarLayer);
+  clearStationLayers();
+  stopRadarPlay();
+  clearRadarLayers();
   var mn = q("map-note"); if (mn) mn.textContent = "Clicca una zona per il dettaglio";
   var lh = q("layer-hint");
   if (lh) lh.textContent = "Criticità DPC · " + sourceLabel + " · valido per il " + day.valid_date +
@@ -2066,63 +2410,351 @@ function radarLegendHtml() {
   }
   var eq = [];
   for (var d = 10; d <= 60; d += 10) eq.push(d + " dBZ ≈ " + radarFmtMmh(radarDbzToMmh(d)) + " mm/h");
+  var lv = ["organized", "strong", "intense"].map(function (key) {
+    var l = F.RADAR_LEVELS[key];
+    return '<span class="sw"><i style="background:' + l.color + ';border-radius:50%"></i>SOI ' + l.label + '</span>';
+  }).join("");
   return '<div class="radar-legend" title="Riflettività VMI ricolorata con la palette Universal Blue, la stessa della versione completa">' +
     '<div class="radar-note"><b>Riflettività dBZ</b> · Universal Blue (VMI DPC)</div>' +
     '<div class="radar-ramp">' + ramp + '</div>' +
     '<div class="radar-ticks">' + ticks + '</div>' +
     '<div class="radar-note">mm/h (stima Z=200·R<sup>1,6</sup>): ' + eq.join(" · ") + '</div>' +
     '<div class="radar-note">Tile lossy (±1-2 dBZ); la VMI è il massimo sulla verticale. Gli altri prodotti DPC (SRI, cumulate) sono nella <a href="../" title="Apri la versione completa (Pro) per gli altri prodotti radar DPC">versione completa</a>.</div>' +
+    '<div class="radar-cells-legend"><b>Celle/tracce</b>' + lv +
+      '<span>● marker = cella/struttura (clicca per aprire o chiudere il dettaglio)</span>' +
+      '<span>— linea = traccia recente</span></div>' +
+    '<div class="radar-cells-note">SOI 0-100: <b>descrittore morfologico, non probabilità</b>. Celle/tracce: ' + esc(RADAR_OVERLAY_WEIGHT_NOTE) + '.</div>' +
     '</div>';
 }
 
+function radarFrameIso() {
+  return (state.radarFrames && state.radarFrameIdx >= 0 && state.radarFrameIdx < state.radarFrames.length)
+    ? state.radarFrames[state.radarFrameIdx] : null;
+}
+function syncRadarControls() {
+  var n = state.radarFrames ? state.radarFrames.length : 0;
+  var idx = state.radarFrameIdx;
+  var sl = q("radar-frame-slider"), btn = q("radar-play"), tm = q("radar-time"), tg = q("radar-cells-toggle");
+  if (sl) {
+    sl.min = 0; sl.max = String(Math.max(0, n - 1));
+    sl.value = String(idx >= 0 ? idx : 0); sl.disabled = n < 2;
+  }
+  if (btn) {
+    btn.disabled = n < 2;
+    btn.textContent = state.radarPlaying ? "⏸ Pausa" : "▶ Riproduci";
+    btn.setAttribute("aria-pressed", state.radarPlaying ? "true" : "false");
+  }
+  if (tg) tg.checked = !!state.radarOverlayOn;
+  var iso = radarFrameIso();
+  if (tm) tm.textContent = iso ? ("frame " + (idx + 1) + "/" + n + " · " + F.radarTimeLabel(iso)) : "nessun frame";
+  if (sl && iso) sl.setAttribute("aria-valuetext", "frame " + (idx + 1) + " di " + n + ", " + F.radarTimeLabel(iso));
+}
+function stopRadarPlay() {
+  if (state.radarTimer) { clearInterval(state.radarTimer); state.radarTimer = null; }
+  state.radarPlaying = false;
+  var btn = q("radar-play");
+  if (btn) { btn.textContent = "▶ Riproduci"; btn.setAttribute("aria-pressed", "false"); }
+}
+function toggleRadarPlay() {
+  if (state.radarPlaying) { stopRadarPlay(); return; }
+  if (state.layer !== "radar" || !state.radarFrames || state.radarFrames.length < 2) return;
+  state.radarPlaying = true;
+  if (state.radarFrameIdx >= state.radarFrames.length - 1) setRadarFrame(0);
+  var btn = q("radar-play");
+  if (btn) { btn.textContent = "⏸ Pausa"; btn.setAttribute("aria-pressed", "true"); }
+  if (state.radarTimer) clearInterval(state.radarTimer);
+  state.radarTimer = setInterval(function () {
+    if (!state.radarFrames || state.radarFrames.length < 2 || state.layer !== "radar") { stopRadarPlay(); return; }
+    setRadarFrame((state.radarFrameIdx + 1) % state.radarFrames.length);
+  }, RADAR_PLAY_MS);
+}
+function setRadarFrame(value) {
+  if (!state.radarFrames || !state.radarFrames.length) return;
+  var idx = parseInt(value, 10);
+  if (!(idx >= 0)) idx = 0;
+  if (idx >= state.radarFrames.length) idx = state.radarFrames.length - 1;
+  state.radarFrameIdx = idx;
+  var iso = state.radarFrames[idx];
+  if (state.radarLayer) {
+    state.radarTileStats = { active: true, loaded: 0, errored: 0, frameIso: iso };
+    var url = dpcTileUrl(iso);
+    if (url) state.radarLayer.setUrl(url);
+  }
+  syncRadarControls();
+  scenarioLegend();
+  updateRadarStatus();
+}
+function onRadarTileLoad() {
+  if (!state.radarTileStats || !state.radarTileStats.active) return;
+  state.radarTileStats.loaded++;
+  updateRadarStatus();
+}
+function onRadarTileError() {
+  if (!state.radarTileStats || !state.radarTileStats.active) return;
+  state.radarTileStats.errored++;
+  updateRadarStatus();
+}
+function updateRadarStatus() {
+  var r = state.radar;
+  if (!r) return;
+  var iso = radarFrameIso();
+  var n = state.radarFrames ? state.radarFrames.length : 0;
+  var st = "Radar-DPC: " + (r.status || "stato non dichiarato") +
+    " · frame " + (n && iso ? ((state.radarFrameIdx + 1) + "/" + n + " · " + iso + " (" + F.fmtClockRome(iso) + " a Roma)") : "—") +
+    " · latenza " + num(r.data_latency_minutes, 1) + " min" +
+    " · " + num(r.cells_count, 0) + " celle, " + num(r.tracks_count, 0) + " tracce" +
+    " · " + num(r.frames_count, 0) + " frame nel motore";
+  if (state.radarTileStats && state.radarTileStats.active) st += " · " + F.radarTileStatus(state.radarTileStats);
+  else if (n) st += " · " + F.radarTileStatus(null);
+  else st += " · nessuna immagine utilizzabile: mostrato solo lo stato";
+  if (!state.radarHistory) st += " · archivio history non disponibile: solo ultimo frame" + (state.radarHistoryError ? " (" + state.radarHistoryError + ")" : "");
+  if (r.volume && r.volume.null_reason) st += " · volume null: " + r.volume.null_reason;
+  if (state.radarOverlayOn) {
+    if (state.radarStructures && Array.isArray(state.radarStructures.structures)) {
+      var sc = state.radarStructures.structures.length;
+      var ol = state.radarStructures.summary && state.radarStructures.summary.on_latest_frame != null ? state.radarStructures.summary.on_latest_frame : null;
+      st += " · celle/tracce: " + sc + " strutture" + (ol != null ? " (" + ol + " sull'ultimo frame)" : "") +
+        ", " + (state.radarOverlayTracksDrawn || 0) + " tracce" +
+        (state.radarTracksError && !state.radarTracks ? " (tracce non disponibili: " + state.radarTracksError + ")" : "") +
+        " · descrittore morfologico, non probabilità";
+    } else if (state.radarStructuresError) {
+      st += " · celle/tracce non disponibili: " + state.radarStructuresError + " (nessun dato inventato)";
+    } else {
+      st += " · celle/tracce: caricamento su richiesta…";
+    }
+  } else st += " · celle/tracce nascoste";
+  setStatus(st);
+}
+function clearRadarOverlayLayer() {
+  if (state.radarOverlayLayer && state.map) state.map.removeLayer(state.radarOverlayLayer);
+  state.radarOverlayLayer = null;
+  state.radarOverlayTracksDrawn = 0;
+}
+function clearRadarLayers() {
+  if (state.map && state.radarLayer) state.map.removeLayer(state.radarLayer);
+  state.radarLayer = null;
+  clearRadarOverlayLayer();
+  state.radarTileStats = { active: false, loaded: 0, errored: 0, frameIso: null };
+  hideRadarDetail();
+}
+function findRadarStructure(id) {
+  var arr = state.radarStructures && Array.isArray(state.radarStructures.structures) ? state.radarStructures.structures : [];
+  for (var i = 0; i < arr.length; i++) if (arr[i] && (arr[i].structure_id || "") === id) return arr[i];
+  return null;
+}
+function showRadarDetail(id) {
+  var s = findRadarStructure(id), el = q("radar-detail");
+  if (!s || !el) return;
+  state.radarDetailId = id;
+  el.innerHTML = F.radarDetailHtml(s);
+  el.classList.add("open");
+}
+function hideRadarDetail() {
+  state.radarDetailId = null;
+  var el = q("radar-detail");
+  if (el) { el.classList.remove("open"); el.innerHTML = ""; }
+}
+function toggleRadarDetail(id) {
+  if (!id) return;
+  if (state.radarDetailId === id) { hideRadarDetail(); return; }
+  showRadarDetail(id);
+}
+function renderRadarOverlay() {
+  clearRadarOverlayLayer();
+  if (!state.map || state.layer !== "radar" || !state.radarOverlayOn) { hideRadarDetail(); return; }
+  if (!state.radarStructures || !Array.isArray(state.radarStructures.structures)) return;
+  var structures = state.radarStructures.structures;
+  var group = L.layerGroup();
+  var tracksDrawn = 0;
+  structures.forEach(function (s) {
+    var pos = s && s.position;
+    if (!pos || pos.length !== 2 || !F.isNum(pos[0]) || !F.isNum(pos[1])) return;
+    var lvl = F.radarLevelInfo(s.level);
+    var active = s.on_latest_frame !== false;
+    var track = F.radarTrackForStructure(s, state.radarTracks);
+    var pts = F.radarTrackPolyline(track, 12);
+    if (pts.length >= 2) {
+      group.addLayer(L.polyline(pts, { color: lvl.color, weight: 2, opacity: active ? 0.85 : 0.45,
+        dashArray: active ? null : "4,4", interactive: false }));
+      tracksDrawn++;
+    }
+    var marker = L.circleMarker([pos[1], pos[0]], {
+      radius: s.level === "intense" ? 10 : (s.level === "strong" ? 9 : 8),
+      color: "#0b1220", weight: 2, opacity: 0.95,
+      fillColor: lvl.color, fillOpacity: active ? 0.95 : 0.45,
+      dashArray: active ? null : "3,3", bubblingMouseEvents: false
+    });
+    marker.bindTooltip(esc(F.radarTooltipText(s)), { direction: "top", sticky: true, opacity: 0.97 });
+    marker.on("click", function (ev) {
+      if (ev && ev.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent);
+      // Su touch il tooltip "sticky" resterebbe aperto sopra il dettaglio e
+      // uscirebbe dallo schermo mobile: si chiude al click/tap sul marker.
+      if (marker.closeTooltip) marker.closeTooltip();
+      state.radarMarkerClickAt = Date.now();
+      toggleRadarDetail(s.structure_id || "");
+    });
+    group.addLayer(marker);
+  });
+  state.radarOverlayLayer = group.addTo(state.map);
+  state.radarOverlayTracksDrawn = tracksDrawn;
+  if (state.radarDetailId) {
+    if (findRadarStructure(state.radarDetailId)) showRadarDetail(state.radarDetailId);
+    else hideRadarDetail();
+  }
+}
+function fetchRadarOverlay(force) {
+  if (!force && state.radarStructures && state.radarTracks) return Promise.resolve();
+  if (!force && state.radarOverlayPromise) return state.radarOverlayPromise;
+  var jobs = [];
+  if (force || !state.radarStructures) {
+    jobs.push(getJSON(DATA.radarStructures).then(function (d) {
+      state.radarStructures = d; state.radarStructuresError = null;
+    }).catch(function (e) {
+      state.radarStructuresError = e && e.message ? e.message : "errore";
+      console.warn("[simple] radar structures:", e);
+    }));
+  }
+  if (force || !state.radarTracks) {
+    jobs.push(getJSON(DATA.radarTracks).then(function (d) {
+      state.radarTracks = d; state.radarTracksError = null;
+    }).catch(function (e) {
+      state.radarTracksError = e && e.message ? e.message : "errore";
+      console.warn("[simple] radar tracks:", e);
+    }));
+  }
+  var p = Promise.all(jobs).then(function () {
+    if (state.radarOverlayPromise === p) state.radarOverlayPromise = null;
+    if (state.layer === "radar") { renderRadarOverlay(); scenarioLegend(); updateRadarStatus(); }
+  });
+  state.radarOverlayPromise = p;
+  return p;
+}
+function ensureRadarOverlay() {
+  if (!state.radarOverlayOn || state.layer !== "radar") { renderRadarOverlay(); return; }
+  if (state.radarStructures) renderRadarOverlay();
+  fetchRadarOverlay(false);
+}
+function toggleRadarCells(checked) {
+  state.radarOverlayOn = !!checked;
+  var tg = q("radar-cells-toggle");
+  if (tg) tg.checked = state.radarOverlayOn;
+  if (state.layer !== "radar") return;
+  if (state.radarOverlayOn) ensureRadarOverlay(); else { renderRadarOverlay(); hideRadarDetail(); }
+  scenarioLegend();
+  updateRadarStatus();
+}
 function renderRadar(r) {
   state.radar = r;
   if (!state.map) return;
-  if (state.radarLayer) { state.map.removeLayer(state.radarLayer); state.radarLayer = null; }
+  stopRadarPlay();
+  clearRadarLayers();
   if (state.layer !== "radar") return;
   if (state.provLayer) {
     state.provLayer.addTo(state.map);
     state.provLayer.setStyle(neutralProvinceStyle);
   }
   if (state.hydroLayer) state.map.removeLayer(state.hydroLayer);
-  if (state.stationOverlay) state.map.removeLayer(state.stationOverlay);
-  var url = r.radar_timestamp ? dpcTileUrl(r.radar_timestamp) : null;
-  var failed = false;
-  if (url) {
-    state.radarLayer = new (getDPCCanvasLayer())(url, { maxNativeZoom: 7, maxZoom: 12,
-      opacity: 0.9, attribution: "Radar-DPC (CC BY-SA 4.0)" });
-    state.radarLayer.on("tileerror", function () { failed = true; });
-    state.radarLayer.addTo(state.map);
+  clearStationLayers();
+  var frames = F.radarFramesFrom(r, state.radarHistory, RADAR_MAX_FRAMES);
+  state.radarFrames = frames;
+  state.radarFrameIdx = frames.length - 1;
+  if (frames.length) {
+    var lastIso = frames[frames.length - 1];
+    // Bucket DPC: z6 e' il livello nativo minimo utilizzabile (z4/z5 rispondono
+    // 403 su quasi tutti i tile del riquadro Italia, MISURATO il 2026-12-28:
+    // 20/24 tile z5 in 403). Sotto z6 Leaflet scala i tile z6 invece di
+    // chiedere tile inesistenti; cosi' lo stato "tile VMI caricati" e' reale.
+    // bounds = riquadro Italia: fuori dai confini il bucket DPC risponde 403
+    // (nessun tile); senza bounds a zoom 5 Leaflet chiedeva 72 tile z6 di cui
+    // 60 fuori copertura. Con bounds i tile richiesti sono solo quelli utili.
+    var layer = new (getDPCCanvasLayer())(dpcTileUrl(lastIso), { minNativeZoom: 6, maxNativeZoom: 7, maxZoom: 12,
+      bounds: L.latLngBounds(ITALY_BOUNDS), opacity: 0.9, attribution: "Radar-DPC (CC BY-SA 4.0)" });
+    layer.on("tileload", onRadarTileLoad);
+    layer.on("tileerror", onRadarTileError);
+    state.radarTileStats = { active: true, loaded: 0, errored: 0, frameIso: lastIso };
+    state.radarLayer = layer.addTo(state.map);
   }
+  syncRadarControls();
   scenarioLegend();
-  var st = "Radar-DPC: " + (r.status || "stato non dichiarato") +
-    " · frame " + (r.radar_timestamp || "—") +
-    " · latenza " + num(r.data_latency_minutes, 1) + " min" +
-    " · " + num(r.cells_count, 0) + " celle, " + num(r.tracks_count, 0) + " tracce" +
-    " · " + num(r.frames_count, 0) + " frame recenti";
-  if (url) st += failed ? " · immagine tile non disponibile: resta lo stato testuale" : " · tile VMI sovrapposti";
-  else st += " · nessuna immagine utilizzabile: mostrato solo lo stato";
-  if (r.volume && r.volume.null_reason) st += " · volume null: " + r.volume.null_reason;
-  setStatus(st);
+  updateRadarStatus();
+  ensureRadarOverlay();
+}
+function fetchRadarHistory() {
+  return getJSON(DATA.radarHistory).then(function (h) {
+    if (!h || !Array.isArray(h.slots)) throw new Error("history/index.json senza slots");
+    state.radarHistory = h; state.radarHistoryError = null;
+    return h;
+  }).catch(function (e) {
+    state.radarHistory = null;
+    state.radarHistoryError = e && e.message ? e.message : "errore";
+    console.warn("[simple] radar history:", e);
+    return null;
+  });
 }
 function loadRadar() {
-  if (!state.radar) setStatus("Caricamento stato radar…");
-  getJSON(DATA.radar).then(function (r) {
-    if (state.layer === "radar") renderRadar(r); else state.radar = r;
+  if (state.radar) { renderRadar(state.radar); if (state.radarHistory) return; }
+  else setStatus("Caricamento stato radar…");
+  Promise.all([getJSON(DATA.radar), state.radarHistory ? Promise.resolve(state.radarHistory) : fetchRadarHistory()]).then(function (res) {
+    state.radar = res[0];
+    if (state.layer === "radar") renderRadar(state.radar); else updateRadarStatus();
   }).catch(function (e) {
     console.warn("[simple] radar:", e);
+    state.radarTileStats = { active: false, loaded: 0, errored: 0, frameIso: null };
     setStatus("Radar non disponibile: " + e.message + " (nessun dato inventato)");
   });
 }
 
-/* ---------------- Centraline (IDW) ----------------
-   Variabile + finestra vengono da F.stationSpec (funzioni pure nel blocco
-   `simple-formatters`): i campi sono quelli GREZZI di latest.json con i nomi
-   esatti pubblicati dal server. Copertura >= 0,5 e obs entro 90 minuti come la
-   Pro; se il campo non esiste la combinazione resta selezionabile ma non viene
-   disegnato NULLA e la nota dice il motivo. */
+/* ---------------- Centraline (index.json + fallback latest.json, IDW + marker) ----------------
+   Fonte primaria: data/stations/index.json (2,4 MB raw / ~240 KB wire gzip, schema
+   stations-index/1): stesse stazioni di latest.json senza serie orarie, valori
+   identici (misurato: 0 differenze su 4.966 stazioni per i campi condivisi).
+   index.json NON pubblica i campi *_coverage_frac: il gate copertura >=0,5 non è
+   applicabile lato client (dichiarato in legenda); su latest.json nessun valore
+   non nullo aveva copertura <0,5 e 79 valori wind_mean_1h erano senza campo.
+   Fallback dichiarato: latest.json (6,9 MB raw / ~558 KB wire gzip) se index.json
+   manca, non è valido o fallisce. La finestra `day` di tmax/tmin resta da
+   daily_summary.json, unita per id alle coordinate di index.json (o latest.json).
+   Marker: un circleMarker per stazione usata (popup nome/valore/ora/rete); clic
+   sulla mappa fuori dai marker = 5 stazioni più vicine. Variabile iniziale:
+   Raffica 3 ore (default dichiarato; copertura ~6,6% del totale stazioni). */
 function currentStationSpec() {
-  return F.stationSpec(state.stationsVar, state.stationsWindow);
+  return F.stationSpecForSource(state.stationsVar, state.stationsWindow, state.stationsSource || "latest");
+}
+function stationDatasetLabel() {
+  if (state.stationsSource === "index") return "index.json";
+  if (state.stationsSource === "latest") return "latest.json (fallback)";
+  return "—";
+}
+function stationNetworkMap(doc) {
+  var nets = {};
+  (doc && doc.networks || []).forEach(function (n) { if (n && n.id) nets[n.id] = n.name || n.id; });
+  (doc && doc.attribution || []).forEach(function (a) { if (a && a.network && a.text) nets[a.network] = a.text; });
+  return nets;
+}
+function normalizeIndexStationDoc(doc) {
+  var rows = F.indexStationRows(doc);
+  if (!rows.length) throw new Error("index.json non valido o vuoto (schema " + (doc && doc.schema) + ")");
+  return { stations: rows, generated_at: doc.generated_at, source: doc.source, licence: doc.licence,
+    attribution: doc.attribution, networks: doc.networks || [], networkNames: stationNetworkMap(doc),
+    _fromIndex: true };
+}
+function stationNetworkLabel(id) {
+  if (!id) return "—";
+  var names = state.stations && state.stations.networkNames ? state.stations.networkNames : {};
+  return names[id] || id;
+}
+function fetchStationsDoc() {
+  return getJSON(DATA.stationsIndex).then(function (doc) {
+    return { dataset: normalizeIndexStationDoc(doc), source: "index" };
+  }).catch(function (eIndex) {
+    console.warn("[simple] stations index.json non disponibile, fallback latest.json:", eIndex);
+    return getJSON(DATA.stations).then(function (doc) {
+      if (!doc || !Array.isArray(doc.stations)) throw new Error("latest.json non valido");
+      return { dataset: { stations: doc.stations, generated_at: doc.generated_at, source: doc.source,
+          licence: doc.licence, attribution: doc.attribution, networkNames: stationNetworkMap(doc), _fromIndex: false },
+        source: "latest", indexError: eIndex && eIndex.message ? eIndex.message : "index.json non disponibile" };
+    });
+  });
 }
 /* La finestra `day` (tmax/tmin dalle 00:00) vive in
    data/stations/daily_summary.json: riepilogo LEGGERO derivato dal blob
@@ -2180,10 +2812,10 @@ function dailySummaryRow(daily, id) {
   }
   return (d && typeof d === "object") ? d : null;
 }
-/* Righe per la finestra `day`: identità, coordinate e obs_time da latest.json
-   (stesso id), campi giornalieri dal riepilogo leggero. Nessun campo
-   ricostruito. Se il riepilogo è di un altro giorno (day != oggi Europe/Rome)
-   non si usa: il vecchio giorno non viene mescolato con le osservazioni di oggi. */
+/* Righe per la finestra `day`: identità, coordinate e obs_time da index.json
+   (o dal fallback latest.json) per lo stesso id; campi giornalieri dal
+   riepilogo leggero. Nessun campo ricostruito. Se il riepilogo è di un altro
+   giorno (day != oggi Europe/Rome) non si usa. */
 function dailyStationRows() {
   var daily = state.stationsDaily;
   if (!daily || !daily.stations || !dailySummaryIsCurrent(daily)) return [];
@@ -2222,6 +2854,45 @@ function currentStationStats(spec) {
   var d = stationDatasetFor(spec);
   return F.stationFieldStats(spec, d.rows, d.generatedAt);
 }
+function clearStationLayers() {
+  if (state.map) {
+    if (state.stationOverlay) state.map.removeLayer(state.stationOverlay);
+    if (state.stationMarkers) state.map.removeLayer(state.stationMarkers);
+    if (state.stationPopup) { state.map.closePopup(state.stationPopup); state.stationPopup = null; }
+  }
+  state.stationOverlay = null;
+  state.stationMarkers = null;
+}
+function openStationPopup(latlng, html) {
+  if (!state.map) return;
+  if (state.stationPopup) state.map.closePopup(state.stationPopup);
+  state.stationPopup = L.popup({ maxWidth: 300, minWidth: 190, autoPan: true })
+    .setLatLng(latlng).setContent(html).openOn(state.map);
+}
+function stationPopupHtmlFor(p, spec) {
+  return F.stationPopupHtml({ name: p.name, value: p.v, obs_time: p.obs_time, network: p.net, id: p.id },
+    spec, stationNetworkLabel(p.net));
+}
+function renderStationMarkers(pts, spec) {
+  if (state.stationMarkers && state.map) state.map.removeLayer(state.stationMarkers);
+  state.stationMarkers = null;
+  if (!state.map || !pts || !pts.length) return;
+  if (!state.stationRenderer) state.stationRenderer = L.canvas({ padding: 0.5 });
+  var group = L.layerGroup();
+  pts.forEach(function (p) {
+    var mk = L.circleMarker([p.lat, p.lon], {
+      renderer: state.stationRenderer, radius: 4, weight: 1, color: "#0b1220", opacity: 0.9,
+      fillColor: F.stationColorHex(spec, p.v), fillOpacity: 0.95, bubblingMouseEvents: false
+    });
+    mk.on("click", function (ev) {
+      if (ev && ev.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent);
+      state.stationMarkerClickAt = Date.now();
+      openStationPopup([p.lat, p.lon], stationPopupHtmlFor(p, spec));
+    });
+    group.addLayer(mk);
+  });
+  state.stationMarkers = group.addTo(state.map);
+}
 function redrawStations() {
   var spec = currentStationSpec();
   if (spec.source === "daily" && !state.stationsDaily) {
@@ -2235,38 +2906,41 @@ function syncStationWindow() {
   var spec = currentStationSpec();
   var sel = q("station-window-select");
   if (!sel) return;
-  sel.value = spec.window || "1h";
+  sel.value = spec.window || "3h";
   sel.disabled = !spec.windowApplies;
   sel.title = spec.windowApplies
     ? "Finestra della variabile delle centraline: oggi dalla mezzanotte (per massima e minima), 1 ora o 3 ore. Per " +
-      spec.label + " vale " + spec.windowLabel
+      spec.label + " vale " + spec.windowLabel + ". All'apertura: Raffica 3 ore."
     : "La variabile " + spec.label + " è un valore istantaneo: la finestra non si applica";
 }
 function loadStations() {
-  if (state.stationOverlay) { state.stationOverlay.addTo(state.map); drawIdw(); return; }
-  setStatus("Caricamento centraline (MeteoHub)…");
-  getJSON(DATA.stations).then(function (s) {
-    state.stations = s;
-    state.stationsMeta = s;
-    var d = new Date(s.generated_at || Date.now());
-    setStatus("Centraline: " + (s.stations ? s.stations.length : 0) + " stazioni · osservazioni del " +
-      (isNaN(d.getTime()) ? "—" : d.toLocaleString("it-IT", { timeZone: "Europe/Rome" })) +
-      " · " + (s.source || "MeteoHub"));
-    redrawStations();
+  if (state.stations) { drawIdw(); return; }
+  setStatus("Caricamento centraline (index.json, fallback latest.json)…");
+  fetchStationsDoc().then(function (res) {
+    state.stations = res.dataset;
+    state.stationsMeta = res.dataset;
+    state.stationsSource = res.source;
+    state.stationsIndexError = res.indexError || null;
+    var d = new Date(res.dataset.generated_at || Date.now());
+    setStatus("Centraline: " + res.dataset.stations.length + " stazioni · fonte " + stationDatasetLabel() +
+      " · osservazioni del " + (isNaN(d.getTime()) ? "—" : d.toLocaleString("it-IT", { timeZone: "Europe/Rome" })) +
+      " · " + (res.dataset.source || "MeteoHub"));
+    if (state.layer === "stations") redrawStations();
   }).catch(function (e) {
     console.warn("[simple] stations:", e);
-    setStatus("Centraline non disponibili: " + e.message);
+    setStatus("Centraline non disponibili: " + e.message + " (nessun valore inventato)");
   });
 }
 function stationsVarChanged(v) {
   state.stationsVar = v;
   var cfg = F.STATION_VARS[v];
   if (cfg && cfg.windows && cfg.windows.length) {
-    // Massima/minima: la finestra headline e' "oggi"; per vento e raffica 1 ora.
+    // Massima/minima: la finestra headline e' "oggi"; per raffica il default e'
+    // 3 ore (requisito Simple 2.1); per vento 1 ora se la finestra attuale non e' valida.
     if (v === "tmax" || v === "tmin") state.stationsWindow = "day";
-    else if (cfg.windows.indexOf(state.stationsWindow) < 0) state.stationsWindow = "1h";
+    else if (cfg.windows.indexOf(state.stationsWindow) < 0) state.stationsWindow = (v === "gust") ? "3h" : "1h";
   }
-  state.stationsVar = F.stationSpec(v, state.stationsWindow).varKey;
+  state.stationsVar = F.stationSpecForSource(v, state.stationsWindow, state.stationsSource || "latest").varKey;
   state.stationsWindow = currentStationSpec().window;
   syncStationWindow();
   if (state.stations) redrawStations();
@@ -2280,16 +2954,20 @@ function stationsWindowChanged(w) {
   scenarioLegend();
 }
 // IDW k=6, cutoff 30 km, canvas 256x227, maschera terra dai poligoni provinciali.
+// Sopra l'IDW: un marker per stazione usata (stessi punti, stesso valore).
 function drawIdw() {
-  if (!state.stations || !state.geo || !state.map) return;
+  if (!state.map) return;
+  clearStationLayers();
+  state.stationsUsedPts = [];
+  if (!state.stations || !state.geo) return;
   var spec = currentStationSpec();
+  var nAll = state.stations.stations.length;
   if (spec.source === "daily" && !state.stationsDaily) {
-    if (state.stationOverlay) { state.map.removeLayer(state.stationOverlay); state.stationOverlay = null; }
     state.stationsUsed = 0;
     state.stationStats = null;
-    setStatus("Centraline · " + spec.label + ": riepilogo giornaliero non disponibile" +
+    setStatus("Centraline · " + spec.label + ": 0 stazioni usate — riepilogo giornaliero non disponibile" +
       (state.stationsDailyError ? " (" + state.stationsDailyError.message + ")" : "") +
-      " — nessun valore disegnato.");
+      " · nessun marker né interpolazione (nessun valore inventato).");
     scenarioLegend();
     return;
   }
@@ -2297,10 +2975,9 @@ function drawIdw() {
   state.stationSpecUsed = spec;
   state.stationStats = stats;
   if (!stats || !stats.available) {
-    if (state.stationOverlay) { state.map.removeLayer(state.stationOverlay); state.stationOverlay = null; }
     state.stationsUsed = 0;
-    setStatus("Centraline · " + spec.label + " (" + spec.unit + "): " +
-      (stats ? stats.reason : "dati non caricati") + " Nessun valore disegnato.");
+    setStatus("Centraline · " + spec.label + " (" + spec.unit + "): 0 stazioni usate su " + nAll + " — " +
+      (stats ? stats.reason : "dati non caricati") + " · nessun marker né interpolazione (nessun valore inventato).");
     scenarioLegend();
     return;
   }
@@ -2312,13 +2989,13 @@ function drawIdw() {
     var v = F.stationValueOf(s, spec);
     if (v === null || !F.isNum(s.lat) || !F.isNum(s.lon)) return;
     if (!F.stationIsFresh(s.obs_time, dataset.generatedAt)) return;
-    pts.push({ lat: s.lat, lon: s.lon, v: v, name: s.name, net: s.network });
+    pts.push({ id: s.id, lat: s.lat, lon: s.lon, v: v, name: s.name, net: s.network, obs_time: s.obs_time });
   });
   state.stationsUsed = pts.length;
+  state.stationsUsedPts = pts;
   if (!pts.length) {
-    if (state.stationOverlay) { state.map.removeLayer(state.stationOverlay); state.stationOverlay = null; }
-    setStatus("Centraline · " + spec.label + ": nessuna stazione utilizzabile per il campo " +
-      spec.field + " (nessun punto inventato).");
+    setStatus("Centraline · " + spec.label + ": 0 stazioni usate su " + nAll + " per il campo " +
+      spec.field + " (nessun marker né valore inventato).");
     scenarioLegend();
     return;
   }
@@ -2344,7 +3021,7 @@ function drawIdw() {
           for (var bi = 0; bi < bucket.length; bi++) {
             var p = pts[bucket[bi]];
             // Distanza planare locale (approssimazione dichiarata): a 30 km
-            // l'errore rispetto alla sfera e' < 0,1% e la griglia e' 0,5°.
+            // l'errore rispetto alla sfera e' < 0,1% e la griglia e' 0.5°.
             var dy = (p.lat - lat) * 110.574;
             var dx = (p.lon - lon) * 111.320 * cosLat;
             var d = Math.sqrt(dx * dx + dy * dy);
@@ -2399,19 +3076,26 @@ function drawIdw() {
   ctx.globalCompositeOperation = "destination-in";
   ctx.drawImage(mask, 0, 0);
   ctx.globalCompositeOperation = "source-over";
-  if (state.stationOverlay) state.map.removeLayer(state.stationOverlay);
+  if (state.stationOverlay && state.map) state.map.removeLayer(state.stationOverlay);
   state.stationOverlay = L.imageOverlay(c.toDataURL("image/png"),
     [[B.south, B.west], [B.north, B.east]], { opacity: 0.85, interactive: false });
   state.stationOverlay.addTo(state.map);
+  renderStationMarkers(pts, spec);
   if (state.provLayer) { state.map.removeLayer(state.provLayer); }
-  if (state.hydroLayer) state.map.removeLayer(state.hydroLayer);
-  if (state.radarLayer) state.map.removeLayer(state.radarLayer);
+  if (state.hydroLayer) { state.map.removeLayer(state.hydroLayer); }
+  stopRadarPlay();
+  clearRadarLayers();
+  var mn = q("map-note");
+  if (mn) { mn.style.display = ""; mn.textContent = "● " + pts.length + " stazioni · clicca un marker o la mappa (5 più vicine)"; }
   scenarioLegend();
   var meta = state.stationsMeta || {};
+  var pct = nAll ? (pts.length / nAll * 100) : 0;
   setStatus("Centraline · " + spec.label + " (" + spec.unit + ")" +
     (spec.windowApplies ? " · " + spec.windowLabel : " · istantanea") + ": " + pts.length +
-    " stazioni con dato valido su " + (stats.total || 0) + " con il campo " + spec.field +
-    ", IDW k=6 entro 30 km · " + (meta.source || "MeteoHub") +
+    " stazioni usate su " + nAll + " (copertura " + F.fmtNum(pct, 1) + "%), " + (stats.total || 0) +
+    " con il campo " + spec.field + " · fonte " + stationDatasetLabel() + " · " +
+    (spec.coverageField ? "gate copertura >= 0,5 attivo · " : "gate copertura non applicabile (index.json senza campi di copertura) · ") +
+    "IDW k=6 entro 30 km + " + pts.length + " marker cliccabili · " + (meta.source || "MeteoHub") +
     " · " + (meta.licence || "CC BY 4.0"));
 }
 function hexToRgb(h) {
@@ -2448,9 +3132,14 @@ function refreshAll() {
   if (state.weekly || state.selected) jobs.weekly = getJSON(DATA.weekly);
   if (state.hourly || state.selected) jobs.hourly = getJSON(DATA.hourly);
   if (state.layer === "hydro") jobs.hydro = getJSON(DATA.hydro);
-  if (state.layer === "radar") jobs.radar = getJSON(DATA.radar);
+  if (state.layer === "radar") {
+    jobs.radar = getJSON(DATA.radar);
+    jobs.radarHistory = getJSON(DATA.radarHistory).catch(function (e) {
+      return { __error: e && e.message ? e.message : "errore history" };
+    });
+  }
   if (state.layer === "stations") {
-    jobs.stations = getJSON(DATA.stations);
+    jobs.stations = fetchStationsDoc();
     if (state.stationsDaily) jobs.daily = getJSON(DATA.stationsDaily);
   }
   var errors = [];
@@ -2490,14 +3179,31 @@ function refreshAll() {
       state.hydro = got.hydro;
       changedHydro = true;
     }
-    if (got.radar && !sameDoc(state.radar, got.radar, ["generated_at", "radar_timestamp", "cells_count"])) {
+    var oldHistLast = state.radarHistory && state.radarHistory.slots && state.radarHistory.slots.length
+      ? state.radarHistory.slots[state.radarHistory.slots.length - 1] : "";
+    var histChanged = false;
+    if (got.radarHistory && !got.radarHistory.__error) {
+      var newHistLast = got.radarHistory.slots && got.radarHistory.slots.length
+        ? got.radarHistory.slots[got.radarHistory.slots.length - 1] : "";
+      histChanged = !state.radarHistory || oldHistLast !== newHistLast;
+      state.radarHistory = got.radarHistory;
+      state.radarHistoryError = null;
+    } else if (got.radarHistory && got.radarHistory.__error && !state.radarHistory) {
+      state.radarHistoryError = got.radarHistory.__error;
+    }
+    if (got.radar && (!sameDoc(state.radar, got.radar, ["generated_at", "radar_timestamp", "cells_count", "tracks_count"]) || histChanged)) {
       state.radar = got.radar;
       changedRadar = true;
     }
-    if (got.stations && !sameDoc(state.stations, got.stations, ["generated_at"])) {
-      state.stations = got.stations;
-      state.stationsMeta = got.stations;
-      changedStations = true;
+    if (got.stations && got.stations.dataset) {
+      var oldGen = state.stations ? state.stations.generated_at : null;
+      if (oldGen !== got.stations.dataset.generated_at || state.stationsSource !== got.stations.source) {
+        state.stations = got.stations.dataset;
+        state.stationsMeta = got.stations.dataset;
+        state.stationsSource = got.stations.source;
+        state.stationsIndexError = got.stations.indexError || null;
+        changedStations = true;
+      }
     }
     if (got.daily && !sameDoc(state.stationsDaily, got.daily, ["generated_at", "day"])) {
       state.stationsDaily = got.daily;
@@ -2512,8 +3218,11 @@ function refreshAll() {
       var prov = findProv(state.selected);
       if (prov) renderCard(prov);
     }
-    if (state.layer === "hydro" && state.hydro) renderHydro(); // rivaluta anche la guardia di data
-    if (state.layer === "radar" && changedRadar && state.radar) renderRadar(state.radar);
+    if (state.layer === "hydro" && state.hydro) renderHydro();
+    if (state.layer === "radar" && changedRadar && state.radar) {
+      renderRadar(state.radar);
+      if (state.radarOverlayOn) fetchRadarOverlay(true);
+    }
     if (state.layer === "stations" && state.stations && (changedStations || got.stations || got.daily)) redrawStations();
     if (errors.length) console.warn("[simple] refresh parziale:", errors.join("; "));
     return { changed: changedProv || changedWeekly || changedHourly || changedHydro || changedRadar || changedStations,
@@ -2524,6 +3233,7 @@ function refreshAll() {
   return state.refreshInFlight;
 }
 function onVisibilityChange() {
+  if (document.visibilityState === "hidden") { stopRadarPlay(); return; }
   if (document.visibilityState === "visible" && Date.now() - state.lastRefreshAt > 30000) refreshAll();
 }
 
@@ -2546,6 +3256,7 @@ function boot() {
   Promise.all(jobs).then(function () {
     renderProvinces();
     scenarioLegend();
+    if (state.layer === "stations" && state.stations) drawIdw();
     // La mappa parte sulla precipitazione; gli altri layer caricano su richiesta.
   }).catch(function (e) {
     console.warn("[simple] boot:", e);
@@ -2570,6 +3281,10 @@ window.setHourlyLimit = setHourlyLimit;
 window.stationsVarChanged = stationsVarChanged;
 window.stationsWindowChanged = stationsWindowChanged;
 window.setHydroDay = setHydroDay;
+window.toggleRadarPlay = toggleRadarPlay;
+window.setRadarFrame = setRadarFrame;
+window.toggleRadarCells = toggleRadarCells;
+window.hideRadarDetail = hideRadarDetail;
 window.selectTab = selectTab;
 window.selectDay = selectDay;
 window.dayKey = dayKey;
@@ -2582,7 +3297,9 @@ window.SimpleApp = {
   selectProvince: selectProvince, setLayer: setLayer, selectTab: selectTab,
   selectDay: selectDay, geoInputChanged: geoInputChanged, geocodeComune: geocodeComune,
   geoLocateMe: geoLocateMe, setHydroDay: setHydroDay, refreshAll: refreshAll,
-  REFRESH_INTERVAL_MS: REFRESH_INTERVAL_MS,
+  toggleRadarPlay: toggleRadarPlay, setRadarFrame: setRadarFrame, toggleRadarCells: toggleRadarCells,
+  hideRadarDetail: hideRadarDetail, drawIdw: drawIdw,
+  REFRESH_INTERVAL_MS: REFRESH_INTERVAL_MS, RADAR_MAX_FRAMES: RADAR_MAX_FRAMES, RADAR_PLAY_MS: RADAR_PLAY_MS,
   state: state
 };
 // Chiude la lista dei risultati cliccando fuori dal campo di ricerca.
