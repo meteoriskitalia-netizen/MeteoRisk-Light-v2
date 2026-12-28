@@ -1,0 +1,174 @@
+# -*- coding: utf-8 -*-
+"""Contratto sul dataset mare reale committato in data/latest/ (se presente).
+
+Verifica schema, unita', copertura, coerenza degli episodi ricalcolati dalla
+serie, summary leggero, manifest WMS. Se i file non ci sono (copia senza dati)
+i test vengono SALTATI, mai finti verdi.
+"""
+import gzip
+import json
+import os
+import sys
+
+import pytest
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "scripts", "marine"))
+
+import marine_lib as ML  # noqa: E402
+from points import POINTS, ZONES  # noqa: E402
+
+LATEST = os.path.join(ROOT, "data", "latest")
+MARINE = os.path.join(LATEST, "marine.json")
+SUMMARY = os.path.join(LATEST, "marine_summary.json")
+MAP = os.path.join(LATEST, "marine_map.json")
+
+
+def _load(path):
+    if not os.path.exists(path):
+        pytest.skip("file assente: %s" % path)
+    with open(path, "r", encoding="utf-8") as fh:
+        return json.load(fh), fh
+
+
+def _raw(path):
+    with open(path, "rb") as fh:
+        return fh.read()
+
+
+def test_marine_dataset_contract():
+    m, _ = _load(MARINE)
+    assert m["schema"] == "meteorisk.marine/1"
+    assert m["timezone"] == "Europe/Rome"
+    assert m["hours"] == 168
+    assert m["time_start"].endswith("Z") and m["time_end"].endswith("Z")
+    assert ML.parse_iso_utc(m["time_end"]) - ML.parse_iso_utc(m["time_start"]) == 167 * 3600
+    assert len(m["points"]) == 64 == len(POINTS)
+    assert len(m["zones"]) == 12
+    assert sum(len(z["points"]) for z in m["zones"]) == 64
+    zone_ids = {z[0] for z in ZONES}
+    seen = set()
+    for p in m["points"]:
+        assert p["zone"] in zone_ids
+        assert p["id"] not in seen
+        seen.add(p["id"])
+        assert 35 <= p["lat"] <= 47 and 6 <= p["lon"] <= 20, p["name"]
+        assert p["offset_km"] is not None and p["offset_km"] <= 15.0, p["name"]
+        for key in ML.KEYS:
+            vals = p[key]
+            assert isinstance(vals, list) and len(vals) == 168, (p["name"], key)
+            nn = sum(1 for v in vals if v is not None)
+            assert nn >= 160, (p["name"], key, nn)  # >= 95% ore non nulle
+        for h in p["hs"]:
+            assert h is None or 0.0 <= h <= 20.0
+        for d in p["hdir"]:
+            assert d is None or 0 <= d <= 360
+        for t in p["sst"]:
+            assert t is None or 0.0 <= t <= 35.0
+        for s in p["sl"]:
+            assert s is None or -2.0 <= s <= 2.0
+    for key in ("source", "attribution", "disclaimer", "thresholds", "models_note"):
+        assert m[key], key
+    assert "open-meteo.com" in m["attribution"].lower()
+    assert "CC BY 4.0" in m["attribution"]
+    assert "non è un bollettino di allerta" in m["disclaimer"].lower()
+    # niente "allerta ufficiale" spacciata: il disclaimer nega esplicitamente
+    assert "allerta" in m["disclaimer"].lower()
+    # unita' dichiarate
+    assert m["units"]["hs"] == "m" and m["units"]["hp"] == "s" and m["units"]["hdir"] == "deg"
+    assert m["units"]["sst"] == "C" and m["units"]["sl"].startswith("m")
+
+
+def test_marine_events_match_recomputation():
+    m, _ = _load(MARINE)
+    assert isinstance(m["events"], list)
+    allowed = {"mareggiata", "forte", "estremo"}
+    times = [ML.iso_utc(ML.parse_iso_utc(m["time_start"]) + i * 3600) for i in range(m["hours"])]
+    recomputed = []
+    znames = {z["id"]: z["name"] for z in m["zones"]}
+    events_by_point = {p["id"]: [] for p in m["points"]}
+    for p in m["points"]:
+        ev = ML.find_episodes(p["hs"], times, hdir=p["hdir"], hp=p["hp"], sl=p["sl"],
+                              point_meta={"id": p["id"], "name": p["name"], "zone": p["zone"],
+                                          "zone_name": znames[p["zone"]]})
+        for e in ev:
+            e["peak_class"] = ML.douglas_name(e["peak_hs"])
+        events_by_point[p["id"]] = ev
+        recomputed.extend(ev)
+    recomputed.sort(key=lambda e: (e["start"], -e["peak_hs"], e["point_id"]))
+    assert len(m["events"]) == len(recomputed)
+    for a, b in zip(m["events"], recomputed):
+        assert a == b
+    for e in m["events"]:
+        assert e["level"] in allowed
+        assert e["hours"] >= 3
+        assert e["peak_hs"] >= 2.5
+        assert e["start"] <= e["peak_time"] <= e["end"]
+        assert e["peak_class"] == ML.douglas_name(e["peak_hs"])
+        if e["level"] == "estremo":
+            assert e["peak_hs"] >= 6.0
+        if e["level"] == "forte":
+            assert e["peak_hs"] >= 4.0
+
+
+def test_marine_summary_contract():
+    m, _ = _load(MARINE)
+    s, _ = _load(SUMMARY)
+    assert s["schema"] == "meteorisk.marine_summary/1"
+    assert s["time_start"] == m["time_start"] and s["time_end"] == m["time_end"]
+    assert s["hours"] == m["hours"]
+    assert 0 <= s["now_h"] < m["hours"]
+    assert len(s["zones"]) == 12
+    assert len(s["events"]) == len(m["events"])
+    assert s["counts"]["total"] == len(s["events"])
+    assert s["counts"]["mareggiata"] + s["counts"]["forte"] + s["counts"]["estremo"] == len(s["events"])
+    assert s["counts"]["in_corso"] == sum(
+        1 for e in s["events"] if e["start_h"] <= s["now_h"] <= e["end_h"])
+    for e in s["events"]:
+        assert e["level"] in ("mareggiata", "forte", "estremo")
+        assert 0 <= e["start_h"] <= e["end_h"] < m["hours"]
+        assert e["hours"] == e["end_h"] - e["start_h"] + 1
+        assert e["start_h"] <= e["peak_time_h"] <= e["end_h"]
+    # classifiche di zona coerenti con events e serie
+    for z in s["zones"]:
+        assert z["id"] in {x[0] for x in ZONES}
+        assert z["n_events"] == sum(1 for e in s["events"] if e["zone"] == z["id"])
+        if z["hs_now"] is not None:
+            assert z["cls"] == ML.douglas_class(z["hs_now"])
+        assert z["points"] >= 4
+    # dimensione: leggero (target 3-5 KB gzip; raw resta < 20 KB)
+    raw = _raw(SUMMARY)
+    assert len(raw) <= 20000, len(raw)
+    assert len(gzip.compress(raw, 9)) <= 5000
+    # il disclaimer e l'attribuzione viaggiano anche nel file leggero
+    assert "non è un bollettino di allerta" in s["disclaimer"].lower()
+    assert "Open-Meteo" in s["attribution"]
+
+
+def test_marine_map_manifest_contract():
+    mp, _ = _load(MAP)
+    assert mp["schema"] == "meteorisk.marine_map/1"
+    assert mp["wms_url"] == "https://maps.mistralportal.it/wms/cache"
+    assert mp["wms_version"] == "1.1.1"
+    assert mp["tile_size"] == 1024
+    assert "CC BY 4.0" in mp["license"]
+    assert "Agenzia ItaliaMeteo" in mp["attribution"]
+    ids = [l["id"] for l in mp["layers"]]
+    assert ids == ["ww3_hs", "ww3_t01", "shyfem_bolam_wl", "shyfem_ecmwf_wl", "shyfem_icon_wl"]
+    for l in mp["layers"]:
+        assert l["layer"].startswith("meteohub:")
+        times = l["times"]
+        assert len(times) >= 24
+        assert times == sorted(set(times))
+        assert l["start"] == times[0] and l["end"] == times[-1]
+        assert l["count"] == len(times)
+        # cadenza oraria
+        epochs = [ML.parse_iso_utc(t) for t in times]
+        assert all(b - a == 3600 for a, b in zip(epochs, epochs[1:]))
+        assert l["unit"] in ("m", "s")
+        assert l["bbox"] and len(l["bbox"]) == 4
+    # ww3 e shyfem hanno orizzonti diversi: non vanno forzati allo stesso elenco
+    ww3 = next(l for l in mp["layers"] if l["id"] == "ww3_hs")
+    sh = next(l for l in mp["layers"] if l["id"] == "shyfem_icon_wl")
+    assert ww3["count"] >= sh["count"] - 30
+    assert "status" in mp and isinstance(mp["status"], dict)

@@ -1,0 +1,129 @@
+# Dominio MARE - pipeline dati dedicata (pagina /mare/).
+#
+# PERCHE' UN WORKFLOW DEDICATO (scelta dichiarata):
+#   * Open-Meteo Marine si aggiorna ogni ~12 h (MFWAM/SMOC) e il piano free
+#     consente 10.000 chiamate/giorno: 4 fetch/giorno (ogni 6 h) catturano ogni
+#     nuova run con UNA chiamata batch da 64 punti (nessun bisogno di girare
+#     ogni 20' come update-weather-data, che farebbe 72 chiamate/giorno);
+#   * isola il fallimento della sorgente mare dagli altri domini;
+#   * committa SOLO i tre file noti data/latest/marine*.json (nessun `git add`
+#     di directory: niente cancellazioni implicite).
+#
+# COSA PRODUCE:
+#   data/latest/marine.json          serie orarie 64 punti x 11 variabili x 168 h
+#   data/latest/marine_summary.json   riepilogo leggero (zone, episodi, classi)
+#   data/latest/marine_map.json       manifest layer/TIME WMS MeteoHub (best effort)
+#
+# FONTI E LICENZE:
+#   * Open-Meteo Marine API (CC BY 4.0) - attribuzione salvata nei JSON;
+#   * MeteoHub / Agenzia ItaliaMeteo - CINECA (WW3 MEDITA, SHYFEM) CC BY 4.0
+#     per i layer WMS della mappa (solo metadati, tile non modificati).
+#   Nessun token personale: solo GITHUB_TOKEN implicito.
+#   La spesa per run e' ~1 chiamata Open-Meteo + 1 GetCapabilities WMS (~430 KB).
+
+name: Marine (mare, onde e mareggiate)
+
+on:
+  schedule:
+    # 4 fetch/giorno: 00:17, 06:17, 12:17, 18:17 UTC.
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: marine-data
+  cancel-in-progress: false
+
+jobs:
+  marine:
+    name: marine.json + marine_summary.json + marine_map.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: true
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Una sola chiamata batch (64 coordinate, 11 variabili, 7 giorni,
+      # cell_selection=sea). Lo script valida e se qualcosa non torna esce 2
+      # SENZA scrivere: l'ultimo dataset valido su main resta in piedi.
+      - name: Scarica previsioni marine Open-Meteo (64 punti offshore)
+        id: fetch
+        run: |
+          set -euo pipefail
+          python -u scripts/marine/fetch_marine.py \
+            --out data/latest/marine.json \
+            --summary-out data/latest/marine_summary.json
+
+      # Manifest WMS (5 layer, elenchi TIME esatti): best effort. Se il server
+      # MeteoHub non risponde resta l'ultimo marine_map.json valido e i dati
+      # punto vengono pubblicati comunque (la pagina ha il fallback dichiarato).
+      - name: Genera manifest WMS mare (marine_map.json, best effort)
+        id: wms
+        continue-on-error: true
+        run: |
+          python -u scripts/marine/fetch_marine_map.py --out data/latest/marine_map.json
+
+      # Gate di regressione: logica pura + contratto sul dataset appena scritto.
+      - name: Test builder e contratto dati mare
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet pytest
+          python -m pytest scripts/tests/test_marine_builder.py scripts/tests/test_marine_data_contract.py -q --capture=sys
+
+      - name: Commit dei tre JSON mare
+        id: commit_json
+        run: |
+          set -euo pipefail
+          # identita' configurata per commit E rebase (main riceve commit ogni pochi minuti)
+          git config user.name "meteorisk-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -- data/latest/marine.json data/latest/marine_summary.json data/latest/marine_map.json
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "NO-OP: marine*.json invariati, nessun commit"
+            exit 0
+          fi
+          git commit -m "chore(marine): onde e mareggiate 64 punti offshore + manifest WMS (Open-Meteo CC BY 4.0)"
+          for i in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort 2>/dev/null || true
+              echo "FATAL: rebase conflittuale"
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "push non fast-forward, retry $i/3"
+            sleep 5
+          done
+          exit 1
+
+      # I dati vivono in data/latest, copiato in _site/data/latest dai workflow
+      # di deploy: un dispatch di deploy-pages porta subito i nuovi marine*.json
+      # (e la pagina /mare/) su Pages senza aspettare il prossimo giro.
+      - name: Ricarica Pages (dispatch esplicito)
+        if: steps.commit_json.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          curl -sS -f -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/deploy-pages.yml/dispatches" \
+            -d '{"ref":"main"}'
+          echo "deploy-pages.yml dispacciato"
