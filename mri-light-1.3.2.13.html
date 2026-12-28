@@ -591,6 +591,45 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
             .tds-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
             .tds-v { font-size: 13px; }
         }
+        /* 1.3.2.13 - P1 logica previsioni: estremi provincia, badge neve, copertura ECMWF, striscia oraria */
+        .tds-prov { margin-top: 5px; padding-top: 5px; border-top: 1px dashed #334155; font-size: 10px; line-height: 1.35; color: #cbd5e1; overflow-wrap: anywhere; }
+        .tds-prov-title { color: #94a3b8; font-weight: 600; }
+        .tds-prov-snow { margin-top: 3px; display: flex; flex-wrap: wrap; gap: 3px 5px; align-items: center; }
+        .tds-snow-badge { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 700; line-height: 1.35; color: #0f172a; background: #cbd5e1; white-space: nowrap; }
+        .tds-snow-badge.tds-snow-l1 { background: #a3e635; }
+        .tds-snow-badge.tds-snow-l2 { background: #eab308; }
+        .tds-snow-badge.tds-snow-l3 { background: #f97316; color: #fff; }
+        .tds-snow-badge.tds-snow-l4 { background: #ef4444; color: #fff; }
+        .tds-snow-badge.tds-snow-pos { background: repeating-linear-gradient(135deg, #475569 0 4px, #94a3b8 4px 8px); color: #f8fafc; border: 1px dashed #e2e8f0; }
+        .tds-cov { font-size: 10.5px; line-height: 1.4; color: #fde68a; background: #1e293b; border: 1px solid #854d0e; border-radius: 6px; padding: 5px 7px; margin: 3px 0 1px; overflow-wrap: anywhere; }
+        .tds-cov[hidden] { display: none; }
+        .tds-prov-legend { font-size: 10px; line-height: 1.35; color: #94a3b8; margin: 0 0 2px; overflow-wrap: anywhere; }
+        .tds-prov-legend[hidden] { display: none; }
+        .wk-et0 { font-size: 9px; color: #cbd5e1; line-height: 1.18; white-space: normal; overflow-wrap: anywhere; }
+        .wk-et0.wk-nd { color: #64748b; font-style: italic; }
+        .wk-nd-note { font-size: 10px; line-height: 1.3; color: #94a3b8; }
+        .wk-nd-note:empty { display: none; }
+        .italia-synth .is-disclaimer { font-size: 10.5px; line-height: 1.4; color: #cbd5e1; margin: 0 0 8px; overflow-wrap: anywhere; }
+        .hourly-toolbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+        .hourly-win { display: inline-flex; gap: 3px; margin-left: auto; }
+        .hourly-win-btn { font-size: 10px; line-height: 1.3; padding: 2px 7px; border-radius: 999px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; cursor: pointer; }
+        .hourly-win-btn.is-active { background: #1d4ed8; border-color: #60a5fa; color: #fff; }
+        .hourly-strip-head { font-size: 10px; line-height: 1.35; color: #94a3b8; margin: 2px 0 3px; overflow-wrap: anywhere; }
+        .hourly-strip-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; max-width: 100%; padding-bottom: 3px; margin-bottom: 4px; }
+        .hourly-strip { display: flex; gap: 4px; min-width: max-content; }
+        .hourly-cell { flex: 0 0 68px; min-width: 68px; background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 4px 5px; font-size: 10px; line-height: 1.28; color: #cbd5e1; }
+        .hourly-cell.is-now { border-color: #f59e0b; box-shadow: 0 0 0 1px #f59e0b; background: #1c1917; }
+        .hourly-cell .now-tag { display: inline-block; font-size: 9px; font-weight: 700; color: #111827; background: #fbbf24; border-radius: 999px; padding: 0 5px; margin-bottom: 2px; }
+        .hourly-cell .hourly-date { color: #7dd3fc; font-weight: 700; font-size: 9px; }
+        .hourly-cell .hourly-hh { color: #f8fafc; font-weight: 700; }
+        .hourly-cell .hourly-temp { color: #f8fafc; }
+        .hourly-cell .hourly-rain { color: #7dd3fc; }
+        .hourly-cell .hourly-prob { color: #93c5fd; }
+        .hourly-cell .hourly-wind { color: #cbd5e1; }
+        @media (max-width: 600px) {
+            .hourly-win { margin-left: 0; }
+            .hourly-cell { flex-basis: 64px; min-width: 64px; }
+        }
         .details-header { border-bottom: 1px solid #334155; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: flex-start; }
         .details-header h2 { color: #f1f5f9; font-size: 17px; margin-bottom: 4px; }
         .zone-type-tag { font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #38bdf8; }
@@ -3752,6 +3791,8 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                             <span class="tds-note">CAPE = potenziale previsto dal modello NWP, non un temporale osservato.</span>
                             <span class="tds-note" id="tds-source-note"></span>
                         </div>
+                        <div class="tds-cov" id="tds-ecmwf-cov" hidden></div>
+                        <div class="tds-prov-legend" id="tds-prov-legend" hidden></div>
                         <div class="tds-grid" id="tds-grid">
                             <div class="tds-empty">Seleziona una località sulla mappa o cerca un comune.</div>
                         </div>
@@ -3759,10 +3800,11 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                     </div>
                 </div>
                 <div class="fc-pane" id="fc-pane-aree" role="tabpanel" aria-labelledby="fc-tab-aree" hidden>
-                    <div class="italia-synth" id="italia-synth" title="Sintesi dei punti provincia del dataset, non di un campo continuo. Temperature per fascia altimetrica: pianura &lt;300 m, collina 300-800 m, montagna &gt;800 m; le fasce con meno di tre province sono omesse; una provincia può contribuire a più fasce. Fasce orarie 0-6, 6-12, 12-18, 18-24; mm eq. = equivalente acqua. Cielo derivato dal weathercode (0/1/2/3): cloud_cover non è presente nel dataset; neve solo con equivalente acqua &gt; 0 nelle 24 h; raffiche p50-p90, punte oltre 100 km/h solo se p99 &ge; 100; nessun toponimo nel testo, i nomi restano nei tooltip. Soglie: pioggia debole &le; 14,5 mm (p75), diffusa &le; 39,3 (p90), intensa oltre; rovesci quando la maggioranza dei punti bagnati ha un&rsquo;ora 80-82/95-96/99 e il massimo supera 14,5 mm; quota neve = freezing level &minus; 500 m, &plusmn;300 m. Regola pratica ARPAV: quota di precipitazione ~90% solida in quota. Inversioni e wet-bulb possono spostarla di centinaia di metri; non e' quota di accumulo al suolo. Temperature e gelate: massime e minime comprese fra le fasce mostrate; gelate indicate solo per le fasce con minima &le; 0 &deg;C (pianura, vallate, montagna); quota neve dalle sole ore con neve, distinta per zona quando la forbice supera 400 m, altrimenti una quota &laquo;circa&raquo;.">
+                    <div class="italia-synth" id="italia-synth" title="Sintesi dei punti provincia del dataset, non di un campo continuo. Aree amministrative (regioni), non meteo-climatiche e non pesate: una provincia conta 1. Soglie uniche condivise con la mappa rischi (RISK_LEVEL_THRESHOLDS): pioggia 24 h oltre 20/50/90/130 mm; raffiche per quota del punto 40/60/80/100 km/h (pianura &lt;300 m), 60/80/100/120 (collina 300-800 m), 80/100/150/200 (montagna &gt;800 m). Temperature per fascia altimetrica: pianura &lt;300 m, collina 300-800 m, montagna &gt;800 m; le fasce con meno di tre province sono omesse; una provincia può contribuire a più fasce. Fasce orarie 0-6, 6-12, 12-18, 18-24; mm eq. = equivalente acqua. Cielo derivato dal weathercode (0/1/2/3): cloud_cover non è presente nel dataset; neve solo con equivalente acqua &gt; 0 nelle 24 h; raffiche p50-p90, punte oltre 100 km/h solo se p99 &ge; 100; nessun toponimo nel testo, i nomi restano nei tooltip. Rovesci quando la maggioranza dei punti bagnati ha un&rsquo;ora 80-82/95-96/99 e il massimo supera 20 mm; quota neve = freezing level &minus; 500 m, &plusmn;300 m. Regola pratica ARPAV: quota di precipitazione ~90% solida in quota. Inversioni e wet-bulb possono spostarla di centinaia di metri; non e' quota di accumulo al suolo. Temperature e gelate: massime e minime comprese fra le fasce mostrate; gelate indicate solo per le fasce con minima &le; 0 &deg;C (pianura, vallate, montagna); quota neve dalle sole ore con neve, distinta per zona quando la forbice supera 400 m, altrimenti una quota &laquo;circa&raquo;.">
                         <div class="is-head">
                             <span class="is-badge" id="italia-synth-badge">in attesa del dataset…</span>
                         </div>
+                        <div class="is-disclaimer" id="italia-synth-disclaimer">Aree amministrative (regioni), non meteo-climatiche e non pesate (una provincia = un dato). Soglie uniche condivise con la mappa rischi.</div>
                         <div class="is-cols" id="italia-synth-cols"></div>
                                             </div>
                     <!-- 1.2.4.90 - ACCUMULO OSSERVATO ULTIMA ORA (SRT1, Radar-DPC).
@@ -3794,6 +3836,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                         <div class="wk-scroll" id="wk-scroll">
                             <div class="wk-row" id="wk-row"><div class="wk-empty">tendenza in caricamento…</div></div>
                         </div>
+                        <div class="wk-nd-note" id="wk-nd-note"></div>
                         <div class="wk-phrase" id="wk-phrase" role="status"></div>
                     </div>
                 </div>
@@ -3809,14 +3852,21 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             <div class="metric"><div class="metric-title">Precipitazioni Tot.</div><div class="metric-value" id="val-rain">-- mm</div></div>
         </div>
 
-        <div style="display:flex; gap:8px; align-items:center; margin-bottom:4px;">
-            <label style="font-size:11px; color:#94a3b8;">Modello grafico:</label>
+        <div class="hourly-toolbar">
+            <label for="chart-model-select" style="font-size:11px; color:#94a3b8;">Modello grafico:</label>
             <select id="chart-model-select" class="hour-select" onchange="onChartModelChange()" title="Scegli il modello del grafico orario: locale, ECMWF o GFS" style="font-size:11px;">
                 <option value="locale">Locale</option>
                 <option value="ecmwf">ECMWF</option>
                 <option value="gfs">GFS</option>
             </select>
+            <div class="hourly-win" role="group" aria-label="Finestra ore da adesso">
+                <button type="button" class="hourly-win-btn is-active" id="hourly-win-24" data-hours="24" aria-pressed="true" onclick="setHourlyWindow(24)" title="Prossime 24 ore dall'ora corrente Europe/Roma (o dal giorno selezionato)">24h</button>
+                <button type="button" class="hourly-win-btn" id="hourly-win-48" data-hours="48" aria-pressed="false" onclick="setHourlyWindow(48)" title="Prossime 48 ore dall'ora corrente Europe/Roma (o dal giorno selezionato)">48h</button>
+                <button type="button" class="hourly-win-btn" id="hourly-win-72" data-hours="72" aria-pressed="false" onclick="setHourlyWindow(72)" title="Prossime 72 ore dall'ora corrente Europe/Rome (o dal giorno selezionato)">72h</button>
+            </div>
         </div>
+        <div class="hourly-strip-head" id="hourly-strip-caption">Da adesso (Europe/Roma)</div>
+        <div class="hourly-strip-scroll" id="hourly-strip-scroll" tabindex="0" aria-label="Striscia oraria da adesso"><div class="hourly-strip" id="hourly-strip"></div></div>
         <div class="chart-box"><canvas id="hourlyChart"></canvas></div>
 
         <div class="model-compare-section">
@@ -5114,9 +5164,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.12';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.13';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-28';
     const APP_CHANGELOG = [
+{ version: '1.3.2.13', date: '2026-12-28', changes: [
+"LOGICA PREVISIONI P1 - NEVE E MEDIA MULTI-PUNTO, AREE DA DAY0 CON SOGLIE CONDIVISE, COPERTURA ECMWF, ORARIO DA ADESSO.  (1) NEVE SU TUTTI I PUNTI DELLA PROVINCIA: la scheda 3g affianca al valore del punto piu' convettivo (selected_point) il massimo SWE e i badge neve su TUTTI i punti della provincia (reali + virtuali IDW),  usando la stessa decisione della mappa rischi (buildSnowIcePayload + snowIceBadgeResultForAgg con _zonePointAggs, massimo livello per pericolo); dichiara 'su N punti'.  Snapshot 27/12: 10 province con SWE>0 altrove e selected_point 0/10 (scheda 'Neve assente' in 14 celle) -> ora 10/10 province mostrano la neve (14/14 celle). Snapshot live 28/12: 7 province (5 mai visibili col solo punto selezionato) -> 7/7.  (2) ESTREMI/MEDIA PROVINCIA: per Tmax, Tmin e pioggia ogni giorno mostra min-max e media su tutti i punti con il conteggio punti (es. 'Estremi su 9 punti (di cui 4 virtuali IDW)'); il valore principale resta quello del punto piu' convettivo, dichiarato in legenda.  (3) AREE DAY0-AWARE E DICHIARATE: etichette Oggi/Domani/Dopodomani derivate da datasetState.day0 (giorno settimana se diverso); disclaimer visibile 'Aree amministrative (regioni), non meteo-climatiche e non pesate'; soglie centralizzate su RISK_LEVEL_THRESHOLDS (pioggia 24 h >20/50/90/130 mm; raffiche per quota 40/60/80/100 - 60/80/100/120 - 80/100/150/200 km/h), rimosse 14.5/39.3/28.6/52.9/94.1; wkAreaPhrases usa 60 km/h pianura e 20/50/90/130 mm.  (4) ECMWF IFS: box copertura visibile in dual/ECMWF con 18/51 campi orari, 65,2% celle nulle, 33/51 campi vuoti e l'elenco di cosa manca (zero termico, 10 livelli di pressione, T/RH/dew/geopotenziale 850/700/500, lifted/K); in vista ECMWF la scheda zero termico dice 'campo non coperto da ECMWF IFS'; in dual resta best_match.  (5) GRAFICO E STRISCIA ORARIA DA ADESSO: finestre 24/48/72h dall'ora corrente Europe/Roma per il giorno 0 e dal giorno selezionato per Domani/Dopodomani; striscia oraria con ora 'adesso' evidenziata, cambio data gg/mm, auto-scroll e caption; grafico Chart.js allineato alla stessa finestra (sostituita la finestra fissa 00-23); troncamento a fine serie dichiarato.  (6) 7 GIORNI: raffica n.d. nei giorni 4-7 dove gust manca (gia' P0), ET0 n.d. visibile in tutte le celle (et0 assente dal dataset a punti), nota dedicata; nessun valore inventato.  (7) RESIDUI: fascia pioggia di fcSummaryCityDetail allineata H-1..H; confermati computeDailyWeathercode (moda oraria, fallback daily), summary sul giorno cliccato e zona->dettaglio.  File: mri-light-1.3.2.13.html (rimosso mri-light-1.3.2.12.html), VERSION BUILD=276, sw.js CACHE_NAME=mri-1.3.2.13; nuovo test scripts/tests/test_fc_logic_p1_1333.mjs; aggiornati test_forecast_details_13119.mjs, test_soglie_rischi_1329.mjs, test_intro_banner_1328.mjs, test_tele_ui_13212.mjs."
+] },
 { version: '1.3.2.12', date: '2026-12-28', changes: [
 "UI TELECONNESSIONI - GRAFICI INTERATTIVI, RIFERIMENTI TEMPORALI, NAM/AO 1000 hPa, NAO CDAS E AO MENSILE. (1) NAM/AO 1000 hPa: la scheda CDAS diventa 'NAM / AO 1000 hPa — CPC CDAS (osservato)' (il NAM a 1000 hPa e' l'AO CPC; non e' il NAM stratosferico a 10 hPa, non disponibile senza rianalisi/ERA5) e la frase contraddittoria 'NON e il NAM' e' rimossa; ao_daily diventa 'NAM / AO 1000 hPa — giornaliera (GEFS lead 0)'; aggiunti ao_monthly (NAM/AO 1000 hPa mensile, 923 mesi) e nao_cdas_daily (NAO osservata CDAS 500 hPa, 28.116 giorni) con etichette e finestre di famiglia proprie. (2) RIFERIMENTI TEMPORALI: renderer SVG unico per tutte le serie (24 + scheda NAM/AO CDAS): tick X adattivi (giorni/mesi/anni), tick Y con griglia e linea dello zero, punto finale datato, max/min datati, aria-label con periodo/ultimo/max/min e desc; riga 'Periodo ... ultimo ... max ... min ...'; 'ultimo dato' distinto da 'file sorgente aggiornato' (TNH 01/02/2026 e PT 01/09/2026 dichiarate parziali con source_status_note); immagini di contesto con stagione nell'URL e in didascalia, data di caricamento dichiarata (CPC non espone header CORS), link alla fonte e onerror con messaggio esplicito. (3) INTERATTIVITA': crosshair + tooltip data/valore su pointer, touch e tastiera (frecce, Home/End, Esc, click per fissare il punto), un solo strato di interazione per grafici e timeline SSW; finestre 30g/90g/120g/12m/5y/full funzionanti ovunque, compresa la scheda NAM/AO CDAS (prima fissa a 120 giorni con il selettore inerte; default 120g = 28/08-25/12/2026, max 17/09, min 12/11), disattivate solo sulle immagini di contesto; selettore indice a gruppi (optgroup). (4) DIFETTI: overflow mobile 390 px riparato (label+select con max-width/min-width 0, media query), PNA con legenda DJF nel grafico e rombi gialli (non solo colore), label for e aria-label/aria-describedby sui select, avviso CPC del cambio di metodologia dal 15/02/2027 letto da methodology_notice e mostrato in UI. (5) PESO: teleconnections.json (1.482.410 B) resta lazy all'apertura del pannello (zero fetch al boot); ao_cdas.json (988.355 B) si scarica solo scegliendo la scheda NAM/AO CDAS (prima a ogni apertura). File: mri-light-1.3.2.12.html (rimosso mri-light-1.3.2.11.html), VERSION BUILD=275, sw.js CACHE_NAME=mri-1.3.2.12; nuovo test scripts/tests/test_tele_ui_13212.mjs; aggiornati test_intro_banner_1328.mjs e test_soglie_rischi_1329.mjs."
 ] },
@@ -42312,6 +42365,206 @@ function renderContinuousOverlay() {
             document.head.appendChild(s);
         })(0);
     }
+    var proHourlyWindowHours = 24;
+    var _lastChartHourly = null;
+
+    function proRomeNowParts(when) {
+        var d = (when instanceof Date) ? when : new Date(when == null ? Date.now() : when);
+        if (isNaN(d.getTime())) d = new Date();
+        try {
+            var fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+            if (fmt.formatToParts) {
+                var parts = fmt.formatToParts(d), o = {};
+                for (var i = 0; i < parts.length; i++) o[parts[i].type] = parts[i].value;
+                var hh = (o.hour === '24') ? '00' : o.hour;
+                return { date: o.year + '-' + o.month + '-' + o.day, hour: parseInt(hh, 10), minute: parseInt(o.minute, 10), hourLabel: hh + ':' + o.minute };
+            }
+        } catch (eIntl) {}
+        // Fallback dichiarato (solo se Intl non disponibile): UTC.
+        var iso = d.toISOString();
+        return { date: iso.slice(0, 10), hour: parseInt(iso.slice(11, 13), 10), minute: parseInt(iso.slice(14, 16), 10), hourLabel: iso.slice(11, 16) };
+    }
+
+    function proHourlyLen(hourlyData) {
+        if (!hourlyData) return 0;
+        var a = hourlyData.temperature_2m || hourlyData.precipitation_probability || hourlyData.precipitation || null;
+        return (Array.isArray(a) && a.length) ? a.length : 0;
+    }
+
+    function proHourlyNowIndex(day0, hourlyLen, now) {
+        if (!day0 || !(hourlyLen > 0)) return -1;
+        var np = proRomeNowParts(now);
+        var off = daysBetweenIso(String(day0), np.date);
+        if (!isFinite(off)) return -1;
+        var idx = off * 24 + np.hour;
+        return (idx >= 0 && idx < hourlyLen) ? idx : -1;
+    }
+
+    function proHourlyDateKey(day0, idx) {
+        var t = Date.parse(String(day0 || '') + 'T00:00:00Z');
+        if (!isFinite(t)) return '';
+        var dt = new Date(t + Math.floor(idx / 24) * 86400000);
+        return dt.toISOString().slice(0, 10);
+    }
+
+    function proHourlyDateLabel(day0, idx) {
+        var k = proHourlyDateKey(day0, idx);
+        return k ? k.slice(8, 10) + '/' + k.slice(5, 7) : '';
+    }
+
+    function proHourlyWindowFor(day0, hourlyLen, currentDay, limit, now) {
+        var lim = [24, 48, 72].indexOf(limit) >= 0 ? limit : 24;
+        var len = (typeof hourlyLen === 'number' && hourlyLen > 0) ? Math.floor(hourlyLen) : 0;
+        var np = proRomeNowParts(now);
+        var nowIdx = proHourlyNowIndex(day0, len, now);
+        var daySel = (typeof currentDay === 'number' && currentDay >= 0) ? Math.floor(currentDay) : 0;
+        var anchor = 'day', start;
+        if (nowIdx >= 0 && Math.floor(nowIdx / 24) === daySel) { anchor = 'now'; start = nowIdx; }
+        else { start = daySel * 24; }
+        if (start < 0) start = 0;
+        if (start > len) start = len;
+        var end = Math.min(len, start + lim);
+        var indices = [];
+        for (var i = start; i < end; i++) indices.push(i);
+        return { start: start, end: end, indices: indices, nowIdx: nowIdx, anchor: anchor, limit: lim,
+                 nowLabel: np.hourLabel, today: np.date, daySelected: daySel, len: len, truncated: (start + lim > len) };
+    }
+
+    function proHourlyChartLabels(day0, start, n) {
+        var out = [];
+        for (var i = 0; i < n; i++) {
+            var idx = start + i;
+            var hh = (idx % 24 < 10 ? '0' : '') + (idx % 24) + ':00';
+            out.push(((i === 0 || idx % 24 === 0) ? (proHourlyDateLabel(day0, idx) + ' ') : '') + hh);
+        }
+        return out;
+    }
+
+    // Compatibilita' etichette orarie (usata solo da chiamanti storici/tests).
+    function chartLabelsFor(start, n) {
+        var out = [];
+        for (var i = 0; i < n; i++) out.push(((start + i) % 24) + ':00');
+        return out;
+    }
+
+    function proFmtNum(v, d) {
+        if (v === null || v === undefined || !isFinite(v)) return 'n.d.';
+        if (typeof fmtNum === 'function') return fmtNum(v, d);
+        return Number(v).toFixed(d).replace('.', ',');
+    }
+
+    function proHourlyStripBuild(hourlyData, day0, currentDay, limit, now) {
+        var lim = [24, 48, 72].indexOf(limit) >= 0 ? limit : 24;
+        var len = proHourlyLen(hourlyData);
+        if (!len) return { caption: 'Dati orari non disponibili per questa località.', html: '', cells: 0, start: 0, end: 0, nowIdx: -1, anchor: 'day', limit: lim, total: 0, truncated: false };
+        var win = proHourlyWindowFor(day0, len, currentDay, lim, now);
+        if (!win.indices.length) {
+            return { caption: 'Nessuna ora utile nel dataset per il giorno selezionato (copertura ' + len + ' h).', html: '', cells: 0, start: win.start, end: win.end, nowIdx: win.nowIdx, anchor: win.anchor, limit: lim, total: len, truncated: win.truncated };
+        }
+        var t = hourlyData.temperature_2m || [];
+        var p = hourlyData.precipitation || [];
+        var pp = hourlyData.precipitation_probability || [];
+        var w = hourlyData.windspeed_10m || [];
+        var html = '', prevDate = '';
+        for (var i = 0; i < win.indices.length; i++) {
+            var idx = win.indices[i];
+            var dk = proHourlyDateKey(day0, idx);
+            var showDate = !!dk && dk !== prevDate;
+            prevDate = dk || prevDate;
+            var dateLbl = dk ? dk.slice(8, 10) + '/' + dk.slice(5, 7) : '';
+            var hh = (idx % 24 < 10 ? '0' : '') + (idx % 24) + ':00';
+            var isNow = (win.nowIdx >= 0 && idx === win.nowIdx);
+            var tTxt = proFmtNum(t[idx], 1);
+            var pTxt = proFmtNum(p[idx], 1);
+            var ppTxt = proFmtNum(pp[idx], 0);
+            var wTxt = proFmtNum(w[idx], 0);
+            var tip = dateLbl + ' ' + hh + ' (Europe/Roma) · T ' + tTxt + ' °C · pioggia ' + pTxt + ' mm · prob. ' + ppTxt + '% · vento ' + wTxt + ' km/h' + (isNow ? ' · ADESSO' : '');
+            html += '<div class="hourly-cell' + (isNow ? ' is-now' : '') + '" data-hour-idx="' + idx + '" title="' + tip + '">' +
+                (isNow ? '<span class="now-tag">adesso</span>' : '') +
+                (showDate ? '<div class="hourly-date">' + dateLbl + '</div>' : '') +
+                '<div class="hourly-hh">' + hh + '</div>' +
+                '<div class="hourly-temp">' + tTxt + '°</div>' +
+                '<div class="hourly-rain">' + pTxt + ' mm</div>' +
+                '<div class="hourly-prob">' + ppTxt + '%</div>' +
+                '<div class="hourly-wind">' + wTxt + ' km/h</div></div>';
+        }
+        var n = win.indices.length;
+        var cap;
+        if (win.anchor === 'now') {
+            cap = 'Da adesso (' + win.nowLabel + ' Europe/Roma) · ' + n + ' ore';
+        } else {
+            var dsel = proHourlyDateLabel(day0, win.start);
+            cap = 'Giorno selezionato' + (dsel ? ' ' + dsel : '') + ' · ' + n + ' ore';
+        }
+        if (win.truncated) cap += ' · dati disponibili fino a fine serie (' + len + ' h totali)';
+        return { caption: cap, html: html, cells: n, start: win.start, end: win.end, nowIdx: win.nowIdx, anchor: win.anchor, limit: win.limit, total: len, truncated: win.truncated };
+    }
+
+    function renderHourlyStrip(hourlyData) {
+        if (typeof document === 'undefined') return;
+        var day0 = (typeof datasetState !== 'undefined' && datasetState) ? (datasetState.day0 || '') : '';
+        var cd = (typeof currentDay === 'number') ? currentDay : 0;
+        var res = proHourlyStripBuild(hourlyData, day0, cd, proHourlyWindowHours, new Date());
+        var strip = document.getElementById('hourly-strip');
+        var cap = document.getElementById('hourly-strip-caption');
+        if (strip) strip.innerHTML = res.html;
+        if (cap) cap.textContent = res.caption;
+        var btns = document.querySelectorAll('.hourly-win-btn');
+        for (var i = 0; i < btns.length; i++) {
+            var on = parseInt(btns[i].getAttribute('data-hours'), 10) === proHourlyWindowHours;
+            btns[i].classList.toggle('is-active', on);
+            btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+        scrollHourlyStripToNow();
+    }
+
+    function scrollHourlyStripToNow() {
+        if (typeof document === 'undefined') return;
+        var sc = document.getElementById('hourly-strip-scroll');
+        if (!sc) return;
+        var cell = sc.querySelector ? sc.querySelector('.hourly-cell.is-now') : null;
+        if (cell && cell.offsetParent !== null) {
+            var left = cell.offsetLeft - sc.offsetLeft - 6;
+            sc.scrollLeft = Math.max(0, left);
+        } else if (cell) {
+            try { if (cell.scrollIntoView) cell.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (eScr) {}
+        } else {
+            sc.scrollLeft = 0;
+        }
+    }
+
+    function setHourlyWindow(hours) {
+        var h = parseInt(hours, 10);
+        if ([24, 48, 72].indexOf(h) < 0) return;
+        proHourlyWindowHours = h;
+        if (_lastChartHourly) updateChart(_lastChartHourly);
+        else renderHourlyStrip(null);
+    }
+
+    function applyChartWindow(hourlyData) {
+        if (!hourlyChartInstance) return;
+        if (!hourlyData) {
+            hourlyChartInstance.data.labels = [];
+            hourlyChartInstance.data.datasets[0].data = [];
+            hourlyChartInstance.data.datasets[1].data = [];
+            hourlyChartInstance.update();
+            return;
+        }
+        var day0 = (typeof datasetState !== 'undefined' && datasetState) ? (datasetState.day0 || '') : '';
+        var len = proHourlyLen(hourlyData);
+        var cd = (typeof currentDay === 'number') ? currentDay : 0;
+        var win = proHourlyWindowFor(day0, len, cd, proHourlyWindowHours, new Date());
+        var tAll = hourlyData.temperature_2m || [];
+        var pAll = hourlyData.precipitation_probability || [];
+        var tArr = tAll.slice(win.start, win.end);
+        var pArr = pAll.slice(win.start, win.end);
+        var n = Math.max(tArr.length, pArr.length);
+        hourlyChartInstance.data.labels = proHourlyChartLabels(day0, win.start, n);
+        hourlyChartInstance.data.datasets[0].data = tArr;
+        hourlyChartInstance.data.datasets[1].data = pArr;
+        hourlyChartInstance.update();
+    }
+
     function initChart() {
         const canvas = document.getElementById('hourlyChart');
         if (!canvas) return;
@@ -42328,86 +42581,67 @@ function renderContinuousOverlay() {
             buildChart(canvas);
         });
     }
+
     function buildChart(canvas) {
         if (_chartBuilding) return;
         _chartBuilding = true;
         try {
-        const ctx = canvas.getContext('2d');
-        if (hourlyChartInstance) {
-            try { hourlyChartInstance.destroy(); } catch(e) {}
-            hourlyChartInstance = null;
-        }
-        hourlyChartInstance = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: Array.from({length: 24}, (_, i) => `${i}:00`),
-                datasets: [
-                    { label: 'Temp (°C)', data: [], borderColor: '#38bdf8', borderWidth: 2, yAxisID: 'y' },
-                    { label: 'Prob. Pioggia (%)', data: [], backgroundColor: 'rgba(59, 130, 246, 0.3)', fill: true, type: 'bar', yAxisID: 'y1' }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { labels: { color: '#94a3b8', font: { size: 10 } } },
-                    tooltip: { callbacks: { label: function(context) {
-                        var v = context && context.parsed ? context.parsed.y : null;
-                        var lbl = (context && context.dataset && context.dataset.label) ? context.dataset.label : '';
-                        return lbl + ': ' + ((v === null || v === undefined || !isFinite(v)) ? '--' : Number(v).toFixed(1));
-                    } } } },
-                scales: {
-                    x: { ticks: { color: '#64748b', font: { size: 8 } } },
-                    y: { position: 'left', ticks: { color: '#38bdf8', font: { size: 9 } } },
-                    y1: { position: 'right', min: 0, max: 100, ticks: { color: '#3b82f6', font: { size: 9 } }, grid: { drawOnChartArea: false } }
-                }
+            const ctx = canvas.getContext('2d');
+            if (hourlyChartInstance) {
+                try { hourlyChartInstance.destroy(); } catch (e) {}
+                hourlyChartInstance = null;
             }
-        });
-        // Re-applica i dati eventualmente arrivati in attesa mentre Chart.js
-        // si caricava on-demand (updateChart li memorizza in _pendingChartData).
-        if (_pendingChartData && hourlyChartInstance) {
-            var hd = _pendingChartData;
-            var st = currentDay * 24;
-            var tArr0 = hd.temperature_2m ? hd.temperature_2m.slice(st, st + 24) : [];
-            var pd0 = hd.precipitation_probability ? hd.precipitation_probability.slice(st, st + 24) : [];
-            // 1.2.4.58 - etichette dalla lunghezza REALE della serie (niente 24 fisso:
-            // una serie piu' corta o con coda nulla non deve inventare ore).
-            hourlyChartInstance.data.labels = chartLabelsFor(st, tArr0.length || pd0.length);
-            hourlyChartInstance.data.datasets[0].data = tArr0;
-            hourlyChartInstance.data.datasets[1].data = pd0;
-            hourlyChartInstance.update();
-        }
+            hourlyChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        { label: 'Temp (°C)', data: [], borderColor: '#38bdf8', borderWidth: 2, yAxisID: 'y' },
+                        { label: 'Prob. Pioggia (%)', data: [], backgroundColor: 'rgba(59, 130, 246, 0.3)', fill: true, type: 'bar', yAxisID: 'y1' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#94a3b8', font: { size: 10 } } },
+                        tooltip: { callbacks: { label: function(context) {
+                            var v = context && context.parsed ? context.parsed.y : null;
+                            var lbl = (context && context.dataset && context.dataset.label) ? context.dataset.label : '';
+                            return lbl + ': ' + ((v === null || v === undefined || !isFinite(v)) ? '--' : Number(v).toFixed(1));
+                        } } } },
+                    scales: {
+                        x: { ticks: { color: '#64748b', font: { size: 8 } } },
+                        y: { position: 'left', ticks: { color: '#38bdf8', font: { size: 9 } } },
+                        y1: { position: 'right', min: 0, max: 100, ticks: { color: '#3b82f6', font: { size: 9 } }, grid: { drawOnChartArea: false } }
+                    }
+                }
+            });
+            // Re-applica i dati eventualmente arrivati in attesa mentre Chart.js
+            // si caricava on-demand (finestra da adesso / giorno selezionato).
+            if (_pendingChartData) applyChartWindow(_pendingChartData);
         } finally {
             _chartBuilding = false;
         }
     }
 
-    // 1.2.4.58 - etichette del grafico dalla lunghezza REALE della serie (non 24 fisso).
-    function chartLabelsFor(start, n) {
-        var out = [];
-        for (var i = 0; i < n; i++) out.push(((start + i) % 24) + ':00');
-        return out;
-    }
-
     function updateChart(hourlyData) {
+        _lastChartHourly = hourlyData || null;
+        renderHourlyStrip(hourlyData || null);
+        if (!hourlyData) {
+            _pendingChartData = null;
+            if (hourlyChartInstance) applyChartWindow(null);
+            return;
+        }
         if (!hourlyChartInstance) {
             // Chart.js non ancora caricato/buildato: memorizza i dati in attesa e
             // inizializza il grafico (la build è asincrona perché carica la libreria
-            // on-demand). rebuildChart riapplicherà subito questi dati appena pronti.
+            // on-demand). La striscia oraria e' gia' stata aggiornata sopra.
             _pendingChartData = hourlyData;
             initChart();
             return;
         }
-        if (!hourlyData) return;
         _pendingChartData = hourlyData;
-        const start = currentDay * 24;
-        var tArr = hourlyData.temperature_2m ? hourlyData.temperature_2m.slice(start, start + 24) : [];
-        var probData = hourlyData.precipitation_probability ? hourlyData.precipitation_probability.slice(start, start + 24) : [];
-        // 1.2.4.58 - serie piu' corta (o coda nulla) => etichette piu' corte, nessuna
-        // ora inventata oltre la fine dell'array.
-        hourlyChartInstance.data.labels = chartLabelsFor(start, tArr.length || probData.length);
-        hourlyChartInstance.data.datasets[0].data = tArr;
-        hourlyChartInstance.data.datasets[1].data = probData;
-        hourlyChartInstance.update();
+        applyChartWindow(hourlyData);
     }
 
     var chartLat = null, chartLon = null;
@@ -42462,13 +42696,11 @@ function renderContinuousOverlay() {
         if (!selEl) return;
         var hourly = chartHourlyForModel(selEl.value);
         if (hourly) { updateChart(hourly); return; }
+        _lastChartHourly = null;
+        renderHourlyStrip(null);
         _pendingChartData = null;
         if (!hourlyChartInstance) initChart();
-        if (hourlyChartInstance) {
-            hourlyChartInstance.data.datasets[0].data = [];
-            hourlyChartInstance.data.datasets[1].data = [];
-            hourlyChartInstance.update();
-        }
+        if (hourlyChartInstance) applyChartWindow(null);
         if (selEl.value !== 'locale') {
             var st = document.getElementById('status-msg');
             if (st) st.innerText = 'Grafico: ' + (CHART_MODEL_LABELS[selEl.value] || selEl.value) +
@@ -44198,6 +44430,271 @@ function renderContinuousOverlay() {
         };
     }
 
+    // ================= 1.3.2.13 - P1: TUTTI I PUNTI DELLA PROVINCIA =================
+    // La scheda 3g mostra il punto piu' convettivo (selected_point) come valore
+    // principale; estremi/media e badge neve usano TUTTI i punti della provincia
+    // (reali + virtuali IDW disponibili nel modello). I badge neve riusano la
+    // stessa decisione della mappa rischi (SnowIceBadge via snowIceBadgeResultForAgg
+    // + _zonePointAggs, massimo livello per pericolo) e le stesse soglie.
+    var _tdsProvDayCache = { key: '', map: {} };
+
+    function tdsPanelModel() {
+        var m = (typeof selectedWeatherModel !== 'undefined' && selectedWeatherModel) ? String(selectedWeatherModel) : 'best_match';
+        if (m === 'dual_best_ecmwf') return 'best_match';
+        return m;
+    }
+
+    function provinceStoreForSlot(slot, model) {
+        var raw = (typeof rawPointStores !== 'undefined' && rawPointStores) ? rawPointStores : null;
+        var ms = (typeof modelStores !== 'undefined' && modelStores) ? modelStores : null;
+        var d;
+        if (model === 'best_match') {
+            d = raw && raw.dual_best_ecmwf && raw.dual_best_ecmwf[slot.index];
+            if (d) return d;
+            d = ms && ms.best_match && ms.best_match[slot.index];
+            if (d) return d;
+        }
+        d = raw && raw[model] && raw[model][slot.index];
+        if (d) return d;
+        d = ms && ms[model] && ms[model][slot.index];
+        if (d) return d;
+        return null;
+    }
+
+    function provincePointStoresFor(provIdx, model) {
+        var out = [];
+        if (typeof provinceSamplePoints === 'undefined' || !Array.isArray(provinceSamplePoints)) return out;
+        for (var i = 0; i < provinceSamplePoints.length; i++) {
+            var p = provinceSamplePoints[i];
+            if (!p || p.provinceIdx !== provIdx) continue;
+            var st = null;
+            try {
+                if (typeof provinceStoreForSlot === 'function') st = provinceStoreForSlot(p, model);
+                if (!st && typeof slotStore === 'function') st = slotStore(p, model);
+            } catch (e) { st = null; }
+            if (!st || !st.hourly || !st.daily) continue;
+            out.push({ slot: p, store: st, virtual: !!p.is_virtual });
+        }
+        return out;
+    }
+
+    function tdsStatSummary(vals) {
+        var v = [];
+        for (var i = 0; i < vals.length; i++) {
+            var x = vals[i];
+            if (x !== null && x !== undefined && isFinite(x)) v.push(Number(x));
+        }
+        if (!v.length) return { min: null, max: null, mean: null, n: 0 };
+        var mn = v[0], mx = v[0], sum = 0;
+        for (var j = 0; j < v.length; j++) {
+            if (v[j] < mn) mn = v[j];
+            if (v[j] > mx) mx = v[j];
+            sum += v[j];
+        }
+        return { min: mn, max: mx, mean: sum / v.length, n: v.length };
+    }
+
+    function provinceMultiPointDayStats(provIdx, dayIdx, model) {
+        if (typeof provIdx !== 'number' || provIdx < 0 || !(dayIdx >= 0)) return null;
+        model = model || 'best_match';
+        var gen = (typeof datasetState !== 'undefined' && datasetState) ? (datasetState.generatedAt || datasetState.day0 || '') : '';
+        if (!_tdsProvDayCache || _tdsProvDayCache.key !== gen) _tdsProvDayCache = { key: gen, map: {} };
+        var ck = provIdx + '|' + dayIdx + '|' + model;
+        if (Object.prototype.hasOwnProperty.call(_tdsProvDayCache.map, ck)) return _tdsProvDayCache.map[ck];
+        var pts = provincePointStoresFor(provIdx, model);
+        if (!pts.length) { _tdsProvDayCache.map[ck] = null; return null; }
+        var day0 = (typeof datasetState !== 'undefined' && datasetState) ? (datasetState.day0 || '') : '';
+        var tMax = [], tMin = [], pr = [], snow = [], snowAggs = [];
+        var nReal = 0, nVirt = 0, snowPts = 0, snowField = false;
+        for (var i = 0; i < pts.length; i++) {
+            var st = pts[i].store;
+            if (pts[i].virtual) nVirt++; else nReal++;
+            var dd = null;
+            try { dd = tdsBuildDay(st.hourly, dayIdx, day0); } catch (eD) { dd = null; }
+            if (dd) {
+                if (dd.tMax) tMax.push(dd.tMax.v);
+                if (dd.tMin) tMin.push(dd.tMin.v);
+                if (dd.precip && dd.precip.sum) pr.push(dd.precip.sum.v);
+                if (dd.hasSnowField) snowField = true;
+                if (dd.snow && dd.snow.v !== null && isFinite(dd.snow.v)) {
+                    snow.push(dd.snow.v);
+                    if (dd.snow.v > 0) snowPts++;
+                }
+            }
+            if (typeof buildSnowIcePayload === 'function') {
+                try {
+                    var payload = buildSnowIcePayload(st, dayIdx, 'all', 0);
+                    if (payload) snowAggs.push({ snowIcePayload: payload });
+                } catch (eS) {}
+            }
+        }
+        var badges = [];
+        if (snowAggs.length && typeof snowIceBadgeResultForAgg === 'function') {
+            try {
+                var sres = snowIceBadgeResultForAgg({ _zonePointAggs: snowAggs });
+                if (sres && Array.isArray(sres.badges)) {
+                    for (var b = 0; b < sres.badges.length; b++) {
+                        var bd = sres.badges[b];
+                        if (bd && (bd.id === 'snow' || bd.id === 'snow_possible')) badges.push(bd);
+                    }
+                }
+            } catch (eB) { badges = []; }
+        }
+        var snowMean = null;
+        if (snow.length) {
+            var ss = 0;
+            for (var k = 0; k < snow.length; k++) ss += snow[k];
+            snowMean = ss / snow.length;
+        }
+        var res = {
+            day: dayIdx, model: model, n: pts.length, nReal: nReal, nVirtual: nVirt,
+            tMax: tdsStatSummary(tMax), tMin: tdsStatSummary(tMin), precip: tdsStatSummary(pr),
+            snow: {
+                max: snow.length ? Math.max.apply(null, snow) : null,
+                mean: snowMean, positive: snowPts, used: snow.length,
+                field: snowField, points: snowPts
+            },
+            snowBadges: badges
+        };
+        _tdsProvDayCache.map[ck] = res;
+        return res;
+    }
+
+    function tdsProvNLabel(ps) {
+        if (!ps) return '';
+        return ps.n + ' punti' + (ps.nVirtual > 0 ? ' (di cui ' + ps.nVirtual + ' virtuali IDW)' : '');
+    }
+
+    function tdsProvBadgeHtml(ps) {
+        if (!ps || !ps.snowBadges || !ps.snowBadges.length) return '';
+        var html = '';
+        for (var i = 0; i < ps.snowBadges.length; i++) {
+            var b = ps.snowBadges[i];
+            if (b.id === 'snow_possible') {
+                html += '<span class="tds-snow-badge tds-snow-pos" data-snow-id="snow_possible" title="Neve possibile (stima da T e quota; nessun accumulo in cm)">Neve possibile (stima)</span>';
+            } else {
+                var lvl = Math.max(1, Math.min(4, b.level || 1));
+                var word = b.level_word || ['', 'Lieve', 'Moderato', 'Forte', 'Estremo'][lvl];
+                html += '<span class="tds-snow-badge tds-snow-l' + lvl + '" data-snow-id="snow" data-level="' + lvl +
+                    '" title="Badge neve dalla mappa rischi: livello ' + lvl + ' (' + word + '); soglie ' + (b.threshold || '') + '">Neve ' + word + '</span>';
+            }
+        }
+        return html;
+    }
+
+    function tdsProvExtremesText(ps) {
+        if (!ps) return '';
+        var tmax = (ps.tMax && ps.tMax.n) ? tdsFmtTemp(ps.tMax.min) + '–' + tdsFmtTemp(ps.tMax.max) + ' °C (media ' + tdsFmtTemp(ps.tMax.mean) + ')' : 'Tmax n/d';
+        var tmin = (ps.tMin && ps.tMin.n) ? tdsFmtTemp(ps.tMin.min) + '–' + tdsFmtTemp(ps.tMin.max) + ' °C (media ' + tdsFmtTemp(ps.tMin.mean) + ')' : 'Tmin n/d';
+        var rain = (ps.precip && ps.precip.n) ? tdsFmtTemp(ps.precip.min) + '–' + tdsFmtTemp(ps.precip.max) + ' mm (media ' + tdsFmtTemp(ps.precip.mean) + ')' : 'pioggia n/d';
+        return 'Tmax ' + tmax + ' · Tmin ' + tmin + ' · pioggia ' + rain;
+    }
+
+    function tdsProvSnowText(ps) {
+        if (!ps) return '';
+        var nTxt = tdsProvNLabel(ps);
+        if (ps.snow && ps.snow.positive > 0) {
+            return 'neve su ' + nTxt + ': max ' + tdsFmtTemp(ps.snow.max) + ' mm eq. (' + ps.snow.positive +
+                (ps.snow.positive === 1 ? ' punto con SWE>0)' : ' punti con SWE>0)');
+        }
+        if (ps.snowBadges && ps.snowBadges.length) return 'neve su ' + nTxt + ': badge senza accumulo numerico (stima da T e quota)';
+        return 'neve su ' + nTxt + ': nessun punto con SWE>0';
+    }
+
+    function tdsProvBlockHtml(ps) {
+        if (!ps) return '';
+        var badges = tdsProvBadgeHtml(ps);
+        var topLevel = 0;
+        for (var i = 0; i < (ps.snowBadges || []).length; i++) {
+            if (ps.snowBadges[i].id === 'snow' && (ps.snowBadges[i].level || 0) > topLevel) topLevel = ps.snowBadges[i].level || 0;
+        }
+        return '<div class="tds-prov">' +
+            '<div class="tds-prov-extremes"><span class="tds-prov-title">Estremi su ' + tdsProvNLabel(ps) + ':</span> ' + tdsProvExtremesText(ps) + '</div>' +
+            '<div class="tds-prov-snow" data-snow-positive="' + (ps.snow ? ps.snow.positive : 0) + '" data-snow-level="' + topLevel +
+            '" data-snow-points="' + ps.n + '"><span class="tds-prov-title">Neve (tutti i punti):</span> ' + badges +
+            ' <span class="tds-prov-snow-text">' + tdsProvSnowText(ps) + '</span></div>' +
+            '</div>';
+    }
+
+    function tdsProvStatsFor(dayIdx) {
+        if (typeof tdsState === 'undefined' || !tdsState || !Array.isArray(tdsState.provStats)) return null;
+        return tdsState.provStats[dayIdx] || null;
+    }
+
+    function ecmwfCoverageDetailText(cov) {
+        if (!cov || !cov.fields_total) return '';
+        var miss = Array.isArray(cov.missing_fields) ? cov.missing_fields : [];
+        if (!miss.length) return cov.fields_null ? 'zero termico, livelli di pressione, lifted/K index' : '';
+        var windLevels = [], temps = [], rhs = [], dews = [], geos = [], hasFl = false, hasLi = false, hasKi = false, other = [];
+        for (var i = 0; i < miss.length; i++) {
+            var k = String(miss[i]);
+            var m;
+            if (k === 'freezing_level_height') { hasFl = true; continue; }
+            if (k === 'lifted_index') { hasLi = true; continue; }
+            if (k === 'k_index') { hasKi = true; continue; }
+            m = /^wind_(?:speed|direction)_(\d+)hPa$/.exec(k);
+            if (m) { if (windLevels.indexOf(m[1]) < 0) windLevels.push(m[1]); continue; }
+            m = /^temperature_(\d+)hPa$/.exec(k);
+            if (m) { if (temps.indexOf(m[1]) < 0) temps.push(m[1]); continue; }
+            m = /^relative_humidity_(\d+)hPa$/.exec(k);
+            if (m) { if (rhs.indexOf(m[1]) < 0) rhs.push(m[1]); continue; }
+            m = /^dew_point_(\d+)hPa$/.exec(k);
+            if (m) { if (dews.indexOf(m[1]) < 0) dews.push(m[1]); continue; }
+            m = /^geopotential_height_(\d+)hPa$/.exec(k);
+            if (m) { if (geos.indexOf(m[1]) < 0) geos.push(m[1]); continue; }
+            if (other.indexOf(k) < 0) other.push(k);
+        }
+        var groups = [];
+        if (hasFl) groups.push('zero termico (freezing_level_height)');
+        if (windLevels.length) groups.push('vento su ' + windLevels.length + ' livelli di pressione (' + windLevels[0] + '–' + windLevels[windLevels.length - 1] + ' hPa)');
+        if (temps.length) groups.push('temperatura ' + temps.join('/') + ' hPa');
+        if (rhs.length) groups.push('umidità relativa ' + rhs.join('/') + ' hPa');
+        if (dews.length) groups.push('dew point ' + dews.join('/') + ' hPa');
+        if (geos.length) groups.push('geopotenziale ' + geos.join('/') + ' hPa');
+        if (hasLi || hasKi) groups.push((hasLi ? 'lifted index' : '') + (hasLi && hasKi ? ' e ' : '') + (hasKi ? 'K index' : ''));
+        if (other.length) groups.push(other.join(', '));
+        return groups.join('; ');
+    }
+
+    function tdsCoverageBoxText() {
+        var rawModel = (typeof selectedWeatherModel !== 'undefined' && selectedWeatherModel) ? String(selectedWeatherModel) : 'best_match';
+        var model = tdsPanelModel();
+        if (model !== 'ecmwf_ifs' && rawModel !== 'dual_best_ecmwf') return '';
+        var cov = (typeof datasetState !== 'undefined' && datasetState && datasetState.ecmwfCoverage) ? datasetState.ecmwfCoverage : null;
+        if (!cov || !cov.fields_total) return '';
+        var nullPct = String(cov.null_pct).replace('.', ',');
+        var detail = ecmwfCoverageDetailText(cov);
+        var base = 'ECMWF IFS: ' + cov.fields_covered + '/' + cov.fields_total + ' campi orari coperti · ' + nullPct +
+            '% celle nulle (' + cov.fields_null + '/' + cov.fields_total + ' campi vuoti al 100%)';
+        if (model === 'ecmwf_ifs') {
+            return base + '. Dati mostrati: ecmwf_ifs. Campi mancanti n/d (nessun fallback automatico): ' + detail + '.';
+        }
+        return base + '. In modalità Best Match + ECMWF il dettaglio dati usa best_match; dove ECMWF è vuoto resta best_match (non è un dato ECMWF). Campi ECMWF mancanti: ' + detail + '.';
+    }
+
+    function tdsUpdateProvinceMeta() {
+        if (typeof document === 'undefined') return;
+        var covEl = document.getElementById('tds-ecmwf-cov');
+        if (covEl) {
+            var covTxt = tdsCoverageBoxText();
+            covEl.hidden = !covTxt;
+            covEl.textContent = covTxt;
+        }
+        var legEl = document.getElementById('tds-prov-legend');
+        if (legEl) {
+            var custom = (typeof isCustomCity !== 'undefined' && isCustomCity);
+            if (custom || !Array.isArray(tdsState.provStats) || !tdsState.provStats.length || !tdsState.provStats[0]) {
+                legEl.hidden = true;
+                legEl.textContent = '';
+            } else {
+                var r = italiaRiskThresholds();
+                legEl.hidden = false;
+                legEl.textContent = 'Valori principali = punto più convettivo selezionato. Estremi, media e badge neve = tutti i punti della provincia (reali + virtuali IDW): T max/min e pioggia da serie oraria 24 h; badge neve con le stesse soglie della mappa rischi (massimo livello per pericolo: pioggia 24 h >' +
+                    r.rainDaily.join('/') + ' mm; neve 24 h per quota; raffiche per quota).';
+            }
+        }
+    }
+
     function computeThreeDaySummary(store) {
         if (!store || !store.hourly) return { days: [], day0: '' };
         var day0 = (typeof datasetState !== 'undefined' && datasetState && datasetState.day0) ? datasetState.day0 : '';
@@ -44263,7 +44760,7 @@ function renderContinuousOverlay() {
         }
         if (typeof selectedIndex === 'number' && selectedIndex >= 0) {
             var n = tdsProvincePointCount(selectedIndex);
-            parts.push('Punto più convettivo della provincia' + (n !== null ? ' (' + n + ' punti nel dataset)' : '') + ': massimo CAPE/temporali, non media provinciale.');
+            parts.push('Punto più convettivo della provincia' + (n !== null ? ' (' + n + ' punti nel dataset)' : '') + ': massimo CAPE/temporali, non media provinciale. Gli estremi, la media e i badge neve su tutti i punti della provincia sono mostrati in ogni giorno.');
         }
         if (model === 'ecmwf_ifs') {
             parts.push('Fonte: ecmwf_ifs.' + (covTxt ? ' ECMWF IFS copre ' + covTxt + ': i campi mancanti restano n/d, nessun dato preso da un altro modello.' : ''));
@@ -44330,10 +44827,13 @@ function renderContinuousOverlay() {
         if (day.capeUsed) capeDetail.push(day.capeHours + ' h ≥ ' + TDS_CAPE_THRESHOLD);
         if (day.capeUsed && day.capeUsed < 18) capeDetail.push(day.capeUsed + '/24 h');
 
+        var modelNow = (typeof tdsPanelModel === 'function') ? tdsPanelModel() : 'best_match';
         var zfVal = day.zf ? (Math.round(day.zf.v / 100) * 100) + ' m' : 'n/d';
         var zfDetail = 'media 24 h';
-        if (day.zf && day.zf.used < 18) zfDetail += ' · ' + day.zf.used + '/24 h';
+        if (!day.zf && modelNow === 'ecmwf_ifs') zfDetail = 'n/d: campo non coperto da ECMWF IFS';
+        else if (day.zf && day.zf.used < 18) zfDetail += ' · ' + day.zf.used + '/24 h';
 
+        var ps = (typeof tdsProvStatsFor === 'function') ? tdsProvStatsFor(idx) : null;
         var snowVal, snowDetail;
         if (!day.hasSnowField) {
             snowVal = 'n/d';
@@ -44343,10 +44843,13 @@ function renderContinuousOverlay() {
             snowDetail = 'nessuna ora valida';
         } else if (day.snow.v > 0) {
             snowVal = tdsFmtTemp(day.snow.v) + ' mm';
-            snowDetail = 'equivalente acqua';
+            snowDetail = 'eq. acqua · punto selezionato' + (ps ? ' · provincia su ' + ps.n + ' punti' : '');
+        } else if (ps && ps.snow && ps.snow.positive > 0) {
+            snowVal = '0 mm (punto)';
+            snowDetail = 'punto selezionato · max provincia ' + tdsFmtTemp(ps.snow.max) + ' mm su ' + ps.n + ' punti';
         } else {
             snowVal = 'assente';
-            snowDetail = 'equivalente acqua';
+            snowDetail = 'eq. acqua' + (ps ? ' · 0 su ' + ps.n + ' punti' : '');
         }
 
         var rows = tdsMetricHtml('Temp', tMax + ' / ' + tMin, tDetail.join(' · ')) +
@@ -44354,7 +44857,8 @@ function renderContinuousOverlay() {
             tdsMetricHtml('Raffica', day.gust ? Math.round(day.gust.v) + ' km/h' : 'n/d', gustDetail.join(' · ')) +
             tdsMetricHtml('CAPE', capeVal, capeDetail.join(' · ')) +
             tdsMetricHtml('Zero termico', zfVal, zfDetail) +
-            tdsMetricHtml('Neve', snowVal, snowDetail);
+            tdsMetricHtml('Neve (punto)', snowVal, snowDetail) +
+            (ps ? tdsProvBlockHtml(ps) : '');
 
         return '<div class="tds-day' + (idx === tdsSelectedDay ? ' is-selected' : '') +
             '" data-tds-day="' + idx + '" role="button" tabindex="0" aria-pressed="' +
@@ -44383,6 +44887,18 @@ function renderContinuousOverlay() {
                 ' (probabilità di una singola ora, non del giorno). ';
         }
         s += day.gust ? ('Raffiche fino a ' + Math.round(day.gust.v) + ' km/h ' + tdsPeriod(day.gust.hour) + '.') : 'Raffiche n/d.';
+        var ps = (typeof tdsProvStatsFor === 'function') ? tdsProvStatsFor(idx) : null;
+        if (ps) {
+            s += ' In provincia su ' + ps.n + ' punti: Tmax ' + (ps.tMax.n ? tdsFmtTemp(ps.tMax.min) + '–' + tdsFmtTemp(ps.tMax.max) + ' °C' : 'n/d') +
+                ', Tmin ' + (ps.tMin.n ? tdsFmtTemp(ps.tMin.min) + '–' + tdsFmtTemp(ps.tMin.max) + ' °C' : 'n/d') +
+                ', pioggia max ' + (ps.precip.n ? tdsFmtTemp(ps.precip.max) + ' mm' : 'n/d') + '.';
+            if (ps.snow && ps.snow.positive > 0) {
+                s += ' Neve su ' + ps.n + ' punti: max ' + tdsFmtTemp(ps.snow.max) + ' mm eq. (' + ps.snow.positive +
+                    (ps.snow.positive === 1 ? ' punto' : ' punti') + ' con SWE>0).';
+            } else if (ps.snowBadges && ps.snowBadges.length) {
+                s += ' ' + tdsProvSnowText(ps) + '.';
+            }
+        }
         return s;
     }
 
@@ -44390,6 +44906,7 @@ function renderContinuousOverlay() {
         var phrase = document.getElementById('tds-phrase');
         var grid = document.getElementById('tds-grid');
         if (typeof tdsUpdateSourceNote === 'function') tdsUpdateSourceNote();
+        if (typeof tdsUpdateProvinceMeta === 'function') tdsUpdateProvinceMeta();
         if (!phrase) return;
         var day = tdsState.days[tdsSelectedDay];
         phrase.textContent = day ? tdsPhrase(day, tdsSelectedDay) : '';
@@ -44441,6 +44958,8 @@ function renderContinuousOverlay() {
         var grid = document.getElementById('tds-grid');
         if (!grid) return;
         var gen = (typeof datasetState !== 'undefined' && datasetState) ? (datasetState.generatedAt || '') : '';
+        var panelModel = (typeof tdsPanelModel === 'function') ? tdsPanelModel() : 'best_match';
+        var genKey = gen + '|' + panelModel;
         if (!store || !store.hourly) {
             if (grid.__tdsStore !== null) {
                 grid.innerHTML = '<div class="tds-empty">Seleziona una località sulla mappa o cerca un comune.</div>';
@@ -44448,25 +44967,37 @@ function renderContinuousOverlay() {
                 grid.__tdsGen = '';
                 var phrase = document.getElementById('tds-phrase');
                 if (phrase) phrase.textContent = '';
-                tdsState = { days: [], day0: '' };
+                tdsState = { days: [], day0: '', provStats: [], provModel: panelModel };
             }
+            if (typeof tdsUpdateProvinceMeta === 'function') tdsUpdateProvinceMeta();
             fcUpdateSummary();
             return;
         }
         var cache = store.__tdsCache;
-        if (!cache || cache.gen !== gen || !cache.data) {
-            cache = { gen: gen, data: computeThreeDaySummary(store) };
+        if (!cache || cache.gen !== genKey || !cache.data) {
+            cache = { gen: genKey, data: computeThreeDaySummary(store) };
             store.__tdsCache = cache;
         }
-        // Stessa localita' e stesso dataset: il DOM e' gia' corretto, si aggiorna
-        // solo la frase selezionata. Il ricalcolo avviene solo al cambio di store/gen.
-        if (grid.__tdsStore === store && grid.__tdsGen === gen) {
+        // Stessa localita' e stesso dataset/modello: il DOM e' gia' corretto, si aggiorna
+        // solo la frase selezionata. Il ricalcolo avviene solo al cambio di store/gen/modello.
+        if (grid.__tdsStore === store && grid.__tdsGen === genKey) {
             tdsRenderPhrase();
             return;
         }
         grid.__tdsStore = store;
-        grid.__tdsGen = gen;
+        grid.__tdsGen = genKey;
         tdsState = cache.data;
+        // 1.3.2.13 - estremi/media e badge neve su TUTTI i punti della provincia.
+        // Stesso modello della scheda (dual -> best_match) e stesso giorno (24 h intere).
+        var provStats = [];
+        var customNow = (typeof isCustomCity !== 'undefined' && isCustomCity);
+        if (!customNow && typeof selectedIndex === 'number' && selectedIndex >= 0 && typeof provinceMultiPointDayStats === 'function') {
+            for (var pd = 0; pd < tdsState.days.length; pd++) {
+                provStats.push(provinceMultiPointDayStats(selectedIndex, pd, panelModel));
+            }
+        }
+        tdsState.provStats = provStats;
+        tdsState.provModel = panelModel;
         // 1.3.2.11 - nuovo store/dataset: il giorno selezionato nella scheda parte
         // dal giorno mappa (currentDay), poi il click nella scheda lo cambia.
         if (typeof currentDay === 'number' && currentDay >= 0 && currentDay < tdsState.days.length) tdsSelectedDay = currentDay;
@@ -44477,6 +45008,7 @@ function renderContinuousOverlay() {
         mriTip(grid, '.tds-day', 'Giorno della sintesi a 3 giorni: clic per selezionarlo');
         tdsBindGrid(grid);
         tdsRenderPhrase();
+        if (typeof tdsUpdateProvinceMeta === 'function') tdsUpdateProvinceMeta();
     }
 
     // ================= RIEPILOGO SETTIMANALE (1.2.4.68) =================
@@ -44730,11 +45262,11 @@ function renderContinuousOverlay() {
     function wkPunteMm(maxP, p75) {
         if (maxP === null || maxP === undefined || !isFinite(maxP)) return '';
         if (p75 === null || p75 === undefined || !isFinite(p75) || p75 <= 0 || maxP < p75 * 2) return '';
-        if (maxP >= 100) return 'punte oltre 100 mm';
-        if (maxP >= 50) return 'punte oltre 50 mm';
-        if (maxP >= 25) return 'punte oltre 25 mm';
-        if (maxP >= 15) return 'punte oltre 15 mm';
-        if (maxP >= 10) return 'punte oltre 10 mm';
+        var r = italiaRiskThresholds().rainDaily;
+        if (maxP > r[3]) return 'punte oltre ' + r[3] + ' mm';
+        if (maxP > r[2]) return 'punte oltre ' + r[2] + ' mm';
+        if (maxP > r[1]) return 'punte oltre ' + r[1] + ' mm';
+        if (maxP > r[0]) return 'punte oltre ' + r[0] + ' mm';
         return '';
     }
 
@@ -44776,7 +45308,7 @@ function renderContinuousOverlay() {
                     var pv = rec.prcp;
                     if (pv !== null && pv !== undefined && isFinite(pv)) {
                         prcp.push(Number(pv));
-                        if (Number(pv) > ITALIA_RAIN_WET_MM) nWet++;
+                        if (Number(pv) > ITALIA_AREA_RULES.wetMm) nWet++;
                         if (maxP === null || Number(pv) > maxP) maxP = Number(pv);
                     }
                     var tv = rec.tmax;
@@ -44849,7 +45381,7 @@ function renderContinuousOverlay() {
                 var prevT = stats[stp - 1].medT, curT = stats[stp].medT;
                 if (prevT === null || curT === null || !isFinite(prevT) || !isFinite(curT)) continue;
                 var delta = curT - prevT;
-                if (Math.abs(delta) >= 1.5 && (step === null || Math.abs(delta) > Math.abs(step.delta))) step = { i: stp, delta: delta };
+                if (Math.abs(delta) >= ITALIA_AREA_RULES.trendStableC && (step === null || Math.abs(delta) > Math.abs(step.delta))) step = { i: stp, delta: delta };
             }
             if (step) {
                 parts.push('Massime in ' + (step.delta < 0 ? 'calo' : 'rialzo') + ' di ' + Math.round(Math.abs(step.delta)) +
@@ -44859,8 +45391,9 @@ function renderContinuousOverlay() {
             for (var gd = 0; gd < stats.length; gd++) if (stats[gd].nGust > 0) gustDays.push(gd);
             var above = [];
             var strongestG = null;
+            var _wkGustMod = italiaRiskThresholds().windByBand.pianura[1]; // weekly non ha quota: soglia pianura (60 km/h), dichiarato
             for (var gw = 0; gw < stats.length; gw++) {
-                if (stats[gw].nGust > 0 && stats[gw].maxG !== null && stats[gw].maxG > ITALIA_GUST_MODERATE_KMH) {
+                if (stats[gw].nGust > 0 && stats[gw].maxG !== null && stats[gw].maxG > _wkGustMod) {
                     above.push(gw);
                     if (strongestG === null || stats[gw].maxG > strongestG) strongestG = stats[gw].maxG;
                 }
@@ -45079,16 +45612,20 @@ function renderContinuousOverlay() {
             var hasProb = rec.pprob !== undefined && rec.pprob !== null && isFinite(rec.pprob);
             var hasWind = rec.wind !== undefined && rec.wind !== null && isFinite(rec.wind);
             var hasGust = rec.gust !== undefined && rec.gust !== null && isFinite(rec.gust);
+            var hasEt0 = rec.et0 !== undefined && rec.et0 !== null && isFinite(rec.et0);
             var _x = '';
             if (hasProb) _x += ' · prob. oraria max ' + Number(rec.pprob).toFixed(0) + '%';
             if (hasWind) _x += ' · vento ' + wkNum(rec.wind, 0) + ' km/h';
-            if (hasGust) _x += ' · raffica ' + wkNum(rec.gust, 0) + ' km/h';
+            if (hasGust) _x += ' · raffica ' + wkNum(rec.gust, 0) + ' km/h'; else _x += ' · raffica (gust) n.d.';
+            if (hasEt0) _x += ' · ET0 ' + wkNum(rec.et0, 2) + ' mm'; else _x += ' · ET0 n.d. (non disponibile nel dataset a punti)';
             // 1.3.2.11 - gli stessi campi sono VISIBILI in cella (come in Simple),
-            // non solo nel tooltip: prob. oraria max, vento (7/7) e raffica
-            // (giorni 0-2; nei giorni 3-6 il payload non ha gust -> "n.d.", mai 0).
+            // non solo nel tooltip: prob. oraria max, vento (7/7), raffica
+            // (giorni 0-2; nei giorni 3-6 il payload non ha gust -> "n.d.", mai 0),
+            // ET0 (assente dal dataset a punti -> n.d., mai 0).
             var probLine = 'prob. oraria max ' + (hasProb ? Math.round(Number(rec.pprob)) + '%' : 'n.d.');
             var windLine = 'vento ' + (hasWind ? wkNum(rec.wind, 0) + ' km/h' : 'n.d.');
             var gustLine = 'raffica ' + (hasGust ? wkNum(rec.gust, 0) + ' km/h' : 'n.d.');
+            var et0Line = 'et0 ' + (hasEt0 ? wkNum(rec.et0, 2) + ' mm' : 'n.d.');
             cells += '<div class="wk-day" title="' + wkDow(days[i]) + ' ' + wkShortDate(days[i]) + _x +
                 ' · probabilità oraria massima (non giornaliera)">' +
                 '<div class="wk-dow">' + wkDow(days[i]) + '</div>' +
@@ -45097,7 +45634,8 @@ function renderContinuousOverlay() {
                 '<div class="wk-p">' + wkNum(rec.prcp, 1) + 'mm</div>' +
                 '<div class="wk-pr">' + probLine + '</div>' +
                 '<div class="wk-w">' + windLine + '</div>' +
-                '<div class="wk-g' + (hasGust ? '' : ' wk-nd') + '">' + gustLine + '</div></div>';
+                '<div class="wk-g' + (hasGust ? '' : ' wk-nd') + '">' + gustLine + '</div>' +
+                '<div class="wk-et0' + (hasEt0 ? '' : ' wk-nd') + '">' + et0Line + '</div></div>';
         }
         return cells;
     }
@@ -45130,6 +45668,8 @@ function renderContinuousOverlay() {
         if (WK_RENDERED_KEY === key) return;
         WK_RENDERED_KEY = key;
         if (scopeEl) scopeEl.textContent = '';
+        var _wkNdNote = document.getElementById('wk-nd-note');
+        if (_wkNdNote) _wkNdNote.textContent = '';
         if (WK_STATE.status === 'idle' || WK_STATE.status === 'loading') {
             if (alignEl) { alignEl.hidden = true; alignEl.textContent = ''; alignEl.className = 'wk-align'; }
             badge.textContent = 'caricamento\u2026';
@@ -45240,6 +45780,7 @@ function renderContinuousOverlay() {
             row.innerHTML = cells;
             badge.textContent = wkWeeklySummary(WK_STATE.data);
             badge.title = (WK_STATE.data.count || 107) + ' province nel file weekly.json';
+            if (_wkNdNote) _wkNdNote.textContent = 'Nota: raffica (gust) n.d. nei giorni 4-7 (non presente nell\'estensione oraria a 5 campi); et0 n.d. in tutti i giorni (non presente nel dataset a punti).';
         }
         // 1.2.4.91 - le 6 frasi di macro-area sono NAZIONALI: restano visibili con
         // qualunque localita' selezionata e con gli stessi numeri.
@@ -45396,7 +45937,7 @@ function renderContinuousOverlay() {
         var ps = (day.precip && day.precip.sum && day.precip.sum.v !== null && isFinite(day.precip.sum.v)) ? day.precip.sum.v : null;
         p.push(ps !== null ? 'pioggia ' + italiaNum(ps, ps < 1 ? 1 : 0) + ' mm' : 'pioggia n/d: nessuna ora valida');
         if (day.precip && day.precip.band) {
-            p.push('fascia pioggia ' + tdsClock(day.precip.band.from) + '-' + tdsClock(day.precip.band.to) + ' (' + day.precip.band.hours + ' h)');
+            p.push('fascia pioggia ' + tdsBandText(day.precip.band) + ' (' + day.precip.band.hours + ' h)');
         } else {
             p.push('fascia pioggia n/d: nessun episodio oltre 0,1 mm');
         }
@@ -48625,14 +49166,51 @@ syncSelect('lightning-source-select', [
     //                     scarto dichiarato +/-300 m nella nota del blocco.
     // NESSUN CONTEGGIO DI PROVINCE nel testo: i conteggi restano nei title/tooltip.
     var italiaSynthesis = null;
-    var ITALIA_SYNTH_DAY_LABELS = ['Oggi', 'Domani', 'Dopodomani'];
+    var ITALIA_DAY_NAMES_FALLBACK = ['Oggi', 'Domani', 'Dopodomani'];
     var ITALIA_CONV_CODES = { 80: 1, 81: 1, 82: 1, 95: 1, 96: 1, 99: 1 };
-    var ITALIA_RAIN_WET_MM = 1;
-    var ITALIA_RAIN_DIFFUSE_MM = 14.5;
-    var ITALIA_RAIN_INTENSE_MM = 39.3;
-    var ITALIA_GUST_WEAK_KMH = 28.6;
-    var ITALIA_GUST_MODERATE_KMH = 52.9;
-    var ITALIA_GUST_STRONG_KMH = 94.1;
+    // 1.3.2.13 - SOGLIE AREE CENTRALIZZATE E CONDIVISE CON LA MAPPA RISCHI.
+    // Unica fonte: RISK_LEVEL_THRESHOLDS del modulo SnowIceBadge (globale riskThresholds()).
+    // Pioggia 24 h >20/50/90/130 mm; raffiche per quota del punto (pianura 40/60/80/100,
+    // collina 60/80/100/120, montagna 80/100/150/200 km/h). Fallback locale IDENTICO
+    // usato solo se il modulo non e' caricato (non avviene nell'app).
+    var ITALIA_RISK_FALLBACK = {
+        rainDaily: [20, 50, 90, 130],
+        rainHourly: [10, 25, 40, 60],
+        windByBand: {
+            pianura: [40, 60, 80, 100],
+            collina: [60, 80, 100, 120],
+            montagna: [80, 100, 150, 200]
+        }
+    };
+    var ITALIA_AREA_RULES = {
+        wetMm: 1,           // descrittivo: "province bagnate" = pioggia > 1 mm (non e' una soglia di rischio)
+        trendStableC: 1.5,  // trend termico: stazionario se |delta| < 1.5 C
+        nonWeightedNote: 'Aree amministrative (regioni), non meteo-climatiche e non pesate: una provincia = un dato'
+    };
+    function italiaRiskThresholds() {
+        try {
+            if (typeof riskThresholds === 'function') {
+                var t = riskThresholds();
+                if (t && t.rainDaily && t.windByBand) return t;
+            }
+        } catch (eRt) {}
+        if (typeof RISK_LEVEL_THRESHOLDS !== 'undefined' && RISK_LEVEL_THRESHOLDS && RISK_LEVEL_THRESHOLDS.rainDaily) return RISK_LEVEL_THRESHOLDS;
+        return ITALIA_RISK_FALLBACK;
+    }
+    function italiaSynthDayLabel(day0, offset, nowDate) {
+        var d0 = String(day0 || '');
+        var t = Date.parse(d0 + 'T12:00:00Z');
+        if (!isFinite(t)) return ITALIA_DAY_NAMES_FALLBACK[offset] || ('Giorno ' + (offset + 1));
+        var k = dateKeyInTimeZone('Europe/Rome', new Date(t + offset * 86400000));
+        var now = (nowDate instanceof Date) ? nowDate : new Date();
+        var todayK = dateKeyInTimeZone('Europe/Rome', now);
+        var diff = daysBetweenIso(todayK, k);
+        if (diff === 0) return 'Oggi';
+        if (diff === 1) return 'Domani';
+        if (diff === 2) return 'Dopodomani';
+        var wd = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+        return wd[new Date(t + offset * 86400000).getUTCDay()] || ('Giorno ' + (offset + 1));
+    }
     var ITALIA_AREAS = [
         { name: 'Nord', regions: { "Valle d'Aosta": 1, 'Piemonte': 1, 'Lombardia': 1, 'Trentino-Alto Adige': 1, 'Veneto': 1, 'Friuli-Venezia Giulia': 1, 'Liguria': 1, 'Emilia-Romagna': 1 } },
         { name: 'Centro Tirreno', regions: { 'Toscana': 1, 'Umbria': 1, 'Lazio': 1 } },
@@ -48705,19 +49283,21 @@ syncSelect('lightning-source-select', [
         return 'Coperto';
     }
 
-    function italiaGustText(g) {
+    function italiaGustText(g, elev) {
         if (g === null || g === undefined || !isFinite(g)) return '';
-        if (g < ITALIA_GUST_WEAK_KMH) return 'debole';
-        if (g <= ITALIA_GUST_MODERATE_KMH) return 'moderato';
-        if (g <= ITALIA_GUST_STRONG_KMH) return 'teso';
-        return 'forte';
+        var thr = (typeof riskWindThresholdsFor === 'function') ? riskWindThresholdsFor(elev) : italiaRiskThresholds().windByBand.pianura;
+        if (g > thr[3]) return 'estremo';
+        if (g > thr[2]) return 'forte';
+        if (g > thr[1]) return 'moderato';
+        if (g > thr[0]) return 'lieve';
+        return 'debole';
     }
 
     // Trend sulla MASSIMA dell'area (stesso calcolo del giorno precedente).
     // Oggi non ha il giorno prima nel payload (3 giorni da oggi): il trend si omette.
     function italiaTrendText(delta) {
         if (delta === null || delta === undefined || !isFinite(delta)) return '';
-        if (Math.abs(delta) < 1.5) return 'stazionarie';
+        if (Math.abs(delta) < ITALIA_AREA_RULES.trendStableC) return 'stazionarie';
         var n = Math.round(Math.abs(delta));
         return delta < 0 ? ('in calo di ' + n + ' \u00B0C') : ('in rialzo di ' + n + ' \u00B0C');
     }
@@ -48734,11 +49314,11 @@ syncSelect('lightning-source-select', [
             if (!c || !p || c.n < 3 || p.n < 3) continue;
             if (c.tmax !== null && p.tmax !== null) {
                 var dm = c.tmax - p.tmax;
-                if (Math.abs(dm) >= 1.5 && (maxD === null || Math.abs(dm) > Math.abs(maxD.delta))) maxD = { band: b, delta: dm };
+                if (Math.abs(dm) >= ITALIA_AREA_RULES.trendStableC && (maxD === null || Math.abs(dm) > Math.abs(maxD.delta))) maxD = { band: b, delta: dm };
             }
             if (c.tmin !== null && p.tmin !== null) {
                 var dn = c.tmin - p.tmin;
-                if (Math.abs(dn) >= 1.5 && (minD === null || Math.abs(dn) > Math.abs(minD.delta))) minD = { band: b, delta: dn };
+                if (Math.abs(dn) >= ITALIA_AREA_RULES.trendStableC && (minD === null || Math.abs(dn) > Math.abs(minD.delta))) minD = { band: b, delta: dn };
             }
         }
         if (!maxD && !minD) return 'Stazionarie.';
@@ -48847,7 +49427,7 @@ syncSelect('lightning-source-select', [
                 acc = [];
                 for (var z = 0; z < 3; z++) acc.push({
                     precip: null, tmax: null, tmin: null,
-                    gustBM: null, gustEC: null,
+                    gustBM: null, gustEC: null, gustElev: null,
                     conv: 0, cloudSum: 0, cloudN: 0,
                     cloudBandSum: [0, 0, 0, 0], cloudBandN: [0, 0, 0, 0],
                     freezeMin: null, freezeMax: null,
@@ -48890,7 +49470,7 @@ syncSelect('lightning-source-select', [
                 var hgEc = (recEc && recEc.hourly) ? (recEc.hourly.windgusts_10m || []) : [];
                 for (h = a; h < b; h++) {
                     var g = hg[h];
-                    if (g !== null && g !== undefined && isFinite(g) && (acc[d].gustBM === null || Number(g) > acc[d].gustBM)) acc[d].gustBM = Number(g);
+                    if (g !== null && g !== undefined && isFinite(g) && (acc[d].gustBM === null || Number(g) > acc[d].gustBM)) { acc[d].gustBM = Number(g); acc[d].gustElev = (pt.elevation !== null && pt.elevation !== undefined) ? pt.elevation : null; }
                     var gE = hgEc[h];
                     if (gE !== null && gE !== undefined && isFinite(gE) && (acc[d].gustEC === null || Number(gE) > acc[d].gustEC)) acc[d].gustEC = Number(gE);
                     var wc = hw[h];
@@ -48966,7 +49546,7 @@ syncSelect('lightning-source-select', [
                     name: area.name, nData: 0, nWet: 0, nConvWet: 0,
                     maxP: null, maxProvIdx: null,
                     gustBMArr: [], gustECArr: [],
-                    p50Gust: null, p90Gust: null, p99Gust: null, maxGust: null, gustProvBMIdx: null,
+                    p50Gust: null, p90Gust: null, p99Gust: null, maxGust: null, gustProvBMIdx: null, gustElev: null, gustRiskMax: 0,
                     p50GustEC: null, p90GustEC: null, p99GustEC: null, maxGustEC: null, gustProvECIdx: null,
                     gustDisagree: false, p99GustMax: null,
                     tmin: null, tmax: null, tminProvIdx: null, tmaxProvIdx: null,
@@ -49003,7 +49583,7 @@ syncSelect('lightning-source-select', [
                     if (dayAcc.precip !== null) {
                         st.nData++;
                         if (st.maxP === null || dayAcc.precip > st.maxP) { st.maxP = dayAcc.precip; st.maxProvIdx = idx; }
-                        if (dayAcc.precip > ITALIA_RAIN_WET_MM) {
+                        if (dayAcc.precip > ITALIA_AREA_RULES.wetMm) {
                             st.nWet++;
                             wetP.push(dayAcc.precip);
                             if (dayAcc.conv > 0) st.nConvWet++;
@@ -49030,7 +49610,9 @@ syncSelect('lightning-source-select', [
                     }
                     if (dayAcc.gustBM !== null) {
                         st.gustBMArr.push(dayAcc.gustBM);
-                        if (st.maxGust === null || dayAcc.gustBM > st.maxGust) { st.maxGust = dayAcc.gustBM; st.gustProvBMIdx = idx; }
+                        if (st.maxGust === null || dayAcc.gustBM > st.maxGust) { st.maxGust = dayAcc.gustBM; st.gustProvBMIdx = idx; st.gustElev = dayAcc.gustElev; }
+                        var _gl = (typeof riskLevelWindValue === 'function') ? riskLevelWindValue(dayAcc.gustBM, dayAcc.gustElev) : 0;
+                        if (_gl > st.gustRiskMax) st.gustRiskMax = _gl;
                     }
                     if (dayAcc.gustEC !== null) {
                         st.gustECArr.push(dayAcc.gustEC);
@@ -49201,6 +49783,7 @@ syncSelect('lightning-source-select', [
                 st.tip = st.nData + ' province con dato; ' + st.nWet + ' bagnate; ' + st.nConvWet + ' con ora convettiva; ' +
                     'fasce: ' + bandTip + '; ' +
                     'max ' + italiaNum(st.maxP, 1) + ' mm' + (tipProv ? ' (' + tipProv + ', ' + tipRegion + ')' : '') + '; ' +
+                    'livello vento max (soglie per quota) L' + st.gustRiskMax + '; ' +
                     'raffiche best_match p50 ' + italiaNum(st.p50Gust, 0) + ', p90 ' + italiaNum(st.p90Gust, 0) +
                     ', p99 ' + italiaNum(st.p99Gust, 0) + ', max ' + italiaNum(st.maxGust, 0) + ' km/h' + (tipGustBM ? ' (' + tipGustBM + ')' : '') + '; ' +
                     'ecmwf_ifs p50 ' + italiaNum(st.p50GustEC, 0) + ', p90 ' + italiaNum(st.p90GustEC, 0) +
@@ -49212,7 +49795,7 @@ syncSelect('lightning-source-select', [
             }
             days.push({
                 index: d,
-                label: ITALIA_SYNTH_DAY_LABELS[d],
+                label: italiaSynthDayLabel(day0, d),
                 ddmm: italiaDayLabel(day0, d),
                 nProv: Object.keys(accByProv).length,
                 areas: areas
@@ -49247,11 +49830,11 @@ syncSelect('lightning-source-select', [
     function italiaRainPunte(maxP, p75) {
         if (maxP === null || maxP === undefined || !isFinite(maxP)) return '';
         if (p75 === null || p75 === undefined || !isFinite(p75) || p75 <= 0 || maxP < p75 * 2) return '';
-        if (maxP >= 100) return 'punte oltre 100 mm';
-        if (maxP >= 50) return 'punte oltre 50 mm';
-        if (maxP >= 25) return 'punte oltre 25 mm';
-        if (maxP >= 15) return 'punte oltre 15 mm';
-        if (maxP >= 10) return 'punte oltre 10 mm';
+        var r = italiaRiskThresholds().rainDaily;
+        if (maxP > r[3]) return 'punte oltre ' + r[3] + ' mm';
+        if (maxP > r[2]) return 'punte oltre ' + r[2] + ' mm';
+        if (maxP > r[1]) return 'punte oltre ' + r[1] + ' mm';
+        if (maxP > r[0]) return 'punte oltre ' + r[0] + ' mm';
         return '';
     }
 
@@ -49362,11 +49945,14 @@ syncSelect('lightning-source-select', [
             } else {
                 var convShare = st.nWet ? st.nConvWet / st.nWet : 0;
                 var sparse = st.nData && st.nWet / st.nData < 0.5;
+                var _rainThr = italiaRiskThresholds().rainDaily;
                 var kind;
-                if (convShare >= 0.5 && st.maxP > ITALIA_RAIN_DIFFUSE_MM) kind = sparse ? 'Rovesci sparsi' : 'Rovesci';
-                else if (st.maxP > ITALIA_RAIN_INTENSE_MM) kind = 'Piogge intense';
-                else if (st.maxP > ITALIA_RAIN_DIFFUSE_MM) kind = 'Piogge diffuse';
-                else kind = sparse ? 'Piogge deboli sparse' : 'Piogge deboli';
+                if (convShare >= 0.5 && st.maxP > _rainThr[0]) kind = sparse ? 'Rovesci sparsi' : 'Rovesci';
+                else if (st.maxP > _rainThr[3]) kind = 'Piogge estreme (oltre soglia Estremo ' + _rainThr[3] + ' mm)';
+                else if (st.maxP > _rainThr[2]) kind = 'Piogge intense (oltre soglia Forte ' + _rainThr[2] + ' mm)';
+                else if (st.maxP > _rainThr[1]) kind = 'Piogge diffuse (oltre soglia Moderato ' + _rainThr[1] + ' mm)';
+                else if (st.maxP > _rainThr[0]) kind = 'Piogge lievi (oltre soglia Lieve ' + _rainThr[0] + ' mm)';
+                else kind = (sparse ? 'Piogge deboli sparse' : 'Piogge deboli') + ' (sotto soglia Lieve ' + _rainThr[0] + ' mm)';
                 var dec = (st.p75Wet !== null && st.p75Wet >= 10) ? 0 : 1;
                 var range = italiaFmtRange(st.p25Wet, st.p75Wet, ' mm', dec);
                 var where = (!opt.doveShown && st.sector) ? ' ' + st.sector : '';
@@ -49405,7 +49991,8 @@ syncSelect('lightning-source-select', [
         if (st.p90Gust !== null) {
             var w = 'Vento';
             if (st.windDir) w += ' da ' + st.windDir;
-            w += ' ' + italiaGustText(st.p90Gust);
+            var _glWord = ['debole', 'lieve', 'moderato', 'forte', 'estremo'][Math.max(0, Math.min(4, st.gustRiskMax || 0))];
+            w += ' ' + _glWord;
             if (!st.gustDisagree) {
                 w += ', raffiche ' + italiaFmtRange(st.p50Gust, st.p90Gust, ' km/h', 0);
                 if (st.p99GustMax !== null && st.p99GustMax >= 100 && st.p90Gust < 100) w += ', punte oltre 100 km/h';
@@ -49456,8 +50043,15 @@ syncSelect('lightning-source-select', [
             return;
         }
         if (badge) {
-            badge.textContent = '6 macro-aree \u00B7 ' + italiaSynthesis.usedPoints + ' punti provincia';
+            badge.textContent = '6 macro-aree amministrative (non pesate) \u00B7 ' + italiaSynthesis.usedPoints + ' punti provincia';
             badge.title = italiaSynthesis.provinceCount + ' province, ' + italiaSynthesis.usedPoints + ' punti del payload';
+        }
+        var disc = document.getElementById('italia-synth-disclaimer');
+        if (disc) {
+            var _rt = italiaRiskThresholds();
+            disc.textContent = ITALIA_AREA_RULES.nonWeightedNote + '. Soglie uniche condivise con la mappa rischi (RISK_LEVEL_THRESHOLDS): pioggia 24 h >' +
+                _rt.rainDaily.join('/') + ' mm; raffiche per quota del punto 40/60/80/100 km/h (pianura <300 m), 60/80/100/120 (collina 300-800 m), 80/100/150/200 (montagna >800 m); ' +
+                'temperature per fasce altimetriche; neve solo con equivalente acqua > 0. Le percentuali/p50-p90 sono sulle province dell\'area, senza pesatura per punti, area o popolazione.';
         }
         var html = '';
         for (var i = 0; i < italiaSynthesis.days.length; i++) {

@@ -220,8 +220,9 @@ function pureBlock(begin, end) {
     WK_DOW_LONG: ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'],
     ITALIA_AREAS: [{ name: 'Nord', regions: { 'Lombardia': 1 } }],
     regionsData: [{ sigla: 'MI', region: 'Lombardia' }, { sigla: 'BG', region: 'Lombardia' }],
-    ITALIA_RAIN_WET_MM: 1,
-    ITALIA_GUST_MODERATE_KMH: 52.9,
+    ITALIA_AREA_RULES: { wetMm: 1, trendStableC: 1.5 },
+    RISK_LEVEL_THRESHOLDS: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60],
+      windByBand: { pianura: [40, 60, 80, 100], collina: [60, 80, 100, 120], montagna: [80, 100, 150, 200] } },
     italiaPercentile(arr, p) {
       if (!arr || !arr.length) return null;
       const a = arr.slice().sort((x, y) => x - y);
@@ -235,7 +236,7 @@ function pureBlock(begin, end) {
   };
   vm.runInNewContext(
     grab('wkDate') + '\n' + grab('wkDow') + '\n' + grab('wkRecords') + '\n' + grab('wkRunLabel') +
-    '\n' + grab('wkPunteMm') + '\n' + grab('wkAreaPhrases'), ctx);
+    '\n' + grab('italiaRiskThresholds') + '\n' + grab('wkPunteMm') + '\n' + grab('wkAreaPhrases'), ctx);
   const days = ['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'];
   const rec = (tmax, prcp, gust) => {
     const o = { tmax, tmin: tmax - 5, prcp, pprob: 40, wind: 15, code: 3 };
@@ -263,8 +264,8 @@ function pureBlock(begin, end) {
 
 // ============ 6. testi e markup ============
 {
-  ok('T1: badge Aree con conteggio punti (usedPoints)',
-    /badge\.textContent = '6 macro-aree \\u00B7 ' \+ italiaSynthesis\.usedPoints \+ ' punti provincia';/.test(src));
+  ok('T1: badge Aree con conteggio punti (usedPoints) e dichiarazione non pesate',
+    /badge\.textContent = '6 macro-aree amministrative \(non pesate\) \\u00B7 ' \+ italiaSynthesis\.usedPoints \+ ' punti provincia';/.test(src));
   ok('T2: nessun badge Aree col vecchio testo senza conteggio',
     !/badge\.textContent = '6 macro-aree \\u00B7 punti provincia del dataset'/.test(src));
   ok('T3: nota fonte #tds-source-note nel markup e aggiornata da tdsRenderPhrase',
