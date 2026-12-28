@@ -23,6 +23,11 @@ Copre:
   - stations/index.json: fonte primaria delle centraline (schema
     stations-index/1, stesse stazioni di latest.json) + daily_summary.json;
   - stations/latest.json: fallback dichiarato e campi per le variabili;
+  - Simple 2.1 Fase 2B (layer LIVE, caricato solo aprendo «In Italia ora»):
+    radar/nowcast.json (lead ufficiali 15/30/60, max_lead_min 90, limiti),
+    radar/rain_intense.json (aree SRI), radar/convective_structures.json
+    (grandine hail.mesh_mm), radar/snow_est.json + latest/snow_metar.json
+    (neve), satellite/manifest.json (IR + Geo Colour RGB da satellite-cache);
   - province_italiane.geojson: 107 feature con SIGLA e geometria.
 """
 import io
@@ -43,6 +48,11 @@ HYDRO = os.path.join(ROOT, "data", "hydro", "criticality.json")
 RADAR = os.path.join(ROOT, "data", "radar", "latest.json")
 RADAR_STRUCTURES = os.path.join(ROOT, "data", "radar", "convective_structures.json")
 RADAR_TRACKS = os.path.join(ROOT, "data", "radar", "storm_tracks.json")
+NOWCAST = os.path.join(ROOT, "data", "radar", "nowcast.json")
+RAIN_INTENSE = os.path.join(ROOT, "data", "radar", "rain_intense.json")
+SNOW_EST = os.path.join(ROOT, "data", "radar", "snow_est.json")
+SNOW_METAR = os.path.join(LATEST, "snow_metar.json")
+SATELLITE_MANIFEST = os.path.join(ROOT, "satellite", "manifest.json")
 STATIONS = os.path.join(ROOT, "data", "stations", "latest.json")
 STATIONS_INDEX = os.path.join(ROOT, "data", "stations", "index.json")
 DAILY_SUMMARY = os.path.join(ROOT, "data", "stations", "daily_summary.json")
@@ -68,6 +78,8 @@ def test_simple_html_exists_and_loads_the_expected_files():
                  "weekly.json", "simple_hourly.json", "criticality.json",
                  "radar/latest.json", "radar/history/index.json",
                  "radar/convective_structures.json", "radar/storm_tracks.json",
+                 "radar/nowcast.json", "radar/rain_intense.json", "radar/snow_est.json",
+                 "latest/snow_metar.json", "satellite/manifest.json",
                  "stations/index.json", "stations/latest.json",
                  "data/stations/daily_summary.json"):
         assert name in html, "simple/index.html non referenzia %s" % name
@@ -265,6 +277,84 @@ def test_daily_summary_contract_lightweight():
         assert row[5] in (None, 0, 1)
     raw = os.path.getsize(DAILY_SUMMARY)
     assert raw <= 300 * 1024, "daily_summary.json %d byte: troppo pesante per la Simple" % raw
+
+
+@pytest.mark.skipif(not os.path.exists(NOWCAST), reason="nowcast.json assente")
+def test_live_nowcast_contract_phase2b():
+    """Simple 2.1 Fase 2B: lead ufficiali +15/+30/+60, orizzonte max 90 min,
+    limiti dichiarati; il client usa lead_min, valid_time, image, official,
+    stats.max_mmh e stats.area_by_threshold_km2['0.5']."""
+    n = _load(NOWCAST)
+    assert n["schema"] == "meteorisk.nowcast_field/1"
+    if n.get("available") is not True:
+        assert n.get("null_reason")
+        return
+    assert n["source_slot"].endswith("Z") and n["lead_origin"] == "source_slot"
+    assert n["truncation"]["max_lead_min"] == 90 and isinstance(n["limits"], str) and "Trasporto puro" in n["limits"]
+    assert n["official_leads"] == [15, 30, 60]
+    by_lead = {l["lead_min"]: l for l in n["leads"]}
+    for lead in (15, 30, 60):
+        assert lead in by_lead, "lead ufficiale +%d mancante" % lead
+        f = by_lead[lead]
+        assert f["official"] is True and f["image"].endswith(".webp")
+        assert f["valid_time"].endswith("Z") and isinstance(f["stats"]["max_mmh"], (int, float))
+        assert isinstance(f["stats"]["area_by_threshold_km2"]["0.5"], (int, float))
+
+
+@pytest.mark.skipif(not os.path.exists(RAIN_INTENSE), reason="rain_intense.json assente")
+def test_live_rain_intense_contract_phase2b():
+    d = _load(RAIN_INTENSE)
+    assert d["schema"] == "meteorisk.rain_intense/1"
+    assert isinstance(d["available"], bool) and isinstance(d["events"], list)
+    assert d["threshold_mmh"] > 0 and isinstance(d["disclaimer"], str) and "NON osservazione" in d["disclaimer"]
+    if d["available"]:
+        assert len(d["events"]) == d["count"]
+        for e in d["events"]:
+            assert len(e["centroid"]) == 2 and isinstance(e["max_mmh"], (int, float))
+    else:
+        assert d["null_reason"]
+
+
+@pytest.mark.skipif(not os.path.exists(RADAR_STRUCTURES), reason="convective_structures.json assente")
+def test_live_hail_mesh_contract_phase2b():
+    d = _load(RADAR_STRUCTURES)
+    assert isinstance(d["structures"], list)
+    for s in d["structures"]:
+        h = s.get("hail") or {}
+        assert "mesh_mm" in h, "struttura senza hail.mesh_mm"
+        m = h["mesh_mm"]
+        assert isinstance(m, dict) and ("value" in m and "null_reason" in m)
+        assert m["value"] is None or isinstance(m["value"], (int, float))
+
+
+@pytest.mark.skipif(not (os.path.exists(SNOW_EST) and os.path.exists(SNOW_METAR)),
+                    reason="snow_est/snow_metar assenti")
+def test_live_snow_contract_phase2b():
+    e = _load(SNOW_EST)
+    m = _load(SNOW_METAR)
+    assert e["schema"] == "meteorisk.snow_estimate/1" and isinstance(e["available"], bool)
+    for k in ("snow_pixels", "mixed_pixels", "precip_pixels", "snow_area_km2",
+              "mixed_area_km2", "snow_pct_of_precip"):
+        assert k in e["counts"], "snow_est.counts senza %s" % k
+    assert m["schema"] == "meteorisk.snow_metar/1"
+    for k in ("stations_total", "stations_fresh", "stations_snow", "max_age_min", "stations"):
+        assert k in m, "snow_metar senza %s" % k
+    assert isinstance(m["stations"], list) and m["stations_snow"] >= 0
+
+
+@pytest.mark.skipif(not os.path.exists(SATELLITE_MANIFEST),
+                    reason="satellite/manifest.json vive sul branch satellite-cache: skip dichiarato")
+def test_live_satellite_manifest_contract_phase2b():
+    m = _load(SATELLITE_MANIFEST)
+    for src in ("eumetsat_italy", "eumetsat_geocolour_italy"):
+        slots = m["sources"].get(src) or []
+        assert slots, "manifest senza slot per %s" % src
+        assert slots[-1].endswith("Z") and len(slots[-1]) == 20
+        f = os.path.join(ROOT, "satellite", src, slots[-1] + ".webp")
+        assert os.path.exists(f), "file satellite mancante: %s" % f
+        raw = open(f, "rb").read()
+        assert raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
+        assert len(raw) <= 200 * 1024, "%s troppo pesante: %d B" % (f, len(raw))
 
 
 @pytest.mark.skipif(not (os.path.exists(WEEKLY) and os.path.exists(PROVINCES)),

@@ -179,6 +179,8 @@ table.hourly td.ic{text-align:center}
 .st-near{font-size:11px;line-height:1.45}
 .st-near table{border-collapse:collapse;width:100%}
 .st-near td{padding:1px 3px;border-bottom:1px solid rgba(100,116,139,.25)}
+
+.live-panel{position:absolute;left:10px;top:10px;bottom:10px;z-index:1000;width:min(410px,calc(100vw - 20px));overflow:auto;background:rgba(15,23,42,.97);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.45);padding:10px 11px;display:none;font-size:11px;line-height:1.45}.live-panel.open{display:block}.live-head{display:flex;gap:8px;margin-bottom:6px}.live-head h2{margin:0;font-size:14px;line-height:1.2}.live-updated{display:block;font-size:10px;color:var(--muted)}.live-refresh{margin-left:auto;font-size:10px;padding:2px 8px;white-space:nowrap}.live-counts{display:flex;flex-wrap:wrap;gap:2px 4px;padding:6px 7px;margin:0 0 6px;background:var(--panel2);border:1px solid var(--line2);border-radius:7px;font-size:11px;line-height:1.5}.live-chip{border:none;background:transparent;padding:0 1px;font-size:11px;color:var(--txt)}.live-chip:hover,.live-chip:focus-visible{background:#1e293b;outline:1px solid #3b82f6}.live-chip b{font-weight:700;color:#f8fafc}.live-sep{color:var(--dim)}.live-details{margin:0 0 8px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);padding:5px 0}.live-details>summary{cursor:pointer;font-size:11px;color:#7dd3fc;font-weight:600;min-height:26px;display:flex;align-items:center}.live-group{margin:8px 0 4px}.live-group h4{margin:0 0 2px;font-size:11px}.live-group h5{margin:6px 0 1px;font-size:10px;color:var(--muted);font-weight:600}.live-group-src{margin:0 0 4px;font-size:9.5px;color:var(--dim);line-height:1.4}.live-group-src b{color:var(--muted)}.live-list{display:flex;flex-direction:column;gap:3px}.live-row{display:block;width:100%;text-align:left;padding:4px 6px;font-size:10.5px;line-height:1.35;background:var(--panel2);border:1px solid var(--line2);border-radius:5px;color:var(--txt)}.live-row:hover,.live-row:focus-visible{border-color:#3b82f6;background:#152238}.live-row b{font-weight:600}.live-row small{color:var(--muted);font-size:9.5px}.live-zero,.live-unavail,.live-fallback{margin:3px 0 0;padding:5px 7px;border:1px dashed var(--line);border-radius:6px;font-size:10px;line-height:1.45;color:var(--muted)}.live-unavail,.live-fallback{color:var(--warn);background:rgba(251,191,36,.06)}.live-more{margin:3px 0 0;font-size:9.5px;color:var(--dim)}.live-sec{border-top:1px solid var(--line2);padding-top:8px;margin-top:8px}.live-sec h3{margin:0 0 3px;font-size:12px;line-height:1.25}.live-sub{margin:0 0 5px;font-size:9.5px;color:var(--muted);line-height:1.4}.live-sub b{color:var(--warn);font-weight:600}.nc-img-wrap{position:relative;background:#0f2238 url("../data/radar/nowcast_bg.webp") center/cover no-repeat;border:1px solid var(--line2);border-radius:7px;overflow:hidden;min-height:120px;display:flex;align-items:center;justify-content:center}#nowcast-img{display:block;width:100%;height:auto;max-height:300px;object-fit:contain}#nowcast-fallback{width:100%;margin:0;border:0;border-radius:0}.nc-controls{display:flex;align-items:center;gap:4px;margin:5px 0 4px;flex-wrap:wrap}.nc-btn,.nc-lead{min-height:28px;padding:1px 8px;font-size:11px;line-height:1}.nc-leads{display:inline-flex;gap:3px;margin-left:auto}.nc-lead{min-height:26px;font-size:10px}.nc-lead.on,#nowcast-play[aria-pressed="true"]{background:#1d4ed8;border-color:#3b82f6;color:#fff;font-weight:700}.nc-meta,.nc-stats{font-size:10px;color:var(--muted);line-height:1.45}.nc-meta b{color:var(--txt)}.nc-stats{margin-top:2px}.nc-note{margin:4px 0 0;font-size:9.5px;color:var(--dim);line-height:1.45}.nc-note b{color:var(--muted)}.sat-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}.sat-card{margin:0;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:4px;min-width:0}.sat-card img{display:block;width:100%;height:auto;border-radius:4px;background:#0a1020}.sat-card figcaption{font-size:9.5px;color:var(--muted);line-height:1.35;margin-top:3px}.sat-card figcaption b{color:var(--txt)}.sat-ts{display:block;font-variant-numeric:tabular-nums}.sat-fallback{margin:3px 0 0;padding:5px 7px;border:1px dashed var(--line);border-radius:6px;font-size:10px;color:var(--warn);background:rgba(251,191,36,.06)}
 /* legend + footer */
 .legend-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:7px 12px;
   background:var(--panel2);border-top:1px solid var(--line2);font-size:11px;color:var(--muted)}
@@ -217,6 +219,8 @@ table.hourly td.ic{text-align:center}
   .radar-legend{max-width:none;flex:1 1 100%}
   #radar-frame-slider{width:96px}
   .radar-detail{left:8px;right:8px;bottom:8px;width:auto;max-height:46dvh}
+  .live-panel{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:48dvh;border-radius:14px 14px 0 0;border-left:none;border-right:none;border-bottom:none;padding-bottom:calc(10px + env(safe-area-inset-bottom));z-index:1200}
+  .nc-leads{margin-left:0}
 }
 @media (max-width:420px){
   .app-mode-select{font-size:10px;max-width:92px}
@@ -253,8 +257,9 @@ table.hourly td.ic{text-align:center}
 <div class="controls">
   <label for="layer-select">Cosa mostrare</label>
   <select id="layer-select" onchange="setLayer(this.value)"
-          title="Scegli il contenuto della mappa: precipitazione prevista, criticità DPC, radar o centraline osservate">
+          title="Scegli il contenuto della mappa: precipitazione prevista, eventi LIVE In Italia ora, criticità DPC, radar o centraline osservate">
     <option value="precip" selected>Precipitazione prevista</option>
+    <option value="live">In Italia ora (LIVE)</option>
     <option value="hydro">Criticità DPC</option>
     <option value="radar">Radar</option>
     <option value="stations">Centraline</option>
@@ -306,6 +311,27 @@ table.hourly td.ic{text-align:center}
   <div id="map"></div>
   <div class="map-note" id="map-note">Clicca una provincia per il dettaglio</div>
   <aside id="radar-detail" class="radar-detail" role="region" aria-label="Dettaglio cella o struttura convettiva" aria-live="polite"></aside>
+  <aside id="live-panel" class="live-panel" role="region" aria-label="In Italia ora: eventi LIVE, nowcast e satellite">
+    <div class="live-head">
+      <div><h2>In Italia ora</h2><span class="live-updated" id="live-updated">Apri il layer «In Italia ora (LIVE)»</span></div>
+      <button type="button" id="live-refresh" class="live-refresh" onclick="refreshLiveNow()" title="Rileggi ora i dati LIVE">Aggiorna</button>
+    </div>
+    <div id="live-counts" class="live-counts" role="group" aria-label="Conteggi eventi in Italia ora">Caricamento eventi LIVE…</div>
+    <details id="live-events-details" class="live-details">
+      <summary>Elenco eventi (top 5 per tipo, fonti e disclaimer)</summary>
+      <div id="live-events-list"></div>
+    </details>
+    <section class="live-sec" id="live-nowcast-sec" aria-labelledby="live-nowcast-title">
+      <h3 id="live-nowcast-title">Pioverà nelle prossime 3 ore?</h3>
+      <p class="live-sub"><b>Risposta parziale:</b> il nowcast copre fino a <b>+90 minuti</b>, non 3 ore piene: <b>trasporto del radar (nowcasting, non previsione NWP)</b>.</p>
+      <div id="nowcast-body" class="nc-box"><p class="live-zero">Caricamento nowcast…</p></div>
+    </section>
+    <section class="live-sec" id="live-sat-sec" aria-labelledby="live-sat-title">
+      <h3 id="live-sat-title">Satellite (EUMETSAT)</h3>
+      <p class="live-sub">IR + Geo Colour RGB più recenti da <code>satellite-cache</code>, © EUMETSAT · <a href="https://view.eumetsat.int/" target="_blank" rel="noopener">EUMETView</a>.</p>
+      <div id="sat-body" class="sat-body"><p class="live-zero">Caricamento satellite…</p></div>
+    </section>
+  </aside>
   <aside id="card" role="dialog" aria-label="Dettaglio provincia">
     <div class="card-head">
       <div class="card-head-row">
@@ -1281,6 +1307,38 @@ var SimpleFmt = (function () {
     }
     return out.length > n ? out.slice(out.length - n) : out;
   }
+  var HAIL_MESH_THRESHOLD_MM=19.05;var LIVE_GUST_THRESHOLDS_KMH=[25,40,60,80];var LIVE_MAX_OBS_AGE_MIN=90;var SATELLITE_FRAME_DEFS=[{key:"ir",source:"eumetsat_italy",label:"IR 10,5 µm",layer:"mtg_fd:ir105_hrfi"},{key:"geocolour",source:"eumetsat_geocolour_italy",label:"Geo Colour RGB",layer:"mtg_fd:rgb_geocolour"}];function addMinutesIso(iso,minutes){var t=Date.parse(iso==null?"":iso);if(!isFinite(t)||!isNum(minutes))return null;return new Date(t+minutes*60000).toISOString().replace(/\.\d{3}Z$/,"Z");}
+function nowcastLeads(doc){var out={available:false,reason:null,sourceSlot:null,leadOrigin:null,maxLeadMin:null,frames:[]};if(!doc||typeof doc!=="object"){out.reason="nowcast.json assente";return out;}
+out.sourceSlot=doc.source_slot?radarIsoNorm(doc.source_slot):null;out.leadOrigin=doc.lead_origin||"source_slot";if(doc.truncation&&isNum(doc.truncation.max_lead_min))out.maxLeadMin=doc.truncation.max_lead_min;if(doc.available!==true){out.reason=doc.null_reason||"nowcast non disponibile (available=false)";return out;}
+var leads=Array.isArray(doc.leads)?doc.leads:[];if(!leads.length){out.reason="nowcast senza lead pubblicati";return out;}
+var official=(Array.isArray(doc.official_leads)&&doc.official_leads.length?doc.official_leads:[15,30,60]).map(Number);var chosen=[],seen={};function add(l){if(!l||!isNum(l.lead_min)||seen[l.lead_min])return;var img=(typeof l.image==="string"&&/^[A-Za-z0-9_.-]+$/.test(l.image))?l.image:("nowcast_lead"+("000"+Math.round(l.lead_min)).slice(-3)+".webp");var st=(l.stats&&typeof l.stats==="object")?l.stats:{};var a=(st.area_by_threshold_km2&&typeof st.area_by_threshold_km2==="object")?st.area_by_threshold_km2:{};seen[l.lead_min]=1;chosen.push({leadMin:l.lead_min,official:l.official===true,validTime:l.valid_time?radarIsoNorm(l.valid_time):addMinutesIso(out.sourceSlot,l.lead_min),image:img,maxMmh:isNum(st.max_mmh)?st.max_mmh:null,area05Km2:isNum(a["0.5"])?a["0.5"]:null});}
+var i;for(i=0;i<leads.length;i++)if(leads[i]&&official.indexOf(Number(leads[i].lead_min))>=0)add(leads[i]);if(!chosen.length)for(i=0;i<leads.length;i++)if(leads[i]&&[15,30,60].indexOf(Number(leads[i].lead_min))>=0)add(leads[i]);if(!chosen.length)for(i=0;i<leads.length&&i<3;i++)add(leads[i]);chosen.sort(function(x,y){return x.leadMin-y.leadMin;});out.frames=chosen;out.available=chosen.length>0;if(!out.available)out.reason="nowcast senza lead utilizzabili";return out;}
+function hailMeshOf(s){var h=(s&&s.hail)||{},m=h.mesh_mm;if(m&&typeof m==="object")return{value:isNum(m.value)?m.value:null,nullReason:m.null_reason||h.mesh_unavailable_reason||null};if(isNum(m))return{value:m,nullReason:null};return{value:null,nullReason:h.mesh_unavailable_reason||"mesh_missing"};}
+function rainEventsFrom(doc){var out={available:false,reason:null,threshold:30,slot:null,count:0,events:[],coverage:null};if(!doc||typeof doc!=="object"){out.reason="rain_intense.json assente";return out;}
+out.slot=radarIsoNorm(doc.radar_timestamp||doc.slot_iso)||doc.radar_timestamp||doc.slot_iso||null;if(isNum(doc.threshold_mmh)&&doc.threshold_mmh>0)out.threshold=doc.threshold_mmh;out.coverage=(doc.coverage&&typeof doc.coverage==="object")?doc.coverage:null;if(doc.available!==true){out.reason=doc.null_reason||"available=false";return out;}
+out.available=true;var arr=Array.isArray(doc.events)?doc.events:[];for(var i=0;i<arr.length;i++){var e=arr[i];if(!e||!Array.isArray(e.centroid)||e.centroid.length!==2)continue;var lon=Number(e.centroid[0]),lat=Number(e.centroid[1]);if(!isFinite(lon)||!isFinite(lat))continue;out.events.push({rank:e.rank!=null?e.rank:(out.events.length+1),lon:lon,lat:lat,maxMmh:isNum(e.max_mmh)?Number(e.max_mmh):null,meanMmh:isNum(e.mean_mmh)?Number(e.mean_mmh):null,areaKm2:isNum(e.area_km2)?Number(e.area_km2):null,pixels:isNum(e.pixels)?Number(e.pixels):null});}
+out.events.sort(function(x,y){return((y.maxMmh==null?-Infinity:y.maxMmh)-(x.maxMmh==null?-Infinity:x.maxMmh))||(x.rank-y.rank);});out.count=out.events.length;return out;}
+function hailEventsFrom(doc){var out={available:false,reason:null,threshold:HAIL_MESH_THRESHOLD_MM,slot:null,total:0,withMesh:0,missing:0,missingReasons:{},maxMesh:null,count:0,events:[]};if(!doc||typeof doc!=="object"||!Array.isArray(doc.structures)){out.reason="convective_structures.json assente o senza structures";return out;}
+out.available=true;out.slot=radarIsoNorm(doc.radar_timestamp)||doc.radar_timestamp||null;for(var i=0;i<doc.structures.length;i++){var s=doc.structures[i];if(!s)continue;out.total++;var mesh=hailMeshOf(s);if(mesh.value===null){out.missing++;var rr=mesh.nullReason||"n/d";out.missingReasons[rr]=(out.missingReasons[rr]||0)+1;continue;}
+out.withMesh++;if(out.maxMesh===null||mesh.value>out.maxMesh)out.maxMesh=mesh.value;if(mesh.value<out.threshold)continue;var p=(Array.isArray(s.position)&&s.position.length===2)?s.position:(Array.isArray(s.last_observed_position)&&s.last_observed_position.length===2?s.last_observed_position:null);var lon=p?Number(p[0]):NaN,lat=p?Number(p[1]):NaN;out.events.push({structureId:s.structure_id||null,meshMm:mesh.value,name:(s.track_id!=null&&s.track_id!=="")?((s.track_type==="storm_object"?"Sistema #":"Cella #")+s.track_id):(s.structure_id||"struttura"),lon:isFinite(lon)?lon:null,lat:isFinite(lat)?lat:null,status:s.status||null,onLatestFrame:s.on_latest_frame===true,soi:isNum(s.soi)?s.soi:null});}
+out.events.sort(function(x,y){return(y.meshMm-x.meshMm)||String(x.structureId||"").localeCompare(String(y.structureId||""));});out.count=out.events.length;return out;}
+function windEventsFrom(dataset,nowMs){var out={available:false,reason:null,thresholds:LIVE_GUST_THRESHOLDS_KMH.slice(),maxAgeMin:LIVE_MAX_OBS_AGE_MIN,total:0,fresh:0,stale:0,withGust:0,missing:0,coveragePct:null,maxGust:null,counts:{above25:0,above40:0,above60:0,above80:0},count:0,events:[]};var rows=Array.isArray(dataset)?dataset:(dataset&&Array.isArray(dataset.stations)?dataset.stations:null);if(!rows||!rows.length){out.reason="centraline non caricate";return out;}
+out.available=true;var refMs=(!Array.isArray(dataset)&&dataset&&dataset.generated_at)?Date.parse(dataset.generated_at):NaN;if(!isFinite(refMs))refMs=isNum(nowMs)?nowMs:Date.now();var thr=LIVE_GUST_THRESHOLDS_KMH;for(var i=0;i<rows.length;i++){var st=rows[i];if(!st)continue;out.total++;var t=Date.parse(st.obs_time==null?"":st.obs_time);var age=isFinite(t)?(refMs-t)/60000:NaN;if(!isFinite(age)||age>out.maxAgeMin){out.stale++;continue;}
+out.fresh++;if(!isNum(st.wind_gust_10m)){out.missing++;continue;}
+var kmh=st.wind_gust_10m*3.6,lvl=kmh>thr[3]?4:(kmh>thr[2]?3:(kmh>thr[1]?2:(kmh>thr[0]?1:0)));out.withGust++;if(out.maxGust===null||kmh>out.maxGust)out.maxGust=kmh;if(kmh>thr[0])out.counts.above25++;if(kmh>thr[1])out.counts.above40++;if(kmh>thr[2])out.counts.above60++;if(kmh>thr[3])out.counts.above80++;if(lvl>=1&&isFinite(Number(st.lat))&&isFinite(Number(st.lon))){out.events.push({id:st.id||"",name:st.name||"",network:st.network||"",lat:Number(st.lat),lon:Number(st.lon),gustMs:st.wind_gust_10m,gustKmh:kmh,time:t,timeIso:new Date(t).toISOString().replace(/\.\d{3}Z$/,"Z"),ageMin:Math.max(0,Math.round(age)),level:lvl});}}
+out.coveragePct=out.fresh>0?Math.round(1000*out.withGust/out.fresh)/10:null;out.events.sort(function(x,y){return(y.gustKmh-x.gustKmh)||(x.time-y.time)||String(x.id).localeCompare(String(y.id));});out.count=out.counts.above25;return out;}
+function snowEventsFrom(metarDoc,estDoc){var metar={available:false,reason:null,count:0,total:0,fresh:0,generatedAt:null,maxAgeMin:90,events:[]};if(!metarDoc||typeof metarDoc!=="object")metar.reason="snow_metar.json assente";else{metar.available=true;metar.generatedAt=metarDoc.generated_at||null;metar.total=isNum(metarDoc.stations_total)?metarDoc.stations_total:0;metar.fresh=isNum(metarDoc.stations_fresh)?metarDoc.stations_fresh:0;metar.maxAgeMin=isNum(metarDoc.max_age_min)?metarDoc.max_age_min:90;var arr=Array.isArray(metarDoc.stations)?metarDoc.stations:[];for(var i=0;i<arr.length;i++){var r=arr[i];if(!r||!isFinite(Number(r.lat))||!isFinite(Number(r.lon)))continue;metar.events.push({id:r.id||"",name:r.name||"",lat:Number(r.lat),lon:Number(r.lon),label:r.label||r.phenomenon||"neve",phenomenon:r.phenomenon||"",kind:r.kind||null,intensity:r.intensity||null,elevationM:isNum(r.elevation_m)?r.elevation_m:null,twC:isNum(r.tw_c)?r.tw_c:null,validUtc:r.valid_utc||null});}
+metar.count=Math.max(isNum(metarDoc.stations_snow)?metarDoc.stations_snow:0,metar.events.length);}
+var est={available:false,reason:null,snowPixels:0,mixedPixels:0,snowAreaKm2:null,mixedAreaKm2:null,precipPixels:0,snowPctOfPrecip:null,radarSlotIso:null,tempSlotIso:null};if(!estDoc||typeof estDoc!=="object")est.reason="snow_est.json assente";else if(estDoc.available!==true)est.reason=estDoc.null_reason||"available=false";else{est.available=true;est.radarSlotIso=radarIsoNorm(estDoc.radar_slot_iso||estDoc.reference_time)||estDoc.radar_slot_iso||null;est.tempSlotIso=radarIsoNorm(estDoc.temp_slot_iso)||estDoc.temp_slot_iso||null;var c=(estDoc.counts&&typeof estDoc.counts==="object")?estDoc.counts:{};est.snowPixels=isNum(c.snow_pixels)?c.snow_pixels:0;est.mixedPixels=isNum(c.mixed_pixels)?c.mixed_pixels:0;est.snowAreaKm2=isNum(c.snow_area_km2)?c.snow_area_km2:null;est.mixedAreaKm2=isNum(c.mixed_area_km2)?c.mixed_area_km2:null;est.precipPixels=isNum(c.precip_pixels)?c.precip_pixels:0;est.snowPctOfPrecip=isNum(c.snow_pct_of_precip)?c.snow_pct_of_precip:null;}
+return{metar:metar,est:est};}
+function liveEventsFrom(docs){docs=docs||{};return{rain:rainEventsFrom(docs.rainIntense),hail:hailEventsFrom(docs.structures),wind:windEventsFrom(docs.stations||null),snow:snowEventsFrom(docs.snowMetar,docs.snowEst)};}
+function liveCountParts(ev){ev=ev||{};var rain=ev.rain||{},hail=ev.hail||{},wind=ev.wind||{},snow=ev.snow||{};var metar=snow.metar||{},est=snow.est||{};var rainVal=rain.available?(rain.count+(rain.count===1?" area":" aree")):"n/d";var hailVal=hail.available?String(hail.count):"n/d";var windVal=wind.available?String(wind.count):"n/d";var metarVal=metar.available?(metar.count+" METAR"):"n/d METAR";var estVal=est.available?(fmtNum((est.snowAreaKm2||0)+(est.mixedAreaKm2||0),1)+" km² stima"):"n/d stima";return[{key:"rain",label:"Pioggia intensa",value:rainVal,text:"Pioggia intensa: "+rainVal},{key:"hail",label:"Grandine",value:hailVal,text:"Grandine: "+hailVal},{key:"wind",label:"Raffiche >25 km/h",value:windVal,text:"Raffiche >25 km/h: "+windVal},{key:"snow",label:"Neve",value:metarVal+" · "+estVal,text:"Neve: "+metarVal+" · "+estVal}];}
+function liveSummaryText(ev){return liveCountParts(ev).map(function(p){return p.text;}).join(" · ");}
+function satelliteFrames(manifest){var out={ok:false,partial:false,reason:null,frames:[],missing:[]};if(!manifest||typeof manifest!=="object"||!manifest.sources||typeof manifest.sources!=="object"){out.reason="satellite/manifest.json assente o non valido";for(var m=0;m<SATELLITE_FRAME_DEFS.length;m++)out.missing.push({key:SATELLITE_FRAME_DEFS[m].key,label:SATELLITE_FRAME_DEFS[m].label,reason:out.reason});return out;}
+for(var i=0;i<SATELLITE_FRAME_DEFS.length;i++){var d=SATELLITE_FRAME_DEFS[i],slots=Array.isArray(manifest.sources[d.source])?manifest.sources[d.source]:[];var chosen=null,iso=null;for(var j=0;j<slots.length;j++){var x=radarSlotToIso(slots[j]);if(x&&(!iso||Date.parse(x)>Date.parse(iso))){chosen=slots[j];iso=x;}}
+if(!chosen){out.missing.push({key:d.key,label:d.label,reason:"nessuno slot valido per "+d.source});continue;}
+out.frames.push({key:d.key,source:d.source,label:d.label,layer:d.layer,slot:chosen,slotIso:iso,url:"../satellite/"+d.source+"/"+chosen+".webp"});}
+out.partial=out.frames.length<SATELLITE_FRAME_DEFS.length;out.ok=out.frames.length>0;if(!out.ok)out.reason="nessuna immagine satellite nel manifest";return out;}
   return {
     WMO: WMO, PRECIP_CLASSES: PRECIP_CLASSES, THERMAL: THERMAL, RAIN_STOPS: RAIN_STOPS,
     WIND_CLASSES: WIND_CLASSES, isNum: isNum, fmtNum: fmtNum, fmtInt: fmtInt,
@@ -1311,7 +1369,11 @@ var SimpleFmt = (function () {
     RADAR_LEVELS: RADAR_LEVELS, radarLevelInfo: radarLevelInfo, radarSlotToIso: radarSlotToIso,
     radarIsoNorm: radarIsoNorm, radarFramesFrom: radarFramesFrom, radarTimeLabel: radarTimeLabel,
     radarTileStatus: radarTileStatus, radarTooltipText: radarTooltipText, radarDetailHtml: radarDetailHtml,
-    radarTrackForStructure: radarTrackForStructure, radarTrackPolyline: radarTrackPolyline
+    radarTrackForStructure: radarTrackForStructure, radarTrackPolyline: radarTrackPolyline,
+    LIVE_GUST_THRESHOLDS_KMH: LIVE_GUST_THRESHOLDS_KMH, nowcastLeads: nowcastLeads, hailMeshOf: hailMeshOf,
+    rainEventsFrom: rainEventsFrom, hailEventsFrom: hailEventsFrom, windEventsFrom: windEventsFrom,
+    snowEventsFrom: snowEventsFrom, liveEventsFrom: liveEventsFrom, liveCountParts: liveCountParts,
+    liveSummaryText: liveSummaryText, satelliteFrames: satelliteFrames
   };
 })();
 if (typeof window !== "undefined") { window.SimpleFmt = SimpleFmt; }
@@ -1354,6 +1416,13 @@ var DATA = {
   radarHistory: "../data/radar/history/index.json",
   radarStructures: "../data/radar/convective_structures.json",
   radarTracks: "../data/radar/storm_tracks.json",
+  nowcast: "../data/radar/nowcast.json",
+  nowcastImageBase: "../data/radar/",
+  liveRain: "../data/radar/rain_intense.json",
+  liveStructures: "../data/radar/convective_structures.json",
+  snowEst: "../data/radar/snow_est.json",
+  snowMetar: "../data/latest/snow_metar.json",
+  satelliteManifest: "../satellite/manifest.json",
   stationsIndex: "../data/stations/index.json",
   stations: "../data/stations/latest.json",
   stationsDaily: "../data/stations/daily_summary.json"
@@ -1363,6 +1432,10 @@ var DATA = {
 var RADAR_MAX_FRAMES = 12;
 var RADAR_PLAY_MS = 900;
 var RADAR_OVERLAY_WEIGHT_NOTE = "convective_structures.json 381 KB + storm_tracks.json 672 KB = ~1,05 MB raw / ~107 KB gzip, caricati solo aprendo il layer Radar";
+var NOWCAST_PLAY_MS = 1100;
+var LIVE_TOP_N = 5;
+var LIVE_WIND_LABELS = { 1: "Lieve", 2: "Moderato", 3: "Forte", 4: "Estremo" };
+var LIVE_WIND_COLORS = { 1: "#a3e635", 2: "#eab308", 3: "#f97316", 4: "#ef4444" };
 // Bounding box della mappa (Italia + isole). Dichiarata: non e' un fit calcolato.
 var ITALY_BOUNDS = [[35.2, 5.8], [47.8, 19.2]];
 var DPC_COLORS = { none: "#475569", yellow: "#facc15", orange: "#f97316", red: "#dc2626", unknown: "#a855f7" };
@@ -1380,6 +1453,10 @@ var state = {
   radarStructures: null, radarStructuresError: null, radarTracks: null, radarTracksError: null,
   radarOverlayPromise: null, radarOverlayOn: true, radarOverlayLayer: null,
   radarOverlayTracksDrawn: 0, radarDetailId: null, radarMarkerClickAt: 0, stationMarkerClickAt: 0,
+  liveLoaded: false, liveLoading: false, liveError: null, livePromise: null, liveDocs: {}, liveEvents: null,
+  liveSignature: null, liveLoadedAt: 0, liveMarkerLayer: null, liveRenderer: null, liveMarkersByKey: {},
+  nowcastInfo: null, nowcastIdx: 0, nowcastPlaying: false, nowcastTimer: null, nowcastImgKey: null, nowcastImgErrors: {},
+  satelliteInfo: null,
   stations: null, stationsMeta: null,
   stationsUsed: null, stationStats: null, stationSpecUsed: null,
   stationsDaily: null, stationsDailyError: null, stationsDailyPromise: null,
@@ -1558,6 +1635,20 @@ function scenarioLegend() {
     } else {
       src.textContent = "bollettino ufficiale DPC (criticità prevista), validità " + vdTop;
     }
+  } else if (state.layer === "live") {
+    sw("#f97316", "Pioggia intensa SRI");
+    sw("#f59e0b", "Grandine MESH (stima)");
+    sw("#a3e635", "Raffica >25 km/h");
+    sw("#38bdf8", "Neve METAR / stima");
+    if (state.liveLoaded && state.liveEvents) {
+      src.textContent = "In Italia ora · " + F.liveSummaryText(state.liveEvents) +
+        " · nowcast " + (state.nowcastInfo && state.nowcastInfo.available
+          ? (state.nowcastInfo.frames.map(function (f) { return "+" + f.leadMin; }).join("/") + " min · max +" +
+             (F.isNum(state.nowcastInfo.maxLeadMin) ? state.nowcastInfo.maxLeadMin : "?") + " min (trasporto radar, non NWP)")
+          : "non disponibile") +
+        " · satellite EUMETSAT · fonti: Radar-DPC, MeteoHub/ItaliaMeteo, IEM/NOAA, EUMETSAT · tutto caricato solo in questo layer";
+    } else if (state.liveError) src.textContent = "Dati LIVE non disponibili: " + state.liveError + " (nessun dato inventato)";
+    else src.textContent = "Caricamento dati LIVE su richiesta (nessuna richiesta al boot)…";
   } else if (state.layer === "radar") {
     // Stessa legenda dBZ della Pro: rampa Universal Blue, tacche e mm/h
     // equivalenti (stima Z=200·R^1,6). Il tile e' ricolorato nel browser.
@@ -1654,12 +1745,16 @@ function setLayer(name) {
   if (rw) rw.style.display = name === "radar" ? "" : "none";
   var hw = q("hydro-day-wrap");
   if (hw) hw.style.display = name === "hydro" ? "" : "none";
+  var lp = q("live-panel");
+  if (lp) lp.classList.toggle("open", name === "live");
   var hs = q("hydro-day-select");
   if (hs) hs.value = String(state.hydroDay || 0);
   if (name !== "precip" && state.selected) closeCard();
   if (name !== "radar") { stopRadarPlay(); hideRadarDetail(); }
+  if (name !== "live") { stopNowcastPlay(); clearLiveLayers(); }
   var notes = {
     precip: "Clicca una provincia per il dettaglio",
+    live: "Clicca una voce dell'elenco o un marker per centrare la mappa",
     hydro: "Clicca una zona per il dettaglio",
     radar: "Play/pausa o slider sugli ultimi 12 frame VMI · clicca una cella/struttura per il dettaglio",
     stations: "● marker = stazioni usate · clicca un marker o la mappa per le 5 stazioni più vicine"
@@ -1667,6 +1762,7 @@ function setLayer(name) {
   q("map-note").textContent = notes[name] || "";
   var hints = {
     precip: "mm cumulati previsti nella giornata di oggi, per provincia.",
+    live: "eventi da radar DPC, centraline e METAR + nowcast (fino a +90 min) + satellite EUMETSAT: caricati solo aprendo questo layer; conteggi descrittivi, non un'allerta.",
     hydro: "criticità idrogeologica/idraulica/temporali prevista dal bollettino DPC (non è un avviso emesso da MeteoRisk).",
     radar: "ultimi 12 frame VMI da history/index.json (se disponibile), ricoloriti nel browser; celle/tracce caricate solo in questo layer (~1,05 MB raw / ~107 KB gzip): SOI = descrittore morfologico, non probabilità.",
     stations: "osservazioni delle centraline da index.json (fallback latest.json), variabile e finestra selezionabili; all'apertura Raffica 3 ore. Marker cliccabili e interpolazione IDW; dove non ci sono stazioni la mappa resta trasparente."
@@ -1677,12 +1773,14 @@ function setLayer(name) {
     if (state.hydroLayer && name !== "hydro") { state.map.removeLayer(state.hydroLayer); }
     if (name !== "radar") clearRadarLayers();
     if (name !== "stations") clearStationLayers();
+    if (name !== "live") clearLiveLayers();
     if (state.map) state.map.closePopup();
   }
   scenarioLegend();
   if (name === "hydro") loadHydro();
   if (name === "radar") loadRadar();
   if (name === "stations") loadStations();
+  if (name === "live") loadLive(false);
 }
 
 /* ---------------- Provincia: card ---------------- */
@@ -2704,6 +2802,83 @@ function loadRadar() {
   });
 }
 
+/* Simple 2.1 Fase 2B: blocco LIVE (minificato, funzioni reali) */
+function fetchLiveDocs(force){function one(k,url){return getJSON(url).then(function(d){return d;},function(e){console.warn("[simple] live "+k+":",e);return{__error:e&&e.message?e.message:"errore"};});}
+var stP;if(!force&&state.stations)stP=Promise.resolve({dataset:state.stations,source:state.stationsSource,indexError:state.stationsIndexError});else stP=fetchStationsDoc().then(function(res){state.stations=res.dataset;state.stationsMeta=res.dataset;state.stationsSource=res.source;state.stationsIndexError=res.indexError||null;return res;},function(e){return{__error:e&&e.message?e.message:"errore"};});return Promise.all([one("nowcast",DATA.nowcast),one("rainIntense",DATA.liveRain),one("structures",DATA.liveStructures),one("snowEst",DATA.snowEst),one("snowMetar",DATA.snowMetar),one("satelliteManifest",DATA.satelliteManifest),stP]).then(function(r){var docs={nowcast:r[0],rainIntense:r[1],structures:r[2],snowEst:r[3],snowMetar:r[4],satelliteManifest:r[5]};if(r[6]&&r[6].dataset){docs.stations=r[6].dataset;docs.stationsSource=r[6].source;docs.stationsError=null;}
+else{docs.stations=null;docs.stationsSource=null;docs.stationsError=(r[6]&&r[6].__error)||"centraline non disponibili";}
+return docs;});}
+function liveDocsSignature(d){function ok(k){return d[k]&&!d[k].__error?d[k]:null;}
+var n=ok("nowcast"),r=ok("rainIntense"),c=ok("structures"),e=ok("snowEst"),m=ok("snowMetar"),s=ok("satelliteManifest");return[n?[n.source_slot,n.generated_at,(n.leads||[]).length].join("|"):"E",r?[r.generated_at,r.radar_timestamp,r.count].join("|"):"E",c?[c.generated_at,c.radar_timestamp,(c.structures||[]).length].join("|"):"E",e?[e.generated_at,e.radar_slot_iso,JSON.stringify(e.counts||{})].join("|"):"E",m?[m.generated_at,m.stations_snow].join("|"):"E",s?[s.generated_at,s.slot].join("|"):"E",d.stations?[d.stations.generated_at,(d.stations.stations||[]).length,d.stationsSource].join("|"):"E"].join("||");}
+function applyLiveDocs(docs){state.liveDocs=docs||{};var d=state.liveDocs;function ok(k){return d[k]&&!d[k].__error?d[k]:null;}
+function er(k){return d[k]&&d[k].__error?d[k].__error:null;}
+state.liveEvents=F.liveEventsFrom({rainIntense:ok("rainIntense"),structures:ok("structures"),snowEst:ok("snowEst"),snowMetar:ok("snowMetar"),stations:d.stations||null});var ev=state.liveEvents;if(er("rainIntense")){ev.rain.available=false;ev.rain.reason=er("rainIntense");ev.rain.count=0;ev.rain.events=[];}
+if(er("structures")){ev.hail.available=false;ev.hail.reason=er("structures");ev.hail.count=0;ev.hail.events=[];}
+if(!d.stations){ev.wind.available=false;ev.wind.reason=d.stationsError||"centraline non caricate";ev.wind.count=0;ev.wind.events=[];}
+if(er("snowMetar")){ev.snow.metar.available=false;ev.snow.metar.reason=er("snowMetar");ev.snow.metar.count=0;ev.snow.metar.events=[];}
+if(er("snowEst")){ev.snow.est.available=false;ev.snow.est.reason=er("snowEst");}
+state.nowcastInfo=F.nowcastLeads(ok("nowcast"));if(!ok("nowcast"))state.nowcastInfo.reason=er("nowcast")||"nowcast.json assente";state.satelliteInfo=F.satelliteFrames(ok("satelliteManifest"));if(!ok("satelliteManifest"))state.satelliteInfo.reason=er("satelliteManifest")||"satellite/manifest.json assente";state.liveLoadedAt=Date.now();state.nowcastIdx=0;state.nowcastImgKey=null;state.nowcastImgErrors={};}
+function loadLive(force){if(state.livePromise)return state.livePromise;if(!force&&state.liveLoaded){renderLive();return Promise.resolve(state.liveDocs);}
+state.liveLoading=true;state.liveError=null;var btn=q("live-refresh");if(btn)btn.disabled=true;if(!state.liveLoaded)renderLiveMsg("load");setStatus("In Italia ora: caricamento eventi LIVE, nowcast e satellite…");scenarioLegend();var p=fetchLiveDocs(!!force).then(function(docs){if(state.livePromise===p)state.livePromise=null;state.liveLoading=false;applyLiveDocs(docs);state.liveLoaded=true;state.liveSignature=liveDocsSignature(docs);if(state.layer==="live")renderLive();return docs;},function(e){if(state.livePromise===p)state.livePromise=null;state.liveLoading=false;state.liveError=e&&e.message?e.message:"errore";if(state.layer==="live")renderLiveMsg("error",state.liveError);return null;});state.livePromise=p;return p;}
+function refreshLiveNow(){if(state.layer!=="live")return Promise.resolve(null);stopNowcastPlay();return loadLive(true);}
+function renderLiveMsg(mode,msg){var load=mode==="load";var upd=q("live-updated");if(upd)upd.textContent=load?"Caricamento dati LIVE…":"Dati LIVE non disponibili";var cnt=q("live-counts");if(cnt)cnt.innerHTML=load?"Caricamento eventi LIVE…":'<span class="live-unavail">Dati LIVE non disponibili: '+esc(msg)+'.</span>';var list=q("live-events-list");if(list)list.innerHTML=load?'<p class="live-zero">Caricamento…</p>':'<p class="live-unavail">Dati LIVE non disponibili: '+esc(msg)+'.</p>';var nc=q("nowcast-body");if(nc)nc.innerHTML=load?'<p class="live-zero">Caricamento nowcast…</p>':'<div class="live-fallback">Nowcast non disponibile: '+esc(msg)+'.</div>';var sat=q("sat-body");if(sat)sat.innerHTML=load?'<p class="live-zero">Caricamento satellite…</p>':'<div class="sat-fallback">Satellite non disponibile: '+esc(msg)+'.</div>';var btn=q("live-refresh");if(btn)btn.disabled=load;if(!load)setStatus("In Italia ora non disponibile: "+msg);}
+function renderLive(){var panel=q("live-panel");if(!panel||state.layer!=="live")return;panel.classList.add("open");if(!state.liveLoaded){if(!state.liveLoading)loadLive(false);return;}
+var btn=q("live-refresh");if(btn)btn.disabled=false;var upd=q("live-updated");if(upd)upd.textContent="Dati letti alle "+F.fmtClockRome(new Date(state.liveLoadedAt))+" (Roma) · fonti e slot qui sotto";renderLiveCountsAndLists();renderNowcast();renderSatellite();renderLiveMarkers();scenarioLegend();updateLiveStatus();}
+function openLiveGroup(key){var det=q("live-events-details");if(det)det.open=true;var g=q("live-group-"+key);if(g&&g.scrollIntoView){try{g.scrollIntoView({block:"nearest"});}catch(e){}}}
+function liveRowBtn(kind,idx,main,sub){return'<button type="button" class="live-row" data-live-kind="'+kind+'" data-live-idx="'+idx+'" onclick="focusLiveEvent(\''+kind+'\','+idx+')"><b>'+esc(main)+'</b>'+(sub?'<br><small>'+esc(sub)+'</small>':'')+'</button>';}
+function liveMore(shown,total){return total>shown?'<p class="live-more">… primi '+shown+' di '+total+': gli altri sono marker sulla mappa.</p>':'';}
+function liveEventByKind(kind,idx){var ev=state.liveEvents;if(!ev)return null;var l=kind==="rain"?ev.rain.events:kind==="hail"?ev.hail.events:kind==="wind"?ev.wind.events:kind==="snowMetar"?ev.snow.metar.events:null;return l&&l[idx]?l[idx]:null;}
+function liveEventCoords(kind,x){return x&&kind!=="snowEst"&&F.isNum(x.lat)&&F.isNum(x.lon)?{lat:x.lat,lon:x.lon}:null;}
+function coordsText(lat,lon){return F.isNum(lat)&&F.isNum(lon)?(F.fmtNum(lat,2)+'°N '+F.fmtNum(lon,2)+'°E'):'posizione n/d';}
+function liveItemTitle(kind,x){if(!x)return"evento";if(kind==="rain")return"Pioggia intensa area #"+x.rank+" · max "+F.fmtNum(x.maxMmh,2)+" mm/h";if(kind==="hail")return"Grandine (stima) "+(x.name||x.structureId||"")+" · MESH "+F.fmtNum(x.meshMm,2)+" mm";if(kind==="wind")return"Raffica "+F.fmtNum(x.gustKmh,1)+" km/h · "+(x.name||x.id||"centralina")+(x.network?" ("+x.network+")":"");if(kind==="snowMetar")return"Neve METAR · "+(x.id||"")+" "+(x.name||"")+" · "+(x.label||"neve");return"evento";}
+function livePopupHtml(kind,x){if(!x)return"";var b='<b>'+esc(liveItemTitle(kind,x))+'</b>';if(kind==="rain")b+='<br>media '+F.fmtNum(x.meanMmh,2)+' mm/h · area '+(x.areaKm2!=null?F.fmtNum(x.areaKm2,1)+' km²':'n/d');else if(kind==="hail")b+='<br>'+esc(x.structureId||'')+' · SOI '+(x.soi!=null?F.fmtNum(x.soi,0):'n/d')+' · '+esc(x.status||'n/d');else if(kind==="wind")b+='<br>'+F.fmtNum(x.gustKmh,1)+' km/h ('+F.fmtNum(x.gustMs,1)+' m/s) · '+esc(LIVE_WIND_LABELS[x.level]||'')+' (L'+x.level+') · lettura '+(x.timeIso?F.fmtUtcClock(x.timeIso)+' UTC':'n/d');else if(kind==="snowMetar")b+='<br>'+esc(x.label||'')+' · quota '+(x.elevationM!=null?F.fmtNum(x.elevationM,0)+' m':'n/d')+' · Tw '+(x.twC!=null?F.fmtNum(x.twC,1)+' °C':'n/d');return'<div class="st-pop">'+b+'</div>';}
+function renderLiveCountsAndLists(){var ev=state.liveEvents;if(!ev)return;var parts=F.liveCountParts(ev),cHtml="";for(var pi=0;pi<parts.length;pi++){var p=parts[pi];if(pi)cHtml+='<span class="live-sep" aria-hidden="true">·</span>';cHtml+='<button type="button" class="live-chip" data-live-count="'+esc(p.key)+'" onclick="openLiveGroup(\''+p.key+'\')">'+esc(p.label)+': <b>'+esc(p.value)+'</b></button>';}
+q("live-counts").innerHTML=cHtml;var html="",rain=ev.rain,hail=ev.hail,wind=ev.wind,snow=ev.snow||{},metar=snow.metar||{},est=snow.est||{};var body="";if(!rain.available)body='<p class="live-unavail">Pioggia intensa non disponibile: '+esc(rain.reason||'motivo non dichiarato')+'. Non significa 0 aree.</p>';else if(!rain.count){var cov=rain.coverage||{};body='<p class="live-zero">Nessun evento: <b>0 aree</b> con SRI ≥ '+esc(F.fmtNum(rain.threshold,1))+' mm/h (<b>0 dichiarato</b>) in questo slot'+
+(F.isNum(cov.sri_max_mmh)?' (max SRI '+F.fmtNum(cov.sri_max_mmh,2)+' mm/h su '+F.fmtInt(cov.valid_pixels)+' pixel validi)':'')+'.</p>';}else{var lim=Math.min(rain.events.length,LIVE_TOP_N);for(var i=0;i<lim;i++){var x=rain.events[i];body+=liveRowBtn("rain",i,"Area #"+x.rank+" · max "+F.fmtNum(x.maxMmh,2)+" mm/h","area "+(x.areaKm2!=null?F.fmtNum(x.areaKm2,1)+" km²":"n/d")+" · "+coordsText(x.lat,x.lon));}
+body+=liveMore(lim,rain.events.length);}
+html+='<div class="live-group" id="live-group-rain"><h4>Pioggia intensa (SRI ≥ '+esc(F.fmtNum(rain.threshold,1))+' mm/h)</h4><p class="live-group-src"><b>OSSERVATO dal radar DPC (SRI) — intensità istantanea</b> · soglia ingegneristica non calibrata'+(rain.slot?' · slot '+esc(F.radarTimeLabel(rain.slot)):'')+'</p><div class="live-list">'+body+'</div></div>';body="";if(!hail.available)body='<p class="live-unavail">Grandine (stima MESH) non disponibile: '+esc(hail.reason||'motivo non dichiarato')+'. Non significa 0.</p>';else if(!hail.count){var mr=[];Object.keys(hail.missingReasons||{}).forEach(function(k){mr.push(k+": "+hail.missingReasons[k]);});body='<p class="live-zero">Nessun evento: <b>0</b> strutture con MESH ≥ '+esc(F.fmtNum(hail.threshold,2))+' mm (<b>0 dichiarato</b>) · '+hail.total+' strutture, '+hail.withMesh+' con MESH calcolabile'+(hail.maxMesh!==null?', max '+F.fmtNum(hail.maxMesh,2)+' mm':'')+
+(hail.missing?', '+hail.missing+' senza MESH ('+esc(mr.join(', '))+')':'')+'.</p>';}else{var hlim=Math.min(hail.events.length,LIVE_TOP_N);for(var h=0;h<hlim;h++){var hx=hail.events[h];body+=liveRowBtn("hail",h,(hx.name||hx.structureId||'struttura')+" · MESH "+F.fmtNum(hx.meshMm,2)+" mm",(hx.status?hx.status+(hx.onLatestFrame?" (ultimo frame)":"")+" · ":"")+"SOI "+(hx.soi!=null?F.fmtNum(hx.soi,0):"n/d")+" · "+coordsText(hx.lat,hx.lon));}
+body+=liveMore(hlim,hail.events.length);}
+html+='<div class="live-group" id="live-group-hail"><h4>Grandine (stima MESH ≥ '+esc(F.fmtNum(hail.threshold,2))+' mm)</h4><p class="live-group-src"><b>da radar DPC (CAPPI) — stima MESH (Witt 1998), non segnalazione al suolo</b> · soglia ingegneristica non calibrata'+(hail.slot?' · slot '+esc(F.radarTimeLabel(hail.slot)):'')+'</p><div class="live-list">'+body+'</div></div>';var wd=state.liveDocs||{},srcTxt=wd.stationsSource==="index"?"data/stations/index.json":(wd.stationsSource==="latest"?"data/stations/latest.json (fallback)":"centraline non caricate");body="";if(!wind.available)body='<p class="live-unavail">Raffiche forti non disponibili: '+esc(wind.reason||'motivo non dichiarato')+(wd.stationsError?' ('+esc(wd.stationsError)+')':'')+'. Non significa 0 stazioni oltre soglia.</p>';else{body='<p class="live-group-src">'+wind.fresh+' valide (≤ 90 min) su '+wind.total+' · '+wind.withGust+' con raffica (copertura '+
+(F.isNum(wind.coveragePct)?F.fmtNum(wind.coveragePct,1)+'%':'n/d')+') · max '+(wind.maxGust!==null?F.fmtNum(wind.maxGust,1)+' km/h':'n/d')+' · >25: '+wind.counts.above25+' · >40: '+wind.counts.above40+' · >60: '+wind.counts.above60+' · >80: '+wind.counts.above80+'</p>';if(!wind.count)body+='<p class="live-zero">Nessuna stazione con raffica >25 km/h (<b>0 dichiarato</b>) tra le '+wind.withGust+' con raffica · '+wind.missing+' senza raffica · '+wind.stale+' oltre 90 min.</p>';else{var wlim=Math.min(wind.events.length,LIVE_TOP_N);for(var w=0;w<wlim;w++){var wx=wind.events[w];body+=liveRowBtn("wind",w,"#"+(w+1)+" "+(wx.name||wx.id||"centralina")+(wx.network?" ("+wx.network+")":"")+" · "+F.fmtNum(wx.gustKmh,1)+" km/h · L"+wx.level+" "+(LIVE_WIND_LABELS[wx.level]||""),"lettura "+(wx.timeIso?F.fmtUtcClock(wx.timeIso)+" UTC":"n/d")+" ("+wx.ageMin+" min) · >"+wind.thresholds[wx.level-1]+" km/h · "+coordsText(wx.lat,wx.lon));}
+body+=liveMore(wlim,wind.events.length);}}
+html+='<div class="live-group" id="live-group-wind"><h4>Raffiche forti (centraline, >25/40/60/80 km/h)</h4><p class="live-group-src"><b>OSSERVATO — raffiche dalle centraline</b> · wind_gust_10m entro 90 min dal dataset · soglie >25/40/60/80 km/h · '+esc(srcTxt)+' · MeteoHub CC BY 4.0</p><div class="live-list">'+body+'</div></div>';body="";if(!metar.available)body='<p class="live-unavail">Neve METAR non disponibile: '+esc(metar.reason||'motivo non dichiarato')+'. Non significa 0 stazioni.</p>';else if(!metar.count)body='<p class="live-zero">Nessuna stazione METAR segnala neve (<b>0 dichiarato</b>) · '+metar.total+' stazioni nella rete, '+metar.fresh+' con bollettino entro '+metar.maxAgeMin+' min · 0 non significa «non nevica».</p>';else{var mlim=Math.min(metar.events.length,LIVE_TOP_N);for(var m=0;m<mlim;m++){var mx=metar.events[m];body+=liveRowBtn("snowMetar",m,(mx.id||"stazione")+" · "+(mx.name||"")+" · "+(mx.label||"neve"),"quota "+(mx.elevationM!=null?F.fmtNum(mx.elevationM,0)+" m":"n/d")+" · Tw "+(mx.twC!=null?F.fmtNum(mx.twC,1)+" °C":"n/d")+" · bollettino "+(mx.validUtc||"n/d")+" · "+coordsText(mx.lat,mx.lon));}
+body+=liveMore(mlim,metar.events.length);}
+var mSrc='<b>OSSERVATO diretto — METAR/SPECI</b> · NOAA/NWS via IEM (IT__ASOS), QC wet-bulb ≤ '+esc(F.fmtNum(metarDocQc(),1))+' °C · 0 non significa «non nevica» (rete rada)'+(metar.generatedAt?' · '+esc(F.radarTimeLabel(metar.generatedAt)):'');var estBody="";if(!est.available)estBody='<p class="live-unavail">Neve stimata non disponibile: '+esc(est.reason||'motivo non dichiarato')+'. Non significa 0.</p>';else if(!est.snowPixels&&!est.mixedPixels)estBody='<p class="live-zero">Nessuna neve stimata in questo momento (<b>0 dichiarato</b>): 0 pixel neve, 0 mista su '+est.precipPixels+' con precipitazione · STIMA, non osservazione.</p>';else estBody='<p class="live-zero">STIMA — non osservazione: '+F.fmtInt(est.snowPixels)+' pixel neve ('+(est.snowAreaKm2!=null?F.fmtNum(est.snowAreaKm2,1)+' km²':'area n/d')+(est.snowPctOfPrecip!=null?', '+F.fmtNum(est.snowPctOfPrecip,1)+'% delle precipitazioni':'')+') + '+
+F.fmtInt(est.mixedPixels)+' pixel mista ('+(est.mixedAreaKm2!=null?F.fmtNum(est.mixedAreaKm2,1)+' km²':'area n/d')+') su '+est.precipPixels+' con precipitazione · nessun marker (sintesi per celle).</p>';var eSrc='<b>STIMA — non osservazione</b> · radar DPC SRI + TEMP + umidità Open-Meteo (Tw Stull 2011), neve Tw ≤ 0,5 °C / mista 0,5–1,5 °C, griglia 1,5 km'+
+(est.radarSlotIso?' · radar '+esc(F.radarTimeLabel(est.radarSlotIso)):'')+(est.tempSlotIso?' · TEMP '+esc(F.radarTimeLabel(est.tempSlotIso)):'');html+='<div class="live-group" id="live-group-snow"><h4>Neve (METAR osservati + stima radar+TEMP)</h4>'+'<div class="live-subgroup"><h5>METAR/SPECI — osservato diretto</h5><p class="live-group-src">'+mSrc+'</p><div class="live-list">'+body+'</div></div>'+'<div class="live-subgroup"><h5>Stima radar + TEMP — non osservazione</h5><p class="live-group-src">'+eSrc+'</p><div class="live-list">'+estBody+'</div></div></div>';q("live-events-list").innerHTML=html;}
+function metarDocQc(){var d=state.liveDocs&&state.liveDocs.snowMetar;return d&&F.isNum(d.qc_tw_max_c)?d.qc_tw_max_c:2.5;}
+function liveMapOffsetForPanel(){var panel=q("live-panel"),mapEl=q("map");if(!panel||!mapEl||window.innerWidth>760)return 0;var pr=panel.getBoundingClientRect(),mr=mapEl.getBoundingClientRect(),overlap=mr.bottom-pr.top;return overlap>0?Math.min(150,Math.round(overlap/2)):0;}
+function focusLiveEvent(kind,idx){var x=liveEventByKind(kind,idx),pos=liveEventCoords(kind,x);if(!pos||!state.map||state.layer!=="live")return false;state.map.setView([pos.lat,pos.lon],Math.max(state.map.getZoom(),9),{animate:false});var off=liveMapOffsetForPanel();if(off)state.map.panBy([0,off],{animate:false});var mk=state.liveMarkersByKey[kind+":"+idx];if(mk&&mk.openPopup)mk.openPopup();else L.popup({maxWidth:300}).setLatLng([pos.lat,pos.lon]).setContent(livePopupHtml(kind,x)).openOn(state.map);setStatus("In Italia ora · "+liveItemTitle(kind,x)+" · mappa centrata ("+F.fmtNum(pos.lat,2)+"°N, "+F.fmtNum(pos.lon,2)+"°E)");return true;}
+function clearLiveLayers(){if(state.liveMarkerLayer&&state.map)state.map.removeLayer(state.liveMarkerLayer);state.liveMarkerLayer=null;state.liveMarkersByKey={};}
+function renderLiveMarkers(){clearLiveLayers();if(!state.map||state.layer!=="live"||!state.liveEvents)return;if(!state.liveRenderer)state.liveRenderer=L.canvas({padding:0.5});var group=L.layerGroup(),ev=state.liveEvents;function add(key,lat,lon,opts,popup,tip){if(!F.isNum(lat)||!F.isNum(lon))return;var mk=L.circleMarker([lat,lon],Object.assign({renderer:state.liveRenderer,radius:6,weight:1.5,color:"#0b1220",opacity:0.95,fillOpacity:0.92,bubblingMouseEvents:false},opts));mk.bindPopup(popup,{maxWidth:300,minWidth:190,autoPan:true});mk.bindTooltip(esc(tip),{direction:"top",sticky:true,opacity:0.97});mk.on("click",function(e){if(e&&e.originalEvent)L.DomEvent.stopPropagation(e.originalEvent);});state.liveMarkersByKey[key]=mk;group.addLayer(mk);}
+ev.rain.events.forEach(function(x,i){add("rain:"+i,x.lat,x.lon,{radius:7,fillColor:x.maxMmh>=100?"#ef4444":"#f97316"},livePopupHtml("rain",x),liveItemTitle("rain",x)+" · OSSERVATO radar DPC (SRI)");});ev.hail.events.forEach(function(x,i){add("hail:"+i,x.lat,x.lon,{radius:9,fillColor:x.meshMm>=50.8?"#ef4444":(x.meshMm>=31.75?"#f59e0b":"#7dd3fc")},livePopupHtml("hail",x),liveItemTitle("hail",x)+" · stima MESH, non segnalazione al suolo");});ev.wind.events.forEach(function(x,i){add("wind:"+i,x.lat,x.lon,{radius:5+x.level,fillColor:LIVE_WIND_COLORS[x.level]||LIVE_WIND_COLORS[1]},livePopupHtml("wind",x),liveItemTitle("wind",x)+" · OSSERVATO centraline");});ev.snow.metar.events.forEach(function(x,i){add("snowMetar:"+i,x.lat,x.lon,{radius:8,fillColor:x.kind==="mixed"?"#f59e0b":(x.intensity==="heavy"?"#1e3a8a":(x.intensity==="light"?"#7dd3fc":"#3b82f6"))},livePopupHtml("snowMetar",x),liveItemTitle("snowMetar",x)+" · OSSERVATO METAR/SPECI");});if(group.getLayers().length)state.liveMarkerLayer=group.addTo(state.map);}
+function updateLiveStatus(){if(state.layer!=="live"||!state.liveLoaded||!state.liveEvents)return;var nc=state.nowcastInfo,sat=state.satelliteInfo;var ncTxt=nc&&nc.available?("nowcast slot "+(nc.sourceSlot||"—")+" · lead "+nc.frames.map(function(f){return"+"+f.leadMin;}).join("/")+" · max +"+(F.isNum(nc.maxLeadMin)?nc.maxLeadMin:"?")+" min (non NWP)"):("nowcast non disponibile"+(nc&&nc.reason?" ("+nc.reason+")":""));var satTxt=sat&&sat.ok?("satellite EUMETSAT "+sat.frames.map(function(f){return f.label+" "+f.slotIso;}).join(" · ")):("satellite non disponibile"+(sat&&sat.reason?" ("+sat.reason+")":""));setStatus("In Italia ora · "+F.liveSummaryText(state.liveEvents)+" · "+ncTxt+" · "+satTxt+" · caricati solo in questo layer");}
+function nowcastFrames(){return state.nowcastInfo&&state.nowcastInfo.frames?state.nowcastInfo.frames:[];}
+function nowcastFrame(){return nowcastFrames()[state.nowcastIdx]||null;}
+function nowcastFrameStatsText(f){if(!f)return"";var b=[];if(F.isNum(f.maxMmh))b.push("max "+F.fmtNum(f.maxMmh,1)+" mm/h");if(F.isNum(f.area05Km2))b.push("pioggia ≥0,5 mm/h: "+F.fmtNum(f.area05Km2,0)+" km²");return b.length?b.join(" · "):"statistiche del frame non dichiarate";}
+function stopNowcastPlay(){if(state.nowcastTimer){clearInterval(state.nowcastTimer);state.nowcastTimer=null;}
+state.nowcastPlaying=false;var btn=q("nowcast-play");if(btn){btn.textContent="▶";btn.setAttribute("aria-pressed","false");btn.title="Riproduci il mini-player nowcast";}}
+function toggleNowcastPlay(){if(state.nowcastPlaying){stopNowcastPlay();syncNowcast();return;}
+if(state.layer!=="live"||nowcastFrames().length<2)return;state.nowcastPlaying=true;if(state.nowcastIdx>=nowcastFrames().length-1)state.nowcastIdx=0;syncNowcast();if(state.nowcastTimer)clearInterval(state.nowcastTimer);state.nowcastTimer=setInterval(function(){if(state.layer!=="live"||nowcastFrames().length<2){stopNowcastPlay();return;}
+setNowcastFrame((state.nowcastIdx+1)%nowcastFrames().length);},NOWCAST_PLAY_MS);}
+function setNowcastFrame(i){var f=nowcastFrames();if(!f.length)return;state.nowcastIdx=((i%f.length)+f.length)%f.length;syncNowcast();}
+function stepNowcast(d){if(nowcastFrames().length<2)return;stopNowcastPlay();setNowcastFrame((state.nowcastIdx||0)+(d<0?-1:1));}
+function setNowcastLead(lead){var f=nowcastFrames();for(var i=0;i<f.length;i++)if(String(f[i].leadMin)===String(lead)){stopNowcastPlay();setNowcastFrame(i);return;}}
+function nowcastImgLoaded(img){var f=nowcastFrame();if(!f)return;if(img&&img.getAttribute&&img.getAttribute("data-lead")!==String(f.leadMin))return;if(state.nowcastImgErrors)delete state.nowcastImgErrors[String(f.leadMin)];if(img&&img.complete&&img.naturalWidth>0){img.style.display="";var fb=q("nowcast-fallback");if(fb){fb.style.display="none";fb.innerHTML="";}}}
+function nowcastImgError(img){var f=nowcastFrame();if(!f)return;if(img&&img.getAttribute&&img.getAttribute("data-lead")!==String(f.leadMin))return;state.nowcastImgErrors=state.nowcastImgErrors||{};state.nowcastImgErrors[String(f.leadMin)]=true;syncNowcast();}
+function syncNowcast(){var info=state.nowcastInfo,frames=nowcastFrames();if(!info||!info.available||!frames.length)return;var n=frames.length,idx=Math.min(Math.max(0,state.nowcastIdx||0),n-1),f=frames[idx];state.nowcastIdx=idx;var img=q("nowcast-img"),fb=q("nowcast-fallback"),bp=q("nowcast-play"),pv=q("nowcast-prev"),nx=q("nowcast-next");if(bp){bp.disabled=n<2;bp.textContent=state.nowcastPlaying?"⏸":"▶";bp.setAttribute("aria-pressed",state.nowcastPlaying?"true":"false");}
+if(pv)pv.disabled=n<2;if(nx)nx.disabled=n<2;var lbs=document.querySelectorAll("#nowcast-body .nc-lead");for(var i=0;i<lbs.length;i++){var on=String(lbs[i].getAttribute("data-lead"))===String(f.leadMin);lbs[i].classList.toggle("on",on);lbs[i].setAttribute("aria-pressed",on?"true":"false");}
+var fm=q("nowcast-frame-meta");if(fm)fm.innerHTML="Lead <b>+"+F.fmtNum(f.leadMin,0)+" min</b> dallo slot · valido <b>"+esc(F.radarTimeLabel(f.validTime))+"</b>";var fs=q("nowcast-frame-stats");if(fs)fs.textContent=nowcastFrameStatsText(f);if(!img)return;var key=String(f.leadMin);img.alt="Nowcast radar +"+F.fmtNum(f.leadMin,0)+" min · valido "+F.radarTimeLabel(f.validTime);if(state.nowcastImgErrors&&state.nowcastImgErrors[key]){img.style.display="none";if(fb){fb.style.display="block";fb.innerHTML='<b>Immagine +'+F.fmtNum(f.leadMin,0)+' min non disponibile</b> (errore di caricamento): resta il dato testuale ('+esc(nowcastFrameStatsText(f))+'). Nessuna immagine inventata.';}}else if(state.nowcastImgKey!==key){state.nowcastImgKey=key;if(fb){fb.style.display="none";fb.innerHTML="";}
+img.style.display="";img.setAttribute("data-lead",key);img.src=DATA.nowcastImageBase+f.image;}}
+function renderNowcast(){stopNowcastPlay();var body=q("nowcast-body");if(!body)return;var info=state.nowcastInfo;if(!info||!info.available){body.innerHTML='<div class="live-fallback">Nowcast non disponibile'+(info&&info.reason?': '+esc(info.reason):'')+'. Nessuna immagine o previsione inventata (prodotto distinto dal modello NWP).</div>';return;}
+var frames=info.frames;if(!(state.nowcastIdx>=0&&state.nowcastIdx<frames.length))state.nowcastIdx=0;var ml=F.isNum(info.maxLeadMin)?info.maxLeadMin:null;var note="<b>Trasporto del radar (nowcasting, non previsione NWP)</b> — "+(ml!==null?("max +"+ml+" min (truncation.max_lead_min="+ml+")"+(ml<180?": non copre 3 ore piene":"")):"orizzonte non dichiarato")+". Trasporto puro senza crescita/decadimento fisico; moto da flusso ottico; oltre l'orizzonte troncato. Non è una previsione del modello NWP.";var leads="";for(var i=0;i<frames.length;i++)leads+='<button type="button" class="nc-lead" data-lead="'+frames[i].leadMin+'" onclick="setNowcastLead('+frames[i].leadMin+')" aria-pressed="false">+'+frames[i].leadMin+'′</button>';body.innerHTML='<div class="nc-img-wrap"><img id="nowcast-img" alt="Nowcast radar" loading="eager" decoding="async" onload="nowcastImgLoaded(this)" onerror="nowcastImgError(this)" /><div id="nowcast-fallback" class="live-fallback" style="display:none"></div></div>'+'<div class="nc-controls"><button type="button" class="nc-btn" id="nowcast-prev" onclick="stepNowcast(-1)" aria-label="Frame nowcast precedente">‹</button>'+'<button type="button" class="nc-btn" id="nowcast-play" onclick="toggleNowcastPlay()" aria-pressed="false" aria-label="Riproduci o metti in pausa il nowcast">▶</button>'+'<button type="button" class="nc-btn" id="nowcast-next" onclick="stepNowcast(1)" aria-label="Frame nowcast successivo">›</button>'+'<span class="nc-leads" role="group" aria-label="Lead nowcast">'+leads+'</span></div>'+'<div class="nc-meta" id="nowcast-slot">'+(info.sourceSlot?'Slot <b>'+esc(F.radarTimeLabel(info.sourceSlot))+'</b> · ':'Slot non dichiarato · ')+'origine lead: <b>'+esc(info.leadOrigin||'—')+'</b></div>'+'<div class="nc-meta" id="nowcast-frame-meta" aria-live="polite"></div><div class="nc-stats" id="nowcast-frame-stats"></div><p class="nc-note">'+note+'</p>';state.nowcastImgKey=null;state.nowcastImgErrors={};for(var k=0;k<frames.length;k++){try{var pre=new Image();pre.src=DATA.nowcastImageBase+frames[k].image;}catch(e){}}
+syncNowcast();}
+function satLabelForKey(key){var fr=state.satelliteInfo&&state.satelliteInfo.frames?state.satelliteInfo.frames:[];for(var i=0;i<fr.length;i++)if(fr[i].key===key)return fr[i].label;return key;}
+function satImgLoaded(key){var img=q("sat-img-"+key);if(!img)return;img.style.display="";var c=img.closest?img.closest(".sat-card"):null;if(c){var f=c.querySelector(".sat-fallback");if(f)f.remove();}}
+function satImgError(key){var img=q("sat-img-"+key);if(!img)return;img.style.display="none";var c=img.closest?img.closest(".sat-card"):null;if(!c||c.querySelector(".sat-fallback"))return;var p=document.createElement("p");p.className="sat-fallback";p.innerHTML='<b>'+esc(satLabelForKey(key))+' non disponibile</b> (errore): nessuna immagine sostituita, apri <a href="https://view.eumetsat.int/" target="_blank" rel="noopener">EUMETView</a>.';c.appendChild(p);}
+function renderSatellite(){var body=q("sat-body");if(!body)return;var info=state.satelliteInfo;if(!info||!info.frames||!info.frames.length){body.innerHTML='<div class="sat-fallback">Satellite non disponibile: '+esc((info&&info.reason)||'nessuna immagine')+'. Nessuna immagine inventata: apri <a href="https://view.eumetsat.int/" target="_blank" rel="noopener">EUMETView</a>.</div>';return;}
+var html='<div class="sat-grid">';for(var i=0;i<info.frames.length;i++){var f=info.frames[i];html+='<figure class="sat-card" data-sat-key="'+esc(f.key)+'" style="margin:0"><img id="sat-img-'+esc(f.key)+'" src="'+esc(f.url)+'" alt="'+esc(f.label+" EUMETSAT · "+F.radarTimeLabel(f.slotIso))+'" width="1024" height="1210" loading="eager" decoding="async" onload="satImgLoaded(\''+f.key+'\')" onerror="satImgError(\''+f.key+'\')" />'+'<figcaption><b>'+esc(f.label)+'</b> · <a href="https://view.eumetsat.int/" target="_blank" rel="noopener">EUMETSAT / EUMETView</a><span class="sat-ts" title="'+esc(f.slot+" · "+f.layer)+'">'+esc(F.radarTimeLabel(f.slotIso))+'</span></figcaption></figure>';}
+html+='</div>';if(info.missing&&info.missing.length)for(var m=0;m<info.missing.length;m++)html+='<p class="sat-fallback">'+esc(info.missing[m].label)+' non disponibile: '+esc(info.missing[m].reason||'slot assente')+'.</p>';body.innerHTML=html;}
 /* ---------------- Centraline (index.json + fallback latest.json, IDW + marker) ----------------
    Fonte primaria: data/stations/index.json (2,4 MB raw / ~240 KB wire gzip, schema
    stations-index/1): stesse stazioni di latest.json senza serie orarie, valori
@@ -3142,6 +3317,7 @@ function refreshAll() {
     jobs.stations = fetchStationsDoc();
     if (state.stationsDaily) jobs.daily = getJSON(DATA.stationsDaily);
   }
+  if (state.layer === "live" && state.liveLoaded) jobs.live = fetchLiveDocs(true);
   var errors = [];
   var pending = Object.keys(jobs).map(function (k) {
     return jobs[k].then(function (doc) { return { k: k, doc: doc }; },
@@ -3151,7 +3327,7 @@ function refreshAll() {
     var got = {};
     results.forEach(function (r) { if (r.doc) got[r.k] = r.doc; });
     var changedProv = false, changedWeekly = false, changedHourly = false;
-    var changedHydro = false, changedRadar = false, changedStations = false, dayRolled = false;
+    var changedHydro = false, changedRadar = false, changedStations = false, changedLive = false, dayRolled = false;
     if (got.provinces) {
       var oldDay = state.lastDay0 || provinceDay0(state.provinces);
       var newDay = provinceDay0(got.provinces);
@@ -3209,6 +3385,10 @@ function refreshAll() {
       state.stationsDaily = got.daily;
       changedStations = true;
     }
+    if (got.live) {
+      var newLiveSig = liveDocsSignature(got.live);
+      if (newLiveSig !== state.liveSignature) { applyLiveDocs(got.live); state.liveSignature = newLiveSig; state.liveLoaded = true; changedLive = true; }
+    }
     if (dayRolled) state.dayIndex = 0;
     if (changedProv) {
       renderProvinces();
@@ -3224,8 +3404,9 @@ function refreshAll() {
       if (state.radarOverlayOn) fetchRadarOverlay(true);
     }
     if (state.layer === "stations" && state.stations && (changedStations || got.stations || got.daily)) redrawStations();
+    if (state.layer === "live" && changedLive) renderLive();
     if (errors.length) console.warn("[simple] refresh parziale:", errors.join("; "));
-    return { changed: changedProv || changedWeekly || changedHourly || changedHydro || changedRadar || changedStations,
+    return { changed: changedProv || changedWeekly || changedHourly || changedHydro || changedRadar || changedStations || changedLive,
              dayRolled: dayRolled, errors: errors, at: state.lastRefreshAt };
   }).then(function (res) { state.refreshInFlight = null; return res; }, function (e) {
     state.refreshInFlight = null; throw e;
@@ -3233,7 +3414,7 @@ function refreshAll() {
   return state.refreshInFlight;
 }
 function onVisibilityChange() {
-  if (document.visibilityState === "hidden") { stopRadarPlay(); return; }
+  if (document.visibilityState === "hidden") { stopRadarPlay(); stopNowcastPlay(); return; }
   if (document.visibilityState === "visible" && Date.now() - state.lastRefreshAt > 30000) refreshAll();
 }
 
@@ -3285,6 +3466,16 @@ window.toggleRadarPlay = toggleRadarPlay;
 window.setRadarFrame = setRadarFrame;
 window.toggleRadarCells = toggleRadarCells;
 window.hideRadarDetail = hideRadarDetail;
+window.refreshLiveNow = refreshLiveNow;
+window.openLiveGroup = openLiveGroup;
+window.focusLiveEvent = focusLiveEvent;
+window.toggleNowcastPlay = toggleNowcastPlay;
+window.stepNowcast = stepNowcast;
+window.setNowcastLead = setNowcastLead;
+window.nowcastImgLoaded = nowcastImgLoaded;
+window.nowcastImgError = nowcastImgError;
+window.satImgLoaded = satImgLoaded;
+window.satImgError = satImgError;
 window.selectTab = selectTab;
 window.selectDay = selectDay;
 window.dayKey = dayKey;
@@ -3299,7 +3490,10 @@ window.SimpleApp = {
   geoLocateMe: geoLocateMe, setHydroDay: setHydroDay, refreshAll: refreshAll,
   toggleRadarPlay: toggleRadarPlay, setRadarFrame: setRadarFrame, toggleRadarCells: toggleRadarCells,
   hideRadarDetail: hideRadarDetail, drawIdw: drawIdw,
+  loadLive: loadLive, refreshLiveNow: refreshLiveNow, focusLiveEvent: focusLiveEvent, openLiveGroup: openLiveGroup,
+  toggleNowcastPlay: toggleNowcastPlay, stepNowcast: stepNowcast, setNowcastLead: setNowcastLead,
   REFRESH_INTERVAL_MS: REFRESH_INTERVAL_MS, RADAR_MAX_FRAMES: RADAR_MAX_FRAMES, RADAR_PLAY_MS: RADAR_PLAY_MS,
+  NOWCAST_PLAY_MS: NOWCAST_PLAY_MS, LIVE_TOP_N: LIVE_TOP_N,
   state: state
 };
 // Chiude la lista dei risultati cliccando fuori dal campo di ricerca.
