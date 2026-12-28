@@ -270,8 +270,8 @@ function pureBlock(begin, end) {
     !/badge\.textContent = '6 macro-aree \\u00B7 punti provincia del dataset'/.test(src));
   ok('T3: nota fonte #tds-source-note nel markup e aggiornata da tdsRenderPhrase',
     /id="tds-source-note"/.test(src) && /if \(typeof tdsUpdateSourceNote === 'function'\) tdsUpdateSourceNote\(\);/.test(src));
-  ok('T4: pannello Fonti dichiara ECMWF parziale (32 dei 52 campi orari)',
-    /Best Match \+ ECMWF \(Dual-Model, ECMWF parziale\)/.test(src) && /32 dei 52 campi orari/.test(src) &&
+  ok('T4: pannello Fonti dichiara ECMWF parziale (33 dei 52 campi orari mancanti)',
+    /Best Match \+ ECMWF \(Dual-Model, ECMWF parziale\)/.test(src) && /33 dei 52 campi orari/.test(src) &&
     /dove ECMWF è vuoto la fonte è il solo Best Match/.test(src));
   ok('T5: opzione selettore dual marcata "ECMWF parziale"', /Analisi combinata \(ECMWF parziale\)<\/option>/.test(src));
   ok('T6: riga di stato dataset dichiara la copertura ECMWF reale',

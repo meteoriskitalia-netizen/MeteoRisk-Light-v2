@@ -64,9 +64,9 @@ ok('A3: prodotto dev:true in productDefs, isDevProduct include indici, map-card 
 
 ok('A5: HOURLY_PARAMS client include total_column_integrated_water_vapour in coda (dopo snowfall_water_equivalent)',
   /const HOURLY_PARAMS = "[^"]*snowfall_water_equivalent,total_column_integrated_water_vapour";/.test(src));
-ok('A6: CONTINUOUS_FIELDS include PWAT (IDW punti virtuali) e help ECMWF aggiornato a 32/52',
+ok('A6: CONTINUOUS_FIELDS include PWAT (IDW punti virtuali) e help ECMWF aggiornato a 33/52 mancanti',
   /'cloud_cover', 'total_column_integrated_water_vapour', 'freezing_level_height'/.test(src) &&
-  /ECMWF IFS NON copre 32 dei 52 campi orari/.test(src));
+  /ECMWF IFS NON copre 33 dei 52 campi orari/.test(src));
 
 const panel = between('<div id="indici-panel"', '<p class="syn-stamp" id="indici-stamp">');
 ok('A7: pannello con role=region, aria-label, badge e notice "SPERIMENTALE — non validato"',
