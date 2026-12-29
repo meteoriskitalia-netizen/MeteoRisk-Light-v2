@@ -1,7 +1,17 @@
-VERSION=1.3.2.16
-BUILD=279
-DATE=2026-12-28
-APP_FILE=mri-light-1.3.2.16.html
+VERSION=1.3.2.17
+BUILD=280
+DATE=2026-12-29
+APP_FILE=mri-light-1.3.2.17.html
+MeteoRisk Light - 1.3.2.17 - FIX COMMENTI UTENTE RISCHI E UI (neve possibile con quota, ghiaccio su strada senza artefatti, default centraline, metriche distinte con optgroup, gelicidio stessa ora, giorno 0 intero 00-24, nebbia 500 m, gelo Tmed). (BUILD=280, release)
+VERSION=1.3.2.17
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=280
+RELEASE_TYPE=release
+DATE=2026-12-29
+NOTE=Release 1.3.2.17 BUILD=280 (bump dalla 1.3.2.16 BUILD=279). FIX COMMENTI UTENTE: (A) snow_possible mostra la quota stimata FL_min-500 arrotondata a 100 m (es. oltre ~1100 m) o dichiara quota non disponibile senza FL; campi propagati a badge/tooltip/lista. (B) Ghiaccio su strada: rimossa la combinazione pioggia 24 h con T>0 + Tmin notturna che generava 'Ghiaccio grave' (BS 1070 m 11.9 mm a +1.6/+2.8 C -> L4); ora accumulo della sola precipitazione liquida a T<=0 nella stessa ora; live 53 -> 5 badge ghiaccio punto-modello-giorno (solo accumulo liquido a T<=0 con gelicidio, zero L3/L4); etichette 'Ghiaccio su strada'/'Accumulo di ghiaccio su strada'. (C) default #mnw-source-select Centraline. (D) metric-select con etichette distinte e optgroup Panoramica/Pericoli/Meteo/Sviluppo (value invariati). (E) gelicidio solo stessa ora, rimossa la scorciatoia cross-hour sui codici 56/57/66/67, snow_fraction liquida <0,5. (F) vista giorno 0 intera 00-24 (riskDayWindow inattivo), nebbia [1000,500,50,20], gelo ramo Tmed ER (<=800 m <0/<-3/<-8 C; >800 m <-3/<-8/<-10 C). File: mri-light-1.3.2.17.html (rimosso 1.3.2.16), VERSION BUILD=280, sw.js CACHE_NAME=mri-1.3.2.17; nuovo test_fix_rischi_ui_13217.mjs; aggiornati test_soglie_rischi_1329, test_neve_possible_13124, test_indici_rischio_metriche_13215, test_rischi_p1_13121 e test pinned.
+APP_FILE=mri-light-1.3.2.17.html
 MeteoRisk Light - 1.3.2.16 - LEGENDA COMPATTA (una scala di chip per metrica, L1 nel solo Rischio complessivo in nota, note lunghe e soglie nel <details> '?', elementi dev solo con Sviluppo ON, aria/role) + FIX SOGLIE VENTO (uniformi 40/60/80/100 km/h per ogni quota: 117->L4, 97.2->L3, 70->L2, 45->L1; metrica Vento allineata a risk_wind). (BUILD=279, release)
 VERSION=1.3.2.16
 MAJOR=1

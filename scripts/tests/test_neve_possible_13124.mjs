@@ -127,9 +127,9 @@ function coldWetZone(over) {
 // ===========================================================================
 {
   const sc = SnowIceBadge;
-  ok('A0: modulo SnowIceBadge 3.2.0; neve 24h per fascia 2/5/15/30 e 5/15/30/50, snowFractionMin 0.5, liquid 0.3, snow_possible offset 500 e minElevationNoFlM 800',
+  ok('A0: modulo SnowIceBadge 3.2.0; neve 24h per fascia 2/5/15/30 e 5/15/30/50, snowFractionMin 0.5, liquid 0.5 (1.3.2.17), snow_possible offset 500 e minElevationNoFlM 800',
     sc.VERSION === '3.2.0' && JSON.stringify(sc.THRESHOLDS.snow.levelsCm24hLow) === '[2,5,15,30]' && JSON.stringify(sc.THRESHOLDS.snow.levelsCm24hHigh) === '[5,15,30,50]' &&
-    sc.DEFAULTS.snowFractionMin === 0.5 && sc.DEFAULTS.liquidSnowFractionMax === 0.3 &&
+    sc.DEFAULTS.snowFractionMin === 0.5 && sc.DEFAULTS.liquidSnowFractionMax === 0.5 &&
     sc.THRESHOLDS.snow_possible.freezingLevelOffsetM === 500 && sc.THRESHOLDS.snow_possible.minElevationNoFlM === 800 && sc.THRESHOLDS.snow_possible.kind === 'heuristic',
     JSON.stringify({ v: sc.VERSION, off: sc.THRESHOLDS.snow_possible.freezingLevelOffsetM }));
 
@@ -143,12 +143,13 @@ function coldWetZone(over) {
     aqE.every((x) => !!x.sp && !x.fr && !x.ice && !x.snow && x.r.metrics.snowPossible === true),
     JSON.stringify(aqE.map((x) => ({ d: x.r.zone_name, badges: (x.r.badges || []).map((b) => b.id + ':' + b.level) }))));
   const sp0 = aqE[0].sp;
-  ok('A1b: snow_possible e\' un badge DISTINTO: label/description/title "Neve possibile (stima da T e quota)", heuristic, kind heuristic, value/unit null, NIENTE cm ne\' value_cm',
-    sp0.label === 'Neve possibile' && sp0.description === 'Neve possibile (stima da T e quota)' &&
-    sp0.title === 'Neve possibile (stima da T e quota)' && sp0.heuristic === true &&
+  ok('A1b: snow_possible e\' un badge DISTINTO: label Neve possibile, description quota non disponibile senza FL (1.3.2.17), title con nessun accumulo in cm, heuristic, kind heuristic, value/unit null, NIENTE cm ne\' value_cm',
+    sp0.label === 'Neve possibile' && sp0.description === 'Neve possibile in quota (>800 m): quota non disponibile (senza FL, stima da Tmin)' &&
+    /^Neve possibile in quota \(>800 m\): quota non disponibile \(senza FL, stima da Tmin\) — euristica non validata, nessun accumulo in cm$/.test(sp0.title) && sp0.heuristic === true &&
     sp0.kind === 'heuristic' && sp0.value === null && sp0.unit === null &&
     sp0.value_cm === undefined && sp0.accumulation_cm === null && sp0.level_word === 'Stima' &&
-    /nessun accumulo in cm/i.test(sp0.threshold) && /STIMA\/EURISTICA NON VALIDATA/i.test(sp0.source),
+    sp0.snow_level_m === null && sp0.snow_level_source === 'no_freezing_level' &&
+    /senza FL: quota > 800 m e Tmin < 0/.test(sp0.threshold) && /STIMA\/EURISTICA NON VALIDATA/i.test(sp0.source),
     JSON.stringify({ label: sp0.label, kind: sp0.kind, value: sp0.value, unit: sp0.unit, level_word: sp0.level_word }));
   ok('A1c: AQ 2097 ECMWF payload: snow_fraction derivata 0, freezing_level_height null, elevation 2097',
     aqE[0].p.elevation_m === 2097 && aqE[0].p.freezing_level_height.every((v) => v === null) &&
@@ -156,9 +157,9 @@ function coldWetZone(over) {
     aqE[0].p.snow_fraction.filter((v) => v !== null).every((v) => v === 0),
     JSON.stringify({ elev: aqE[0].p.elevation_m, fl: aqE[0].p.freezing_level_height.slice(0, 3), sf: aqE[0].p.snow_fraction.slice(0, 8) }));
   const rendered = sc.renderBadge(sp0);
-  ok('A1d: renderBadge(snow_possible): tratteggio dedicato, nessun "(Lieve)", nessun cm/6h',
+  ok('A1d: renderBadge(snow_possible): tratteggio dedicato, quota non disponibile senza FL, nessun "(Lieve)", nessun cm/6h',
     /risk-disc-snow-possible/.test(rendered) && /repeating-linear-gradient/.test(rendered) &&
-    /Neve possibile \(stima da T e quota\)/.test(rendered) && !/Lieve/.test(rendered) && !/cm\/6h/.test(rendered));
+    /Neve possibile in quota \(&gt;800 m\): quota non disponibile \(senza FL, stima da Tmin\)/.test(rendered) && !/Lieve/.test(rendered) && !/cm\/6h/.test(rendered));
 
   // A2) AQ 2097 best_match: Tmin > 0 (0.5 / 0.3 / 2.4), SWE 0, FL presente -> NESSUN badge (invariato)
   const aqB = [0, 1, 2].map((d) => {
@@ -174,9 +175,10 @@ function coldWetZone(over) {
 
   // A3) casi a valle con FL disponibile: quota sotto FL-500 -> resta gelicidio (invariato)
   const below = sc.computeZoneBadge(coldWetZone({ elevation_m: 1200, freezing_level_height: arr24(2000) }), {});
-  ok('A3: quota 1200 m < FL 2000-500=1500: NIENTE snow_possible, gelicidio L3 invariato (liquidMax 2 mm/h), skipped elevation_below_snow_level',
+  ok('A3: quota 1200 m < FL 2000-500=1500: NIENTE snow_possible, gelicidio L3 (2 mm/h) + ghiaccio su strada L2 (accumulo 2 mm, 1.3.2.17), skipped elevation_below_snow_level',
     !badgeOf(below, 'snow_possible') && badgeOf(below, 'freezing_rain') && badgeOf(below, 'freezing_rain').level === 3 &&
-    !badgeOf(below, 'ice') && below.skipped.snow_possible === 'elevation_below_snow_level' &&
+    badgeOf(below, 'ice') && badgeOf(below, 'ice').level === 2 && badgeOf(below, 'ice').value === 2 &&
+    below.skipped.snow_possible === 'elevation_below_snow_level' &&
     below.metrics.snowPossible === false,
     JSON.stringify({ badges: below.badges.map((b) => [b.id, b.level]), skip: below.skipped.snow_possible }));
 
@@ -231,8 +233,9 @@ function coldWetZone(over) {
     temperature_2m: Tm, precipitation: Pm, snowfall_water_equivalent: SWEm, snow_fraction: SFm,
     temperature_2m_max: 2, temperature_2m_min: -1, elevation_m: 500
   }), {});
-  ok('A8: fase mista SF 0.4 / SWE 0.2 con T=-1 (no FL, quota 500): NIENTE snow_possible, badge ice L1 invariato, niente gelicidio',
-    !badgeOf(mixed, 'snow_possible') && badgeOf(mixed, 'ice') && badgeOf(mixed, 'ice').level === 1 && !badgeOf(mixed, 'freezing_rain'),
+  ok('A8: fase mista SF 0.4 / SWE 0.2 con T=-1 (no FL, quota 500): SF < 0,5 = liquida (1.3.2.17) -> gelicidio L2 (0,5 mm/h) + ghiaccio su strada L1 (accumulo 0,3 mm), NIENTE snow_possible',
+    !badgeOf(mixed, 'snow_possible') && badgeOf(mixed, 'freezing_rain') && badgeOf(mixed, 'freezing_rain').level === 2 &&
+    badgeOf(mixed, 'ice') && badgeOf(mixed, 'ice').level === 1,
     JSON.stringify({ badges: mixed.badges.map((b) => [b.id, b.level]), skip: mixed.skipped.snow_possible }));
 
   // A9) badge neve VERO (SWE / snow_fraction) INVARIATO
@@ -335,9 +338,9 @@ function coldWetZone(over) {
     /snow_possible: 'neve possibile \(stima da T e quota\)'/.test(src) &&
     /snow: \[1,2,3,4\], snow_possible: \[\],/.test(src) &&
     /var badgeOrder = \[[^\]]*'snow','snow_possible'/.test(src));
-  ok('C8: riskLevelLine e riskLevelImpact dedicati (testo "Neve possibile (stima da T e quota)" e "nessun accumulo in cm")',
-    /case 'snow_possible': return 'Neve possibile \(stima da T e quota\) — euristica non validata, nessun accumulo in cm';/.test(src) &&
-    /case 'snow_possible':\s+return 'Neve possibile in quota \(stima da T e quota, solo badge: non colora la mappa\):/.test(src) &&
+  ok('C8: riskLevelLine e riskLevelImpact dedicati con quota stimata o quota non disponibile senza FL (1.3.2.17) e nessun accumulo in cm',
+    /Neve possibile oltre ~' \+ _spQ \+ ' m \(stima da T e quota\)/.test(src) &&
+    /Neve possibile in quota \(>800 m\): quota non disponibile \(senza FL, stima da Tmin\)/.test(src) &&
     /nessun accumulo in cm\. Seguire gli aggiornamenti ufficiali\./.test(src));
   ok('C9: riskComponentLabel e prefisso "Stima" (non Lieve/L1) in showRiskSummary e updateZonePanel',
     /if \(r\.id === 'snow_possible'\) return 'neve possibile \(stima da T e quota\)';/.test(src) &&

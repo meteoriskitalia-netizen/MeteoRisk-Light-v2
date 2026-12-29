@@ -122,25 +122,26 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     temperature_2m: Ti, precipitation: Pi, dew_point_2m: Tdi,
     temperature_2m_max: 6, temperature_2m_min: -1
   }), {});
-  ok('ghiaccio: Tmin -1 di notte + pioggia 3 mm di giorno (T=5) -> NESSUN badge (gate stessa ora)',
-    !badgeOf(ric, 'ice') && ric.metrics.freezingMoistureSameHour === false && ric.skipped.ice === 'no_same_hour_freezing_moisture',
+  ok('ghiaccio 1.3.2.17: Tmin -1 di notte + pioggia 3 mm di giorno (T=5) -> NESSUN badge (nessuna precipitazione liquida a T<=0)',
+    !badgeOf(ric, 'ice') && ric.metrics.freezingMoistureSameHour === false && ric.skipped.ice === 'no_cold_liquid_precip',
     JSON.stringify({ ice: !!badgeOf(ric, 'ice'), same: ric.metrics.freezingMoistureSameHour, skip: ric.skipped.ice }));
-  const Pi2 = arr24(0); Pi2[2] = 0.5; // 0.5 mm alle 2 con T=-1, fase mista (SF 0.4: non liquida, non neve)
+  const Pi2 = arr24(0); Pi2[2] = 0.5; // 0.5 mm alle 2 con T=-1, fase mista (SF 0.4 < 0,5 = liquida per 1.3.2.17)
   const SWE2 = arr24(0); SWE2[2] = 0.2;
   const ric2 = SnowIceBadge.computeZoneBadge(zone({
     temperature_2m: Ti, precipitation: Pi2, snowfall_water_equivalent: SWE2, dew_point_2m: Tdi,
     temperature_2m_max: 6, temperature_2m_min: -1
   }), {});
-  ok('ghiaccio: T=-1 e precip 0.5 mm nella stessa ora (fase mista) -> badge ice L1',
-    badgeOf(ric2, 'ice') && badgeOf(ric2, 'ice').level === 1 && ric2.metrics.freezingMoistureSameHour === true,
+  ok('ghiaccio/gelicidio 1.3.2.17: T=-1 e precip 0.5 mm nella stessa ora, SF derivata 0,4 (< 0,5) -> gelicidio L2 (0,5 mm/h) + ghiaccio su strada L1 (accumulo 0,3 mm)',
+    badgeOf(ric2, 'freezing_rain') && badgeOf(ric2, 'freezing_rain').level === 2 && badgeOf(ric2, 'ice') && badgeOf(ric2, 'ice').level === 1 &&
+    ric2.metrics.freezingMoistureSameHour === true,
     JSON.stringify(ric2.badges.map((b) => [b.id, b.level])));
   const Td3 = arr24(0); Td3[2] = -1.5; // T=-1, Td=-1.5 -> T-Td=0.5 <=1 stessa ora
   const ric3 = SnowIceBadge.computeZoneBadge(zone({
     temperature_2m: Ti, precipitation: arr24(0), dew_point_2m: Td3,
     temperature_2m_max: 6, temperature_2m_min: -1
   }), {});
-  ok('ghiaccio: T=-1 e T-Td=0.5 K nella stessa ora senza pioggia (0 mm/24h) -> NESSUN badge (niente L1 forzato, below_threshold_0.2mm24h)',
-    !badgeOf(ric3, 'ice') && ric3.metrics.dewpointDepressionMinK === 0.5 && ric3.skipped.ice === 'below_threshold_0.2mm24h',
+  ok('ghiaccio 1.3.2.17: T=-1 e T-Td=0.5 K nella stessa ora senza pioggia (0 mm/24h) -> NESSUN badge (niente L1 forzato, no_cold_liquid_precip)',
+    !badgeOf(ric3, 'ice') && ric3.metrics.dewpointDepressionMinK === 0.5 && ric3.skipped.ice === 'no_cold_liquid_precip',
     JSON.stringify({ ice: !!badgeOf(ric3, 'ice'), skip: ric3.skipped.ice }));
 
   // A3) neve: gate termico Tmin<=0
@@ -208,13 +209,15 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
   }), {});
   ok('gelo: Tmin -4 secco a quota 500 m -> badge cold L1 (soglie 0/-8/-12/-20)',
     badgeOf(rcc, 'cold') && badgeOf(rcc, 'cold').level === 1 && badgeOf(rcc, 'cold').value === -4);
+  const t16a = arr24(15); t16a[5] = -16; // Tmin isolata: Tmed > 0 (ramo Tmed non interferisce)
   const r16 = SnowIceBadge.computeZoneBadge(zone({
-    temperature_2m: arr24(-16), temperature_2m_max: -15.5, temperature_2m_min: -16
+    temperature_2m: t16a, temperature_2m_max: -15.5, temperature_2m_min: -16
   }), {});
   ok('gelo: Tmin -16 secco a quota 500 m -> cold L3 (soglia -12, non ancora estremo)',
     badgeOf(r16, 'cold') && badgeOf(r16, 'cold').level === 3 && badgeOf(r16, 'cold').value === -16);
+  const t16b = arr24(15); t16b[5] = -16;
   const r16m = SnowIceBadge.computeZoneBadge(zone({
-    temperature_2m: arr24(-16), temperature_2m_max: -15.5, temperature_2m_min: -16, elevation_m: 1500
+    temperature_2m: t16b, temperature_2m_max: -15.5, temperature_2m_min: -16, elevation_m: 1500
   }), {});
   ok('gelo: Tmin -16 secco in montagna (>800 m) -> cold L2 (soglie -5/-12/-20/-25)',
     badgeOf(r16m, 'cold') && badgeOf(r16m, 'cold').level === 2);

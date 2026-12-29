@@ -3170,39 +3170,48 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
 <div class="metric-tabs" id="metric-select-row" style="display:none; align-items:center;">
     <label for="metric-select" style="font-size:11px;color:#94a3b8;white-space:nowrap;">Metrica</label>
     <select id="metric-select" class="fm-select" onchange="onMetricSelectChange(this.value)" title="Scegli la metrica da mostrare: rischio complessivo, pericoli (pioggia, vento, temporali, grandine, neve, gelicidio, ghiaccio, disgelo-rigelo, gelo, caldo, nebbia, convezione organizzata in Sviluppo), temperature, umidita, pressione, vento e altre" style="font-size:12px;">
+        <optgroup label="Panoramica">
         <option value="risk">Rischio complessivo</option>
         <!-- 1.3.1.15 - "Piogge previste": raster composito ECMWF (pioggia +
              neve viola + isolinee quota neve) in modalita' preset del
              pannello mappe previsionali; i poligoni tornano scegliendo un'altra
              metrica (o chiudendo il pannello). -->
         <option value="precip_snow">Piogge previste</option>
+        </optgroup>
         <!-- 1.3.2.15 - I PERICOLI COME METRICHE: colore e badge mostrano lo
              stesso livello del pericolo (L0-L4; L5 solo Sviluppo). Il livello
              viene dalla stessa logica di badge/fill (computeRisksForDualAgg).
-             Rischio conv. org. resta DEV come il badge supercell OFF. -->
-        <option value="risk_rain">Rischio pioggia</option>
-        <option value="risk_wind">Rischio vento</option>
-        <option value="risk_thunderstorm">Rischio temporali</option>
-        <option value="risk_hail">Rischio grandine</option>
-        <option value="risk_snow">Rischio neve</option>
-        <option value="risk_freezing_rain">Rischio gelicidio</option>
-        <option value="risk_ice">Rischio ghiaccio</option>
-        <option value="risk_freeze_thaw">Rischio disgelo-rigelo</option>
-        <option value="risk_cold">Rischio gelo</option>
-        <option value="risk_heat">Rischio caldo</option>
-        <option value="risk_fog">Rischio nebbia</option>
-        <option value="risk_supercell" data-metric-dev="1" hidden disabled>Rischio conv. org.</option>
+             1.3.2.17 - etichette distinte per gelicidio/ghiaccio/disgelo-rigelo/gelo
+             e optgroup per leggibilita'; value/ID invariati. -->
+        <optgroup label="Pericoli">
+        <option value="risk_rain">Pioggia</option>
+        <option value="risk_wind">Vento e raffiche</option>
+        <option value="risk_thunderstorm">Temporali</option>
+        <option value="risk_hail">Grandine</option>
+        <option value="risk_snow">Neve (accumulo)</option>
+        <option value="risk_freezing_rain">Gelicidio (pioggia gelata)</option>
+        <option value="risk_ice">Ghiaccio su strada (accumulo)</option>
+        <option value="risk_freeze_thaw">Disgelo/rigelo notturno</option>
+        <option value="risk_cold">Gelo (temperature minime)</option>
+        <option value="risk_heat">Caldo</option>
+        <option value="risk_fog">Nebbia (visibilità)</option>
+        </optgroup>
+        <optgroup label="Meteo">
         <option value="tempmax">Temp. Max</option>
         <option value="tempmin">Temp. Min</option>
         <option value="humidity">Umidità</option>
         <option value="pressure">Pressione</option>
         <option value="wind">Vento</option>
         <option value="thermalrisk">Rischio Termico</option>
-        <!-- FIX 1.3.0.7 - Nebbia/Conv./Grandine sono voci DI SVILUPPO: nascoste
-             di default e comandate da toggleSviluppo come i relativi metric-tab. -->
+        </optgroup>
+        <!-- FIX 1.3.0.7 - Nebbia/Conv./Grandine e conv. org. sono voci DI SVILUPPO:
+             nascoste di default e comandate da toggleSviluppo come i relativi metric-tab. -->
+        <optgroup label="Sviluppo">
+        <option value="risk_supercell" data-metric-dev="1" hidden disabled>Convezione organizzata</option>
         <option value="fog" data-metric-dev="1" hidden disabled>Nebbia</option>
         <option value="conv" data-metric-dev="1" hidden disabled>Conv.</option>
         <option value="hail" data-metric-dev="1" hidden disabled>Grandine</option>
+        </optgroup>
         <!-- 1.3.0.42 - WMAXSHEAR/SCP/SHIP/HSLC NON sono metriche cartografiche:
              valori solo per-cellula in convective_structures.json, non griglia
              per provincia; i vecchi alias a «risk» mostravano la mappa del rischio
@@ -3952,10 +3961,10 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 <div id="mnw-live-panel" style="display:none;margin-top:6px;padding:6px 8px;background:rgba(15,23,42,0.85);border-radius:6px;border:1px solid #22d3ee;font-family:system-ui,sans-serif;">
                     <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
                         <label style="font-size:10px;color:#94a3b8;" for="mnw-source-select">Sorgente:</label>
-                        <select id="mnw-source-select" class="hour-select" style="font-size:10px;padding:2px 6px;" onchange="refreshMnwPanel()" title="Scegli la sorgente del pannello locale: dati live, modelli o centraline">
+                        <select id="mnw-source-select" class="hour-select" style="font-size:10px;padding:2px 6px;" onchange="refreshMnwPanel()" title="Scegli la sorgente del pannello locale: centraline (default), dati live METAR o modelli">
                             <option value="live">Dati Live (METAR)</option>
                             <option value="model">Estratto Modelli</option>
-                            <option value="stations">Centraline (osservato, ~30 min)</option>
+                            <option value="stations" selected>Centraline (osservato, ~30 min)</option>
                         </select>
                     </div>
                     <div id="mnw-live-content"></div>
@@ -4194,8 +4203,8 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     snow:          { id: 'snow',          label: 'Neve',              color: '#cbd5e1', priority: 2, icon: 'snow' },
     snow_possible: { id: 'snow_possible', label: 'Neve possibile',    color: '#64748b', priority: 2, icon: 'snow_possible' },
     freezing_rain: { id: 'freezing_rain', label: 'Gelicidio',         color: '#7dd3fc', priority: 4, icon: 'freezing_rain' },
-    ice:           { id: 'ice',           label: 'Ghiaccio',          color: '#93c5fd', priority: 3, icon: 'ice' },
-    freeze_thaw:   { id: 'freeze_thaw',   label: 'Ghiaccio da disgelo', color: '#22d3ee', priority: 3, icon: 'freeze_thaw' },
+    ice:           { id: 'ice',           label: 'Ghiaccio su strada', color: '#93c5fd', priority: 3, icon: 'ice' },
+    freeze_thaw:   { id: 'freeze_thaw',   label: 'Disgelo-rigelo notturno', color: '#22d3ee', priority: 3, icon: 'freeze_thaw' },
     extreme_cold:  { id: 'extreme_cold',  label: 'Gelo estremo',      color: '#3b82f6', priority: 1, icon: 'extreme_cold' },
     cold:          { id: 'cold',          label: 'Gelate / freddo',   color: '#60a5fa', priority: 0, icon: 'cold' }
   };
@@ -4211,14 +4220,17 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
    *    - Pioggia: 24 h >20/>50/>90/>130 mm; 1 h >10/>25/>40/>60 mm/h.
    *    - Vento (raffiche): soglie UNIFORMI per tutte le quote 40/60/80/100 km/h
    *      (1.3.2.16; prima differenziate per fascia, troppo permissive in quota).
-   *    - Nebbia (visibilita'): <1000 m (L1 solo badge), <200, <50, <20 m.
+   *    - Nebbia (visibilita'): <1000 m (L1 solo badge), <500, <50, <20 m.
    *    - Neve 24 h per quota: pianura/collina <=800 m 2/5/15/30 cm;
    *      montagna >800 m 5/15/30/50 cm.
    *    - Gelo (asciutto) per quota: pianura/collina 0 / -8 / -12 / -20 C;
-   *      montagna -5 / -12 / -20 / -25 C (L1<=, poi <).
+   *      montagna -5 / -12 / -20 / -25 C (L1<=, poi <). In aggiunta il ramo
+   *      ER sulla media (Tmed): <=800 m <0/< -3/< -8 C; >800 m < -3/< -8/< -10 C
+   *      (L2/L3/L4, OR con Tmin).
    *    - Caldo: 35/38/39/40 C + persistenza 2 giorni a 37/38/39 C.
-   *    - Disgelo-rigelo: 2/6/12/18 h. Ghiaccio 0.2/1/5/10 mm/24 h.
-   *      Gelicidio 0.1/0.5/2/5 mm/h (nessun L1 forzato sotto soglia).
+   *    - Disgelo-rigelo: 2/6/12/18 h. Ghiaccio 0.2/1/5/10 mm/24 h di
+   *      precipitazione liquida nelle ore con T<=0 (accumulo). Gelicidio
+   *      0.1/0.5/2/5 mm/h, liquida con T<=0 nella stessa ora (nessun L1 forzato).
    *    - Temporali: L2 codice 95-99; L3 ambiente organizzato
    *      (WMS>=800 o SRH>=80 con CAPE>=150, o SCP>=1); tetto pubblico L3.
    *    - Fill mappa: parte dal livello 2 (L1 solo badge/lista).
@@ -4232,7 +4244,7 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
       montagna: [40, 60, 80, 100]
     },
     windBandsM: { pianuraMax: 300, collinaMax: 800 },
-    fogVisM: [1000, 200, 50, 20],
+    fogVisM: [1000, 500, 50, 20],
     snowByBand: {
       low: [2, 5, 15, 30],
       high: [5, 15, 30, 50]
@@ -4243,6 +4255,10 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
       high: [-5, -12, -20, -25]
     },
     coldBandSplitM: 800,
+    coldTmedByBand: {
+      low: [0, -3, -8],
+      high: [-3, -8, -10]
+    },
     heatC: [35, 38, 39, 40],
     heatPersistThresholds: [37, 38, 39],
     heatPersistDays: 2,
@@ -4281,20 +4297,20 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     snow_possible: {
       freezingLevelOffsetM: 500,
       minElevationNoFlM: 800,
-      source: 'Neve possibile = STIMA/EURISTICA NON VALIDATA, nessun accumulo in cm (senza SWE non si inventa nessun accumulo) e SOLO badge (non colora il fill). Condizione: ora con T <= 0 C e precipitazione > 0 mm, Tmin <= 0 C, snow_fraction < 0,5 e (SWE totale = 0 oppure snow_fraction < 0,3); quota punto >= FL_min - 500 m se freezing_level_height disponibile; senza FL solo quota > 800 m (nessun fallback Tmin<0 in pianura). Offset 500 m = SCELTA INGEGNERISTICA non validata; alternativa al gelicidio nella stessa condizione.',
+      source: 'Neve possibile = STIMA/EURISTICA NON VALIDATA, nessun accumulo in cm (senza SWE non si inventa nessun accumulo) e SOLO badge (non colora il fill). Condizione: ora con T <= 0 C e precipitazione > 0 mm, Tmin <= 0 C, snow_fraction < 0,5 (nella stessa ora di precipitazione fredda) e (SWE totale <= 0,001 oppure snow_fraction < 0,5); quota punto >= FL_min - 500 m se freezing_level_height disponibile (la quota stimata FL_min - 500 m viene arrotondata a 100 m e mostrata nel badge/testo), senza FL solo quota > 800 m e Tmin < 0 C (quota dichiarata non disponibile).',
       kind: 'heuristic'
     },
     freezing_rain: {
       minMmH: 0.1,
       levelsMmH: RISK_THRESHOLDS.freezingRainMmH,
-      liquidSnowFractionMax: 0.3,
-      source: 'Gelicidio: pioggia liquida con T <= 0. Soglie 0.1/0.5/2/5 mm/h = SCELTA INGEGNERISTICA; nessun L1 forzato sotto 0,1 mm/h (badge solo a soglia raggiunta); DWD ha solo 4 classi qualitative',
+      liquidSnowFractionMax: 0.5,
+      source: 'Gelicidio: precipitazione liquida (codice 56/57/66/67 oppure snow_fraction < 0,5 derivata da SWE/precip) con T <= 0 nella STESSA ora; massimo orario della giornata. Soglie 0.1/0.5/2/5 mm/h = SCELTA INGEGNERISTICA; nessun L1 forzato sotto 0,1 mm/h (badge solo a soglia raggiunta); nessun fallback su codici o precipitazioni di ore diverse',
       kind: 'engineering'
     },
     ice: {
       rain24hMm: RISK_THRESHOLDS.iceMm24h,
       dewpointDepressionMaxK: 1.0,
-      source: 'Ghiaccio: acqua al suolo che gela. Soglie 0.2/1/5/10 mm/24 h = SCELTA INGEGNERISTICA; trigger nella STESSA ORA: T <= 0 e (precip > 0 o T-Td <= 1 K); livello da pioggia 24 h >= 0.2/1/5/10 mm; NESSUN L1 forzato a 0 mm (badge solo a soglia raggiunta)',
+      source: 'Ghiaccio su strada: accumulo 24 h della SOLA precipitazione liquida caduta nelle ore con T <= 0 (stessa ora; quota liquida = P*(1-snow_fraction), oppure P-SWE, oppure P se codice 56/57/66/67). Soglie 0.2/1/5/10 mm/24 h = SCELTA INGEGNERISTICA; escluso se neve/neve possibile; puo\' coesistere con gelicidio (fenomeno orario + accumulo 24 h); nessun L1 forzato a 0 mm',
       kind: 'engineering'
     },
     freeze_thaw: {
@@ -4310,7 +4326,7 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
       levelsCMontagna: RISK_THRESHOLDS.coldByBand.high,
       bandSplitM: RISK_THRESHOLDS.coldBandSplitM,
       extremeLevel: 4,
-      source: 'Gelo secco: T <= 0 e nessuna precipitazione. Soglie per fascia altimetrica (riferimento ER): pianura/collina (<=800 m) L1 <= 0 C, L2 < -8 C, L3 < -12 C, L4 < -20 C; montagna (>800 m) L1 <= -5 C, L2 < -12 C, L3 < -20 C, L4 < -25 C. L1 solo badge/lista (non fill). Quota mancante -> fascia pianura/collina (prudente).',
+      source: 'Gelo secco: nessuna precipitazione e T <= 0. Soglie per fascia altimetrica (riferimento ER): Tmin pianura/collina (<=800 m) L1 <= 0 C, L2 < -8 C, L3 < -12 C, L4 < -20 C; montagna (>800 m) L1 <= -5 C, L2 < -12 C, L3 < -20 C, L4 < -25 C. In aggiunta ramo ER sulla MEDIA (Tmed): <=800 m L2 < 0, L3 < -3, L4 < -8 C; >800 m L2 < -3, L3 < -8, L4 < -10 C (OR con Tmin). L1 solo badge/lista (non fill). Quota mancante -> fascia pianura/collina (prudente).',
       kind: 'engineering'
     }
   };
@@ -4622,6 +4638,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     var freezingCodes = [];
     var freezingMoistureSameHour = false;
     var coldPrecipSameHour = false;
+    var coldPrecipMax = null;
+    var snowFractionAtColdPrecipMax = null;
+    var coldLiquidSum = 0;
+    var coldLiquidValid = 0;
+    var tSum = 0;
+    var tCount = 0;
     var sweRawTotal = null;
     var sweEstimate = [];
     var sweColdEstimate = [];
@@ -4644,6 +4666,8 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
 
       if (T !== null) {
         tValid++;
+        tSum += T;
+        tCount++;
         if (tMin === null || T < tMin) tMin = T;
         if (tMax === null || T > tMax) tMax = T;
       }
@@ -4652,6 +4676,10 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
         if (precipMax === null || P > precipMax) {
           precipMax = P;
           snowFractionAtPrecipMax = SF;
+        }
+        if (T !== null && T <= 0 && P > 0 && (coldPrecipMax === null || P > coldPrecipMax)) {
+          coldPrecipMax = P;
+          snowFractionAtColdPrecipMax = SF;
         }
         precipSum = (precipSum === null ? 0 : precipSum) + P;
       }
@@ -4666,7 +4694,7 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
         fzlValid++;
         if (freezingLevelMin === null || FZL < freezingLevelMin) freezingLevelMin = FZL;
       }
-      if (CODE !== null && freezingCodes.indexOf(CODE) < 0) freezingCodes.push(CODE);
+      if (CODE !== null && isFreezingCode(CODE) && T !== null && T <= 0 && P !== null && P > 0 && freezingCodes.indexOf(CODE) < 0) freezingCodes.push(CODE);
 
       var estimate = null;
       if (SF !== null && SF < options.snowFractionMin) estimate = 0;
@@ -4702,15 +4730,30 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
       /* 1.3.1.24 - stessa ora con T <= 0 e precipitazione > 0 (candidato neve possibile). */
       if (T !== null && T <= 0 && P !== null && P > 0) coldPrecipSameHour = true;
 
-      if (T !== null && P !== null && T <= 0 && P >= options.freezingRainMinMmH) {
+      if (T !== null && P !== null && T <= 0 && P > 0) {
         var liquid = false;
         if (isFreezingCode(CODE)) liquid = true;
         if (SF !== null) {
           if (SF < options.liquidSnowFractionMax) liquid = true;
         } else if (SWE !== null) {
-          if (SWE <= 0.001) liquid = true;
+          if (SWE <= 0.001 || (P > 0 && (SWE / P) < options.liquidSnowFractionMax)) liquid = true;
         }
         if (liquid && (liquidPrecipMax === null || P > liquidPrecipMax)) liquidPrecipMax = P;
+      }
+
+      /* 1.3.2.17 - GHIACCIO SU STRADA: accumulo della sola precipitazione
+       * liquida caduta nelle ore con T <= 0 (stessa ora). */
+      if (T !== null && T <= 0 && P !== null && P > 0) {
+        var liqCold = 0;
+        if (isFreezingCode(CODE)) liqCold = P;
+        else if (SF !== null) {
+          if (SF < options.liquidSnowFractionMax) liqCold = P * (1 - SF);
+        } else if (SWE !== null) {
+          if (P - SWE > 0) liqCold = P - SWE;
+        } else if (CODE === null || !((CODE >= 71 && CODE <= 77) || (CODE >= 85 && CODE <= 86))) {
+          liqCold = P;
+        }
+        if (liqCold > 0) { coldLiquidSum += liqCold; coldLiquidValid++; }
       }
     }
 
@@ -4750,6 +4793,8 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
      * come stima del periodo (dichiarato). */
     if (tMin === null) tMin = tMinDaily;
     if (tMax === null) tMax = tMaxDaily;
+    var tMean = tCount > 0 ? tSum / tCount : null;
+    if (tMean === null && tMaxDaily !== null && tMinDaily !== null) tMean = (tMaxDaily + tMinDaily) / 2;
 
     var snowDepthCm = num(sdRaw);
     if (snowDepthCm === null && num(sdmRaw) !== null) snowDepthCm = num(sdmRaw) * 100;
@@ -4769,6 +4814,7 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     return {
       tMin: tMin,
       tMax: tMax,
+      tMeanC: tMean,
       tMaxDaily: tMaxDaily,
       tMinDaily: tMinDaily,
       precipMaxMmH: precipMax,
@@ -4781,12 +4827,14 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
       sweRawTotalMm: sweRawTotal,
       snowFractionMax: snowFractionMax,
       snowFractionAtPrecipMax: snowFractionAtPrecipMax,
+      snowFractionAtColdPrecipMax: snowFractionAtColdPrecipMax,
       snowPhaseAny: snowPhaseAny,
       snowPhaseSameHour: coldSnowPhaseSameHour,
       freezingMoistureSameHour: freezingMoistureSameHour,
       coldPrecipSameHour: coldPrecipSameHour,
       sweAvailable: sweValid > 0,
       liquidPrecipMaxMmH: liquidPrecipMax,
+      coldLiquid24hMm: coldLiquidValid > 0 ? coldLiquidSum : null,
       rain24hMm: rain24h,
       dewpointDepressionMinK: dewpointDepressionMin,
       freezingLevelMinM: freezingLevelMin,
@@ -4845,14 +4893,23 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     return 1;
   }
   function coldLevelUniform(t) { return coldLevelFor(t, 0); }
+  /* 1.3.2.17 - ramo ER sulla MEDIA (Tmed): L2/L3/L4 (nessun L1). */
+  function coldLevelTmedFor(tm, elevM) {
+    if (tm === null || tm === undefined || !isFinite(tm)) return 0;
+    var lv = RISK_THRESHOLDS.coldTmedByBand[coldBandOfElev(elevM)];
+    if (tm < lv[2]) return 4;
+    if (tm < lv[1]) return 3;
+    if (tm < lv[0]) return 2;
+    return 0;
+  }
 
   function describe(id, level) {
     var texts = {
       snow: ['Neve debole possibile', 'Neve moderata con accumuli', 'Neve abbondante, accumuli significativi', 'Neve estrema, accumuli molto abbondanti'],
       snow_possible: ['Neve possibile (stima da T e quota)', 'Neve possibile (stima da T e quota)', 'Neve possibile (stima da T e quota)', 'Neve possibile (stima da T e quota)'],
       freezing_rain: ['Gelicidio debole', 'Gelicidio moderato', 'Gelicidio forte', 'Gelicidio estremo'],
-      ice: ['Ghiaccio possibile', 'Ghiaccio diffuso', 'Ghiaccio esteso', 'Ghiaccio grave'],
-      freeze_thaw: ['Ghiaccio da disgelo possibile', 'Ghiaccio da disgelo diffuso', 'Ghiaccio da disgelo esteso', 'Ghiaccio da disgelo grave'],
+      ice: ['Ghiaccio su strada possibile', 'Ghiaccio su strada diffuso', 'Ghiaccio su strada esteso', 'Accumulo di ghiaccio su strada'],
+      freeze_thaw: ['Disgelo-rigelo notturno possibile', 'Disgelo-rigelo notturno diffuso', 'Disgelo-rigelo notturno esteso', 'Disgelo-rigelo notturno grave'],
       extreme_cold: ['Gelo estremo', 'Gelo estremo', 'Gelo estremo', 'Gelo eccezionale'],
       cold: ['Gelate deboli / freddo', 'Gelate diffuse', 'Freddo intenso con gelate marcate', 'Freddo estremo con gelate severe']
     };
@@ -4893,6 +4950,7 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
   function decide(m, options, meta) {
     options = Object.assign({}, DEFAULTS, options || {});
     var tMin = num(m.tMin);
+    var tMean = num(m.tMeanC);
     var tMaxDaily = num(m.tMaxDaily !== undefined ? m.tMaxDaily : m.tMax);
     var tMinDaily = num(m.tMinDaily !== undefined ? m.tMinDaily : m.tMin);
     var precipMax = num(m.precipMaxMmH !== undefined ? m.precipMaxMmH : m.precipMax);
@@ -4902,6 +4960,7 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     var sfMax = num(m.snowFractionMax);
     var liquidMax = num(m.liquidPrecipMaxMmH !== undefined ? m.liquidPrecipMaxMmH : m.liquidPrecipMax);
     var rain24 = num(m.rain24hMm !== undefined ? m.rain24hMm : m.rain24hForecastMm);
+    var coldLiquid24 = num(m.coldLiquid24hMm);
     var dewDep = num(m.dewpointDepressionMinK !== undefined ? m.dewpointDepressionMinK : m.dewpointDepressionK);
     var codes = (Array.isArray(m.freezingCodes) ? m.freezingCodes : (m.freezingCode !== undefined && m.freezingCode !== null ? [m.freezingCode] : []))
       .map(num)
@@ -4940,7 +4999,8 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
      * richiede quota > 800 m (minElevationNoFlM). */
     var sweTotal = num(m.sweRawTotalMm !== undefined ? m.sweRawTotalMm : m.sweTotalMm);
     var fzlMin = num(m.freezingLevelMinM);
-    var sfPhase = sfAtPmax !== null ? sfAtPmax : sfMax;
+    var sfColdPmax = (m.snowFractionAtColdPrecipMax !== undefined && m.snowFractionAtColdPrecipMax !== null) ? num(m.snowFractionAtColdPrecipMax) : null;
+    var sfPhase = sfColdPmax !== null ? sfColdPmax : (sfAtPmax !== null ? sfAtPmax : sfMax);
     var sfBelowHalf = sfPhase !== null && sfPhase < options.snowFractionMin;
     var sweZero = sweTotal !== null && sweTotal <= 0.001;
     var phaseNotSolid = sfBelowHalf && (sweZero || (sfPhase !== null && sfPhase < options.liquidSnowFractionMax));
@@ -4949,32 +5009,35 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
       if (fzlMin !== null) quotaAboveSnow = elevM >= (fzlMin - THRESHOLDS.snow_possible.freezingLevelOffsetM);
       else quotaAboveSnow = (elevM > THRESHOLDS.snow_possible.minElevationNoFlM) && (tMin !== null && tMin < 0);
     }
+    var snowQuotaM = (fzlMin !== null && isFinite(fzlMin))
+      ? Math.round((fzlMin - THRESHOLDS.snow_possible.freezingLevelOffsetM) / 100) * 100
+      : null;
     var snowPossibleSignal = !snowSignal && coldPrecipSameHour && tMin !== null && tMin <= 0 &&
       precipMax !== null && precipMax > 0 && phaseNotSolid && quotaAboveSnow;
 
-    /* GELICIDIO: pioggia liquida con T <= 0; nessun L1 forzato sotto 0.1 mm/h. */
-    var frRawSignal = false;
-    if (liquidMax !== null && liquidMax > 0 && (tMin === null || tMin <= 0)) {
-      frRawSignal = true;
-    }
-    if (!frRawSignal && codes.some(isFreezingCode) && precipMax !== null && precipMax > 0 && tMin !== null && tMin <= 0) {
-      frRawSignal = true;
-      liquidMax = liquidMax === null ? precipMax : Math.max(liquidMax, precipMax);
-    }
+    /* 1.3.2.17 - GELICIDIO: SOLO stessa ora. liquidMax e' calcolato in
+     * buildMetrics solo per ore con T<=0 e precipitazione liquida
+     * (codice 56/57/66/67 oppure snow_fraction < 0,5 derivata SWE/precip).
+     * Rimosso il fallback che combinava un codice 56/57/66/67 di un'ora
+     * qualsiasi con precipMax/Tmin di altre ore. Nessun L1 forzato. */
+    var frRawSignal = (liquidMax !== null && liquidMax > 0 && (tMin === null || tMin <= 0));
     var frLvl = frRawSignal ? levelFromFour(liquidMax, options.freezingRainLevelsMmH) : 0;
     var frSignal = frRawSignal && frLvl > 0;
     /* 1.3.1.24 - 'Neve possibile' in quota e' alternativa al gelicidio. */
     if (snowPossibleSignal) frSignal = false;
 
-    /* GHIACCIO: stessa ora T <= 0 e (precip > 0 o T-Td <= 1 K); livello da
-     * pioggia 24 h >= 0.2/1/5/10 mm. NESSUN L1 forzato a 0 mm. */
+    /* 1.3.2.17 - GHIACCIO SU STRADA: accumulo 24 h della SOLA precipitazione
+     * liquida caduta nelle ore con T <= 0 (stessa ora; coldLiquid24hMm da
+     * buildMetrics). Non si usa piu' la pioggia 24 h totale (che puo' cadere
+     * con T>0) combinata con la Tmin notturna. Escluso se neve o neve
+     * possibile; puo' coesistere col gelicidio (fenomeno orario + accumulo
+     * 24 h: senza la coesistenza le soglie L3/L4 5/10 mm non sarebbero
+     * raggiungibili, perche' il gelicidio scatta gia' a 0,1 mm/h).
+     * NESSUN L1 forzato a 0 mm. */
     var sameHourFlag = (m.freezingMoistureSameHour !== undefined) ? !!m.freezingMoistureSameHour : null;
-    var moisture = (sameHourFlag !== null)
-      ? sameHourFlag
-      : ((rain24 !== null && rain24 > 0) ||
-         (dewDep !== null && dewDep <= options.iceDewpointDepressionMaxK));
-    var iceRawSignal = tMin !== null && tMin <= 0 && moisture && !frSignal && !snowSignal && !snowPossibleSignal;
-    var iceLvl = (iceRawSignal && rain24 !== null) ? levelFromFour(rain24, options.iceRain24hMm) : 0;
+    var iceAccum = coldLiquid24;
+    var iceRawSignal = iceAccum !== null && iceAccum > 0 && !snowSignal && !snowPossibleSignal;
+    var iceLvl = iceRawSignal ? levelFromFour(iceAccum, options.iceRain24hMm) : 0;
     var iceSignal = iceRawSignal && iceLvl > 0;
 
     /* DISGELO-RIGELO: neve al suolo, fusione di giorno, rigelo di notte;
@@ -4986,9 +5049,13 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     var ftLvl = (freezeThawCondition && refreezeHours !== null) ? levelFromFour(refreezeHours, options.freezeThawHours) : 0;
     var freezeThawSignal = freezeThawCondition && refreezeHours !== null && refreezeHours > 0 && ftLvl > 0;
 
-    /* GELO SECCO: T <= 0 e nessuna precipitazione; soglie per fascia. */
-    var coldLevel = coldLevelFor(tMin, elevKnown ? elevM : null);
-    var coldBase = tMin !== null && tMin <= 0 &&
+    /* GELO SECCO: nessuna precipitazione; soglie per fascia su Tmin
+     * (invariate) + ramo ER sulla media Tmed (1.3.2.17, OR). */
+    var coldLevelTmin = coldLevelFor(tMin, elevKnown ? elevM : null);
+    var coldLevelTmed = coldLevelTmedFor(tMean, elevKnown ? elevM : null);
+    var coldLevel = Math.max(coldLevelTmin, coldLevelTmed);
+    var coldTrigger = (coldLevelTmed > coldLevelTmin) ? 'tmed' : 'tmin';
+    var coldBase = ((tMin !== null && tMin <= 0) || coldLevelTmed > 0) &&
       dryKnown && precipMax !== null && precipMax < 0.01 &&
       !snowSignal && !snowPossibleSignal && !frSignal && !iceSignal && !freezeThawSignal;
     var coldSignal = coldBase && coldLevel > 0;
@@ -5013,14 +5080,20 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     }
 
     if (snowPossibleSignal) {
+      var spQuotaTxt = snowQuotaM !== null
+        ? ('Neve possibile oltre ~' + snowQuotaM + ' m (stima da T e quota)')
+        : ('Neve possibile in quota (>800 m): quota non disponibile (senza FL, stima da Tmin)');
+      var spThrTxt = snowQuotaM !== null
+        ? ('quota >= ~' + snowQuotaM + ' m (FL ' + Math.round(fzlMin) + ' m - 500 m)')
+        : 'senza FL: quota > 800 m e Tmin < 0 (quota non disponibile)';
       var spBadge = badge(
         'snow_possible', 1, null, null,
-        'stima da T e quota (nessun accumulo in cm)',
+        spThrTxt,
         THRESHOLDS.snow_possible.source, THRESHOLDS.snow_possible.kind
       );
       spBadge.label = 'Neve possibile';
-      spBadge.description = 'Neve possibile (stima da T e quota)';
-      spBadge.title = 'Neve possibile (stima da T e quota)';
+      spBadge.description = spQuotaTxt;
+      spBadge.title = spQuotaTxt + ' — euristica non validata, nessun accumulo in cm';
       spBadge.level_word = 'Stima';
       spBadge.heuristic = true;
       spBadge.accumulation_cm = null;
@@ -5028,6 +5101,9 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
       spBadge.accent = '#64748b';
       spBadge.value = null;
       spBadge.unit = null;
+      spBadge.snow_level_m = snowQuotaM;
+      spBadge.freezing_level_min_m = fzlMin;
+      spBadge.snow_level_source = (snowQuotaM !== null) ? 'freezing_level_minus_500' : 'no_freezing_level';
       badges.push(spBadge);
     }
 
@@ -5041,8 +5117,8 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
 
     if (iceSignal) {
       badges.push(badge(
-        'ice', iceLvl, rain24, 'mm/24h',
-        options.iceRain24hMm.join('/') + ' mm/24 h (soglia unica)',
+        'ice', iceLvl, iceAccum, 'mm/24h',
+        options.iceRain24hMm.join('/') + ' mm/24 h di precipitazione liquida a T<=0 (soglia unica)',
         THRESHOLDS.ice.source, THRESHOLDS.ice.kind
       ));
     }
@@ -5058,16 +5134,24 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     if (coldSignal) {
       var coldId = extremeCold ? 'extreme_cold' : 'cold';
       var coldLevels = RISK_THRESHOLDS.coldByBand[coldBand];
-      var coldThrNum = coldLevels[Math.max(0, Math.min(3, coldLevel - 1))];
+      var coldTmedLevels = RISK_THRESHOLDS.coldTmedByBand[coldBand];
+      var coldIsTmed = (coldTrigger === 'tmed');
+      var coldThrArr = coldIsTmed ? coldTmedLevels : coldLevels;
+      var coldThrIdx = coldIsTmed ? Math.max(0, Math.min(2, coldLevel - 2)) : Math.max(0, Math.min(3, coldLevel - 1));
+      var coldThrNum = coldThrArr[coldThrIdx];
       var coldThrText = (coldBand === 'high'
-        ? 'montagna >800 m: <= -5 / < -12 / < -20 / < -25 C'
-        : 'pianura-collina <=800 m: <= 0 / < -8 / < -12 / < -20 C');
+        ? 'montagna >800 m: minime <= -5 / < -12 / < -20 / < -25 C; media < -3 / < -8 / < -10 C'
+        : 'pianura-collina <=800 m: minime <= 0 / < -8 / < -12 / < -20 C; media < 0 / < -3 / < -8 C');
+      var coldVal = coldIsTmed ? tMean : tMin;
       var coldBadge = badge(
-        coldId, coldLevel, tMin, '°C',
+        coldId, coldLevel, coldVal, '°C',
         coldThrText,
         THRESHOLDS.cold.source, THRESHOLDS.cold.kind
       );
-      coldBadge.temp = tMin;
+      coldBadge.temp = coldVal;
+      coldBadge.tempMin = tMin;
+      coldBadge.tempMean = tMean;
+      coldBadge.coldTrigger = coldTrigger;
       coldBadge.thresholdNum = coldThrNum;
       coldBadge.band = coldBand === 'high' ? 'mountain' : 'low';
       var _cz = classifyZone(elevKnown ? elevM : null, null);
@@ -5112,11 +5196,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
         : 'below_threshold';
     }
     if (!iceSignal) {
-      skipped.ice = tMin === null ? 'temperature_missing'
-        : tMin > 0 ? 'not_met'
-        : ((rain24 === null && dewDep === null && m.freezingMoistureSameHour === undefined) ? 'moisture_missing'
-          : (iceRawSignal && iceLvl <= 0) ? 'below_threshold_0.2mm24h'
-          : (moisture ? 'not_met' : 'no_same_hour_freezing_moisture'));
+      skipped.ice = (iceAccum === null || iceAccum <= 0) ? 'no_cold_liquid_precip'
+        : snowSignal ? 'snow_signal_present'
+        : snowPossibleSignal ? 'snow_possible_present'
+        : (iceRawSignal && iceLvl <= 0) ? 'below_threshold_0.2mm24h'
+        : frSignal ? 'freezing_rain_present'
+        : 'not_met';
     }
     if (!freezeThawSignal) {
       skipped.freeze_thaw = (tMaxDaily === null || tMinDaily === null) ? 'temperature_max_min_missing'
@@ -5141,6 +5226,7 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
       primary: badges.length ? badges[0] : null,
       metrics: {
         tMinC: tMin,
+        tMeanC: tMean,
         tMaxC: num(m.tMax),
         tMaxDailyC: tMaxDaily,
         tMinDailyC: tMinDaily,
@@ -5154,6 +5240,10 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
         snowFractionMax: sfMax,
         snowFractionAtPrecipMax: sfAtPmax,
         snowPossible: snowPossibleSignal,
+        snowLevelM: snowQuotaM,
+        snowLevelSource: snowQuotaM !== null ? 'freezing_level_minus_500' : 'no_freezing_level',
+        coldLiquid24hMm: coldLiquid24,
+        coldTrigger: coldTrigger,
         coldPrecipSameHour: coldPrecipSameHour,
         snowPhaseSameHour: coldSnowPhaseSameHour,
         freezingMoistureSameHour: sameHourFlag,
@@ -5176,6 +5266,8 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
         snowThresholdsCm6h: RISK_THRESHOLDS.snowByBand.low,
         coldThresholdsC: RISK_THRESHOLDS.coldByBand.low,
         coldThresholdsCMontagna: RISK_THRESHOLDS.coldByBand.high,
+        coldTmedThresholdsC: RISK_THRESHOLDS.coldTmedByBand.low,
+        coldTmedThresholdsCMontagna: RISK_THRESHOLDS.coldTmedByBand.high,
         coverage: m.coverage || null
       },
       null_reasons: nullReasons,
@@ -5202,6 +5294,7 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
       tMax: metrics.tMax !== undefined ? metrics.tMax : metrics.temperatureMaxC,
       tMaxDaily: metrics.tMaxDaily !== undefined ? metrics.tMaxDaily : metrics.temperatureMaxC,
       tMinDaily: metrics.tMinDaily !== undefined ? metrics.tMinDaily : metrics.temperatureMinC,
+      tMeanC: metrics.tMeanC !== undefined ? metrics.tMeanC : metrics.temperatureMeanC,
       precipMaxMmH: metrics.precipMaxMmH !== undefined ? metrics.precipMaxMmH : metrics.precipMax,
       precipSumMm: metrics.precipSumMm,
       precip6hMaxMm: metrics.precip6hMaxMm,
@@ -5211,6 +5304,7 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
       swe6hDirectMm: metrics.swe6hMm !== undefined ? metrics.swe6hMm : metrics.swe6hDirectMm,
       snowFractionMax: metrics.snowFractionMax !== undefined ? metrics.snowFractionMax : metrics.snowFraction,
       snowFractionAtPrecipMax: metrics.snowFractionAtPrecipMax,
+      snowFractionAtColdPrecipMax: metrics.snowFractionAtColdPrecipMax,
       swe24hColdMm: metrics.swe24hColdMm !== undefined ? metrics.swe24hColdMm : metrics.swe_24h_cold_mm,
       snowPhaseSameHour: metrics.snowPhaseSameHour,
       snowPhaseAny: metrics.snowPhaseAny !== undefined ? metrics.snowPhaseAny
@@ -5221,6 +5315,7 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
               metrics.snowFractionMax >= options.snowFractionMin &&
               (metrics.precipMaxMmH !== undefined ? metrics.precipMaxMmH : metrics.precipMax) > 0)),
       liquidPrecipMaxMmH: metrics.liquidPrecipMaxMmH !== undefined ? metrics.liquidPrecipMaxMmH : metrics.liquidPrecipMax,
+      coldLiquid24hMm: metrics.coldLiquid24hMm !== undefined ? metrics.coldLiquid24hMm : metrics.iceLiquid24hMm,
       rain24hMm: metrics.rain24hMm !== undefined ? metrics.rain24hMm : metrics.rain24hForecastMm,
       dewpointDepressionMinK: metrics.dewpointDepressionK !== undefined ? metrics.dewpointDepressionK : metrics.dewpointDepressionMinK,
       freezingLevelMinM: metrics.freezingLevelMinM,
@@ -5375,9 +5470,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.16';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
-    const APP_RELEASE_DATE = '2026-12-28';
+    const APP_VERSION = '1.3.2.17';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_RELEASE_DATE = '2026-12-29';
     const APP_CHANGELOG = [
+{ version: '1.3.2.17', date: '2026-12-29', changes: [
+"COMMENTI UTENTE SU RISCHI E UI + CONTROLLO SOGLIE (1.3.2.17, BUILD 280). (A) NEVE POSSIBILE CON QUOTA: il badge e la lista mostrano l'altitudine stimata dalla regola (FL_min - 500 m arrotondata a 100 m; es. 'Neve possibile oltre ~1100 m (stima da T e quota)'); senza freezing_level_height dichiara 'quota non disponibile (senza FL, stima da Tmin, >800 m)'; campi snow_level_m/snow_level_source nel badge, propagati a badge, tooltip, lista rischi, riepilogo e scheda provincia; fase valutata sull'ora fredda di precipitazione massima. (B) GHIACCIO SU STRADA: rimosso il caso 'Ghiaccio grave' che nasceva da pioggia 24 h caduta con T>0 combinata con la Tmin notturna (es. BS 1070 m, ECMWF g2: 11.9 mm a +1.6/+2.8 C, Tmin -3.1 senza precipitazione -> L4). Ora il livello usa SOLO l'accumulo 24 h di precipitazione liquida caduta nelle ore con T<=0 (P*(1-snow_fraction) oppure P-SWE oppure codice 56/57/66/67); etichette 'Ghiaccio su strada' / 'Accumulo di ghiaccio su strada'. Live 29/12: badge ghiaccio punto-modello-giorno 53 -> 5 (tutti con accumulo liquido a T<=0 di 0,5-3,5 mm e gelicidio nella stessa ora; zero L3/L4, prima 5 L4 e 5 L3). Eliminate le voci contraddittorie ice/snow_possible/freezing_rain/snow nello stesso punto. (C) SORGENTE PANNELLO LIVE: default 'Centraline (osservato, ~30 min)' (option selected + fallback JS); niente persistenza da migrare. (D) SELETTORE METRICA: etichette distinte ('Gelicidio (pioggia gelata)', 'Ghiaccio su strada (accumulo)', 'Disgelo/rigelo notturno', 'Gelo (temperature minime)') e optgroup Panoramica/Pericoli/Meteo/Sviluppo; value/ID invariati (23 opzioni). (E) GELICIDIO: rimosso il fallback che combinava un codice 56/57/66/67 di un'ora qualsiasi con precipMax/Tmin di altre ore (3 falsi positivi live: UD 1812, PN 1869, BZ 1382), soglia snow_fraction allineata a 0,5 (prima 0,3 lasciava scoperta la fascia 0,3-0,5), stessa ora T<=0; 20 -> 18 casi punto-modello-giorno. Zona DPC path 40 = Bacino dell'Isonzo e Pianura di Udine e Gorizia: nessun gelicidio nei 3 giorni live. (F) P0/P1: vista giorno 0 SEMPRE 00-24 (riskDayWindow inattivo; niente taglio dall'ora corrente: 22:30 19 -> 106 zone L2+ sul dataset 28/12 e 30 -> 106 sul live 29/12), nebbia [1000,500,50,20], gelo con ramo ER Tmed (<=800 m <0/<-3/<-8 C; >800 m <-3/<-8/<-10 C) in OR con Tmin. Snap 28/12: nebbia L2 170 -> 311 zone-giorno, L3+ 11 -> 15, gelo d0 L2 5 -> 12 (L3 0 -> 3, L4 0 -> 1). Test nuovo test_fix_rischi_ui_13217.mjs; aggiornati test_soglie_rischi_1329, test_neve_possible_13124, test_indici_rischio_metriche_13215, test_rischi_p1_13121 e i test pinned."
+] },
 { version: '1.3.2.16', date: '2026-12-28', changes: [
 "LEGENDA COMPATTA (div#legend-container): via le note fisse e le etichette lunghe, una sola scala di chip per metrica. Rischio complessivo: chip Nessuno / L2 Moderato / L3 Forte / L4 Estremo (L1 Attenzione solo badge/lista, fuori dalla scala); con Sviluppo ON anche L5 Mesociclone. Pericolo selezionato (Rischio pioggia, vento, temporali, grandine, neve, gelicidio, ghiaccio, disgelo-rigelo, gelo, caldo, nebbia, conv. org.): chip Nessuno / L1 Attenzione / L2 Moderato / L3 Forte / L4 Estremo, coerenti con badge e fill; L5 solo per convezione organizzata e solo con Sviluppo ON. Tutte le note lunghe (massimo non somma, soglie tabella unica, vento uniforme 40/60/80/100 per ogni quota, regola temporali possibili L2 con indici convettivi, testo pericolo, soglie sintetiche del pericolo, nota indice nebbia) stanno dentro un <details> chiuso di default con summary '?': fuori restano solo i chip. Metriche meteo: scala esistente in chip compatti, senza note rischi. Accessibilita: #legend-container role=region, aria-label, aria-describedby su #legend-desc (sr-only), scala role=list, summary con aria-label; renderDpcLegend rimuove classe e attributi quando riusa il contenitore. Misura live 1.3.2.15: Rischio complessivo 208 px desktop / 354 px mobile (5-6 righe, 1458 caratteri), Rischio temporali 104 px / 199 px (667 caratteri), Rischio neve/nebbia 52 px / 121 px (319 caratteri). Dopo 1.3.2.16: Rischio complessivo 24 px / 24 px (OFF, 1 riga) e 24 px / 41 px (ON, 2 righe), pericoli 24 px / 41 px (1-2 righe), note nel solo details. File: mri-light-1.3.2.16.html (rimosso mri-light-1.3.2.15.html), VERSION BUILD=279, sw.js CACHE_NAME=mri-1.3.2.16; nuovo test scripts/tests/test_legenda_compatta_13216.mjs; aggiornati test pinned e test di rischio/indicatori. FIX SOGLIE VENTO (stessa release): soglie UNIFORMI 40/60/80/100 km/h per tutte le fasce altimetriche (prima pianura 40/60/80/100, collina 60/80/100/120, montagna 80/100/150/200): 117 km/h -> L4 (era L2 in montagna), 97.2 -> L3 (era L1), 70 -> L2, 45 -> L1; rimossi fascia e riferimento quota da riskWindReason/tooltip e dalla metrica Vento, ora allineata a risk_wind (117 rosso in entrambe, 97.2 arancio in entrambe). Finestra giorno 0 invariata (C2 non toccata): con le nuove soglie il caso 97,2 km/h resta L3 visibile. Report work_winddiag/REPORT.md: al 21:42 zona 145/BZ da L1/fill 0 a L3 arancio, zone vento >=L2 da 0 a 5; giorno 0 pieno 15 zone (9 L2, 5 L3, 1 L4) contro 4; 72 h 23 zone contro 4. Legenda risk, note pericolo, disclaimer Aree e note LIVE aggiornati alle soglie uniformi."
 ] },
@@ -8577,9 +8675,9 @@ function enabledLightningSourceIds() {
         snow:         { label: 'Neve',              color: '#cbd5e1', title: 'Neve prevista (fase neve o accumulo)' },
         snow_possible:{ label: 'Neve possibile',    color: '#64748b', hatch: 'repeating-linear-gradient(135deg,#475569 0 4px,#94a3b8 4px 8px)',
                         title: 'stima da T e quota — euristica non validata, nessun accumulo in cm, solo badge (non colora la mappa): SWE 0 o snow_fraction < 0,5 con T<=0; quota punto >= FL-500 oppure senza FL solo > 800 m' },
-        freezing_rain:{ label: 'Gelicidio',         color: '#7dd3fc', title: 'Pioggia o pioviggine che congela al suolo' },
-        ice:          { label: 'Ghiaccio',          color: '#93c5fd', title: 'Ghiaccio su strade, ponti e superfici' },
-        freeze_thaw:  { label: 'Ghiaccio da disgelo', color: '#22d3ee', title: 'Neve che si scioglie di giorno e rigela di notte' },
+        freezing_rain:{ label: 'Gelicidio',         color: '#7dd3fc', title: 'Pioggia o pioviggine liquida con T<=0 nella stessa ora, che congela al suolo' },
+        ice:          { label: 'Ghiaccio su strada', color: '#93c5fd', title: 'Ghiaccio su strada da precipitazione liquida a T<=0 (pioggia gelata) che gela al suolo' },
+        freeze_thaw:  { label: 'Disgelo-rigelo notturno', color: '#22d3ee', title: 'Neve che si scioglie di giorno e rigela di notte' },
         extreme_cold: { label: 'Gelo estremo',      color: '#3b82f6', title: 'Minime sotto soglia di gelo estremo per fascia altimetrica (< -20 C pianura/collina <=800 m, < -25 C montagna >800 m)' },
         generic:      { label: 'Avviso meteo',      color: '#f59e0b', title: 'Condizioni meteo potenzialmente avverse' },
         supercell:    { label: 'Convezione organizzata (NWP)', color: '#a855f7',
@@ -8590,7 +8688,7 @@ function enabledLightningSourceIds() {
                         potentialTitle: 'Ambiente favorevole a convezione organizzata SENZA alcun innesco previsto nella stessa ora' },
         vorticosi:    { label: 'Ambiente favorevole a vortici (NWP)', color: '#7d93a8', title: 'Condizioni del modello NWP favorevoli a fenomeni vorticosi: informazione ambientale, non un vortice previsto come evento' },
         downburst:    { label: 'Downburst / raffiche (potenziale NWP)', color: '#f43f5e', title: 'Possibile downburst con raffiche convettive intense secondo il modello' },
-        fog:          { label: 'Nebbia', color: '#94a3b8', title: 'Nebbia prevista dal modello: visibilità < 1000 m (definizione WMO; L1 solo badge/lista, non colora la mappa), <200 m fitta, <50 m densa, <20 m molto densa. Fallback codice WMO 45/48 dove la visibilità non è disponibile. Previsione del modello, non misura osservata.' },
+        fog:          { label: 'Nebbia', color: '#94a3b8', title: 'Nebbia prevista dal modello: visibilità < 1000 m (definizione WMO; L1 solo badge/lista, non colora la mappa), <500 m fitta, <50 m densa, <20 m molto densa. Fallback codice WMO 45/48 dove la visibilità non è disponibile. Previsione del modello, non misura osservata.' },
     };
 
     function riskIconSvg(id) {
@@ -8722,9 +8820,13 @@ function enabledLightningSourceIds() {
             title = def.title;
         } else if (risk.id === 'snow_possible') {
             // 1.3.1.24 - badge DISTINTO: tratteggio, nessun livello di accumulo (no cm)
+            // 1.3.2.17 - quota stimata (FL_min-500 arrotondata a 100 m) o 'non disponibile' senza FL
             color = def.color;
             label = def.label;
-            title = def.title;
+            var _spQd = (risk.snow_level_m !== undefined && risk.snow_level_m !== null) ? risk.snow_level_m : null;
+            title = risk.snow_title || (_spQd !== null
+                ? ('Neve possibile oltre ~' + _spQd + ' m (stima da T e quota) — euristica non validata, nessun accumulo in cm')
+                : 'Neve possibile in quota (>800 m): quota non disponibile (senza FL, stima da Tmin) — euristica non validata, nessun accumulo in cm');
         } else {
             color = risk.info ? '#94a3b8' : ((BADGE_LEVEL_COLOR && risk.level >= 1 && risk.level <= 4) ? BADGE_LEVEL_COLOR[risk.level] : def.color);
             label = summaryRiskLabel(risk.id, def);
@@ -8829,9 +8931,14 @@ function enabledLightningSourceIds() {
                     if (r.info) continue;
                     // 1.2.4.92 - stesso livello: per caldo/gelo si tiene il valore piu'
                     // estremo dei due modelli (minimo per il gelo, massimo per il caldo).
+                    if (r.id === 'snow_possible') {
+                        if (r.snow_level_m != null && cur.snow_level_m == null) byId[r.id] = r;
+                        continue;
+                    }
                     if (r.id === 'cold' && r.temp != null && (cur.temp == null || r.temp < cur.temp)) {
                         cur.temp = r.temp; cur.threshold = r.threshold; cur.band = r.band;
                         cur.refElev = r.refElev; cur.capped = r.capped; cur.uncappedLevel = r.uncappedLevel; cur.persist = r.persist;
+                        cur.tempMin = r.tempMin; cur.tempMean = r.tempMean; cur.coldTrigger = r.coldTrigger;
                     } else if (r.id === 'heat' && r.temp != null && (cur.temp == null || r.temp > cur.temp)) {
                         cur.temp = r.temp; cur.threshold = r.threshold; cur.band = r.band;
                         cur.refElev = r.refElev; cur.capped = r.capped; cur.uncappedLevel = r.uncappedLevel; cur.persist = r.persist;
@@ -8871,6 +8978,10 @@ function enabledLightningSourceIds() {
                 if (lvR < lvC) continue;
                 if (cur.info && !r.info) { byId[r.id] = r; continue; }
                 if (r.info || cur.info) continue;
+                if (r.id === 'snow_possible') {
+                    if (r.snow_level_m != null && cur.snow_level_m == null) byId[r.id] = r;
+                    continue;
+                }
                 if ((r.id === 'cold' || r.id === 'extreme_cold') && r.temp != null &&
                     (cur.temp == null || r.temp < cur.temp)) { byId[r.id] = r; continue; }
                 if (r.id === 'heat' && r.temp != null &&
@@ -8918,6 +9029,7 @@ function enabledLightningSourceIds() {
                 var v = list[i], cur = byId[v.id];
                 if (!cur) { byId[v.id] = v; order.push(v.id); }
                 else if ((v.level || 0) > (cur.level || 0)) { byId[v.id] = v; }
+                else if ((v.level || 0) === (cur.level || 0) && v.id === 'snow_possible' && v.snow_level_m != null && cur.snow_level_m == null) { byId[v.id] = v; }
             }
         };
         push(a); push(b);
@@ -8988,10 +9100,19 @@ function enabledLightningSourceIds() {
             };
             if (b.id === 'snow_possible') {
                 // 1.3.1.24 - stima dichiarata: nessun accumulo in cm, nessun value/unit
+                // 1.3.2.17 - quota stimata (FL_min - 500 m arrotondata a 100 m) o assenza FL
                 r.value = null; r.unit = null; r.heuristic = true; r.label = 'Neve possibile';
+                r.snow_level_m = (b.snow_level_m !== undefined) ? b.snow_level_m : null;
+                r.snow_level_source = b.snow_level_source || null;
+                r.freezing_level_min_m = (b.freezing_level_min_m !== undefined) ? b.freezing_level_min_m : null;
+                r.title = b.title || b.description || '';
+                r.snow_title = r.title;
             }
             if (b.id === 'cold' || b.id === 'extreme_cold') {
                 r.temp = b.value;
+                r.tempMin = (b.tempMin !== undefined) ? b.tempMin : null;
+                r.tempMean = (b.tempMean !== undefined) ? b.tempMean : null;
+                r.coldTrigger = b.coldTrigger || 'tmin';
                 r.threshold = (b.thresholdNum != null) ? b.thresholdNum : b.threshold;
                 r.band = b.bandIt || '';
                 r.refElev = (b.elevationM != null) ? b.elevationM : null;
@@ -9358,7 +9479,11 @@ function enabledLightningSourceIds() {
         var thr = (r.threshold === null || r.threshold === undefined || !isFinite(r.threshold)) ? null : italiaNum(r.threshold, 0);
         var band = r.band === 'montagna' ? 'in montagna' : (r.band === 'collina' ? 'in collina' : (r.band === 'pianura' ? 'in pianura' : ''));
         var isCold = (r.id === 'cold' || r.id === 'extreme_cold');
-        var out = (isCold ? 'minima ' : 'massima ') + t + ' \u00b0C';
+        var isTmed = isCold && r.coldTrigger === 'tmed';
+        var out = (isCold ? (isTmed ? 'media ' : 'minima ') : 'massima ') + t + ' \u00b0C';
+        if (isTmed && r.tempMin !== null && r.tempMin !== undefined && isFinite(r.tempMin)) {
+            out += ' (minima ' + italiaNum(r.tempMin, 1) + ' \u00b0C)';
+        }
         if (thr !== null) {
             var op = isCold ? ((r.level >= 2) ? '< ' : '\u2264 ') : '\u2265 ';
             out += ', soglia ' + op + thr + ' \u00b0C';
@@ -9402,16 +9527,22 @@ function enabledLightningSourceIds() {
             case 'heat':         return riskLevelLineTemp(['Caldo moderato', 'Caldo intenso', 'Ondata di calore forte', 'Caldo estremo e pericoloso'][r.level - 1], r);
             case 'cold':         return riskLevelLineTemp(['Gelate deboli', 'Gelate diffuse', 'Gelate marcate', 'Gelate severe'][r.level - 1], r);
             case 'snow':         return ['Neve prevista', 'Neve moderata', 'Neve abbondante', 'Neve estrema'][r.level - 1] + ' (' + riskSnowThresholdText(r.level) + ')';
-            case 'snow_possible': return 'Neve possibile (stima da T e quota) — euristica non validata, nessun accumulo in cm';
+            case 'snow_possible': {
+                var _spQ = (r.snow_level_m !== undefined && r.snow_level_m !== null) ? r.snow_level_m : null;
+                var _spBase = _spQ !== null
+                    ? ('Neve possibile oltre ~' + _spQ + ' m (stima da T e quota)')
+                    : 'Neve possibile in quota (>800 m): quota non disponibile (senza FL, stima da Tmin)';
+                return _spBase + ' — euristica non validata, nessun accumulo in cm';
+            }
             case 'freezing_rain': return ['Gelicidio debole', 'Gelicidio moderato', 'Gelicidio forte', 'Gelicidio estremo'][r.level - 1];
-            case 'ice':          return ['Ghiaccio possibile', 'Ghiaccio diffuso', 'Ghiaccio esteso', 'Ghiaccio grave'][r.level - 1];
-            case 'freeze_thaw':  return ['Ghiaccio da disgelo possibile', 'Ghiaccio da disgelo diffuso', 'Ghiaccio da disgelo esteso', 'Ghiaccio da disgelo grave'][r.level - 1];
+            case 'ice':          return ['Ghiaccio su strada possibile', 'Ghiaccio su strada diffuso', 'Ghiaccio su strada esteso', 'Accumulo di ghiaccio su strada'][r.level - 1];
+            case 'freeze_thaw':  return ['Disgelo-rigelo notturno possibile', 'Disgelo-rigelo notturno diffuso', 'Disgelo-rigelo notturno esteso', 'Disgelo-rigelo notturno grave'][r.level - 1];
             case 'extreme_cold': return ['Gelo estremo', 'Gelo estremo', 'Gelo estremo', 'Gelo eccezionale'][r.level - 1];
             // 1.2.4.46: la nebbia non aveva il caso e cadeva nel default vuoto, quindi il
             // riepilogo provinciale stampava "Nebbia - ." senza alcuna descrizione.
             case 'fog': {
                 // 1.3.2.9 - nebbia da visibilita' (tabella unica): <1000 m (L1 solo
-                // badge), <200 m fitta, <50 m densa, <20 m molto densa.
+                // badge), <500 m fitta, <50 m densa, <20 m molto densa.
                 var _fT = riskThresholds().fogVisM;
                 var fogByLvl = [
                     'Nebbia prevista: visibilit\u00e0 < ' + _fT[0] + ' m (solo badge, non colora la mappa)',
@@ -9540,8 +9671,13 @@ function enabledLightningSourceIds() {
                 var qNeve = snowLevelImpactText(agg);
                 return qNeve ? (snowImp + ' ' + qNeve) : snowImp;
             }
-            case 'snow_possible':
-                return 'Neve possibile in quota (stima da T e quota, solo badge: non colora la mappa): il modello prevede temperatura <= 0 C con precipitazione ma SWE 0 o snow_fraction < 0,5; quota >= FL-500 m (senza FL solo sopra 800 m). Euristica non validata, nessun accumulo in cm. Seguire gli aggiornamenti ufficiali.';
+            case 'snow_possible': {
+                var _spQi = (r.snow_level_m !== undefined && r.snow_level_m !== null) ? r.snow_level_m : null;
+                var _spQiTxt = _spQi !== null
+                    ? ('Neve possibile oltre ~' + _spQi + ' m (stima da T e quota, solo badge: non colora la mappa)')
+                    : 'Neve possibile in quota (>800 m): quota non disponibile (senza FL, stima da Tmin) (stima da T e quota, solo badge: non colora la mappa)';
+                return _spQiTxt + ': il modello prevede temperatura <= 0 C con precipitazione ma SWE 0 o snow_fraction < 0,5; quota >= FL-500 m (senza FL solo sopra 800 m). Euristica non validata, nessun accumulo in cm. Seguire gli aggiornamenti ufficiali.';
+            }
             case 'freezing_rain':
                 return [
                     'Gelicidio debole: possibili lastre di ghiaccio su ponti e marciapiedi.',
@@ -9551,17 +9687,17 @@ function enabledLightningSourceIds() {
                 ][r.level - 1];
             case 'ice':
                 return [
-                    'Ghiaccio possibile: attenzione a ponti, ombre e superfici bagnate.',
-                    'Ghiaccio diffuso: strade e marciapiedi scivolosi.',
-                    'Ghiaccio esteso: rischio elevato di incidenti e cadute.',
-                    'Ghiaccio grave: superfici impraticabili, limitare gli spostamenti.'
+                    'Ghiaccio su strada possibile: attenzione a ponti, ombre e superfici bagnate.',
+                    'Ghiaccio su strada diffuso: strade e marciapiedi scivolosi.',
+                    'Ghiaccio su strada esteso: rischio elevato di incidenti e cadute.',
+                    'Accumulo di ghiaccio su strada: superfici impraticabili, limitare gli spostamenti.'
                 ][r.level - 1];
             case 'freeze_thaw':
                 return [
-                    'Disgelo-rigelo breve: possibili lastre di ghiaccio al mattino.',
-                    'Disgelo-rigelo diffuso: strade e marciapiedi ghiacciati nelle ore fredde.',
-                    'Disgelo-rigelo esteso: ghiaccio su gran parte delle superfici, rischio elevato.',
-                    'Disgelo-rigelo grave: lastre di ghiaccio persistenti, limitare gli spostamenti.'
+                    'Disgelo-rigelo notturno breve: possibili lastre di ghiaccio al mattino.',
+                    'Disgelo-rigelo notturno diffuso: strade e marciapiedi ghiacciati nelle ore fredde.',
+                    'Disgelo-rigelo notturno esteso: ghiaccio su gran parte delle superfici, rischio elevato.',
+                    'Disgelo-rigelo notturno grave: lastre di ghiaccio persistenti, limitare gli spostamenti.'
                 ][r.level - 1];
             case 'extreme_cold':
                 var _ceT = riskThresholds().coldByBand;
@@ -23039,7 +23175,7 @@ stopSyncPlay();
         // toggle #live-toggle-stations. Qui non c'e' piu' alcuna chiamata a
         // stationsSetActive: cambiare voce non accende ne' spegne le etichette.
         var sel0 = document.getElementById('mnw-source-select');
-        var src0 = sel0 ? sel0.value : 'live';
+        var src0 = sel0 ? sel0.value : 'stations';
         if (mnwLastLat !== null && mnwLastLon !== null) {
             updateMnwLivePanel(mnwLastLat, mnwLastLon);
         } else if (src0 === 'stations') {
@@ -23106,7 +23242,7 @@ stopSyncPlay();
         if (!content) return;
         // Leggi la sorgente selezionata dal menu a tendina
         var sel = document.getElementById('mnw-source-select');
-        var source = sel ? sel.value : 'live';
+        var source = sel ? sel.value : 'stations';
         if (source === 'model') {
             return renderModelExtract(lat, lon);
         }
@@ -39144,44 +39280,11 @@ function toggleForecastMaps() {
         return { ms: new Date(y, mo - 1, da, hh, mm).getTime(), hh: hh, mm: mm };
     }
     function riskDayWindow(store) {
-        var none = { active: false, fromHour: 0, fromLabel: '', pastEnd: false };
-        // Solo giorno 0 e solo vista giornaliera (e' li' che si fa il max delle 24 ore).
-        if (currentDay !== 0 || currentHour !== 'all') return none;
-        var nowMs = Date.now();
-        var nd = new Date(nowMs);
-        // "Dall'ora corrente in poi": si include l'ORA in corso, non solo le successive.
-        var nowHourMs = new Date(nd.getFullYear(), nd.getMonth(), nd.getDate(), nd.getHours(), 0, 0, 0).getTime();
-        // Il dataset derivato NON porta `hourly.time`: i valid_time orari si
-        // ricostruiscono da datasetState.day0 (stessa fonte usata da datasetDateKey
-        // e da ensDetFromDataset). Se una store ha `hourly.time` esplicito lo si usa.
-        var times = (store && store.hourly && store.hourly.time) ? store.hourly.time : null;
-        var dayKey = (typeof datasetDateKey === 'function') ? datasetDateKey(0) : '';
-        if (!dayKey && typeof datasetState !== 'undefined' && datasetState && datasetState.day0) dayKey = datasetState.day0;
-        var from = -1, lastIdx = -1, fromHh = 0, fromMm = 0;
-        for (var h = 0; h < 24; h++) {
-            var hh = h, mm = 0;
-            var v = (times && h < times.length) ? riskValidTimeParts(times[h]) : null;
-            if (v) { hh = v.hh; mm = v.mm; }
-            // Date.parse senza "Z" e' ORA LOCALE: coerente con new Date() del browser.
-            var validMs = v ? v.ms : (dayKey ? Date.parse(dayKey + 'T' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + ':00') : NaN);
-            if (!isFinite(validMs)) continue;
-            lastIdx = h;
-            // Prima ora il cui valid_time e' l'ora corrente o una successiva
-            // (alle 08:00 e alle 08:30 -> 08:00; l'ora in corso e' inclusa).
-            if (from < 0 && validMs >= nowHourMs) { from = h; fromHh = hh; fromMm = mm; }
-        }
-        var pastEnd = false;
-        if (from < 0) {
-            // ora corrente oltre l'ultimo valid_time del giorno 0 (dataset fermo):
-            // si usa l'ULTIMA ora disponibile, dichiarandolo con l'etichetta.
-            from = lastIdx >= 0 ? lastIdx : 23;
-            pastEnd = true;
-            var vEnd = (times && from < times.length) ? riskValidTimeParts(times[from]) : null;
-            if (vEnd) { fromHh = vEnd.hh; fromMm = vEnd.mm; }
-            else if (dayKey) { fromHh = from; fromMm = 0; }
-        }
-        var label = String(fromHh).padStart(2, '0') + ':' + String(fromMm).padStart(2, '0');
-        return { active: true, fromHour: from, fromLabel: label, pastEnd: pastEnd };
+        // 1.3.2.17 - FINESTRA GIORNO 0 RIMOSSA: la vista giornaliera (currentHour='all')
+        // usa SEMPRE l'intera giornata 00-24, per badge e fill (prima veniva tagliata
+        // dall'ora corrente: alle 22:30 19 zone L2+ invece di 58, 39 perse e 3 L3).
+        // La selezione dell'ora resta nella vista oraria (currentHour numerico).
+        return { active: false, fromHour: 0, fromLabel: '', pastEnd: false };
     }
     function riskWindowText(w) {
         if (!w || !w.active) return '';
@@ -40519,16 +40622,16 @@ function toggleForecastMaps() {
     // il pericolo; nel Rischio complessivo L1 resta solo badge/lista.
     var RISK_HAZARD_METRICS = {
         risk_rain:          { ids: ['rain'], label: 'Pioggia' },
-        risk_wind:          { ids: ['wind'], label: 'Vento / raffiche' },
+        risk_wind:          { ids: ['wind'], label: 'Vento e raffiche' },
         risk_thunderstorm:  { ids: ['thunderstorm'], label: 'Temporali' },
         risk_hail:          { ids: ['hail'], label: 'Grandine' },
-        risk_snow:          { ids: ['snow'], label: 'Neve' },
-        risk_freezing_rain: { ids: ['freezing_rain'], label: 'Gelicidio' },
-        risk_ice:           { ids: ['ice'], label: 'Ghiaccio' },
-        risk_freeze_thaw:   { ids: ['freeze_thaw'], label: 'Disgelo-rigelo' },
-        risk_cold:          { ids: ['cold', 'extreme_cold'], label: 'Gelo' },
+        risk_snow:          { ids: ['snow'], label: 'Neve (accumulo)' },
+        risk_freezing_rain: { ids: ['freezing_rain'], label: 'Gelicidio (pioggia gelata)' },
+        risk_ice:           { ids: ['ice'], label: 'Ghiaccio su strada (accumulo)' },
+        risk_freeze_thaw:   { ids: ['freeze_thaw'], label: 'Disgelo/rigelo notturno' },
+        risk_cold:          { ids: ['cold', 'extreme_cold'], label: 'Gelo (temperature minime)' },
         risk_heat:          { ids: ['heat'], label: 'Caldo' },
-        risk_fog:           { ids: ['fog'], label: 'Nebbia' },
+        risk_fog:           { ids: ['fog'], label: 'Nebbia (visibilità)' },
         risk_supercell:     { ids: ['supercell'], label: 'Convezione organizzata' }
     };
     function isRiskHazardMetric(metric) {
@@ -40585,10 +40688,10 @@ function toggleForecastMaps() {
             case 'risk_thunderstorm': return 'Temporali: L2 codice 95-99 o regola indici convettivi; L3 solo ambiente organizzato (WMS\u2265' + T.organizedWms + ' o SRH\u2265' + T.organizedSrh + ' con CAPE\u2265' + T.organizedCape + ' o SCP\u2265' + T.organizedScp + '); nessun L4 pubblico.';
             case 'risk_hail': return 'Grandine: indicatore NWP non validato, senza soglia pubblica validata.';
             case 'risk_snow': return 'Soglie neve 24 h (L1\u2192L4): pianura/collina \u2264800 m ' + j(R.snowByBand.low) + ' cm; montagna >800 m ' + j(R.snowByBand.high) + ' cm.';
-            case 'risk_freezing_rain': return 'Soglie gelicidio (L1\u2192L4): ' + j(R.freezingRainMmH) + ' mm/h.';
-            case 'risk_ice': return 'Soglie ghiaccio (L1\u2192L4): ' + j(R.iceMm24h) + ' mm/24 h.';
+            case 'risk_freezing_rain': return 'Soglie gelicidio (L1\u2192L4): ' + j(R.freezingRainMmH) + ' mm/h di precipitazione liquida con T\u22640 nella stessa ora.';
+            case 'risk_ice': return 'Soglie ghiaccio su strada (L1\u2192L4): ' + j(R.iceMm24h) + ' mm/24 h di precipitazione liquida accumulata nelle ore con T\u22640.';
             case 'risk_freeze_thaw': return 'Soglie disgelo-rigelo (L1\u2192L4): ' + j(R.freezeThawH) + ' h.';
-            case 'risk_cold': return 'Soglie gelo (L1\u2192L4): pianura/collina \u2264800 m ' + j(R.coldByBand.low) + ' \u00b0C; montagna >800 m ' + j(R.coldByBand.high) + ' \u00b0C.';
+            case 'risk_cold': return 'Soglie gelo (L1\u2192L4) su Tmin: pianura/collina \u2264800 m ' + j(R.coldByBand.low) + ' \u00b0C; montagna >800 m ' + j(R.coldByBand.high) + ' \u00b0C.' + (R.coldTmedByBand ? (' Media Tmed (L2\u2192L4): \u2264800 m <' + j(R.coldTmedByBand.low) + ' \u00b0C; >800 m <' + j(R.coldTmedByBand.high) + ' \u00b0C.') : '');
             case 'risk_heat': return 'Soglie caldo (L1\u2192L4): ' + j(R.heatC) + ' \u00b0C; persistenza ' + R.heatPersistDays + ' giorni a ' + j(R.heatPersistThresholds) + ' \u00b0C.';
             case 'risk_fog': return 'Soglie nebbia (L1\u2192L4): visibilit\u00e0 <' + j(R.fogVisM) + ' m.';
             case 'risk_supercell': return 'Convezione organizzata: indicatore NWP non validato' + ((typeof isSviluppoActive !== 'undefined' && isSviluppoActive) ? '; L5 solo in Sviluppo.' : '.');
@@ -41072,7 +41175,7 @@ function toggleForecastMaps() {
     // Fonte primaria = visibility (m) prevista ALLA STESSA ORA; il codice WMO 45/48
     // e' SOLO il fallback (L1) dove visibility non e' disponibile.
     // 1.3.2.9 - soglie nebbia dalla TABELLA UNICA RISK_LEVEL_THRESHOLDS.fogVisM:
-    // <1000 m (L1 solo badge/lista, NON colora), <200 m L2, <50 m L3, <20 m L4.
+    // <1000 m (L1 solo badge/lista, NON colora), <500 m L2 (1.3.2.17), <50 m L3, <20 m L4.
     function fogLevelFromVisibility(vis) {
         if (vis === null || vis === undefined || !isFinite(vis)) return 0;
         var T = riskThresholds().fogVisM;
@@ -42460,7 +42563,7 @@ function renderContinuousOverlay() {
             _legendTitle = 'Rischio complessivo';
             _helpParas.push('<p>' + ('Il colore della mappa \u00e8 il rischio PI\u00d9 ALTO fra i pericoli (massimo, non somma) con livello \u22652; il livello L1 (Attenzione) resta solo nel badge/lista e non colora la mappa. Il colore non \u00e8 un\u0027allerta ufficiale: \u00e8 un indicatore sintetico MeteoRisk.') + '</p>');
             var _RTl = riskThresholds();
-            _helpParas.push('<p>' + ('Soglie (tabella unica): pioggia 24 h &gt;' + _RTl.rainDaily.join('/') + ' mm, 1 h &gt;' + _RTl.rainHourly.join('/') + ' mm/h \u00b7 nebbia &lt;' + _RTl.fogVisM.join('/') + ' m (L1 solo badge) \u00b7 neve 24 h ' + _RTl.snowByBand.low.join('/') + ' cm (pianura/collina \u2264800 m) e ' + _RTl.snowByBand.high.join('/') + ' cm (montagna &gt;800 m) \u00b7 gelo pianura/collina ' + _RTl.coldByBand.low.join('/') + ' \u00b0C, montagna ' + _RTl.coldByBand.high.join('/') + ' \u00b0C \u00b7 caldo ' + _RTl.heatC.join('/') + ' \u00b0C + persistenza 2 giorni \u00b7 disgelo-rigelo ' + _RTl.freezeThawH.join('/') + ' h \u00b7 ghiaccio ' + _RTl.iceMm24h.join('/') + ' mm/24 h \u00b7 gelicidio ' + _RTl.freezingRainMmH.join('/') + ' mm/h.') + '</p>');
+            _helpParas.push('<p>' + ('Soglie (tabella unica): pioggia 24 h &gt;' + _RTl.rainDaily.join('/') + ' mm, 1 h &gt;' + _RTl.rainHourly.join('/') + ' mm/h \u00b7 nebbia &lt;' + _RTl.fogVisM.join('/') + ' m (L1 solo badge) \u00b7 neve 24 h ' + _RTl.snowByBand.low.join('/') + ' cm (pianura/collina \u2264800 m) e ' + _RTl.snowByBand.high.join('/') + ' cm (montagna &gt;800 m) \u00b7 gelo pianura/collina ' + _RTl.coldByBand.low.join('/') + ' \u00b0C, montagna ' + _RTl.coldByBand.high.join('/') + ' \u00b0C \u00b7 caldo ' + _RTl.heatC.join('/') + ' \u00b0C + persistenza 2 giorni \u00b7 disgelo-rigelo ' + _RTl.freezeThawH.join('/') + ' h \u00b7 ghiaccio su strada ' + _RTl.iceMm24h.join('/') + ' mm/24 h (liquida a T\u22640) \u00b7 gelicidio ' + _RTl.freezingRainMmH.join('/') + ' mm/h (T\u22640 stessa ora) \u00b7 gelo' + (_RTl.coldTmedByBand ? (' media Tmed ' + _RTl.coldTmedByBand.low.join('/') + ' \u00b0C (\u2264800 m) / ' + _RTl.coldTmedByBand.high.join('/') + ' \u00b0C (>800 m, L2\u2192L4)') : '') + '.') + '</p>');
             _helpParas.push('<p>' + ('Vento (raffiche), soglie valide per ogni quota: ' + _RTl.windByBand.pianura.join('/') + ' km/h (L1\u2192L4, soglie strette &gt;). Temporali: L2 codice 95-99, L3 solo ambiente organizzato (WMS\u2265800 o SRH\u226580+CAPE\u2265150 o SCP\u22651), nessun L4 pubblico. Grandine e convezione organizzata restano indicatori NWP non validati.') + '</p>');
             _helpParas.push('<p>' + ('Temporali possibili L2 (1.3.2.15, indici convettivi sperimentali, anche con Sviluppo OFF): rovescio convettivo + almeno 2 fra K-index &ge;30, Total Totals &ge;50, SWEAT &ge;250 + umidit&agrave; (PWAT &ge;25 mm o theta-e 850 &ge;330 K) + lapse (850-700 &ge;5,5 o 700-500 &ge;6,0 &deg;C/km); CIN |&gt;150 inibisce. BRN resta descrittore. Soglie ingegneristiche non validate sul Mediterraneo.') + '</p>');
             if (_isDev) _helpParas.push('<p>In Sviluppo \u00e8 attivo anche L5 Mesociclone (solo convezione organizzata).</p>');
@@ -42478,7 +42581,7 @@ function renderContinuousOverlay() {
             }
         } else if (currentMetric === 'fog') {
             _legendTitle = 'Indice nebbia';
-            _helpParas.push('<p>' + ('Indice ambientale euristico basato su T−Td, vento e umidità: <b>non</b> è una probabilità e non misura la visibilità. Il badge Nebbia usa la visibilità prevista alla stessa ora (WMO <1000 m = L1 solo badge; densità <200/<50/<20 m = L2/L3/L4); fallback codice WMO 45/48 dove la visibilità non è disponibile. Nel dataset la visibilità di ECMWF IFS coincide con best_match: la nebbia è di fatto mono-fonte.') + '</p>');
+            _helpParas.push('<p>' + ('Indice ambientale euristico basato su T−Td, vento e umidità: <b>non</b> è una probabilità e non misura la visibilità. Il badge Nebbia usa la visibilità prevista alla stessa ora (WMO <1000 m = L1 solo badge; densità <500/<50/<20 m = L2/L3/L4); fallback codice WMO 45/48 dove la visibilità non è disponibile. Nel dataset la visibilità di ECMWF IFS coincide con best_match: la nebbia è di fatto mono-fonte.') + '</p>');
         } else {
             var _legendTitles = {
                 tempmax: 'Temperatura massima', tempmin: 'Temperatura minima', humidity: 'Umidit\u00e0',
@@ -45040,7 +45143,14 @@ function renderContinuousOverlay() {
         for (var i = 0; i < ps.snowBadges.length; i++) {
             var b = ps.snowBadges[i];
             if (b.id === 'snow_possible') {
-                html += '<span class="tds-snow-badge tds-snow-pos" data-snow-id="snow_possible" title="Neve possibile (stima da T e quota; nessun accumulo in cm)">Neve possibile (stima)</span>';
+                var _spEsc = (typeof escapeHtml === 'function') ? escapeHtml : function(x) {
+                    return String(x === null || x === undefined ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                };
+                var _spTxt = (b.title || b.description || 'Neve possibile (stima da T e quota; nessun accumulo in cm)');
+                var _spShort = (b.snow_level_m != null && isFinite(b.snow_level_m))
+                    ? ('Neve possibile oltre ~' + b.snow_level_m + ' m (stima)')
+                    : 'Neve possibile in quota >800 m (senza FL, stima)';
+                html += '<span class="tds-snow-badge tds-snow-pos" data-snow-id="snow_possible" title="' + _spEsc(_spTxt) + '">' + _spEsc(_spShort) + '</span>';
             } else {
                 var lvl = Math.max(1, Math.min(4, b.level || 1));
                 var word = b.level_word || ['', 'Lieve', 'Moderato', 'Forte', 'Estremo'][lvl];

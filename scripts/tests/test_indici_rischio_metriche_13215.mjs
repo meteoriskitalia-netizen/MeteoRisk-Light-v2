@@ -86,7 +86,7 @@ function extractVar(s, name) {
 }
 
 // ======================= A) STATICI =========================================
-ok('A1: versione 1.3.2.16 (BUILD 279) attiva nel file pubblicato', APP_VER === '1.3.2.16', APP_VER);
+ok('A1: versione 1.3.2.17 (BUILD 280) attiva nel file pubblicato', APP_VER === '1.3.2.17', APP_VER);
 {
   const m = src.match(/<select id="metric-select"[\s\S]*?<\/select>/);
   failFast('#metric-select non trovata', !!m);
@@ -95,15 +95,15 @@ ok('A1: versione 1.3.2.16 (BUILD 279) attiva nel file pubblicato', APP_VER === '
   const values = opts.map((o) => o.value);
   ok('A2: Rischio complessivo e la PRIMA opzione; Piogge previste resta la seconda', values[0] === 'risk' && opts[0].label === 'Rischio complessivo' && values[1] === 'precip_snow' && opts[1].label === 'Piogge previste', values.slice(0, 3).join(','));
   const expectedHaz = [
-    ['risk_rain', 'Rischio pioggia'], ['risk_wind', 'Rischio vento'], ['risk_thunderstorm', 'Rischio temporali'],
-    ['risk_hail', 'Rischio grandine'], ['risk_snow', 'Rischio neve'], ['risk_freezing_rain', 'Rischio gelicidio'],
-    ['risk_ice', 'Rischio ghiaccio'], ['risk_freeze_thaw', 'Rischio disgelo-rigelo'], ['risk_cold', 'Rischio gelo'],
-    ['risk_heat', 'Rischio caldo'], ['risk_fog', 'Rischio nebbia']
+    ['risk_rain', 'Pioggia'], ['risk_wind', 'Vento e raffiche'], ['risk_thunderstorm', 'Temporali'],
+    ['risk_hail', 'Grandine'], ['risk_snow', 'Neve (accumulo)'], ['risk_freezing_rain', 'Gelicidio (pioggia gelata)'],
+    ['risk_ice', 'Ghiaccio su strada (accumulo)'], ['risk_freeze_thaw', 'Disgelo/rigelo notturno'], ['risk_cold', 'Gelo (temperature minime)'],
+    ['risk_heat', 'Caldo'], ['risk_fog', 'Nebbia (visibilità)']
   ];
   ok('A3: 11 pericoli pubblici selezionabili con nome leggibile', expectedHaz.every(([v, l]) => opts.some((o) => o.value === v && o.label === l)),
     expectedHaz.filter(([v, l]) => !opts.some((o) => o.value === v && o.label === l)).map((x) => x.join('=')).join(','));
   const sup = opts.find((o) => o.value === 'risk_supercell');
-  ok('A4: Rischio conv. org. e DEV (data-metric-dev=1 hidden disabled) come il badge supercell OFF', !!sup && /data-metric-dev="1" hidden disabled/.test(sup.raw) && sup.label === 'Rischio conv. org.');
+  ok('A4: Convezione organizzata e DEV (data-metric-dev=1 hidden disabled) come il badge supercell OFF', !!sup && /data-metric-dev="1" hidden disabled/.test(sup.raw) && sup.label === 'Convezione organizzata');
   ok('A5: metriche meteo esistenti conservate (Temp. Max/Min, Umidita, Pressione, Vento, Rischio Termico) + dev fog/conv/hail',
     ['tempmax', 'tempmin', 'humidity', 'pressure', 'wind', 'thermalrisk', 'fog', 'conv', 'hail'].every((v) => values.includes(v)) &&
     /value="fog" data-metric-dev="1" hidden disabled/.test(body) && /value="hail" data-metric-dev="1" hidden disabled/.test(body));

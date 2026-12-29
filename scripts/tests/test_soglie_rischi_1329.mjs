@@ -234,16 +234,17 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
     rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60],
     windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] },
     windBandsM: { pianuraMax: 300, collinaMax: 800 },
-    fogVisM: [1000, 200, 50, 20],
+    fogVisM: [1000, 500, 50, 20],
     snowByBand: { low: [2, 5, 15, 30], high: [5, 15, 30, 50] }, snowBandSplitM: 800,
     coldByBand: { low: [0, -8, -12, -20], high: [-5, -12, -20, -25] }, coldBandSplitM: 800,
+    coldTmedByBand: { low: [0, -3, -8], high: [-3, -8, -10] },
     heatC: [35, 38, 39, 40], heatPersistThresholds: [37, 38, 39], heatPersistDays: 2,
     freezeThawH: [2, 6, 12, 18], iceMm24h: [0.2, 1, 5, 10], freezingRainMmH: [0.1, 0.5, 2, 5],
     thunderstorm: { organizedWms: 800, organizedSrh: 80, organizedCape: 150, organizedScp: 1, publicCap: 3 },
     convIndices: { kMin: 30, ttMin: 50, sweatMin: 250, minInstabilityCount: 2, pwatMinMm: 25, thetaEMinK: 330, lapse850_700MinCkm: 5.5, lapse700_500MinCkm: 6, possibleThunderLevel: 2 },
     fillMinLevel: 2
   };
-  ok('A1: RISK_LEVEL_THRESHOLDS = tabella attesa (pioggia 24h/1h, vento UNIFORME 40/60/80/100 per ogni quota, nebbia 1000/200/50/20, neve 24h per fascia, gelo per fascia, caldo + persistenza, disgelo 2/6/12/18, ghiaccio, gelicidio, temporali, indici convettivi, fillMinLevel 2)',
+  ok('A1: RISK_LEVEL_THRESHOLDS = tabella attesa (pioggia 24h/1h, vento UNIFORME 40/60/80/100 per ogni quota, nebbia 1000/500/50/20, gelo Tmed ER, neve 24h per fascia, gelo per fascia, caldo + persistenza, disgelo 2/6/12/18, ghiaccio, gelicidio, temporali, indici convettivi, fillMinLevel 2)',
     eq(R, exp), JSON.stringify(R).slice(0, 200));
   ok('A2: tabella definita UNA volta (var RISK_THRESHOLDS nel modulo SnowIceBadge) e nessuna vecchia tabella/array sparso nel sorgente',
     (src.match(/var RISK_THRESHOLDS = \{/g) || []).length === 1 &&
@@ -282,8 +283,8 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
     ctx.riskLevelWindValue(117, 2295) === 4 && ctx.riskLevelWindValue(97.2, 2295) === 3 &&
     ctx.riskLevelWindValue(70, 500) === 2 && ctx.riskLevelWindValue(45, 100) === 1 &&
     ctx.riskLevelWindValue(117, 100) === 4 && ctx.riskLevelWindValue(97.2, 500) === 3);
-  ok('B5: nebbia <1000 (L1) / <200 (L2) / <50 (L3) / <20 (L4) m',
-    [[1200, 0], [1000, 0], [999.9, 1], [500, 1], [200, 1], [199.9, 2], [50, 2], [49.9, 3], [20, 3], [19.9, 4], [0, 4]].every(([v, e]) => ctx.fogLevelFromVisibility(v) === e));
+  ok('B5: nebbia <1000 (L1) / <500 (L2, 1.3.2.17) / <50 (L3) / <20 (L4) m',
+    [[1200, 0], [1000, 0], [999.9, 1], [500, 1], [499.9, 2], [50, 2], [49.9, 3], [20, 3], [19.9, 4], [0, 4]].every(([v, e]) => ctx.fogLevelFromVisibility(v) === e));
   ok('B6: prob>60% da sola = badge informativo (non L1, non fill); solo accumulo genera L1 pioggia',
     ctx.riskLevelRainBadge({ prob: 61, rain: 0 }) === 0 && ctx.riskLevelRainBadge({ rain: 20.01 }) === 1 &&
     ctx.riskLevelRainBadge({ rain: 0.5, showers: 0.5, prob: 80 }) === 0);
@@ -354,7 +355,10 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
     badgeOf(ph, 'snow') && badgeOf(ph, 'snow').level === 1 && ph.metrics.sweAvailable === false && ph.metrics.swe24hColdMm === 0);
   // gelo per fascia
   const cold = (tmin, elev) => {
-    const r = SB.computeZoneBadge(zone({ temperature_2m: arr24(tmin), temperature_2m_max: tmin + 1, temperature_2m_min: tmin, elevation_m: elev }), {});
+    // 1.3.2.17 - Tmin isolata: un solo valore minimo, altre ore miti (Tmed > 0),
+    // cosi' il ramo Tmed (ER) non interferisce con la verifica delle soglie Tmin.
+    const Tc = arr24(15); Tc[5] = tmin;
+    const r = SB.computeZoneBadge(zone({ temperature_2m: Tc, temperature_2m_max: tmin + 1, temperature_2m_min: tmin, elevation_m: elev }), {});
     return r.badges.find((b) => b.id === 'cold' || b.id === 'extreme_cold') || null;
   };
   ok('C7: gelo pianura/collina (<=800 m) 0/-8/-12/-20: -0.5 L1, -7.9 L1, -8.1 L2, -12.1 L3, -20.1 L4 (extreme_cold)',
@@ -372,10 +376,11 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
     badgeOf(ft(2), 'freeze_thaw').level === 1 && badgeOf(ft(6), 'freeze_thaw').level === 2 && badgeOf(ft(12), 'freeze_thaw').level === 3 &&
     badgeOf(ft(18), 'freeze_thaw').level === 4 && !badgeOf(ft(1.5), 'freeze_thaw'));
   // ghiaccio: nessun L1 forzato a 0 mm
-  const iceB = (r24) => SB.computeBadgeFromMetrics({ tMin: -1, precipMaxMmH: 0, freezingMoistureSameHour: true, rain24hMm: r24, elevationM: 500 }, {});
-  ok('C11: ghiaccio 0.2/1/5/10 mm/24h: 0 mm e 0.1 mm -> nessun badge (niente L1 forzato); 0.2 L1, 1 L2, 5 L3, 10 L4',
+  const iceB = (r24) => SB.computeBadgeFromMetrics({ tMin: -1, precipMaxMmH: 0, coldLiquid24hMm: r24, elevationM: 500 }, {});
+  ok('C11: ghiaccio 0.2/1/5/10 mm/24h (accumulo liquido a T<=0): 0 mm e 0.1 mm -> nessun badge (niente L1 forzato); 0.2 L1, 1 L2, 5 L3, 10 L4; etichette Ghiaccio su strada',
     !badgeOf(iceB(0), 'ice') && !badgeOf(iceB(0.1), 'ice') && iceB(0.1).skipped.ice === 'below_threshold_0.2mm24h' &&
-    badgeOf(iceB(0.2), 'ice').level === 1 && badgeOf(iceB(1), 'ice').level === 2 && badgeOf(iceB(5), 'ice').level === 3 && badgeOf(iceB(10), 'ice').level === 4);
+    badgeOf(iceB(0.2), 'ice').level === 1 && badgeOf(iceB(1), 'ice').level === 2 && badgeOf(iceB(5), 'ice').level === 3 && badgeOf(iceB(10), 'ice').level === 4 &&
+    badgeOf(iceB(10), 'ice').description === 'Accumulo di ghiaccio su strada');
   // gelicidio: nessun L1 forzato sotto 0.1 mm/h
   const frB = (l) => SB.computeBadgeFromMetrics({ tMin: -1, precipMaxMmH: 2, liquidPrecipMaxMmH: l, elevationM: 500 }, {});
   ok('C12: gelicidio 0.1/0.5/2/5 mm/h: 0.05 -> nessun badge (non piu\' L1 forzato); 0.1 L1, 0.5 L2, 2 L3, 5 L4',
@@ -498,11 +503,12 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
 }
 
 // ===========================================================================
-// E. FINESTRA GIORNO 0 su badge E fill (store sintetico, 12:00 / 18:00 / 23:00)
+// E. VISTA GIORNO 0 = GIORNATA INTERA 00-24 (nessun taglio dall'ora corrente);
+//    VISTA ORARIA = sola ora selezionata (1.3.2.17)
 // ===========================================================================
 {
   ctx.isSviluppoActive = false; ctx.currentDay = 0; ctx.currentHour = 'all';
-  const wcA = arr(3); wcA[5] = 95; // temporale SOLO alle 05 (fuori finestra dal mezzogiorno)
+  const wcA = arr(3); wcA[5] = 95; // temporale SOLO alle 05: nella giornata intera conta sempre
   const st1 = mkStore({
     elevation: 100,
     hourly: { precipitation: arr(10), weathercode: wcA, windgusts_10m: arr(45), windspeed_10m: arr(10) },
@@ -510,49 +516,58 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
   });
   function snap(store, hh, mm) {
     setNow(at(hh, mm || 0));
+    ctx.currentHour = 'all';
     const agg = ctx.computeAggregateForStore(store);
     const risks = ctx.computeRisksForAgg(agg);
     const sum = ctx.computeZoneRiskSummary(agg);
     const fill = ctx.getMetricValue('risk', agg);
-    const badgeTop = risks.filter((r) => !r.info && r.level >= 2 && ['rain', 'wind', 'thunderstorm'].includes(r.id))
-      .reduce((m, r) => Math.max(m, r.level), 0);
-    return { agg, risks, sum, fill, badgeTop };
+    return { agg, risks, sum, fill };
+  }
+  function snapHour(store, hh, hour) {
+    setNow(at(hh, 0));
+    ctx.currentHour = String(hour);
+    const agg = ctx.computeAggregateForStore(store);
+    const risks = ctx.computeRisksForAgg(agg);
+    const fill = ctx.getMetricValue('risk', agg);
+    ctx.currentHour = 'all';
+    return { agg, risks, fill };
   }
   const s12 = snap(st1, 12, 0), s18 = snap(st1, 18, 0), s23 = snap(st1, 23, 0);
-  ok('E1: 12:00: pioggia badge = fill = 120 mm (L3), NON la cumulata giornaliera 240 (L4); codice temporale: il 95 delle 05 NON conta -> code 3',
-    s12.agg.rain === 120 && s12.fill === 3 && lv(s12.risks, 'rain') === 3 && s12.badgeTop === 3 && s12.sum.level === 3 &&
-    (s12.agg.code !== 95) && lv(s12.risks, 'thunderstorm') === 0, JSON.stringify({ rain: s12.agg.rain, fill: s12.fill, code: s12.agg.code }));
-  ok('E2: 18:00: pioggia 60 mm -> L2, badge = fill = 2, code 3 (nessun temporale nella finestra)',
-    s18.agg.rain === 60 && s18.fill === 2 && lv(s18.risks, 'rain') === 2 && s18.badgeTop === 2 && s18.sum.level === 2 && s18.agg.code !== 95);
-  ok('E3: 23:00: pioggia 10 mm (sotto 20 -> info), raffiche 45 = L1 (solo badge) -> badge>=2 = 0 = fill (nessuna incoerenza fill<badge)',
-    s23.agg.rain === 10 && s23.fill === 0 && s23.badgeTop === 0 && s23.sum.level === 0 &&
-    s23.risks.some((r) => r.id === 'rain' && r.info) && lv(s23.risks, 'wind') === 1,
-    JSON.stringify({ rain: s23.agg.rain, fill: s23.fill, badgeTop: s23.badgeTop, risks: s23.risks.map((r) => [r.id, r.level, !!r.info]) }));
-  // temporale nella finestra: 95 alle 18
+  ok('E1: vista giorno 0 INTERA 00-24: alle 12:00 pioggia 240 mm (L4), temporale 95 delle 05 conta (L2), fill 4, nessun taglio dall ora corrente',
+    s12.agg.rain === 240 && s12.fill === 4 && lv(s12.risks, 'rain') === 4 && lv(s12.risks, 'thunderstorm') === 2 &&
+    s12.sum.level === 4 && s12.agg.code === 95 && lv(s12.risks, 'wind') === 1,
+    JSON.stringify({ rain: s12.agg.rain, fill: s12.fill, code: s12.agg.code }));
+  ok('E2: 18:00 e 23:00 danno lo stesso risultato della giornata intera (fill 4, pioggia 240 L4, temporale L2)',
+    s18.fill === 4 && lv(s18.risks, 'rain') === 4 && lv(s18.risks, 'thunderstorm') === 2 &&
+    s23.fill === 4 && lv(s23.risks, 'rain') === 4 && lv(s23.risks, 'thunderstorm') === 2 && s23.agg.rain === 240);
+  const h05 = snapHour(st1, 12, 5), h12 = snapHour(st1, 12, 12);
+  ok('E3: vista oraria = sola ora scelta: ora 05 temporale L2 (code 95), ora 12 nessun temporale; pioggia oraria 10 mm (non 240)',
+    lv(h05.risks, 'thunderstorm') === 2 && lv(h12.risks, 'thunderstorm') === 0 && h12.agg.rain === 10 && h12.agg.code !== 95,
+    JSON.stringify({ h05: lv(h05.risks, 'thunderstorm'), h12: lv(h12.risks, 'thunderstorm'), rain12: h12.agg.rain }));
+  // temporale alle 18: nella vista giorno conta a ogni ora (giornata intera)
   const wcB = arr(3); wcB[18] = 95;
   const st2 = mkStore({
     elevation: 100,
     hourly: { precipitation: arr(0), weathercode: wcB, windgusts_10m: arr(0), windspeed_10m: arr(0), precipitation_probability: arr(0) },
     daily: { precipitation_sum: [0, 0, 0], weathercode: [95, 3, 3] }
   });
-  const t12 = snap(st2, 12, 0), t18 = snap(st2, 18, 0), t00 = snap(st2, 0, 0);
-  ok('E4: temporale alle 18: 12:00 -> temporale nella finestra (L2, fill 2); 18:00 -> L2; 00:00 (giorno intero) -> L2; 23:00 -> nessun temporale (finestra 23..23, il daily 95 non conta)',
-    lv(t12.risks, 'thunderstorm') === 2 && t12.fill === 2 && lv(t18.risks, 'thunderstorm') === 2 && lv(t00.risks, 'thunderstorm') === 2 &&
-    (() => { const s = snap(st2, 23, 0); return lv(s.risks, 'thunderstorm') === 0 && s.fill === 0 && s.sum.level === 0; })());
-  // temperature: finestra su tempMax/tempMin e tempRef
+  const t12 = snap(st2, 12, 0), t23 = snap(st2, 23, 0);
+  ok('E4: temporale alle 18: vista giorno 0 a 12:00 e a 23:00 -> temporale L2 e fill 2 (giornata intera)',
+    lv(t12.risks, 'thunderstorm') === 2 && t12.fill === 2 && lv(t23.risks, 'thunderstorm') === 2 && t23.fill === 2);
+  // temperature: giorno intero (min 0 alle prime 12 ore, max 10 dopo)
   const tHour = arr(10); for (let h = 0; h < 12; h++) tHour[h] = 0;
   const st3 = mkStore({
     elevation: 100,
     hourly: { temperature_2m: tHour, windgusts_10m: arr(0), windspeed_10m: arr(0), precipitation: arr(0) },
-    daily: { temperature_2m_max: [30, 30, 30], temperature_2m_min: [-5, -5, -5] }
+    daily: { temperature_2m_max: [10, 10, 10], temperature_2m_min: [0, 0, 0] }
   });
-  st3._tempRef = { elev: 100, band: 'pianura', tmax: [30, 30, 30], tmin: [-5, -5, -5], temp: tHour };
-  const f12 = snap(st3, 12, 0), f00 = snap(st3, 0, 0);
-  ok('E5: temperature nella finestra: 12:00 -> max 10 / min 10 (non 30/-5 del daily); 00:00 (giorno intero) -> 10 / 0; tempMaxRef/tempMinRef coerenti',
-    f12.agg.tempMax === 10 && f12.agg.tempMin === 10 && f12.agg.tempMaxRef === 10 && f12.agg.tempMinRef === 10 &&
-    f00.agg.tempMax === 10 && f00.agg.tempMin === 0 && f00.agg.tempMaxRef === 10 && f00.agg.tempMinRef === 0,
-    JSON.stringify({ f12: [f12.agg.tempMax, f12.agg.tempMin, f12.agg.tempMaxRef, f12.agg.tempMinRef], f00: [f00.agg.tempMax, f00.agg.tempMin, f00.agg.tempMaxRef, f00.agg.tempMinRef] }));
-  // neve/ghiaccio nella finestra: SWE in ore notturne non conta piu' dal mezzogiorno
+  st3._tempRef = { elev: 100, band: 'pianura', tmax: [10, 10, 10], tmin: [0, 0, 0], temp: tHour };
+  const f12 = snap(st3, 12, 0), f23 = snap(st3, 23, 0);
+  ok('E5: temperature nella vista giorno (12:00 e 23:00): max 10 e min 0 dell intera giornata; tempMaxRef/tempMinRef coerenti',
+    f12.agg.tempMax === 10 && f12.agg.tempMin === 0 && f12.agg.tempMaxRef === 10 && f12.agg.tempMinRef === 0 &&
+    f23.agg.tempMax === 10 && f23.agg.tempMin === 0 && f23.agg.tempMaxRef === 10 && f23.agg.tempMinRef === 0,
+    JSON.stringify({ f12: [f12.agg.tempMax, f12.agg.tempMin, f12.agg.tempMaxRef, f12.agg.tempMinRef], f23: [f23.agg.tempMax, f23.agg.tempMin] }));
+  // neve: SWE alle 05 (freddo) -> conta nella giornata intera anche alle 12:00; in vista oraria solo l'ora scelta
   const Tn = arr(-2); const Pn = arr(0); Pn[5] = 6; const Sn = arr(0); Sn[5] = 6;
   const st4 = mkStore({
     elevation: 500,
@@ -560,10 +575,15 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
     daily: { temperature_2m_max: [2, 2, 2], temperature_2m_min: [-3, -3, -3], precipitation_sum: [6, 0, 0], weathercode: [3, 3, 3] }
   });
   const n12 = snap(st4, 12, 0), n00 = snap(st4, 0, 0);
+  const bN12 = ctx.snowIceBadgeResultForAgg(n12.agg).badges.find((b) => b.id === 'snow');
   const bN00 = ctx.snowIceBadgeResultForAgg(n00.agg).badges.find((b) => b.id === 'snow');
-  ok('E6: neve nella finestra: 00:00 SWE 6 mm freddi -> snow L2 (5-15 cm); 12:00 la neve era alle 05 (fuori finestra) -> nessun badge snow',
-    !!bN00 && bN00.level === 2 && !ctx.snowIceBadgeResultForAgg(n12.agg).badges.some((b) => b.id === 'snow'),
-    JSON.stringify({ n12: ctx.snowIceBadgeResultForAgg(n12.agg).badges.map((b) => [b.id, b.level]), n00: ctx.snowIceBadgeResultForAgg(n00.agg).badges.map((b) => [b.id, b.level]) }));
+  const hn04 = snapHour(st4, 12, 4), hn05 = snapHour(st4, 12, 5);
+  ok('E6: neve nella vista giorno: 00:00 e 12:00 -> snow L2 (SWE 6 mm freddi alle 05 contano nella giornata intera); vista oraria: ora 04 (prima delle 05) -> nessuna neve, ora 05 (finestra 24h scorrevole) -> snow L2',
+    !!bN00 && bN00.level === 2 && !!bN12 && bN12.level === 2 &&
+    !ctx.snowIceBadgeResultForAgg(hn04.agg).badges.some((b) => b.id === 'snow') &&
+    (() => { const s = ctx.snowIceBadgeResultForAgg(hn05.agg).badges.find((b) => b.id === 'snow'); return !!s && s.level === 2; })(),
+    JSON.stringify({ n12: ctx.snowIceBadgeResultForAgg(n12.agg).badges.map((b) => [b.id, b.level]), hn04: ctx.snowIceBadgeResultForAgg(hn04.agg).badges.map((b) => [b.id, b.level]) }));
+  ctx.currentHour = 'all';
   setNow(at(0, 0));
 }
 
@@ -679,11 +699,11 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
     /Vento \(raffiche\), soglie valide per ogni quota: ' \+ _RTl\.windByBand\.pianura\.join\('\/'\) \+ ' km\/h \(L1\\u2192L4, soglie strette &gt;\)\. Temporali:/.test(src) &&
     !/Vento \(raffiche\) per quota del punto/.test(src) &&
     /L3 solo ambiente organizzato \(WMS\\u2265800 o SRH\\u226580\+CAPE\\u2265150 o SCP\\u22651\), nessun L4 pubblico/.test(src));
-  ok('H4: legenda nebbia: <1000 m L1 solo badge, <200/<50/<20 m e dichiarazione mono-fonte (visibility ECMWF = best_match)',
-    /WMO <1000 m = L1 solo badge; densità <200\/<50\/<20 m = L2\/L3\/L4/.test(src) &&
+  ok('H4: legenda nebbia: <1000 m L1 solo badge, <500/<50/<20 m e dichiarazione mono-fonte (visibility ECMWF = best_match)',
+    /WMO <1000 m = L1 solo badge; densità <500\/<50\/<20 m = L2\/L3\/L4/.test(src) &&
     /la visibilità di ECMWF IFS coincide con best_match: la nebbia è di fatto mono-fonte/.test(src));
-  ok('H5: RISK_DEFS: nebbia <200 fitta/<50 densa/<20 molto densa; snow_possible solo badge + solo >800 m; extreme_cold per fascia (<-20 / <-25); mesoTitle 18 m/s e 80 m2/s2',
-    /fog:\s+\{ label: 'Nebbia'[\s\S]{0,520}L1 solo badge\/lista[\s\S]{0,120}<200 m fitta, <50 m densa, <20 m molto densa/.test(src) &&
+  ok('H5: RISK_DEFS: nebbia <500 fitta/<50 densa/<20 molto densa; snow_possible solo badge + solo >800 m; extreme_cold per fascia (<-20 / <-25); mesoTitle 18 m/s e 80 m2/s2',
+    /fog:\s+\{ label: 'Nebbia'[\s\S]{0,520}L1 solo badge\/lista[\s\S]{0,120}<500 m fitta, <50 m densa, <20 m molto densa/.test(src) &&
     /snow_possible:\{ label: 'Neve possibile'[\s\S]{0,800}solo badge \(non colora la mappa\)[\s\S]{0,260}solo > 800 m/.test(src) &&
     /extreme_cold: \{ label: 'Gelo estremo'[\s\S]{0,420}< -20 C pianura\/collina <=800 m, < -25 C montagna >800 m/.test(src) &&
     /mesoTitle: 'Mesociclone previsto dal modello NWP \(SCP >= 1 o EHI >= 0,5, shear 0-6 km >= 18 m\/s, SRH 0-3 km >= 80 m2\/s2\)/.test(src));
@@ -712,15 +732,15 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
 // I. VERSIONE / RELEASE
 // ===========================================================================
 {
-  ok('I1: versione attiva 1.3.2.16 BUILD 279 (APP_FILE, APP_VERSION, APP_RELEASE_DATE, VERSION head)',
-    APP_VER === '1.3.2.16' && APP_FILE === 'mri-light-1.3.2.16.html' &&
-    src.includes("const APP_VERSION = '1.3.2.16';") &&
-    /^VERSION=1\.3\.2\.16\nBUILD=279\nDATE=2026-12-28\nAPP_FILE=mri-light-1\.3\.2\.16\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.16\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=279\nRELEASE_TYPE=release\nDATE=2026-12-28\nNOTE=Release 1\.3\.2\.16 BUILD=279/.test(versionSrc));
-  ok('I2: sw.js CACHE_NAME = mri-1.3.2.16; nessun mri-light-1.3.2.15 residuo nel build (storico nel VERSION e in APP_CHANGELOG resta)',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.16';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.15.html')) &&
-    /VERSION=1\.3\.2\.15\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=278/.test(versionSrc) && /version: '1\.3\.2\.15', date: '2026-12-28'/.test(src));
+  ok('I1: versione attiva 1.3.2.17 BUILD 280 (APP_FILE, APP_VERSION, APP_RELEASE_DATE, VERSION head)',
+    APP_VER === '1.3.2.17' && APP_FILE === 'mri-light-1.3.2.17.html' &&
+    src.includes("const APP_VERSION = '1.3.2.17';") &&
+    /^VERSION=1\.3\.2\.17\nBUILD=280\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.17\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.17\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=280\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.17 BUILD=280/.test(versionSrc));
+  ok('I2: sw.js CACHE_NAME = mri-1.3.2.17; nessun mri-light-1.3.2.16 residuo nel build (storico nel VERSION e in APP_CHANGELOG resta)',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.17';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.16.html')) &&
+    /VERSION=1\.3\.2\.16\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=279/.test(versionSrc) && /version: '1\.3\.2\.16', date: '2026-12-28'/.test(src));
   ok('I3: APP_CHANGELOG 1.3.2.9 con la revisione (tabella unica, L1 solo badge, finestra giorno 0, pannello, dati mancanti)',
     /\{ version: '1\.3\.2\.9', date: '2026-12-28', changes: \[[\s\S]{0,2600}REVISIONE DELLE SOGLIE DEI RISCHI E COERENZA[\s\S]{0,9000}TABELLA UNICA RISK_LEVEL_THRESHOLDS/.test(src));
 }
