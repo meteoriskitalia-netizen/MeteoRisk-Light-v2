@@ -59,6 +59,17 @@ CONFIG = {
         "http_timeout_s": 30,
         "download_timeout_s": 60,
         "max_download_retries": 2,
+        # 2026-12-28/29 — freschezza dell'ancora + fallback discovery bucket
+        # webp DPC: findLastProductByType puo' restare stale (cache Akamai,
+        # misurato 24-27/12) o rispondere 503 sull'URL con cache-buster
+        # (misurato 28-29/12, ancora ferma a 2026-12-28T10:10Z). Oltre
+        # `latest_product_max_age_min` l'ancora HTTP e' rifiutata; per
+        # SRI/VMI/SRT1 lo slot si cerca allora sul bucket webp pubblico con
+        # HEAD sul tile deterministico 6/34/23 (ListObjectsV2 = 403).
+        "latest_product_max_age_min": 120.0,
+        "s3_fallback_enabled": True,
+        "s3_probe_timeout_s": 8.0,
+        "s3_max_probes": 24,
         # 1.2.4.26 — download PARALLELI. Misurato il 2026-10-25 sul motore
         # reale: 6 VMI 50,15 s -> 14,12 s (3,55x), 10 CAPPI 69,97 s -> 9,75 s
         # (7,17x), zero HTTP 429 a 6 connessioni. 1 = percorso seriale storico

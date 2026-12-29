@@ -118,8 +118,16 @@ jobs:
               # L'ancora si valida contro l'orologio (solo freschezza) e si
               # ritenta con no-cache + cache-buster; se resta stale si solleva
               # -> needed=true (fail-open). Mai usare un'ancora vecchia.
+              # 2026-12-29 — FALLBACK S3: se anche i retry falliscono (stale o
+              # 503: misurato 28-29/12, ancora ferma a 2026-12-28T10:10Z e
+              # cache-buster -> Akamai 503), lo slot si cerca sul bucket webp
+              # pubblico DPC. ListObjectsV2 = 403 AccessDenied (misurato): si
+              # usa HEAD sul tile deterministico SRI/YYYY/MM/DD/HHMM/6/34/23/
+              # sri.webp (200 = slot pubblicato, Last-Modified >= slot; 403 =
+              # assente). Stessa logica di source_dpc.discover_latest_slot_via_s3.
               now_ms = int(time.time() * 1000)
               last_err = None
+              stale_err = None
               for attempt in range(3):
                   url2 = "https://radar-api.protezionecivile.it/findLastProductByType?type=SRI"
                   if attempt:
@@ -140,14 +148,72 @@ jobs:
                       continue
                   age_min = (now_ms - val) / 60000.0
                   if age_min > 120.0:
-                      last_err = ValueError("stale_latest_product:age_min=%.1f" % age_min)
+                      stale_err = ValueError("stale_latest_product:age_min=%.1f" % age_min)
+                      last_err = stale_err
                       if attempt < 2:
                           time.sleep(1.0 * (attempt + 1))
                       continue
                   latest = val
                   break
               if latest is None:
-                  raise last_err or ValueError("latest_sri_slot_unavailable")
+                  origins3 = [
+                      "https://s3-prod-dpc-radar-webp-cache.s3.eu-south-1.amazonaws.com",
+                      "https://s3-prod-dpc-radar-webp-cache.s3.dualstack.eu-south-1.amazonaws.com",
+                      "https://s3.eu-south-1.amazonaws.com/s3-prod-dpc-radar-webp-cache",
+                      "https://s3.dualstack.eu-south-1.amazonaws.com/s3-prod-dpc-radar-webp-cache",
+                  ]
+                  step_ms = 300000
+                  floor_ms = (now_ms // step_ms) * step_ms
+                  s3_err = None
+                  probes = 0
+                  for k in range(24):
+                      cand = floor_ms - k * step_ms
+                      if (now_ms - cand) / 60000.0 > 120.0:
+                          break
+                      d3 = _dt.datetime.fromtimestamp(cand / 1000.0, UTC)
+                      rel3 = "SRI/%04d/%02d/%02d/%02d%02d/6/34/23/sri.webp" % (
+                          d3.year, d3.month, d3.day, d3.hour, d3.minute)
+                      for origin3 in origins3:
+                          probes += 1
+                          try:
+                              req3 = urllib.request.Request(origin3 + "/" + rel3, method="HEAD")
+                              with urllib.request.urlopen(req3, timeout=8) as resp3:
+                                  lm3 = resp3.headers.get("Last-Modified")
+                                  ok_lm = True
+                                  if lm3:
+                                      try:
+                                          lmd = _dt.datetime.strptime(lm3, "%a, %d %b %Y %H:%M:%S %Z").replace(tzinfo=UTC)
+                                          ok_lm = int(lmd.timestamp() * 1000) >= cand - 60000
+                                      except Exception:
+                                          ok_lm = True
+                                  if ok_lm:
+                                      latest = cand
+                                      print("[gate] S3 tile probe: latest_sri_slot=%s (source: s3_tile_probe, reason: %s, probes=%d, last_modified=%s)" % (
+                                          _dt.datetime.fromtimestamp(cand / 1000.0, UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                          "http_stale" if stale_err is not None else "http_error",
+                                          probes, lm3))
+                                  break
+                          except urllib.error.HTTPError as exc:
+                              if exc.code in (403, 404):
+                                  break
+                              s3_err = "http_%d" % exc.code
+                              continue
+                          except Exception as exc:
+                              s3_err = exc.__class__.__name__
+                              continue
+                      if latest is not None:
+                          break
+                  if latest is None:
+                      parts3 = []
+                      if stale_err is not None:
+                          parts3.append(str(stale_err))
+                      if last_err is not None and str(last_err) not in parts3:
+                          parts3.append(str(last_err))
+                      if not parts3:
+                          parts3.append("latest_sri_slot_unavailable")
+                      parts3.append("s3_fallback:%s" % (
+                          s3_err or ("no_fresh_slot:probes=%d" % probes)))
+                      raise ValueError(" | ".join(parts3))
               if not isinstance(pub, dict):
                   needed, reason = True, "published_missing"
               elif not pub.get("available"):
@@ -166,6 +232,7 @@ jobs:
                   else:
                       needed, reason = True, "new_sri_slot"
           except Exception as exc:
+              print("[gate] eccezione: %s: %s" % (exc.__class__.__name__, exc))
               needed, reason = True, "gate_error:%s" % exc.__class__.__name__
           iso = lambda ms: _dt.datetime.fromtimestamp(ms / 1000.0, UTC).strftime("%Y-%m-%dT%H:%M:%SZ") if ms else ""
           print("[gate] latest_sri_slot=%s published_source_slot=%s -> needed=%s (%s)" % (

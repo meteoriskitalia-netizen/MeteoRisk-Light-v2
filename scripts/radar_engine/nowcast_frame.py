@@ -106,9 +106,23 @@ def parse_iso_ms(value):
     return int(dt.timestamp() * 1000)
 
 
+def _discover_sri_slot_via_s3(now_ms, max_age_min=120.0):
+    """Fallback discovery slot SRI dal bucket webp DPC (stdlib-only).
+
+    Delega a source_dpc.discover_latest_slot_via_s3: HEAD sul tile
+    deterministico SRI/YYYY/MM/DD/HHMM/6/34/23/sri.webp (ListObjectsV2 sul
+    bucket e' 403 AccessDenied, misurato 2026-12-29). Import locale: il gate
+    --gate-only resta senza numpy/rasterio (source_dpc+models sono stdlib).
+    """
+    from radar_engine import source_dpc
+    eff_age = 120.0 if max_age_min is None else max_age_min
+    return source_dpc.discover_latest_slot_via_s3(
+        "SRI", now_ms=now_ms, max_age_min=eff_age)
+
+
 def latest_sri_slot_ms(api_base=None, origin=None, timeout_s=20,
                        max_age_min=120.0, retries=3, retry_wait_s=1.0,
-                       now_ms=None, sleeper=None):
+                       now_ms=None, sleeper=None, s3_fallback=True):
     """Ultimo slot SRI pubblicato da DPC (findLastProductByType?type=SRI).
 
     2026-12-28 — CACHE STALE: la risposta DPC puo' arrivare dalla cache
@@ -117,8 +131,14 @@ def latest_sri_slot_ms(api_base=None, origin=None, timeout_s=20,
     nowcast pubblicato con quell'ancora vecchia e decideva needed=false
     (stallo di ~18 min misurato il 27/12 21:44->22:02). Qui si valida
     l'ancora contro l'orologio (solo freschezza, mai per inventare lo slot) e
-    si ritenta con no-cache + cache-buster `&_=<epoch_ms>`. Se resta stale
-    solleva: il chiamante fa fail-open (needed=true).
+    si ritenta con no-cache + cache-buster `&_=<epoch_ms>`.
+
+    2026-12-29 — FALLBACK S3: se DOPO i retry l'API HTTP e' ancora stale o
+    risponde 503 (misurato: ancora ferma a 2026-12-28T10:10Z, cache-buster ->
+    Akamai 503), si cerca lo slot sul bucket webp DPC con HEAD sul tile
+    deterministico (`_discover_sri_slot_via_s3`). Se nessuno slot fresco e'
+    trovato ne' via HTTP ne' via S3 si solleva: il chiamante fa fail-open
+    (needed=true). `s3_fallback=False` disattiva il fallback (test/replay).
     """
     base = (api_base or DPC_BASE).rstrip("/")
     attempts = max(1, int(retries))
@@ -126,6 +146,7 @@ def latest_sri_slot_ms(api_base=None, origin=None, timeout_s=20,
     wait_fn = sleeper or time.sleep
     now = int(time.time() * 1000) if now_ms is None else int(now_ms)
     last_err = None
+    stale_err = None
     for attempt in range(attempts):
         url = base + "/findLastProductByType?type=SRI"
         if attempt:
@@ -154,13 +175,44 @@ def latest_sri_slot_ms(api_base=None, origin=None, timeout_s=20,
             continue
         age_min = (now - ms) / 60000.0
         if max_age_min is not None and max_age_min > 0 and age_min > max_age_min:
-            last_err = ValueError(
+            stale_err = ValueError(
                 "stale_latest_product:age_min=%.1f" % age_min)
+            last_err = stale_err
             if attempt + 1 < attempts and wait_s > 0:
                 wait_fn(wait_s * (attempt + 1))
             continue
         return ms
-    raise last_err or ValueError("latest_sri_slot_unavailable")
+
+    if s3_fallback:
+        try:
+            disc = _discover_sri_slot_via_s3(now, max_age_min=max_age_min)
+        except Exception as s3_exc:
+            parts = []
+            if stale_err is not None:
+                parts.append(str(stale_err))
+            if last_err is not None and str(last_err) not in parts:
+                parts.append(str(last_err))
+            if not parts:
+                parts.append("latest_sri_slot_unavailable")
+            parts.append("s3_fallback:%s" % s3_exc)
+            raise ValueError(" | ".join(parts))
+        lm = disc.get("last_modified_ms")
+        print("[INFO] latest_sri_slot_ms: slot %s from s3_tile_probe "
+              "(source: s3_tile_probe, reason: %s, probes=%s, "
+              "last_modified=%s)"
+              % (iso_from_ms(disc["time_ms"]),
+                 "http_stale" if stale_err is not None else "http_error",
+                 disc.get("probes"),
+                 iso_from_ms(lm) if lm is not None else "n/a"))
+        return int(disc["time_ms"])
+
+    parts = []
+    if stale_err is not None:
+        parts.append(str(stale_err))
+    if last_err is not None and str(last_err) not in parts:
+        parts.append(str(last_err))
+    raise ValueError(" | ".join(parts) if parts
+                     else "latest_sri_slot_unavailable")
 
 
 def gate_decision(published, latest_slot_ms):

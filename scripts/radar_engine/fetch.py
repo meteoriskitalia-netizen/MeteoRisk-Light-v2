@@ -164,12 +164,17 @@ def plan_window(config, product=None, max_frames=None, anchor_ms=None):
         # 2026-12-28: `latest_product_max_age_min` (default 120 nel modulo)
         # attiva il controllo di freschezza sull'ancora + retry con
         # cache-buster (cache stale Akamai misurata il 24-27/12/2026).
+        # 2026-12-29: se anche i retry falliscono (stale o 503), per SRI/VMI/
+        # SRT1 si scopre lo slot dal bucket webp DPC (source=s3_tile_probe).
         latest = source_dpc.get_latest_product(
             product,
             api_base=src.get("api_base"),
             origin=src.get("origin_header"),
             timeout_s=src.get("http_timeout_s", 30),
             max_age_min=src.get("latest_product_max_age_min"),
+            s3_fallback=src.get("s3_fallback_enabled", None),
+            s3_timeout_s=src.get("s3_probe_timeout_s"),
+            s3_max_probes=src.get("s3_max_probes"),
         )
         period_s = latest.period_s
         anchor = latest.time_ms

@@ -57,6 +57,12 @@ cadenza 5 minuti) deve ripartire ad **ogni nuovo frame**, non solo al run di
   Ogni errore di rete del gate vale `needed=true` (fail-open); lo script
   ricontrolla dopo il checkout (`--skip-if-unchanged`). Fetch SRI fallito o
   < 3 frame -> `changed=false`, il nowcast pubblicato NON viene toccato.
+  **Dal 2026-12-29** se l'ancora HTTP e' stale o in errore (cache Akamai o
+  503 sul cache-buster) il gate e `latest_sri_slot_ms` usano il fallback
+  `source_dpc.discover_latest_slot_via_s3`: HEAD sul tile deterministico
+  `SRI/YYYY/MM/DD/HHMM/6/34/23/sri.webp` del bucket webp pubblico (200 = slot
+  pubblicato, `Last-Modified` come verifica; ListObjectsV2 e' 403
+  AccessDenied). Dettagli e misure in `docs/RADAR_SLOT_DISCOVERY.md`.
 
 **Trigger del workflow (misurati il 2026-12-19):**
 

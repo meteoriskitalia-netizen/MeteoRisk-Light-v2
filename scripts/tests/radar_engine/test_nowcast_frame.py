@@ -169,8 +169,11 @@ def test_latest_sri_slot_ms_all_stale_raises_fail_open_input(monkeypatch):
                                         "period": "PT5M"}]})
 
     monkeypatch.setattr(nfrm.urllib.request, "urlopen", _fake_urlopen)
+    # 2026-12-29: il fallback S3 e' attivo di default; qui si isola il solo
+    # percorso HTTP (il fallback ha i suoi test dedicati).
     with pytest.raises(Exception) as exc:
-        nfrm.latest_sri_slot_ms(now_ms=T0 + STEP_MS, retry_wait_s=0)
+        nfrm.latest_sri_slot_ms(now_ms=T0 + STEP_MS, retry_wait_s=0,
+                                s3_fallback=False)
     assert "stale_latest_product" in str(exc.value)
     assert len(calls) == 3
 

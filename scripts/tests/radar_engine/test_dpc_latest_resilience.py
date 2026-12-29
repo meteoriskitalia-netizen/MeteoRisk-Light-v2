@@ -16,6 +16,10 @@ Copre:
   - download_product: POST 5xx -> nuovo POST; GET fallito (HTTP 403) -> nuovo
     POST con NUOVA URL pre-firmata; 404 non viene ritentato;
   - messaggio d'errore download con status HTTP (http_403).
+
+2026-12-29: il fallback S3 (bucket webp DPC) e i casi HTTP stale/503 + S3
+sono coperti in test_s3_slot_fallback.py; qui il percorso HTTP puro si isola
+con s3_fallback=False dove serve.
 """
 import json
 import os
@@ -92,10 +96,13 @@ def test_get_latest_product_all_stale_raises_source_error(monkeypatch):
         return _payload(STALE)
 
     monkeypatch.setattr(source_dpc, "_http_json", fake_http_json)
+    # 2026-12-29: il fallback S3 e' attivo di default per SRI/VMI/SRT1; qui si
+    # isola il solo percorso HTTP (il fallback ha i suoi test dedicati).
     with pytest.raises(models.SourceError) as exc:
         source_dpc.get_latest_product("VMI", now_ms=NOW,
                                       retries=3, retry_wait_s=0,
-                                      sleeper=lambda *_: None)
+                                      sleeper=lambda *_: None,
+                                      s3_fallback=False)
     msg = str(exc.value)
     assert msg.startswith("stale_latest_product:")
     assert "2026-12-14T21:10:00Z" in msg
