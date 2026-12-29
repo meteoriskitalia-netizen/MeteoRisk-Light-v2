@@ -25,7 +25,7 @@ function cssRule(selector) {
   return m ? m[2] : '';
 }
 
-ok('A1: versione 1.3.2.22 (BUILD 285)', APP_VER === '1.3.2.22', APP_VER);
+ok('A1: versione 1.3.2.23 (BUILD 286)', APP_VER === '1.3.2.23', APP_VER);
 
 const container = cssRule('.container');
 ok('A2: .container usa grid-template-columns: minmax(0, 1fr) 400px (non piu' + "'" + ' il track 1fr che cresce al min-content)',

@@ -468,6 +468,13 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         .live-hint { font-size: 10px; color: #64748b; line-height: 1.4; font-style: italic; }
 
         .metric-tabs { max-width: 1200px; margin: 0 auto 14px auto; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+        /* 1.3.2.23 - sotto-selettori metric-specific dentro #metric-select-row,
+           subito dopo #metric-select: stessa riga su desktop, a capo su mobile
+           (nessun overflow orizzontale della pagina). */
+        #metric-select-row > select.tool-btn { min-width: 0; max-width: 100%; }
+        @media (max-width: 767px) {
+            #metric-select-row { flex-wrap: wrap; row-gap: 6px; overflow-x: visible; }
+        }
         .metric-tab { flex-shrink: 0; background: #1e293b; border: 1px solid #334155; color: #94a3b8; padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
         .metric-tab.active { background: #0284c7; color: #fff; border-color: #0284c7; }
         /* DPC radar: Tile CANVAS con ricolorazione PER PRODOTTO (1.3.0.53: la
@@ -2735,23 +2742,8 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             <option value="eumetsat_airmass">EUMETSAT / Airmass RGB</option>
             <option value="eumetsat_geocolour">EUMETSAT / Geo Colour RGB</option>
         </select>
-        <select id="thermalrisk-index-select" class="tool-btn" onchange="selectThermalRiskIndex(this.value)" title="Scegli l'indice del rischio termico: Heat Index, Humidex o Wind Chill" style="font-size:11px; display:none; flex-shrink:0">
-            <option value="heatindex">🌡️ Heat Index (NOAA)</option>
-            <option value="humidex">💧 Humidex (Canada)</option>
-            <option value="windchill">❄️ Wind Chill (WCT)</option>
-        </select>
-        <select id="conv-shear-select" class="tool-btn" onchange="selectConvCategory(this.value)" title="Scegli la categoria convettiva da colorare sulla mappa" style="font-size:11px; display:none; flex-shrink:0">
-            <option value="no">⚡ Conv. Senza shear</option>
-            <option value="yes">⚡ Conv. Con shear</option>
-            <option value="thunderprob">🌩️ Potenziale temporalesco</option>
-            <option value="mesocicloni">🌀 Mesocicloni</option>
-            <option value="vorticosi">🌪️ Vortici</option>
-            <option value="downburst">⬇️ Downburst</option>
-        </select>
-        <select id="hail-level-select" class="tool-btn" onchange="selectHailLevel(this.value)" title="Indice euristico del potenziale grandine: non è una probabilità calibrata" style="font-size:11px; display:none; flex-shrink:0">
-            <option value="prob">🧊 Potenziale grandine (indice)</option>
-            <option value="size">🧊 Dimensione grandine (stima)</option>
-        </select>
+        <!-- 1.3.2.23 - #thermalrisk-index-select, #conv-shear-select e #hail-level-select
+             spostati dentro #metric-select-row, subito dopo #metric-select. -->
         <!-- RIMOSSO: #dpc-alert-select e toggleDpcAlert(). La funzione "domani"
              e' assorbita dalla .day-selector globale (Oggi/Domani/Dopodomani). -->
     </div>
@@ -3335,6 +3327,25 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
              per provincia; i vecchi alias a «risk» mostravano la mappa del rischio
              con etichetta fuorviante. Restano nei dati radar e nel profilo
              Nuovi Indici. -->
+    </select>
+    <!-- 1.3.2.23 - sotto-selettori metric-specific accanto a #metric-select (stessi id,
+         opzioni, onchange, title): visibilita' governata da syncMetricSubcontrols(). -->
+    <select id="thermalrisk-index-select" class="tool-btn" onchange="selectThermalRiskIndex(this.value)" title="Scegli l'indice del rischio termico: Heat Index, Humidex o Wind Chill" style="font-size:11px; display:none; flex-shrink:0">
+        <option value="heatindex">🌡️ Heat Index (NOAA)</option>
+        <option value="humidex">💧 Humidex (Canada)</option>
+        <option value="windchill">❄️ Wind Chill (WCT)</option>
+    </select>
+    <select id="conv-shear-select" class="tool-btn" onchange="selectConvCategory(this.value)" title="Scegli la categoria convettiva da colorare sulla mappa" style="font-size:11px; display:none; flex-shrink:0">
+        <option value="no">⚡ Conv. Senza shear</option>
+        <option value="yes">⚡ Conv. Con shear</option>
+        <option value="thunderprob">🌩️ Potenziale temporalesco</option>
+        <option value="mesocicloni">🌀 Mesocicloni</option>
+        <option value="vorticosi">🌪️ Vortici</option>
+        <option value="downburst">⬇️ Downburst</option>
+    </select>
+    <select id="hail-level-select" class="tool-btn" onchange="selectHailLevel(this.value)" title="Indice euristico del potenziale grandine: non è una probabilità calibrata" style="font-size:11px; display:none; flex-shrink:0">
+        <option value="prob">🧊 Potenziale grandine (indice)</option>
+        <option value="size">🧊 Dimensione grandine (stima)</option>
     </select>
     <span id="metric-select-reason" style="font-size:10px;color:#64748b;white-space:nowrap;display:none;" title="Attiva «Rischio» per poter scegliere una metrica"></span>
 </div>
@@ -5616,9 +5627,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.22';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.23';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-29';
     const APP_CHANGELOG = [
+{ version: '1.3.2.23', date: '2026-12-29', changes: [
+"FIX CLIENT (1.3.2.23, BUILD 286): TRE CORREZIONI. (1) RADAR PLAYER -> ALTRO PRODOTTO: in productDefs() gli off di radar, satellite e radar-player sono ora guardati (prima off === toggle, non idempotente) e selectProduct() spegne prima activeProductId e poi rivaluta defs[id].on() per ciascun altro def: dopo Radar Player -> Mappa dei rischi / Piogge previste / Mappe previsionali / Teleconnessioni / Pannello LIVE non restano piu' satellite e radar accesi e il player sincronizzato non anima piu' satellite+radar al posto delle piogge; difesa in profondita' in snowMapActivate() (ferma toggleSyncPlay e spegne radar/satellite se attivi). (2) SOTTO-SELETTORI METRIC-SPECIFIC: #thermalrisk-index-select, #conv-shear-select e #hail-level-select spostati da .map-toolbar-scroll dentro #metric-select-row subito dopo #metric-select (stessi id, opzioni, onchange, title); CSS #metric-select-row > select.tool-btn { min-width:0; max-width:100% } e su <=767px flex-wrap con row-gap 6px e overflow-x visible (stessa riga su desktop, a capo nella riga metrica su mobile); nuova syncMetricSubcontrols() chiamata da selectMetric, syncDevRiskControls e toggleSviluppo: ognuno visibile SOLO per la sua metrica (Heat Index non sempre; rimosso il quirk Sviluppo che mostrava conv/hail anche fuori metrica). (3) SLIDER MARE: nuovo mareFirstUsefulStep(steps, now) = primo indice con t >= now - 5 min (se nessuno, ultimo); mareApplyLayer imposta slider.min = minIdx e clampa idx >= minIdx; clamp anche in mareStepBy e mareOnStepInput; pulsante prev disabilitato a stepIdx <= minIdx; mareLayerInfoText parte da steps[minIdx] (non da steps[0]); il passo iniziale resta il piu' vicino a adesso (mai < minIdx); protegge anche da manifest vecchi rimasti in cache. File: mri-light-1.3.2.23.html (rimosso mri-light-1.3.2.22.html), VERSION BUILD=286, sw.js CACHE_NAME=mri-1.3.2.23; nuovi test scripts/tests/test_radarplayer_reset_13223.mjs e scripts/tests/test_metric_subcontrols_13223.mjs; aggiornato test_mare_rischi_13219.mjs (min/clamp/prev/info + dati filtrati dal workflow) e test pinned di versione. Non toccati: simple/, mare/, engine, dati."
+] },
 { version: '1.3.2.22', date: '2026-12-29', changes: [
 "B3 - RESET DEL NOWCAST A +30 MINUTI (1.3.2.22, BUILD 285). SEMANTICA: la timeline resta piena (18 lead, 5..90 min, passo 5); lead <= 30 = previsione del run corrente (ancora = source_slot), lead > 30 = campo ri-ancorato all'osservazione piu' recente disponibile (<= valid_time - 30): a ogni nuovo slot SRI (5 min) il nowcast viene ricalcolato e il lead effettivo per lo stesso valid_time scende (reset = refresh, non previsione a 60/90 min). MOTIVO (misura, work_smallwins/REPORT_SMALLWINS.md, protocollo 2026-12-12, 20 ancore di cui 19 informative, sm20): CSI 0,5 mm/h reset-continuous a +45 0,4019->0,6308 (+0,2289, IC90 [0,2057;0,2585], 19+/0-), +60 0,3148->0,4641 (+0,1493), +75 +0,1217, +90 +0,0911 (ci90 esclude 0 a +45 e +60). ENGINE: nowcast_field.py pubblica il blocco `reanchor` (window_min 30, policy latest_available_observation, anchor, standard_leads 5..30, reanchored_leads 35..90, measured con i numeri del report, reference docs/NOWCAST_REANCHOR.md) e per ogni lead > 30 `reanchored: true`, `anchored_at` (ancora del campo = source_slot), `reset_anchor_at` (= valid_time - 30 min, l'osservazione a cui l'orario sara' ri-ancorato quando disponibile); blocco presente anche in unavailable (applied false). config.py: nowcast_reanchor_window_min 30. Nuovo docs/NOWCAST_REANCHOR.md. CLIENT: etichetta frame `+N min · HH:MM · ri-ancorato HH:MM UTC` (ancora UTC del campo mostrato), vista intensita' `Intensita · +N min · ri-ancorato HH:MM UTC - aggiornamento sull'ultima osservazione, non una previsione a 60/90 min` e frequenza ensemble con la stessa dicitura prima di `incertezza del moto`; legenda titolo ensemble con ri-ancorato; badge `#nowcast-reanchor-badge` (regime del frame, visibile oltre +30); nota di legenda `#nowcast-reanchor-note` con regola e misure dal payload; caption e option #product-select aggiornati; il refresh del payload conserva il VALID_TIME del frame selezionato (non il lead: nowcastNearestIndexByUnix) cosi' lo stesso orario viene ri-ancorato con lead piu' corto; N1 browser: lead client 5..30 standard, 35..60 ri-ancorati allo slot client L, lead server rimappati (valid_time > L+60) ri-ancorati allo source_slot server. File: mri-light-1.3.2.22.html (rimosso mri-light-1.3.2.21.html), VERSION BUILD=285, sw.js CACHE_NAME=mri-1.3.2.22; nuovo test scripts/tests/test_nowcast_reanchor_13222.mjs; aggiornati test_nowcast_field.py (test reanchor), test_nowcast_lead_steps, test_nowcast_client_1320/1321/1322, test_nowcast_vista_1331, test_nowcast_prob_auto e i test pinned di versione. Non toccati: nowcast_reliability.json, nowcast_ensemble.py, nowcast_verify/ledger, workflow, simple/, mare/, dati."
 ] },
@@ -33102,7 +33116,7 @@ function productDefs() {
     return {
         'forecast-maps': { run: toggleForecastMaps, off: toggleForecastMaps, dev: false,
             on: function () { var p = document.getElementById('forecast-maps-panel'); return !!(p && p.classList.contains('active')); }, label: 'Mappe previsionali' },
-        'radar-player':  { run: toggleRadarPlayer, off: toggleRadarPlayer, dev: false,
+        'radar-player':  { run: toggleRadarPlayer, off: function () { if (isRadarPlayerActive) toggleRadarPlayer(); }, dev: false,
             on: function () { return isRadarPlayerActive; }, label: 'Radar Player' },
         /* 1.3.0.77 - Nowcast pioggia: PRODOTTO dedicato (overlay + player a frame +
            legenda), non un layer. Accendendolo spegne radar live, satellite e
@@ -33125,9 +33139,13 @@ function productDefs() {
                 if (typeof syncProductUI === 'function') syncProductUI();
             },
             dev: false, on: function () { return activeProductId === 'rischi'; }, label: 'Mappa dei rischi' },
-        'radar':         { run: toggleRadar, off: toggleRadar, dev: false,
+        // 1.3.2.23 - off GUARDATO: toggleRadar/toggleSatellite sono toggle (non
+        // idempotenti). Senza guardia, dopo lo spegnimento di Radar Player (che
+        // spegne gia' radar e satellite) off li RIACCENDEVA (Radar Player ->
+        // Mappa dei rischi / Piogge previste / Mappe previsionali / Teleconn).
+        'radar':         { run: toggleRadar, off: function () { if (isRadarActive) toggleRadar(); }, dev: false,
             on: function () { return isRadarActive; }, label: 'Radar Timeline' },
-        'satellite':     { run: toggleSatellite, off: toggleSatellite, dev: false,
+        'satellite':     { run: toggleSatellite, off: function () { if (isSatelliteActive) toggleSatellite(); }, dev: false,
             on: function () { return isSatelliteActive; }, label: 'Satellite' },
         'forecast':      { run: toggleForecast, off: toggleForecast, dev: false,
             on: function () { return forecastActive; }, label: 'Previsioni' },
@@ -33318,19 +33336,23 @@ function selectProduct(v) {
         if (sel0) sel0.value = '';
         return;
     }
-    // ESCLUSIVITA': spegne il prodotto ricordato e qualunque altro sia ancora
-    // acceso (per esempio se l'utente lo ha acceso dal vecchio pulsante).
-    var ids = Object.keys(defs);
-    var toOff = [];
-    for (var i = 0; i < ids.length; i++) {
-        var id = ids[i];
-        if (id === v) continue;
-        if (id === activeProductId) { toOff.push(id); continue; }
-        try { if (defs[id].on()) toOff.push(id); } catch (e) { }
-    }
+    // ESCLUSIVITA' (1.3.2.23): spegne PRIMA il prodotto ricordato e poi rivaluta
+    // on() per ciascun altro def: gli off di radar/satellite/radar-player sono
+    // guardati e il primo spegnimento puo' avere gia' spento i loro layer. La
+    // vecchia lista calcolata prima riaccendeva i toggle (Radar Player ->
+    // Mappa dei rischi / Piogge previste / Mappe previsionali / Teleconn).
+    var prevActive = activeProductId;
     productSwitchInProgress = true;
     try {
-        for (var k = 0; k < toOff.length; k++) productOff(toOff[k]);
+        if (prevActive && prevActive !== v) productOff(prevActive);
+        var ids = Object.keys(defs);
+        for (var i = 0; i < ids.length; i++) {
+            var id = ids[i];
+            if (id === v || id === prevActive) continue;
+            var stillOn = false;
+            try { stillOn = !!defs[id].on(); } catch (e) { }
+            if (stillOn) productOff(id);
+        }
     } finally { productSwitchInProgress = false; }
     activeProductId = '';
     var alreadyOn = false;
@@ -33750,6 +33772,12 @@ function snowMapClearPresetUI() {
 }
 function snowMapActivate() {
     if (typeof isFeatureEnabled === 'function' && !isFeatureEnabled('forecastMaps')) return;
+    // 1.3.2.23 - difesa in profondita': "Piogge previste" non convive con il
+    // player sincronizzato radar/satellite (es. toggle acceso a mano prima di
+    // passare al prodotto rischi): ferma il play e spegne i layer attivi.
+    if (typeof isSyncPlaying !== 'undefined' && isSyncPlaying && typeof toggleSyncPlay === 'function') toggleSyncPlay();
+    if (typeof isRadarActive !== 'undefined' && isRadarActive && typeof toggleRadar === 'function') toggleRadar();
+    if (typeof isSatelliteActive !== 'undefined' && isSatelliteActive && typeof toggleSatellite === 'function') toggleSatellite();
     if (snowMapActive) { snowMapApplyPresetUI(); return; }
     // Stato precedente del pannello: ripristinato all'uscita.
     snowMapPrevPreset = {
@@ -33936,9 +33964,32 @@ function toggleForecastMaps() {
         var show = !!(isSviluppoActive && activeProductId === 'rischi');
         var mw = document.getElementById('weather-model-wrapper');
         if (mw) mw.style.display = show ? 'flex' : 'none';
-        var csSel = document.getElementById('conv-shear-select');
-        if (csSel) csSel.style.display = show ? '' : 'none';
+        // 1.3.2.23 - i sotto-selettori metric-specific seguono SOLO la loro metrica
+        // (niente piu' conv/hail visibili con Sviluppo ON fuori dalla loro metrica).
+        syncMetricSubcontrols();
         syncNewIndexMetricOptions();   // 1.3.0.18: indici solo con Sviluppo + rischi
+    }
+    // 1.3.2.23 - UNICO punto di visibilita' dei tre sotto-selettori della riga
+    // metrica (#metric-select-row, subito dopo #metric-select): ognuno compare
+    // SOLO per la propria metrica.
+    //   thermalrisk -> #thermalrisk-index-select (anche senza Sviluppo)
+    //   conv        -> #conv-shear-select      (solo con Sviluppo ON)
+    //   hail        -> #hail-level-select      (solo con Sviluppo ON)
+    function syncMetricSubcontrols() {
+        var m = (typeof currentMetric !== 'undefined') ? currentMetric : 'risk';
+        var dev = (typeof isSviluppoActive !== 'undefined' && !!isSviluppoActive);
+        var tr = document.getElementById('thermalrisk-index-select');
+        if (tr) tr.style.display = (m === 'thermalrisk') ? '' : 'none';
+        var cs = document.getElementById('conv-shear-select');
+        if (cs) {
+            cs.style.display = (dev && m === 'conv') ? '' : 'none';
+            if (m === 'conv' && typeof convCategory !== 'undefined') cs.value = convCategory;
+        }
+        var hl = document.getElementById('hail-level-select');
+        if (hl) {
+            hl.style.display = (dev && m === 'hail') ? '' : 'none';
+            if (m === 'hail' && typeof hailLevel !== 'undefined') hl.value = hailLevel;
+        }
     }
     // 1.3.0.18 - PUNTO DI ACCESSO dei quattro indici (WMAXSHEAR/SCP/SHIP/HSLC).
     // Nessun calcolo nuovo e nessun handler eliminato: le voci vivono nel
@@ -34053,7 +34104,7 @@ function toggleForecastMaps() {
         }
         var hlSel = document.getElementById('hail-level-select');
         if (hlSel) {
-            hlSel.style.display = isSviluppoActive ? '' : 'none';
+            // 1.3.2.23 - la visibilita' la decide syncMetricSubcontrols() (solo metrica hail).
             if (!isSviluppoActive && hailLevel !== 'prob') { hailLevel = 'prob'; hlSel.value = 'prob'; }
         }
         // Switch "dedicati": "Sfumatura" (V1/V2/V3) accessibile SOLO in Sviluppo.
@@ -34103,6 +34154,7 @@ function toggleForecastMaps() {
                 delete window.__METEORISK_DEBUG__;
             }
         }
+        syncMetricSubcontrols(); // 1.3.2.23: visibilita' sotto-selettori solo per la loro metrica
         syncDevRiskControls();   // 1.3.0.17: gate contestuale (Sviluppo ON + prodotto rischi)
         // 1.3.0.77 - il gate del nowcast pioggia dipende da Sviluppo: spegnendo lo
         // switch la voce sparisce dalla tendina se i dati non superano il gate pubblico.
@@ -43682,9 +43734,12 @@ function renderContinuousOverlay() {
     function mareLayerOptionLabel(l) {
         return (l.label || l.id) + ' \u2014 ' + (l.model || '') + (l.forcing ? ' (' + l.forcing + ')' : '') + ' [' + (l.unit || '') + ']';
     }
-    function mareLayerInfoText(l, man) {
+    function mareLayerInfoText(l, man, nowMs) {
         var steps = (l && l.steps) || [];
-        var first = steps.length ? mareParseMs(steps[0].t) : mareParseMs(l && l.start);
+        // 1.3.2.23 - l'intervallo mostrato parte dal primo passo utile (>= now-5min),
+        // non da steps[0]: il manifest puo' essere vecchio in cache.
+        var firstIdx = steps.length ? mareFirstUsefulStep(steps, nowMs) : -1;
+        var first = (firstIdx >= 0 && steps[firstIdx]) ? mareParseMs(steps[firstIdx].t) : mareParseMs(l && l.start);
         var last = steps.length ? mareParseMs(steps[steps.length - 1].t) : mareParseMs(l && l.end);
         var miss = (l && l.missing && l.missing.length) ? ' \u00b7 ' + l.missing.length + ' passi mancanti' : '';
         return (l.label || l.id) + ' \u00b7 ' + (l.model || '') + (l.forcing ? ' (' + l.forcing + ')' : '') + ' \u00b7 ' + steps.length + ' passi orari \u00b7 dal ' + mareFmtFull(first) + ' al ' + mareFmtFull(last) + ' Europe/Rome \u00b7 orizzonte pubblicato da MeteoHub (~2-4 giorni, non 7)' + miss;
@@ -43705,6 +43760,19 @@ function renderContinuousOverlay() {
             if (d < bestD) { bestD = d; best = i; }
         }
         return best;
+    }
+    // 1.3.2.23 - primo passo utile dello slider: t >= now - 5 min (se nessuno,
+    // l'ultimo disponibile). Protegge anche da manifest vecchi rimasti in cache:
+    // lo slider non parte piu' da steps[0] (giorni fa) ma dal primo passo utile.
+    function mareFirstUsefulStep(steps, nowMs) {
+        if (!steps || !steps.length) return -1;
+        var now = mareIsNum(nowMs) ? nowMs : Date.now();
+        var cutoff = now - 5 * 60 * 1000;
+        for (var i = 0; i < steps.length; i++) {
+            var t = mareParseMs(steps[i].t);
+            if (t !== null && t >= cutoff) return i;
+        }
+        return steps.length - 1;
     }
     function mareStepLabel(iso) {
         var ms = mareParseMs(iso);
@@ -43730,9 +43798,11 @@ function renderContinuousOverlay() {
         var step = steps[mareState.stepIdx];
         var lab = document.getElementById('mare-time-label');
         if (lab) lab.textContent = step ? mareStepLabel(step.t) : '-';
+        var minIdx = mareFirstUsefulStep(steps, Date.now());
+        if (minIdx < 0) minIdx = 0;
         var prev = document.getElementById('mare-prev-btn');
         var next = document.getElementById('mare-next-btn');
-        if (prev) prev.disabled = !steps.length || mareState.stepIdx <= 0;
+        if (prev) prev.disabled = !steps.length || mareState.stepIdx <= minIdx;
         if (next) next.disabled = !steps.length || mareState.stepIdx >= steps.length - 1;
     }
     function mareUpdateOverlayStep() {
@@ -43794,17 +43864,23 @@ function renderContinuousOverlay() {
         var sel = document.getElementById('mare-layer-select');
         if (sel && sel.value !== l.id) sel.value = l.id;
         var steps = l.steps || [];
+        var nowMs = Date.now();
+        // 1.3.2.23 - slider minimo = primo passo utile (t >= now-5min); il passo
+        // iniziale resta il piu' vicino a adesso, ma mai prima di minIdx.
+        var minIdx = mareFirstUsefulStep(steps, nowMs);
+        if (minIdx < 0) minIdx = 0;
         var stored = Object.prototype.hasOwnProperty.call(mareState.stepByLayer, l.id) ? mareState.stepByLayer[l.id] : null;
         var idx;
-        if (pickNearest || !mareIsNum(stored)) idx = marePickDefaultStep(steps, Date.now());
+        if (pickNearest || !mareIsNum(stored)) idx = marePickDefaultStep(steps, nowMs);
         else idx = Math.max(0, Math.min(steps.length - 1, Math.round(stored)));
+        if (idx < minIdx) idx = minIdx;
         if (idx < 0) idx = 0;
         mareState.stepIdx = idx;
         if (steps.length) mareState.stepByLayer[l.id] = idx;
         var slider = document.getElementById('mare-time-slider');
         if (slider) {
-            slider.min = '0';
-            slider.max = String(Math.max(0, steps.length - 1));
+            slider.min = String(minIdx);
+            slider.max = String(Math.max(minIdx, steps.length - 1));
             slider.value = String(idx);
             slider.disabled = steps.length < 2;
         }
@@ -43825,7 +43901,9 @@ function renderContinuousOverlay() {
         var l = mareFindLayer(mareState.layers, mareState.layerId);
         var steps = (l && l.steps) || [];
         if (!steps.length) return;
-        var idx = Math.max(0, Math.min(steps.length - 1, mareState.stepIdx + delta));
+        var minIdx = mareFirstUsefulStep(steps, Date.now());
+        if (minIdx < 0) minIdx = 0;
+        var idx = Math.max(minIdx, Math.min(steps.length - 1, mareState.stepIdx + delta));
         if (idx === mareState.stepIdx) return;
         mareState.stepIdx = idx;
         mareState.stepByLayer[l.id] = idx;
@@ -43837,8 +43915,15 @@ function renderContinuousOverlay() {
     function mareOnStepInput(v) {
         var idx = parseInt(v, 10);
         if (!isFinite(idx)) return;
-        mareState.stepIdx = idx;
         var l = mareFindLayer(mareState.layers, mareState.layerId);
+        var steps = (l && l.steps) || [];
+        var minIdx = mareFirstUsefulStep(steps, Date.now());
+        if (minIdx < 0) minIdx = 0;
+        if (idx < minIdx) idx = minIdx;
+        if (steps.length && idx > steps.length - 1) idx = steps.length - 1;
+        mareState.stepIdx = idx;
+        var slider = document.getElementById('mare-time-slider');
+        if (slider && String(slider.value) !== String(idx)) slider.value = String(idx);
         if (l) mareState.stepByLayer[l.id] = idx;
         mareUpdateStepLabel();
         if (mareState.stepTimer) clearTimeout(mareState.stepTimer);
@@ -44584,20 +44669,9 @@ function renderContinuousOverlay() {
         var _timeControls = document.querySelector('.time-controls');
         if (_timeControls) _timeControls.style.display = (metric === 'precip_snow' || _isMare) ? 'none' : '';
         syncHourSlider();
-        // Mostra il selettore indice termico solo per thermalrisk
-        var trSel = document.getElementById('thermalrisk-index-select');
-        if (trSel) trSel.style.display = (metric === 'thermalrisk') ? '' : 'none';
-        // Mostra il selettore "Categorie di Convezione" solo per la metrica Conv.
-        var csSel = document.getElementById('conv-shear-select');
-        if (csSel) {
-            csSel.style.display = (metric === 'conv') ? '' : 'none';
-            if (metric === 'conv') csSel.value = convCategory;
-        }
-        var hlSel = document.getElementById('hail-level-select');
-        if (hlSel) {
-            hlSel.style.display = (metric === 'hail') ? '' : 'none';
-            if (metric === 'hail') hlSel.value = hailLevel;
-        }
+        // 1.3.2.23 - i sotto-selettori metric-specific (termico, conv, hail)
+        // compaiono accanto a #metric-select solo per la LORO metrica.
+        syncMetricSubcontrols();
         // Nessun selettore Allerte DPC: rimosso con toggleDpcAlert().
         // Quando si seleziona thermalrisk, attiva la modalità
         isThermalRiskActive = (metric === 'thermalrisk');

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.21 (BUILD 284) - AUDIT DELLA SINTESI PREVISIONALE (P-A, P-B, P-C, P-D).
+// TEST 1.3.2.22 (BUILD 285) - AUDIT DELLA SINTESI PREVISIONALE (P-A, P-B, P-C, P-D).
 // Verifica le funzioni reali estratte dall'html attivo con fixture dichiarate:
 //  P-A header Aree: etichetta compatta, classi 1-10/10-50/>50 o convettivo, vento >=40,
 //      neve se presente, all-dry/all-wet con contenuto, cap 200 caratteri senza taglio a meta' parola;
@@ -376,24 +376,24 @@ console.log('\nD. P-D 7 GIORNI');
 }
 
 // ============ E. Release ============
-console.log('\nE. RELEASE ATTIVA 1.3.2.22 (BUILD 285; storico 1.3.2.21)');
+console.log('\nE. RELEASE ATTIVA 1.3.2.23 (BUILD 286; storico 1.3.2.22)');
 {
   const APP_VER = appVersion();
   const APP_FILE = appHtmlName();
   const versionSrc = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8');
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  ok('E1: versione attiva 1.3.2.22 BUILD 285 (APP_VERSION, APP_FILE, VERSION head, changelog)',
-    APP_VER === '1.3.2.22' && APP_FILE === 'mri-light-1.3.2.22.html' &&
-    src.includes("const APP_VERSION = '1.3.2.22';") &&
-    /^VERSION=1\.3\.2\.22\nBUILD=285\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.22\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.22\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=285\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.22 BUILD=285/.test(versionSrc) &&
-    /\{ version: '1\.3\.2\.22', date: '2026-12-29', changes: \[/.test(src) && /B3 - RESET DEL NOWCAST A \+30 MINUTI/.test(src));
-  ok('E2: sw.js CACHE_NAME = mri-1.3.2.22; mri-light-1.3.2.21.html rimosso; 1.3.2.22 presente; storico 1.3.2.21 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.22';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.21.html')) &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.22.html')) &&
-    /VERSION=1\.3\.2\.21\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=284/.test(versionSrc) &&
-    /\{ version: '1\.3\.2\.21', date: '2026-12-29', changes: \[/.test(src));
+  ok('E1: versione attiva 1.3.2.23 BUILD 286 (APP_VERSION, APP_FILE, VERSION head, changelog)',
+    APP_VER === '1.3.2.23' && APP_FILE === 'mri-light-1.3.2.23.html' &&
+    src.includes("const APP_VERSION = '1.3.2.23';") &&
+    /^VERSION=1\.3\.2\.23\nBUILD=286\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.23\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.23\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=286\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.23 BUILD=286/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.23', date: '2026-12-29', changes: \[/.test(src) && /FIX CLIENT \(1\.3\.2\.23, BUILD 286\): TRE CORREZIONI/.test(src));
+  ok('E2: sw.js CACHE_NAME = mri-1.3.2.23; mri-light-1.3.2.22.html rimosso; 1.3.2.23 presente; storico 1.3.2.22 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.23';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.22.html')) &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.23.html')) &&
+    /VERSION=1\.3\.2\.22\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=285/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.22', date: '2026-12-29', changes: \[/.test(src));
   const hdrCode = [grab('italiaSynthesisSentence'), grab('italiaSynthBody'), grab('italiaAreaSentenceBuild')].join('\n');
   ok('E3: P-E e P-F NON implementati (nessun avviso DPC/L2 in testa alla sintesi, nessuna riga fasce nazionali nel generatore)',
     !/Criticità DPC arancione/.test(src) && !/fasce orarie nazionali/i.test(hdrCode) && !/function .*NationalBand/i.test(src));

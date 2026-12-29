@@ -732,14 +732,14 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
 // I. VERSIONE / RELEASE
 // ===========================================================================
 {
-  ok('I1: versione attiva 1.3.2.22 BUILD 285 (APP_FILE, APP_VERSION, APP_RELEASE_DATE, VERSION head)',
-    APP_VER === '1.3.2.22' && APP_FILE === 'mri-light-1.3.2.22.html' &&
-    src.includes("const APP_VERSION = '1.3.2.22';") &&
-    /^VERSION=1\.3\.2\.22\nBUILD=285\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.22\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.22\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=285\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.22 BUILD=285/.test(versionSrc));
-  ok('I2: sw.js CACHE_NAME = mri-1.3.2.22; nessun mri-light-1.3.2.21 residuo nel build (storico nel VERSION e in APP_CHANGELOG resta)',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.22';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.21.html')) &&
+  ok('I1: versione attiva 1.3.2.23 BUILD 286 (APP_FILE, APP_VERSION, APP_RELEASE_DATE, VERSION head)',
+    APP_VER === '1.3.2.23' && APP_FILE === 'mri-light-1.3.2.23.html' &&
+    src.includes("const APP_VERSION = '1.3.2.23';") &&
+    /^VERSION=1\.3\.2\.23\nBUILD=286\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.23\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.23\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=286\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.23 BUILD=286/.test(versionSrc));
+  ok('I2: sw.js CACHE_NAME = mri-1.3.2.23; nessun mri-light-1.3.2.22 residuo nel build (storico nel VERSION e in APP_CHANGELOG resta)',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.23';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.22.html')) &&
     /VERSION=1\.3\.2\.16\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=279/.test(versionSrc) && /version: '1\.3\.2\.16', date: '2026-12-28'/.test(src));
   ok('I3: APP_CHANGELOG 1.3.2.9 con la revisione (tabella unica, L1 solo badge, finestra giorno 0, pannello, dati mancanti)',
     /\{ version: '1\.3\.2\.9', date: '2026-12-28', changes: \[[\s\S]{0,2600}REVISIONE DELLE SOGLIE DEI RISCHI E COERENZA[\s\S]{0,9000}TABELLA UNICA RISK_LEVEL_THRESHOLDS/.test(src));

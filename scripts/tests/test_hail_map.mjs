@@ -170,7 +170,11 @@ function agg(o) {
 
   const mSel = src.match(/function selectMetric\(metric\) \{[\s\S]*?\n    \}/);
   failFast('function selectMetric non estratta', !!mSel);
-  ok("selectMetric: gestisce 'hail-level-select'", mSel[0].includes('hail-level-select'));
+  ok("selectMetric: delega i sotto-selettori metric-specific a syncMetricSubcontrols()", mSel[0].includes('syncMetricSubcontrols()'));
+  const mSub = src.match(/function syncMetricSubcontrols\(\) \{[\s\S]*?\n    \}/);
+  failFast('function syncMetricSubcontrols non estratta', !!mSub);
+  ok("syncMetricSubcontrols: gestisce 'hail-level-select' solo per la metrica hail",
+    mSub[0].includes('hail-level-select') && mSub[0].includes("m === 'hail'"));
 
   const mTog = src.match(/function toggleSviluppo\(force\) \{[\s\S]*?\n    \}/);
   failFast('function toggleSviluppo non estratta', !!mTog);
