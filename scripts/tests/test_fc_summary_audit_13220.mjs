@@ -228,10 +228,10 @@ console.log('\nB. P-B BOLLETTINO AREE');
     !/soglia Lieve|soglia Moderato|soglia Forte|soglia Estremo/.test(ACTIVE) &&
     !/id="italia-synth-sentence"/.test(ACTIVE) && !/getElementById\('italia-synth-sentence'\)/.test(ACTIVE) &&
     !/function renderItaliaSentence/.test(ACTIVE));
-  ok('B5c: disclaimer dichiara le classi come scelta ingegneristica non calibrata, possibile/probabile e il pavimento convettivo',
-    /Classi descrittive del bollettino \(scelta ingegneristica, non calibrata\)/.test(src) &&
-    /possibile 30\\u201370%, probabile >70%/.test(src) &&
-    /codice temporalesco 95\\u201399, oppure convShare \\u22650,5 con almeno 10 mm/.test(src));
+  ok('B5c (1.3.2.23): #italia-synth-disclaimer rimosso (nessun testo runtime) e il vocabolario del bollettino resta nel codice attivo (classi ingegneristiche, Probabili, pavimento convettivo)',
+    !/italia-synth-disclaimer/.test(ACTIVE) && !/Classi descrittive del bollettino/.test(ACTIVE) &&
+    /Piogge molto abbondanti/.test(ACTIVE) && /Probabili /.test(ACTIVE) &&
+    /convShare >= 0\.5 && st\.maxP > 10/.test(ACTIVE));
 }
 
 // ============ C. P-C Provincia ============

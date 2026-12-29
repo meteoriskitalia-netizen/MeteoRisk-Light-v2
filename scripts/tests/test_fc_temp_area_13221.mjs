@@ -225,12 +225,14 @@ console.log('\nD. wkNum: normalizza -0');
 // ============ E. Contesto visibile: disclaimer, title, wk-scope ============
 console.log('\nE. CONTESTO VISIBILE (disclaimer / title / wk-scope)');
 {
-  ok('E1: disclaimer statico #italia-synth-disclaimer dichiara gli estremi su tutti i punti dell\'area, non del punto selezionato nella scheda 7 giorni',
-    /id="italia-synth-disclaimer">[^<]*estremi su tutti i punti dell'area, non del punto selezionato nella scheda 7 giorni/.test(src));
-  const discCount = (src.match(/estremi su tutti i punti dell/g) || []).length;
-  ok('E2: disclaimer runtime e title aggiornati (almeno 3 occorrenze: static, runtime, title); "fra le fasce mostrate" non resta nel title',
-    discCount >= 3 && /non del punto selezionato nella scheda 7 giorni/.test(src) &&
-    !/massime e minime comprese fra le fasce mostrate/.test(src), String(discCount));
+  ok('E1 (1.3.2.23): #italia-synth-disclaimer rimosso (nessun elemento, nessun popolamento runtime, nessun CSS .is-disclaimer); #italia-synth-cols e badge restano',
+    !/italia-synth-disclaimer/.test(ACTIVE) && !/is-disclaimer/.test(ACTIVE) && !/nonWeightedNote/.test(ACTIVE) &&
+    /id="italia-synth-cols"/.test(ACTIVE) && /id="italia-synth-badge"/.test(ACTIVE));
+  const discCount = (ACTIVE.match(/estremi su tutti i punti dell/g) || []).length;
+  ok('E2 (1.3.2.23): il title di #italia-synth conserva la precisazione "estremi su tutti i punti dell\'area, non del punto selezionato nella scheda 7 giorni" (1 sola occorrenza, quella del title); rimossa la vecchia dicitura "fra le fasce mostrate"',
+    discCount === 1 && /non del punto selezionato nella scheda 7 giorni/.test(ACTIVE) &&
+    !/massime e minime comprese fra le fasce mostrate/.test(ACTIVE) &&
+    !/comprese tra sono gli estremi/.test(ACTIVE), String(discCount));
   const wr = grab('weeklyRender');
   ok('E3: #wk-scope dichiara "punto selezionato: <Provincia>" (piu\' convettivo, best_match)',
     /punto selezionato: ' \+ wkProvName\(sigla\) \+ ' \(pi/.test(wr) || /punto selezionato: /.test(wr) && /wkProvName\(sigla\)/.test(wr),

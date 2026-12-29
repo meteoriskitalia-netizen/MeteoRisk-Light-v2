@@ -338,11 +338,11 @@ const CM = 0; // placeholder per evitare variabili non usate
     if (_cs >= 0 && /^\s*\];\s*$/.test(_ls[_i])) { _ce = _i; break; }
   }
   const activeSrc = _ls.slice(0, _cs).concat(_ls.slice(_ce + 1)).join('\n');
-  ok('A15: markup Aree dichiara macro-aree amministrative non pesate + disclaimer (estremi su tutti i punti dell\'area, non del punto selezionato) + classi dichiarate; zero "soglia Lieve/Moderato/Forte/Estremo" (codice attivo) e zero riferimento morto #italia-synth-sentence',
-    /id="italia-synth-disclaimer"/.test(activeSrc) && /non meteo-climatiche e non pesate/.test(activeSrc) &&
+  ok('A15 (1.3.2.23): markup Aree dichiara macro-aree amministrative non pesate + title con estremi su tutti i punti dell\'area; #italia-synth-disclaimer rimosso (markup/runtime/CSS); zero "soglia Lieve/Moderato/Forte/Estremo" (codice attivo) e zero riferimento morto #italia-synth-sentence',
+    !/italia-synth-disclaimer/.test(activeSrc) && !/is-disclaimer/.test(activeSrc) && !/nonWeightedNote/.test(activeSrc) &&
     /macro-aree amministrative \(non pesate\)/.test(activeSrc) &&
     /badge\.textContent = '6 macro-aree amministrative \(non pesate\)/.test(activeSrc) &&
-    /RISK_LEVEL_THRESHOLDS/.test(activeSrc) && /Classi descrittive del bollettino \(scelta ingegneristica, non calibrata\)/.test(activeSrc) &&
+    /RISK_LEVEL_THRESHOLDS/.test(activeSrc) && /Soglie uniche condivise con la mappa rischi/.test(activeSrc) &&
     /estremi su tutti i punti dell/.test(activeSrc) && /non del punto selezionato nella scheda 7 giorni/.test(activeSrc) &&
     !/soglia Lieve|soglia Moderato|soglia Forte|soglia Estremo/.test(activeSrc) &&
     !/id="italia-synth-sentence"/.test(activeSrc) && !/getElementById\('italia-synth-sentence'\)/.test(activeSrc) && !/function renderItaliaSentence/.test(activeSrc));
