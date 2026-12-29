@@ -146,3 +146,70 @@ def test_nowcast_verify_runs_script_with_budget_catchup_and_incremental_rows():
     assert "--force-with-lease=refs/heads/nowcast-ledger" in lrun
     assert "commit-tree" in lrun
     assert any(str(s.get("if")) == "always()" for s in ledger)
+
+
+def test_nowcast_verify_publishes_compact_reliability_summary():
+    """8b (opzione b): il workflow genera e committa il riassunto compatto
+    `data/radar/nowcast_reliability_live.json` dopo la verifica, e il file
+    NON e' escluso dall'artifact Pages (nome diverso dalla serie completa e
+    fuori dal glob F06 `nowcast_verif*.json`)."""
+    import fnmatch
+
+    doc = _load(VERIFY)
+    steps = _steps(_jobs(doc)["nowcast-verify"])
+    names = [str(s.get("name") or "") for s in steps]
+    runs = [str(s.get("run") or "") for s in steps]
+
+    # 1) step generatore dedicato, dopo lo step di verifica
+    idx_verify = [i for i, s in enumerate(steps)
+                  if "nowcast_verify.py" in str(s.get("run") or "")
+                  and "--archive-dir" in str(s.get("run") or "")]
+    idx_gen = [i for i, s in enumerate(steps)
+               if "scripts/radar_engine/nowcast_reliability_live.py"
+               in str(s.get("run") or "")
+               and "--out data/radar/nowcast_reliability_live.json"
+               in str(s.get("run") or "")]
+    assert idx_verify and idx_gen, names
+    assert min(idx_gen) > min(idx_verify)
+    gen = steps[idx_gen[0]]
+    grun = str(gen.get("run") or "")
+    assert "--verification data/radar/nowcast_verification.json" in grun
+    assert "--backtest-reliability data/radar/nowcast_reliability.json" in grun
+    assert str(gen.get("if")) == "always()"
+
+    # 2) il commit autonomo pubblica ENTRAMBI i file su main
+    commit = [s for s in steps
+              if "nowcast_verification.json" in str(s.get("name") or "")
+              and "nowcast_reliability_live.json" in str(s.get("name") or "")]
+    assert len(commit) == 1, names
+    crun = str(commit[0]["run"])
+    assert 'SUMMARY="data/radar/nowcast_reliability_live.json"' in crun
+    assert "nowcast_reliability_live.py" in crun
+    assert '--out "$SUMMARY"' in crun
+    assert 'git add "$TARGET"' in crun
+    assert 'git add "$SUMMARY"' in crun
+    assert "git push origin HEAD:main" in crun
+    assert str(commit[0].get("if")) == "always()"
+
+    # 3) il riepilogo del run riporta la tabella del riassunto compatto
+    summary_step = [s for s in steps if "Summary" in str(s.get("name") or "")]
+    assert summary_step
+    srun = str(summary_step[0].get("run") or "")
+    assert "data/radar/nowcast_reliability_live.json" in srun
+
+    # 4) il nome e' distinto dal backtest statico e NON e' escluso da F06:
+    #    - deploy-pages / update-weather-data / nowcast-frame rimuovono solo
+    #      nowcast_verification.json;
+    #    - radar-engine rimuove il glob nowcast_verif*.json, che non matcha.
+    compact = "nowcast_reliability_live.json"
+    backtest = "nowcast_reliability.json"
+    assert compact != backtest
+    assert not fnmatch.fnmatch(compact, "nowcast_verif*.json")
+    for wf in ("deploy-pages.yml", "update-weather-data.yml",
+               "nowcast-frame.yml"):
+        wtext = _text(os.path.join(ROOT, ".github", "workflows", wf))
+        assert "rm -f _site/data/radar/nowcast_verification.json" in wtext
+        assert compact not in wtext          # nessuna rimozione del compatto
+    radar_text = _text(RADAR)
+    assert "nowcast_verif*.json" in radar_text
+    assert not fnmatch.fnmatch(compact, "nowcast_verif*.json")

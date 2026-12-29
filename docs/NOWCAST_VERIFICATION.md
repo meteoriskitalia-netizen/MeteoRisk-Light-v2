@@ -253,3 +253,86 @@ sono **byte-identici** a `main`: non sono un delta e non vanno ricaricati.
   2026-11-24T11:26:55Z) resta INVARIATO per compatibilita' dei lettori v1
   (vedi `compatibility.summary_note`); il `generated_at` aggiornato della serie
   e' in `series.generated_at`.
+
+## Aggiornamento 2026-12-29 - 8b: riassunto compatto per il pannello Fonti & Metodologie
+
+Decisione utente (opzione b): un file **compatto** con POD/FAR/CSI + bias per
+lead, pubblicato su Pages, mostrato nel pannello Fonti & Metodologie. La serie
+completa (`nowcast_verification.json`, ~18 MB, retention 7 giorni) resta
+esclusa dall'artifact Pages (F06).
+
+- **File**: `data/radar/nowcast_reliability_live.json`, schema
+  `meteorisk.nowcast_reliability_live/1`.
+  **NON e' `data/radar/nowcast_reliability.json`**: quello e' il backtest
+  statico (`meteorisk.nowcast_reliability/1`, 24 casi, 12 giornate,
+  2026-11-25) letto da `nowcast_field.load_reliability` e incorporato in
+  `nowcast.json` -> `reliability_by_lead` (usato dalla legenda del nowcast).
+  I due file convivono: il primo e' la **verifica operativa** in continuo, il
+  secondo il **backtest** per orizzonte. Il riassunto cita il backtest in
+  `reliability_backtest` (solo lead 30/60/90) senza ricopiarlo ne' ricalcolarlo.
+- **Generatore**: `scripts/radar_engine/nowcast_reliability_live.py`
+  (funzione pura `build_summary`, CLI `--verification`, `--out`,
+  `--backtest-reliability`, `--variant`). Deterministico: `generated_at` e'
+  copiato dal documento di verifica e nessun campo dipende dall'ora del run;
+  due esecuzioni sullo stesso file danno byte identici (nessun commit a vuoto).
+- **Workflow** `nowcast-verify.yml`: step
+  `Genera riassunto compatto nowcast_reliability_live.json` (`if: always()`,
+  dopo la verifica) + lo step di commit autonomo pubblica sulla `main`
+  entrambi i file (`nowcast_verification.json` e
+  `nowcast_reliability_live.json`) e rigenera il riassunto dopo il
+  `--merge-rows`; il riepilogo del run stampa la tabella POD/FAR/CSI/bias.
+- **Pages**: il file sta in `data/radar/` e viene copiato in `_site` da
+  `deploy-pages.yml`, `update-weather-data.yml`, `nowcast-frame.yml` e
+  `radar-engine.yml`. F06 esclude la serie completa: i primi tre rimuovono
+  solo `_site/data/radar/nowcast_verification.json`; `radar-engine.yml` usa
+  il glob `_site/data/radar/nowcast_verif*.json`, che **non** matcha
+  `nowcast_reliability_live.json` (nome scelto anche per questo).
+- **Definizioni** (le stesse del verifier, nessuna formula nuova):
+  contingenze pooled sui pixel delle righe `status == "verified"`;
+  `POD = H/(H+M)`, `FAR = FA/(H+FA)`, `CSI = H/(H+M+FA)`
+  (`nowcast_verify._pooled`, che ora espone anche `bias`,
+  `bias_persistenza` e i conteggi di persistenza), `bias = (H+FA)/(H+M)`
+  (frequency bias, stessa formula di `nowcast_field.bias_by_lead`).
+  Persistenza = campo SRI dello slot sorgente tenuto fermo. Variante primaria
+  `no_orog` (`orographic_enhancement.enabled = false` in `config.py`); la
+  variante `orog` resta nella serie per l'A/B e non entra nel riassunto.
+  Soglie `0.5 / 2.0 / 5.0 mm/h`; lead ufficiali `15 / 30 / 60 min`.
+- **Schema**: metadati (`schema`, `generated_at`, `measured_on`, `cases`,
+  `days`, `source`, `method`, `definitions`, `thresholds_mmh`,
+  `leads_official_min`, `variant`, `sample {cases, days, slots,
+  first_valid_time, last_valid_time, rows, rows_primary_variant,
+  rows_verified, rows_not_informative, rows_not_verifiable, retention_days}`,
+  `limits`), `horizons` per lead `"15"`, `"30"`, `"60"`, `"90"`: per i lead
+  ufficiali `thresholds` con chiavi `"0.5"`, `"2.0"`, `"5.0"` e per ciascuna
+  `cases`, `verified_rows`, `nowcast {pod, far, csi, bias, hits, misses,
+  false_alarms, correct_negatives}`, `persistence {stessi campi}`,
+  `beats_persistence`, `null_reason`; per `"90"`:
+  `thresholds: {}` e `null_reason:
+  "lead_not_in_official_verification_leads"` (la serie operativa non misura
+  il lead 90) + `reliability_backtest.by_lead["90"]` con il CSI del backtest.
+  Valori `null` quando il denominatore e' 0 o non ci sono righe verificate
+  (`null_reason: "no_verified_rows"`), mai zeri inventati.
+- **Misure reali sul file di main del 2026-12-29T20:43:09Z** (serie
+  22/12 20:45Z -> 28/12 10:10Z verificate; 7 giorni, 1.124 slot, 10.023 righe
+  verificate `no_orog`): file **7.326 B**, sha256 `3f5bfe6b...67f528c`;
+  lead +30: soglia 0.5 POD 0,6418 FAR 0,3594 CSI 0,4719 bias 1,0019
+  (persistenza CSI 0,3998); soglia 2.0 POD 0,5581 FAR 0,4510 CSI 0,3827
+  bias 1,0165; soglia 5.0 POD 0,4527 FAR 0,5533 CSI 0,2901 bias 1,0135.
+  Lead +60: CSI 0,3136 / 0,2216 / 0,1402 (bias 0,9942 / 1,0219 / 0,9968).
+  Lead +90: null dalla serie; backtest CSI 0,3513 contro persistenza 0,2852
+  (24 casi, 12 giornate, 2026-11-25).
+- **Limiti**: finestra mobile di 7 giorni (non climatologia); lead verificati
+  solo 15/30/60 (il 90 e' null + backtest citato); contingenza pooled sui
+  pixel (non indipendenti, non statistica per evento); escluse dalle metriche
+  le righe `not_informative` (<100 pixel osservati >=0.5 mm/h) e
+  `not_verifiable`, contate in `sample`; variante primaria `no_orog`; il
+  riassunto schema 1 (49 casi, 2026-11-24) non viene ricalcolato. Nota: il
+  monitor C3 `nowcast_field.bias_by_lead` somma le righe verificate di
+  entrambe le varianti; il riassunto usa SOLO `no_orog`, quindi i bias
+  possono differire leggermente da `nowcast.json.bias_by_lead`.
+- **Test**: `scripts/tests/radar_engine/test_nowcast_reliability_live.py`
+  (contingenza nota -> POD/FAR/CSI/bias attesi, zeri/null, coerenza con
+  `nowcast_field.bias_by_lead`, lead 90 null + backtest citato, determinismo,
+  compattezza <20 KB, CLI e file mancante) +
+  `scripts/tests/test_nowcast_verify_workflow.py` (step generatore, commit di
+  entrambi i file, F06 che non esclude il riassunto).

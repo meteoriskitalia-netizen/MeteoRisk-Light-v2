@@ -14,6 +14,12 @@ name: Nowcast Verification (a posteriori)
 #     `--merge-rows`, push HEAD:main con 6 tentativi: nessuna riga persa se
 #     main cambia durante il run);
 #   - pubblica anche il ledger lungo (branch orphan `nowcast-ledger`);
+#   - genera il riassunto COMPATTO `data/radar/nowcast_reliability_live.json`
+#     (schema meteorisk.nowcast_reliability_live/1: POD/FAR/CSI/bias per lead
+#     15/30/60 e soglie 0.5/2/5, + CSI del backtest citato per 30/60/90) e lo
+#     committa insieme alla serie: e' il file letto dal pannello Fonti &
+#     Metodologie (pochi KB, pubblicato su Pages; la serie completa resta
+#     esclusa dall'artifact F06);
 #   - budget: step `timeout-minutes: 10`, tetto interno `--time-budget-s 480`
 #     e scrittura incrementale del file DOPO OGNI SLOT (se il processo viene
 #     fermato, gli slot gia' valutati sono sul disco e questo stesso job li
@@ -112,6 +118,21 @@ jobs:
             --ledger-dir "$RUNNER_TEMP/nowcast_ledger_work/nowcast_ledger" \
             --report "$RUNNER_TEMP/nowcast_verify_report.json"
 
+      # Riassunto COMPATTO della verifica (8b, opzione b): dal file di verifica
+      # (serie a 7 giorni) ricava POD/FAR/CSI/bias per lead ufficiale e soglia
+      # in pochi KB. Deterministico: generated_at = quello del file di verifica
+      # (nessun commit a vuoto). Pubblicato su Pages (data/radar, F06 esclude
+      # solo la serie completa nowcast_verification.json). Gira anche se la
+      # verifica e' stata fermata dal timeout (parziale gia' scritto su disco).
+      - name: Genera riassunto compatto nowcast_reliability_live.json
+        if: always()
+        timeout-minutes: 2
+        run: |
+          python scripts/radar_engine/nowcast_reliability_live.py \
+            --verification data/radar/nowcast_verification.json \
+            --out data/radar/nowcast_reliability_live.json \
+            --backtest-reliability data/radar/nowcast_reliability.json
+
       # Ledger compatto (branch ORPHAN nowcast-ledger): commit senza parent +
       # --force-with-lease (mai --force nudo), 3 tentativi. Gira anche se lo
       # step di verifica e' stato fermato dal timeout: i record gia' scritti
@@ -179,20 +200,23 @@ jobs:
           echo "[ERRORE] push nowcast-ledger fallito dopo 3 tentativi (nessuna sovrascrittura)."
           exit 1
 
-      # Commit AUTONOMO di data/radar/nowcast_verification.json su main.
+      # Commit AUTONOMO di data/radar/nowcast_verification.json E del
+      # riassunto compatto data/radar/nowcast_reliability_live.json su main.
       # Il file sul runner contiene gia' gli slot valutati (scrittura
       # incrementale); le righe nuove sono anche in `--rows-out` JSONL.
       # Per ogni tentativo: fetch di origin/main, reset a origin/main (cosi'
       # non si perde nulla scritto da altri job su main), rifusione delle
-      # righe del run con `--merge-rows` (merge_series), commit del solo file
-      # e push HEAD:main. Push rifiutato (non-fast-forward) -> si riparte da
-      # origin/main e si rifonde: nessuna riga persa, nessun conflitto.
-      - name: Commit nowcast_verification.json su main (autonomo, 6 tentativi)
+      # righe del run con `--merge-rows` (merge_series), rigenerazione del
+      # riassunto compatto (deterministico: generated_at = quello del file di
+      # verifica) e push HEAD:main. Push rifiutato (non-fast-forward) -> si
+      # riparte da origin/main e si rifonde: nessuna riga persa.
+      - name: Commit nowcast_verification.json + nowcast_reliability_live.json su main (autonomo, 6 tentativi)
         if: always()
         timeout-minutes: 8
         run: |
           set -euo pipefail
           TARGET="data/radar/nowcast_verification.json"
+          SUMMARY="data/radar/nowcast_reliability_live.json"
           ROWS="$RUNNER_TEMP/nowcast_verify_rows.jsonl"
           NOW_ISO="$(cat "$RUNNER_TEMP/nowcast_verify_now.txt" 2>/dev/null || true)"
           if [ -z "$NOW_ISO" ]; then NOW_ISO="$(date -u +%Y-%m-%dT%H:%M:%SZ)"; fi
@@ -200,8 +224,18 @@ jobs:
             echo "[WARN] checkout o $TARGET assente: nessun commit."
             exit 0
           fi
-          if [ ! -s "$ROWS" ] && [ -z "$(git status --porcelain -- "$TARGET" 2>/dev/null)" ]; then
-            echo "[INFO] Nessuna riga nuova di verifica: nessun commit."
+          gen_summary() {
+            python scripts/radar_engine/nowcast_reliability_live.py \
+              --verification "$TARGET" --out "$SUMMARY" \
+              --backtest-reliability data/radar/nowcast_reliability.json
+          }
+          # Il riassunto si rigenera SEMPRE dal file presente: se nulla e'
+          # cambiato non produce differenze (commit a vuoto evitato).
+          if ! gen_summary; then
+            echo "[WARN] generazione $SUMMARY fallita: si committa il solo $TARGET."
+          fi
+          if [ ! -s "$ROWS" ] && [ -z "$(git status --porcelain -- "$TARGET" "$SUMMARY" 2>/dev/null)" ]; then
+            echo "[INFO] Nessuna riga nuova e riassunto invariato: nessun commit."
             exit 0
           fi
           git config user.name "meteorisk-bot"
@@ -220,24 +254,29 @@ jobs:
                 echo "[retry] merge righe verifica fallito ($i/6)"
                 sleep $((i * 3)); continue
               fi
-              if git diff --quiet -- "$TARGET"; then
-                echo "[INFO] $TARGET gia' aggiornato su main: nessun commit da fare."
+              if ! gen_summary; then
+                echo "[WARN] generazione $SUMMARY fallita ($i/6): committo solo $TARGET."
+              fi
+              if git diff --quiet -- "$TARGET" "$SUMMARY"; then
+                echo "[INFO] $TARGET e $SUMMARY gia' aggiornati su main: nessun commit da fare."
                 ok=1; break
               fi
               git add "$TARGET"
-              git commit -q -m "chore(radar): verifica nowcast contro radar osservato (serie, budget)"
+              if [ -f "$SUMMARY" ]; then git add "$SUMMARY"; fi
+              git commit -q -m "chore(radar): verifica nowcast contro radar osservato (serie + riassunto compatto)"
               if git push origin HEAD:main; then
-                echo "[INFO] $TARGET pubblicato su main: $(git rev-parse --short HEAD)"
+                echo "[INFO] $TARGET + $SUMMARY pubblicati su main: $(git rev-parse --short HEAD)"
                 ok=1; break
               fi
               echo "[retry] push main rifiutato ($i/6): riparto da origin/main e rifondo le righe"
               sleep $((i * 3))
             done
           else
-            # modifica senza righe nuove (es. upgrade schema del file): commit
-            # diretto con pull --rebase + retry come il workflow radar.
+            # modifica senza righe nuove (es. upgrade schema del file o
+            # riassunto mancante): commit diretto con pull --rebase + retry.
             git add "$TARGET"
-            git commit -q -m "chore(radar): verifica nowcast contro radar osservato (serie)"
+            if [ -f "$SUMMARY" ]; then git add "$SUMMARY"; fi
+            git commit -q -m "chore(radar): verifica nowcast contro radar osservato (serie + riassunto compatto)"
             for i in 1 2 3 4 5 6; do
               if git pull --rebase --autostash -X theirs origin main && git push origin main; then
                 ok=1; break
@@ -284,6 +323,37 @@ jobs:
                   lines.append("- WARN: %s" % w)
           except (OSError, ValueError) as exc:
               lines.append("report non disponibile (%s)" % exc)
+          live_path = "data/radar/nowcast_reliability_live.json"
+          try:
+              with open(live_path, encoding="utf-8") as fh:
+                  live = json.load(fh)
+
+              def _fmt(v):
+                  return "-" if v is None else ("%.4f" % float(v))
+
+              lines += [
+                  "",
+                  "### Riassunto compatto pubblicato (nowcast_reliability_live.json)",
+                  "",
+                  "| lead | soglia mm/h | POD | FAR | CSI | bias | CSI persist. | casi |",
+                  "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+              ]
+              for lead in sorted((live.get("horizons") or {}), key=lambda x: int(x)):
+                  h = (live.get("horizons") or {})[lead]
+                  thrs = h.get("thresholds") or {}
+                  for thr in sorted(thrs, key=lambda x: float(x)):
+                      t = thrs[thr]
+                      nc = t.get("nowcast") or {}
+                      pe = t.get("persistence") or {}
+                      lines.append("| +%s | %s | %s | %s | %s | %s | %s | %s |" % (
+                          lead, thr, _fmt(nc.get("pod")), _fmt(nc.get("far")),
+                          _fmt(nc.get("csi")), _fmt(nc.get("bias")),
+                          _fmt(pe.get("csi")), t.get("cases")))
+                  if h.get("null_reason"):
+                      lines.append("| +%s | - | - | - | - | - | - | 0 (%s) |" % (
+                          lead, h.get("null_reason")))
+          except (OSError, ValueError) as exc:
+              lines.append("riassunto compatto non disponibile (%s)" % exc)
           text = "\n".join(lines) + "\n"
           print(text)
           summary = os.environ.get("GITHUB_STEP_SUMMARY")

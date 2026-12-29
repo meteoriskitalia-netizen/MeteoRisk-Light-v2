@@ -499,7 +499,10 @@ def not_verifiable_rows(source_slot, lead, valid_iso, reason,
 
 
 def _pooled(rows):
-    """Somme di contingenza e CSI pooled (CSI = H/(H+M+F) sui totali)."""
+    """Somme di contingenza, CSI pooled (H/(H+M+F)), POD, FAR e bias
+    di frequenza ((H+F)/(H+M), stessa formula di
+    `nowcast_field.bias_by_lead`) sui totali; conteggi anche per la
+    persistenza. Chiavi additive rispetto agli usi esistenti."""
     h = sum(int(r.get("hits") or 0) for r in rows)
     m = sum(int(r.get("misses") or 0) for r in rows)
     f = sum(int(r.get("false_alarms") or 0) for r in rows)
@@ -519,9 +522,15 @@ def _pooled(rows):
         "csi_nowcast": csi(h, m, f),
         "pod": round(h / (h + m), 4) if (h + m) else None,
         "far": round(f / (h + f), 4) if (h + f) else None,
+        "bias": round((h + f) / float(h + m), 4) if (h + m) else None,
+        "hits_persistenza": hp, "misses_persistenza": mp,
+        "false_alarms_persistenza": fp,
+        "correct_negatives_persistenza": cnp,
         "csi_persistenza": csi(hp, mp, fp),
         "pod_persistenza": round(hp / (hp + mp), 4) if (hp + mp) else None,
         "far_persistenza": round(fp / (hp + fp), 4) if (hp + fp) else None,
+        "bias_persistenza": (round((hp + fp) / float(hp + mp), 4)
+                             if (hp + mp) else None),
     }
 
 
