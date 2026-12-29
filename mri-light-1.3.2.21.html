@@ -4142,11 +4142,11 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                     </div>
                 </div>
                 <div class="fc-pane" id="fc-pane-aree" role="tabpanel" aria-labelledby="fc-tab-aree" hidden>
-                    <div class="italia-synth" id="italia-synth" title="Sintesi dei punti provincia del dataset, non di un campo continuo. Aree amministrative (regioni), non meteo-climatiche e non pesate: una provincia conta 1. Soglie uniche condivise con la mappa rischi (RISK_LEVEL_THRESHOLDS): pioggia 24 h oltre 20/50/90/130 mm; raffiche 40/60/80/100 km/h per tutte le quote (soglie uniformi). Temperature per fascia altimetrica: pianura &lt;300 m, collina 300-800 m, montagna &gt;800 m; le fasce con meno di tre province sono omesse; una provincia può contribuire a più fasce. Fasce orarie 0-6, 6-12, 12-18, 18-24; mm eq. = equivalente acqua. Cielo derivato dal weathercode (0/1/2/3): cloud_cover non è presente nel dataset; neve solo con equivalente acqua &gt; 0 nelle 24 h; raffiche p50-p90, punte oltre 100 km/h solo se p99 &ge; 100; nessun toponimo nel testo, i nomi restano nei tooltip. Classi pioggia 24 h del bollettino (scelta ingegneristica, non calibrata): debole &le;10 mm, moderata 10&ndash;30 mm, abbondante 30&ndash;70 mm, molto abbondante &gt;70 mm; rovesci e temporali se convettivi (codice temporalesco 95-99, oppure maggioranza dei punti bagnati con un&rsquo;ora 80-82/95-96/99 e almeno 10 mm nell&rsquo;area); probabilit&agrave; oraria massima dell&rsquo;area: possibile 30&ndash;70%, probabile &gt;70%. quota neve = freezing level &minus; 500 m, &plusmn;300 m. Regola pratica ARPAV: quota di precipitazione ~90% solida in quota. Inversioni e wet-bulb possono spostarla di centinaia di metri; non e' quota di accumulo al suolo. Temperature e gelate: massime e minime comprese fra le fasce mostrate; gelate indicate solo per le fasce con minima &le; 0 &deg;C (pianura, vallate, montagna); quota neve dalle sole ore con neve, distinta per zona quando la forbice supera 400 m, altrimenti una quota &laquo;circa&raquo;.">
+                    <div class="italia-synth" id="italia-synth" title="Sintesi dei punti provincia del dataset, non di un campo continuo. Aree amministrative (regioni), non meteo-climatiche e non pesate: una provincia conta 1. Soglie uniche condivise con la mappa rischi (RISK_LEVEL_THRESHOLDS): pioggia 24 h oltre 20/50/90/130 mm; raffiche 40/60/80/100 km/h per tutte le quote (soglie uniformi). Temperature per fascia altimetrica: pianura &lt;300 m, collina 300-800 m, montagna &gt;800 m; le fasce con meno di tre province sono omesse; una provincia può contribuire a più fasce. Fasce orarie 0-6, 6-12, 12-18, 18-24; mm eq. = equivalente acqua. Cielo derivato dal weathercode (0/1/2/3): cloud_cover non è presente nel dataset; neve solo con equivalente acqua &gt; 0 nelle 24 h; raffiche p50-p90, punte oltre 100 km/h solo se p99 &ge; 100; nessun toponimo nel testo, i nomi restano nei tooltip. Classi pioggia 24 h del bollettino (scelta ingegneristica, non calibrata): debole &le;10 mm, moderata 10&ndash;30 mm, abbondante 30&ndash;70 mm, molto abbondante &gt;70 mm; rovesci e temporali se convettivi (codice temporalesco 95-99, oppure maggioranza dei punti bagnati con un&rsquo;ora 80-82/95-96/99 e almeno 10 mm nell&rsquo;area); probabilit&agrave; oraria massima dell&rsquo;area: possibile 30&ndash;70%, probabile &gt;70%. quota neve = freezing level &minus; 500 m, &plusmn;300 m. Regola pratica ARPAV: quota di precipitazione ~90% solida in quota. Inversioni e wet-bulb possono spostarla di centinaia di metri; non e' quota di accumulo al suolo. Temperature e gelate: massime e minime del bollettino sono gli estremi su tutti i punti dell&rsquo;area (non del punto selezionato nella scheda 7 giorni); gelate indicate solo per le fasce mostrate con minima &le; 0 &deg;C (pianura, collina, montagna); quota neve dalle sole ore con neve, distinta per zona quando la forbice supera 400 m, altrimenti una quota &laquo;circa&raquo;.">
                         <div class="is-head">
                             <span class="is-badge" id="italia-synth-badge">in attesa del dataset…</span>
                         </div>
-                        <div class="is-disclaimer" id="italia-synth-disclaimer">Aree amministrative (regioni), non meteo-climatiche e non pesate (una provincia = un dato). Soglie uniche condivise con la mappa rischi.</div>
+                        <div class="is-disclaimer" id="italia-synth-disclaimer">Aree amministrative (regioni), non meteo-climatiche e non pesate (una provincia = un dato). Soglie uniche condivise con la mappa rischi. Temperature: massime e minime comprese tra sono gli estremi su tutti i punti dell'area, non del punto selezionato nella scheda 7 giorni.</div>
                         <div class="is-cols" id="italia-synth-cols"></div>
                                             </div>
                     <!-- 1.2.4.90 - ACCUMULO OSSERVATO ULTIMA ORA (SRT1, Radar-DPC).
@@ -5609,9 +5609,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.20';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.21';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-29';
     const APP_CHANGELOG = [
+{ version: '1.3.2.21', date: '2026-12-29', changes: [
+"FIX TEMPERATURE AREE E GELATE (1.3.2.21, BUILD 284). (A) BOLLETTINO AREE (buildItaliaSynthesis + italiaTempPhrase): massime e minime comprese tra ora sono gli ESTREMI REALI su tutti i punti dell'area (tmaxMin..tmax, tmin..tminMax) e non piu' i minimi/massimi delle sole fasce mostrate; aggiunti tminMax/tmaxMin/tminBand per provincia e area, fallback dichiarato agli estremi per fascia se i campi mancano. Esempio Centro Tirreno Oggi: 'Massime comprese tra 6 e 15 °C, minime comprese tra −3 e 10 °C' (prima 9-15 / −3...−1). (B) GELATE (italiaGelatePhrase): 'Gelate ovunque.' sostituito da 'Gelate in pianura, collina e montagna.'; subzeroBands calcolato solo sulle fasce mostrate (bandShown, n>=3 province). (C) CONTESTO: disclaimer statico e runtime piu' title aggiornati (gli estremi sono su tutti i punti dell'area, non del punto selezionato nella scheda 7 giorni); #wk-scope dichiara 'punto selezionato: <Provincia> (piu' convettivo, best_match)'. (D) wkNum: normalizza -0/-0,0/-0,00 in 0 (niente piu' '-0°' in 7 giorni). File: mri-light-1.3.2.21.html (rimosso mri-light-1.3.2.20.html), VERSION BUILD=284, sw.js CACHE_NAME=mri-1.3.2.21; nuovo test scripts/tests/test_fc_temp_area_13221.mjs; aggiornati test_fc_logic_1332.mjs, test_fc_logic_p1_1333.mjs, test_forecast_details_13119.mjs, test_fc_summary_audit_13220.mjs e i test pinned di versione. Non toccati: header #fc-summary-text, JSON, workflow, engine, simple/, mare/."
+] },
 { version: '1.3.2.20', date: '2026-12-29', changes: [
 "AUDIT DELLA SINTESI PREVISIONALE (1.3.2.20, BUILD 283). (P-A) HEADER AREE (#fc-summary-text, italiaSynthesisSentence): frase esecutiva costruita da dd.areas (maxP, nWet/nConvWet, peakHour, maxGust, neve) senza nuovi accumuli; etichetta compatta 'Sintesi <giorno> <gg/mm> — ...' (niente doppioni tra parentesi); 3 classi descrittive (scelta ingegneristica non calibrata): pioggia debole 1–10 mm, pioggia 10–50 mm, pioggia abbondante/rovesci >50 mm o convettiva; vento solo con raffica massima >=40 km/h; neve solo se presente; casi tutto-asciutto ('Giornata asciutta su tutte le aree.') e tutto-pioggia ('Pioggia ovunque, più intensa su ...') con contenuto; cap 200 caratteri sul testo visibile con compattamento progressivo (nomi brevi C. Tirreno/C. Adriatico, raggruppamento per classe, elenco unico) mai taglio a metà parola. (P-B) BOLLETTINO AREE (italiaAreaSentenceBuild + buildItaliaSynthesis): raccolti per area/giorno probMax oraria (hourly.precipitation_probability) e flag temporalesco (weathercode 95–99); rimosso il lessico 'soglia Lieve/Moderato/Forte/Estremo'; classi debole <=10 mm, moderata 10–30, abbondante 30–70, molto abbondante >70; 'cumulati X–Y mm' (en-dash); rovesci e temporali se codice temporalesco o convShare>=0,5 con almeno 10 mm; 'Possibili' (prob. oraria max 30–70%) e 'Probabili' (>70%); disclaimer aggiornato con le classi dichiarate; rimosso il riferimento morto #italia-synth-sentence e renderItaliaSentence. (P-C) PROVINCIA (tdsPhrase + tdsProvNLabel + fcSummaryCityDetail): raffiche in riga solo da 40 km/h in su (20 km/h sparita); 'pioggia assente' senza 'pioggia max 0.0 mm'; finestra oraria H-1..H e parola 'possibile/probabile' in riga quando la fascia esiste; niente 'IDW' in riga/scheda (resta nella nota metodologica #tds-prov-legend); cornice esplicita punto selezionato / In provincia (N punti) per le due temperature. (P-D) 7 GIORNI (wkAreaPhrases): 'Domenica piogge/rovesci: cumulati 4–26 mm, punte locali oltre 130 mm' (niente più 'Picco X: range, punte Y'); nota raffiche spostata in UNA riga globale #wk-gust-note sotto il blocco ('Raffiche disponibili solo mar–gio (giorni 4-7 senza dato).') via dalle 6 frasi; 'pausa' -> 'asciutto'; range con en-dash e unità; 'Raffiche tese (≥60 km/h)'. NON implementati (gate utente): P-E avvisi criticità DPC/L2 in testa, P-F fasce orarie nazionali. File: mri-light-1.3.2.20.html (rimosso mri-light-1.3.2.19.html), VERSION BUILD=283, sw.js CACHE_NAME=mri-1.3.2.20; nuovo test scripts/tests/test_fc_summary_audit_13220.mjs; aggiornati test_fc_logic_1332.mjs, test_fc_logic_p1_1333.mjs, test_forecast_details_13119.mjs e i test pinned di versione. Non toccati: simple/, mare/, workflow, dati."
 ] },
@@ -47292,7 +47295,10 @@ function renderContinuousOverlay() {
 
     function wkNum(v, decimals) {
         if (v === null || v === undefined || !isFinite(v)) return 'n/d';
-        return Number(v).toFixed(decimals).replace('.', ',');
+        var s = Number(v).toFixed(decimals).replace('.', ',');
+        // 1.3.2.21 - normalizza il meno zero ("-0", "-0,0", "-0,00") in "0".
+        if (/^-0(,0+)?$/.test(s)) s = s.slice(1);
+        return s;
     }
 
     // Il payload reale incapsula i 7 record in { value: [...] }; la forma piatta
@@ -47977,9 +47983,9 @@ function renderContinuousOverlay() {
             if (scopeLabel) {
                 var pointNote = '';
                 if (!isCustom) {
-                    pointNote = align.newFormat ? ' \u00B7 punto pi\u00F9 convettivo (best_match)' : ' \u00B7 punto di riferimento, formato precedente';
+                    pointNote = align.newFormat ? (' \u00B7 punto selezionato: ' + wkProvName(sigla) + ' (pi\u00F9 convettivo, best_match)') : ' \u00B7 punto di riferimento, formato precedente';
                 } else if (/^provincia di /.test(scopeLabel)) {
-                    pointNote = align.newFormat ? ' \u00B7 punto pi\u00F9 convettivo della provincia (best_match)' : ' \u00B7 punto di riferimento, formato precedente';
+                    pointNote = align.newFormat ? (' \u00B7 punto selezionato: ' + wkProvName(sigla) + ' (pi\u00F9 convettivo della provincia, best_match)') : ' \u00B7 punto di riferimento, formato precedente';
                 }
                 scopeEl.textContent = 'Prossimi 7 giorni \u2014 Riferito a: ' + scopeLabel + (zona ? ' \u2014 ' + zona : '') + pointNote;
             } else {
@@ -52288,6 +52294,7 @@ syncSelect('lightning-source-select', [
                 acc = [];
                 for (var z = 0; z < 3; z++) acc.push({
                     precip: null, tmax: null, tmin: null,
+                    tminMax: null, tmaxMin: null, tminBand: null,
                     gustBM: null, gustEC: null, gustElev: null,
                     conv: 0, probMax: null, thunder: false, cloudSum: 0, cloudN: 0,
                     cloudBandSum: [0, 0, 0, 0], cloudBandN: [0, 0, 0, 0],
@@ -52312,8 +52319,14 @@ syncSelect('lightning-source-select', [
                 if (pv !== null && pv !== undefined && isFinite(pv) && (acc[d].precip === null || Number(pv) > acc[d].precip)) acc[d].precip = Number(pv);
                 var tx = daily.temperature_2m_max ? daily.temperature_2m_max[d] : null;
                 if (tx !== null && tx !== undefined && isFinite(tx) && (acc[d].tmax === null || Number(tx) > acc[d].tmax)) acc[d].tmax = Number(tx);
+                // 1.3.2.21 - estremi reali su tutti i punti dell'area: minimo delle massime
+                // (tmaxMin), massimo delle minime (tminMax) e fascia della minima (tminBand).
+                if (tx !== null && tx !== undefined && isFinite(tx) && (acc[d].tmaxMin === null || Number(tx) < acc[d].tmaxMin)) acc[d].tmaxMin = Number(tx);
                 var tn = daily.temperature_2m_min ? daily.temperature_2m_min[d] : null;
-                if (tn !== null && tn !== undefined && isFinite(tn) && (acc[d].tmin === null || Number(tn) < acc[d].tmin)) acc[d].tmin = Number(tn);
+                if (tn !== null && tn !== undefined && isFinite(tn)) {
+                    if (acc[d].tmin === null || Number(tn) < acc[d].tmin) { acc[d].tmin = Number(tn); acc[d].tminBand = pointBand; }
+                    if (acc[d].tminMax === null || Number(tn) > acc[d].tminMax) acc[d].tminMax = Number(tn);
+                }
                 // Fascia altimetrica del punto: pianura < 300 m, collina 300-800 m,
                 // montagna > 800 m. La provincia puo' contribuire a piu' fasce.
                 if (pointBand) {
@@ -52414,7 +52427,7 @@ syncSelect('lightning-source-select', [
                     p50Gust: null, p90Gust: null, p99Gust: null, maxGust: null, gustProvBMIdx: null, gustElev: null, gustRiskMax: 0,
                     p50GustEC: null, p90GustEC: null, p99GustEC: null, maxGustEC: null, gustProvECIdx: null,
                     gustDisagree: false, p99GustMax: null,
-                    tmin: null, tmax: null, tminProvIdx: null, tmaxProvIdx: null,
+                    tmin: null, tmax: null, tminMax: null, tmaxMin: null, tminBand: null, tminProvIdx: null, tmaxProvIdx: null,
                     cloudSum: 0, cloudN: 0, cloudBandSum: [0, 0, 0, 0], cloudBandN: [0, 0, 0, 0],
                     freezeMin: null, freezeMax: null,
                     snowProvs: [], snowPoints: [], snowQuotas: [],
@@ -52457,11 +52470,13 @@ syncSelect('lightning-source-select', [
                     if (dayAcc.probMax !== null && (st.probMax === null || dayAcc.probMax > st.probMax)) st.probMax = dayAcc.probMax;
                     if (dayAcc.thunder) { st.nThunderProv++; st.hasThunder = true; }
                     if (dayAcc.tmin !== null) {
-                        if (st.tmin === null || dayAcc.tmin < st.tmin) { st.tmin = dayAcc.tmin; st.tminProvIdx = idx; }
+                        if (st.tmin === null || dayAcc.tmin < st.tmin) { st.tmin = dayAcc.tmin; st.tminProvIdx = idx; st.tminBand = dayAcc.tminBand || null; }
                     }
                     if (dayAcc.tmax !== null) {
                         if (st.tmax === null || dayAcc.tmax > st.tmax) { st.tmax = dayAcc.tmax; st.tmaxProvIdx = idx; }
                     }
+                    if (dayAcc.tminMax !== null && dayAcc.tminMax !== undefined && isFinite(dayAcc.tminMax) && (st.tminMax === null || dayAcc.tminMax > st.tminMax)) st.tminMax = dayAcc.tminMax;
+                    if (dayAcc.tmaxMin !== null && dayAcc.tmaxMin !== undefined && isFinite(dayAcc.tmaxMin) && (st.tmaxMin === null || dayAcc.tmaxMin < st.tmaxMin)) st.tmaxMin = dayAcc.tmaxMin;
                     // Le fasce dell'area contano le PROVINCE che hanno almeno un punto
                     // nella fascia; la provincia puo' comparire in piu' fasce.
                     var db = dayAcc.bands || {};
@@ -52577,17 +52592,20 @@ syncSelect('lightning-source-select', [
                     st.snowQuotaMax = Math.max(0, Math.round(st.snowQMax / 100) * 100);
                 }
                 // Fasce mostrate: solo quelle con almeno 3 province dell'area.
-                // 1.2.4.92 - la frase non elenca piu' pianura/collina/montagna: da' le
-                // massime e le minime COMPRESE fra le fasce mostrate e dice dove sono
-                // le gelate (pianura/vallate/montagna) solo per le fasce con minima <= 0.
+                // 1.3.2.21 - i range di massime/minime del bollettino sono gli estremi
+                // reali su tutti i punti dell'area (st.tmin..st.tminMax, st.tmaxMin..st.tmax);
+                // le fasce restano per il tooltip e per la frase gelate, calcolata SOLO
+                // sulle fasce mostrate (bandShown).
                 var bandOrder = ['pianura', 'collina', 'montagna'];
                 var subzero = [];
                 for (var bo = 0; bo < bandOrder.length; bo++) {
                     var bkey2 = bandOrder[bo];
                     var bval = st.tempBands[bkey2];
                     if (!bval || bval.n <= 0) continue;
-                    if (bval.tmin !== null && bval.tmin <= 0) subzero.push({ band: bkey2, tmin: bval.tmin });
-                    if (bval.n >= 3 && bval.tmin !== null && bval.tmax !== null) st.bandShown.push(bkey2);
+                    if (bval.n >= 3 && bval.tmin !== null && bval.tmax !== null) {
+                        st.bandShown.push(bkey2);
+                        if (bval.tmin <= 0) subzero.push({ band: bkey2, tmin: bval.tmin });
+                    }
                 }
                 st.subzeroBands = subzero;
                 st.bandText = italiaTempPhrase(st);
@@ -52705,8 +52723,11 @@ syncSelect('lightning-source-select', [
         return '';
     }
 
-    // 1.2.4.92 - temperatura in stile bollettino: massime e minime COMPRESE fra le
-    // fasce mostrate, con la posizione dell'estremo freddo solo se utile.
+    // 1.3.2.21 - temperatura in stile bollettino: massime e minime comprese fra gli
+    // ESTREMI REALI di tutti i punti dell'area (st.tmin..st.tminMax, st.tmaxMin..st.tmax),
+    // non piu' fra i minimi/massimi delle sole fasce mostrate. Fallback dichiarato:
+    // se i campi reali mancano (fixture/payload vecchi) si usano gli estremi per fascia.
+    // La nota "con le minime piu' basse ..." usa la fascia della minima reale se nota.
     function italiaBandPhrase(b) {
         return b === 'pianura' ? 'in pianura' : (b === 'collina' ? 'in collina' : 'in montagna');
     }
@@ -52722,12 +52743,23 @@ syncSelect('lightning-source-select', [
         var shown = st.bandShown || [];
         var tmaxLo = null, tmaxHi = null, tminLo = null, tminHi = null, tminLoBand = null;
         for (var i = 0; i < shown.length; i++) {
-            var b = st.tempBands[shown[i]];
+            var b = st.tempBands && st.tempBands[shown[i]];
             if (!b || b.tmin === null || b.tmax === null) continue;
             if (tmaxLo === null || b.tmax < tmaxLo) tmaxLo = b.tmax;
             if (tmaxHi === null || b.tmax > tmaxHi) tmaxHi = b.tmax;
             if (tminLo === null || b.tmin < tminLo) { tminLo = b.tmin; tminLoBand = shown[i]; }
             if (tminHi === null || b.tmin > tminHi) tminHi = b.tmin;
+        }
+        var hasReal = (st.tmin !== null && st.tmin !== undefined && isFinite(st.tmin) &&
+            st.tminMax !== null && st.tminMax !== undefined && isFinite(st.tminMax) &&
+            st.tmaxMin !== null && st.tmaxMin !== undefined && isFinite(st.tmaxMin) &&
+            st.tmax !== null && st.tmax !== undefined && isFinite(st.tmax));
+        if (hasReal) {
+            tminLo = Number(st.tmin);
+            tminHi = Number(st.tminMax);
+            tmaxLo = Number(st.tmaxMin);
+            tmaxHi = Number(st.tmax);
+            if (st.tminBand) tminLoBand = st.tminBand;
         }
         if (tminLo === null) return '';
         var s = 'Massime comprese tra ' + italiaTempVal(tmaxLo) + ' e ' + italiaTempVal(tmaxHi) +
@@ -52745,7 +52777,7 @@ syncSelect('lightning-source-select', [
         var bands = [];
         for (var i = 0; i < subzero.length; i++) if (bands.indexOf(subzero[i].band) < 0) bands.push(subzero[i].band);
         bands.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
-        if (bands.length === 3) return 'Gelate ovunque.';
+        if (bands.length === 3) return 'Gelate in pianura, collina e montagna.';
         var words = [];
         for (var k = 0; k < bands.length; k++) {
             words.push(bands[k] === 'pianura' ? 'in pianura' : (bands[k] === 'collina' ? 'nelle vallate' : 'in montagna'));
@@ -52926,7 +52958,7 @@ syncSelect('lightning-source-select', [
             var _rt = italiaRiskThresholds();
             disc.textContent = ITALIA_AREA_RULES.nonWeightedNote + '. Soglie uniche condivise con la mappa rischi (RISK_LEVEL_THRESHOLDS): pioggia 24 h >' +
                 _rt.rainDaily.join('/') + ' mm (usate per le etichette "punte oltre" e per la mappa rischi; non per gli aggettivi del bollettino); raffiche 40/60/80/100 km/h per tutte le quote; ' +
-                'temperature per fasce altimetriche; neve solo con equivalente acqua > 0. Classi descrittive del bollettino (scelta ingegneristica, non calibrata): debole \u226410 mm, moderata 10\u201330 mm, abbondante 30\u201370 mm, molto abbondante >70 mm; rovesci e temporali se convettivi (codice temporalesco 95\u201399, oppure convShare \u22650,5 con almeno 10 mm nell\'area); ' +
+                'temperature: massime e minime comprese tra sono gli estremi su tutti i punti dell\'area (non del punto selezionato nella scheda 7 giorni); fasce altimetriche per il dettaglio e per le gelate; neve solo con equivalente acqua > 0. Classi descrittive del bollettino (scelta ingegneristica, non calibrata): debole \u226410 mm, moderata 10\u201330 mm, abbondante 30\u201370 mm, molto abbondante >70 mm; rovesci e temporali se convettivi (codice temporalesco 95\u201399, oppure convShare \u22650,5 con almeno 10 mm nell\'area); ' +
                 'probabilit\u00E0 oraria massima dell\'area: possibile 30\u201370%, probabile >70%. Le percentuali/p50-p90 sono sulle province dell\'area, senza pesatura per punti, area o popolazione.';
         }
         var html = '';

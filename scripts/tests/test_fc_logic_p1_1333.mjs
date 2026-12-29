@@ -338,11 +338,12 @@ const CM = 0; // placeholder per evitare variabili non usate
     if (_cs >= 0 && /^\s*\];\s*$/.test(_ls[_i])) { _ce = _i; break; }
   }
   const activeSrc = _ls.slice(0, _cs).concat(_ls.slice(_ce + 1)).join('\n');
-  ok('A15: markup Aree dichiara macro-aree amministrative non pesate + disclaimer + classi dichiarate; zero "soglia Lieve/Moderato/Forte/Estremo" (codice attivo) e zero riferimento morto #italia-synth-sentence',
+  ok('A15: markup Aree dichiara macro-aree amministrative non pesate + disclaimer (estremi su tutti i punti dell\'area, non del punto selezionato) + classi dichiarate; zero "soglia Lieve/Moderato/Forte/Estremo" (codice attivo) e zero riferimento morto #italia-synth-sentence',
     /id="italia-synth-disclaimer"/.test(activeSrc) && /non meteo-climatiche e non pesate/.test(activeSrc) &&
     /macro-aree amministrative \(non pesate\)/.test(activeSrc) &&
     /badge\.textContent = '6 macro-aree amministrative \(non pesate\)/.test(activeSrc) &&
     /RISK_LEVEL_THRESHOLDS/.test(activeSrc) && /Classi descrittive del bollettino \(scelta ingegneristica, non calibrata\)/.test(activeSrc) &&
+    /estremi su tutti i punti dell/.test(activeSrc) && /non del punto selezionato nella scheda 7 giorni/.test(activeSrc) &&
     !/soglia Lieve|soglia Moderato|soglia Forte|soglia Estremo/.test(activeSrc) &&
     !/id="italia-synth-sentence"/.test(activeSrc) && !/getElementById\('italia-synth-sentence'\)/.test(activeSrc) && !/function renderItaliaSentence/.test(activeSrc));
   ok('A16: nessun residuo soglie Aree storiche nel titolo markup (14,5 / 39,3 / 28,6 / 52,9 / 94,1)',

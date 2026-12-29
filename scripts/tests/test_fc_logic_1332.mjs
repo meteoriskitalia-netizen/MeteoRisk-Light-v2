@@ -386,7 +386,7 @@ const zeros = (n, v = 0) => new Array(n).fill(v);
   const ctx = {
     WK_DOW: ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'],
     wkDate(iso) { const t = Date.parse(String(iso) + 'T00:00:00Z'); return isFinite(t) ? new Date(t) : null; },
-    wkNum(v, d) { return Number(v).toFixed(d).replace('.', ','); },
+    wkNum(v, d) { var s = Number(v).toFixed(d).replace('.', ','); return /^-0(,0+)?$/.test(s) ? s.slice(1) : s; },
   };
   vm.runInNewContext(grab('wkDow') + '\n' + grab('wkShortDate') + '\n' + grab('wkSeriesCells'), ctx);
   const recs = [
