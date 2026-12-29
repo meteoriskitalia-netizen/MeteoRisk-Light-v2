@@ -1,0 +1,123 @@
+# Audit centralizzato della qualita' dei dataset MeteoRisk (sola lettura).
+#
+# Legge gli artefatti pubblicati su main, applica i controlli di
+# scripts/quality/ (temporali, fisici, spaziali, unita', completezza, fallback)
+# e aggiorna docs/DATA_SOURCE_STATUS.json. Non modifica nessun dato e non
+# tocca HTML/VERSION/sw.js/simple/mare.
+#
+# Il manifest satellite vive sul branch orphan satellite-cache: viene letto
+# con un fetch superficiale e passato al motore. Se il branch non esiste la
+# sorgente satellite risulta NOT_COLLECTED (dichiarato nel JSON).
+#
+# Cadenza: ogni 3 ore (25 */3 * * *) + workflow_dispatch. Nessun token
+# personale: solo GITHUB_TOKEN implicito.
+
+name: Data Quality Audit (sorgenti, sola lettura)
+
+on:
+  schedule:
+    - cron: "25 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-quality-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Audit qualita' dataset -> docs/DATA_SOURCE_STATUS.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: true
+
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: Installa pytest
+        run: python -m pip install --quiet pytest
+
+      - name: Test motore qualita' (nessuna rete)
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -m pytest scripts/tests/test_quality_engine.py -q --capture=sys
+
+      - name: Recupera il manifest satellite dal branch satellite-cache
+        id: satellite
+        run: |
+          set -euo pipefail
+          MANIFEST="$RUNNER_TEMP/satellite_manifest.json"
+          REF=""
+          if git fetch --depth 1 origin "+satellite-cache:refs/heads/satellite-cache-base" 2>/dev/null; then
+            REF=$(git rev-parse satellite-cache-base)
+            if git show satellite-cache-base:satellite/manifest.json > "$MANIFEST" 2>/dev/null; then
+              echo "manifest=$MANIFEST" >> "$GITHUB_OUTPUT"
+              echo "ref=$REF" >> "$GITHUB_OUTPUT"
+              echo "[INFO] manifest satellite-cache recuperato (ref ${REF:0:12})"
+            else
+              echo "[WARN] branch satellite-cache senza satellite/manifest.json: sorgente satellite non valutata"
+            fi
+          else
+            echo "[INFO] branch satellite-cache assente: sorgente satellite non valutata"
+          fi
+
+      - name: Esegui audit qualita' (sola lettura sui dati)
+        id: audit
+        env:
+          SAT_MANIFEST: ${{ steps.satellite.outputs.manifest }}
+          SAT_REF: ${{ steps.satellite.outputs.ref }}
+        run: |
+          set -euo pipefail
+          HEAD_SHA=$(git rev-parse HEAD)
+          mkdir -p docs
+          ARGS=(--root . --out docs/DATA_SOURCE_STATUS.json --snapshot-commit "$HEAD_SHA")
+          if [ -n "${SAT_MANIFEST:-}" ] && [ -f "$SAT_MANIFEST" ]; then
+            ARGS+=(--satellite-manifest "$SAT_MANIFEST" --satellite-ref "${SAT_REF:-}")
+          fi
+          python -m scripts.quality.audit "${ARGS[@]}"
+          python - <<'PY'
+          import json
+          d = json.load(open("docs/DATA_SOURCE_STATUS.json", encoding="utf-8"))
+          assert d["schema"] == "meteorisk.data_quality_status/1", d.get("schema")
+          assert d["summary"]["sources_total"] == 19, d["summary"]["sources_total"]
+          assert sum(d["summary"]["by_status"].values()) == 19
+          assert set(d["summary"]["by_status"]) == {
+              "OK", "DEGRADED", "STALE", "INVALID", "MISSING", "REFERENCE", "NOT_COLLECTED"
+          }
+          print("gate OK:", d["summary"]["by_status"], "check:", d["summary"]["checks_by_status"])
+          PY
+
+      - name: Commit docs/DATA_SOURCE_STATUS.json (solo se cambiato)
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          set -euo pipefail
+          git config user.name "meteorisk-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -- docs/DATA_SOURCE_STATUS.json
+          if git diff --cached --quiet; then
+            echo "[INFO] DATA_SOURCE_STATUS.json invariato: nessun commit"
+            exit 0
+          fi
+          git commit -m "chore(quality): aggiorna DATA_SOURCE_STATUS.json (audit sorgenti, sola lettura)"
+          for attempt in 1 2 3 4 5; do
+            git rebase --abort 2>/dev/null || true
+            if git pull --rebase --autostash -X theirs origin main && git push origin main; then
+              echo "[INFO] push audit qualita' riuscito"
+              exit 0
+            fi
+            echo "[WARN] push audit qualita' fallito (tentativo $attempt/5): riprovo"
+            sleep $((attempt * 5))
+          done
+          echo "[ERRORE] push audit qualita' fallito dopo 5 tentativi"
+          exit 1
