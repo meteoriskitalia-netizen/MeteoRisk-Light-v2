@@ -247,9 +247,12 @@ const CM = 0; // placeholder per evitare variabili non usate
   const htmlEc = dayCtx.tdsDayHtml(day, 0);
   ok('E6: scheda ECMWF zero termico n/d dichiara "campo non coperto da ECMWF IFS"',
     /Zero termico<\/span><span class="tds-v">n\/d<\/span><span class="tds-d">n\/d: campo non coperto da ECMWF IFS/.test(htmlEc), htmlEc.slice(0, 500));
-  ok('E7: markup e update meta presenti (#tds-ecmwf-cov, #tds-prov-legend, tdsUpdateProvinceMeta)',
+  ok('E7: markup e update meta presenti (#tds-ecmwf-cov e #tds-prov-legend dentro #tds-help chiuso di default, tdsUpdateProvinceMeta, nessuno stile ambra nel box ECMWF)',
+    /<details class="legend-help tds-help" id="tds-help">/.test(src) &&
     /id="tds-ecmwf-cov"/.test(src) && /id="tds-prov-legend"/.test(src) &&
-    /function tdsUpdateProvinceMeta\(\)/.test(src) && /tdsUpdateProvinceMeta\(\)/.test(src));
+    /function tdsUpdateProvinceMeta\(\)/.test(src) && /tdsUpdateProvinceMeta\(\)/.test(src) &&
+    !/#fde68a/.test(src.slice(src.indexOf('.tds-cov {'), src.indexOf('.tds-prov-legend {'))) &&
+    !/#854d0e/.test(src.slice(src.indexOf('.tds-cov {'), src.indexOf('.tds-prov-legend {'))));
 }
 
 // ============ 3. Aree: etichette day0-aware, soglie condivise, dichiarazione ============
@@ -338,7 +341,7 @@ const CM = 0; // placeholder per evitare variabili non usate
     if (_cs >= 0 && /^\s*\];\s*$/.test(_ls[_i])) { _ce = _i; break; }
   }
   const activeSrc = _ls.slice(0, _cs).concat(_ls.slice(_ce + 1)).join('\n');
-  ok('A15 (1.3.2.23): markup Aree dichiara macro-aree amministrative non pesate + title con estremi su tutti i punti dell\'area; #italia-synth-disclaimer rimosso (markup/runtime/CSS); zero "soglia Lieve/Moderato/Forte/Estremo" (codice attivo) e zero riferimento morto #italia-synth-sentence',
+  ok('A15 (1.3.2.24): markup Aree dichiara macro-aree amministrative non pesate + title con estremi su tutti i punti dell\'area; #italia-synth-disclaimer rimosso (markup/runtime/CSS); zero "soglia Lieve/Moderato/Forte/Estremo" (codice attivo) e zero riferimento morto #italia-synth-sentence',
     !/italia-synth-disclaimer/.test(activeSrc) && !/is-disclaimer/.test(activeSrc) && !/nonWeightedNote/.test(activeSrc) && !/non meteo-climatiche e non pesate/.test(activeSrc) &&
     /macro-aree amministrative \(non pesate\)/.test(activeSrc) &&
     /badge\.textContent = '6 macro-aree amministrative \(non pesate\)/.test(activeSrc) &&

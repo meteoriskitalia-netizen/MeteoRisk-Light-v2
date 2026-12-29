@@ -139,7 +139,7 @@ for (let i = 0; i < LEADS.length; i++) {
   ctx.nowcastState.frame = i;
   ctx.nowcastApplyView(LEADS[i]);
   const lbl = els['nc-view-label'].textContent;
-  // 1.3.2.23 - B3: oltre +30 il frame e' ri-ancorato (ancora = source_slot 18:15 UTC)
+  // 1.3.2.24 - B3: oltre +30 il frame e' ri-ancorato (ancora = source_slot 18:15 UTC)
   const expPrefix = LEADS[i].lead <= 30
     ? 'Intensità prevista · +' + LEADS[i].lead + ' min'
     : 'Intensità · +' + LEADS[i].lead + ' min · ri-ancorato 18:15 UTC — aggiornamento sull\'ultima osservazione, non una previsione a 60/90 min';

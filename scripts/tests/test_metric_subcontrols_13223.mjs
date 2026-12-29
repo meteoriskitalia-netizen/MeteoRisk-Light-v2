@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.24 (BUILD 287) - SOTTO-SELETTORI METRIC-SPECIFIC ACCANTO A #metric-select.
+// TEST 1.3.2.25 (BUILD 288) - SOTTO-SELETTORI METRIC-SPECIFIC ACCANTO A #metric-select.
 //
 // Spostamento (stessi id/opzioni/onchange/title) di #thermalrisk-index-select,
 // #conv-shear-select e #hail-level-select da .map-toolbar-scroll a
@@ -19,7 +19,7 @@
 //      syncMetricSubcontrols(); selectMetric non assegna piu' display ai 3 id;
 //      syncDevRiskControls non forza piu' conv-shear-select; toggleSviluppo
 //      non forza piu' hail-level-select;
-//   D) release attiva 1.3.2.24 BUILD 287.
+//   D) release attiva 1.3.2.25 BUILD 288.
 // LIMITI: la geometria reale (x/y desktop e wrap mobile, overflow) e' misurata
 // in Edge headless con evidenze in work_ui_fixes_13223/evidence/.
 'use strict';
@@ -185,19 +185,19 @@ console.log('\nC. WIRING');
 }
 
 // ---------- D. RELEASE ----------
-console.log('\nD. RELEASE ATTIVA 1.3.2.24 (BUILD 287)');
+console.log('\nD. RELEASE ATTIVA 1.3.2.25 (BUILD 288)');
 {
   const APP_VER = appVersion(), APP_FILE = appHtmlName();
-  ok('D1: versione attiva 1.3.2.24 BUILD 287 (APP_VERSION, APP_FILE, VERSION head)',
-    APP_VER === '1.3.2.24' && APP_FILE === 'mri-light-1.3.2.24.html' &&
-    src.includes("const APP_VERSION = '1.3.2.24';") &&
-    /^VERSION=1\.3\.2\.24\nBUILD=287\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.24\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.24\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=287\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.24 BUILD=287/.test(versionSrc));
-  ok('D2: sw.js CACHE_NAME = mri-1.3.2.24; 1.3.2.24 presente; 1.3.2.23 rimosso; changelog 1.3.2.24 presente',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.24';") &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.24.html')) &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.23.html')) &&
-    /\{ version: '1\.3\.2\.24', date: '2026-12-29', changes: \[/.test(src));
+  ok('D1: versione attiva 1.3.2.25 BUILD 288 (APP_VERSION, APP_FILE, VERSION head)',
+    APP_VER === '1.3.2.25' && APP_FILE === 'mri-light-1.3.2.25.html' &&
+    src.includes("const APP_VERSION = '1.3.2.25';") &&
+    /^VERSION=1\.3\.2\.25\nBUILD=288\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.25\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.25\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=288\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.25 BUILD=288/.test(versionSrc));
+  ok('D2: sw.js CACHE_NAME = mri-1.3.2.25; 1.3.2.25 presente; 1.3.2.24 rimosso; changelog 1.3.2.25 presente',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.25';") &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.25.html')) &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.24.html')) &&
+    /\{ version: '1\.3\.2\.25', date: '2026-12-29', changes: \[/.test(src));
 }
 
 console.log(`\nRESULT: ${failures === 0 ? 'PASS' : 'FAIL'} (${checks - failures}/${checks} controlli)`);

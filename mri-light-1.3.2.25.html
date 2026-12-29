@@ -613,8 +613,9 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         /* 1.2.4.66 - SINTESI DETERMINISTICA A 3 GIORNI (sotto la riga del rischio).
           3 colonne a desktop; a <=600px diventano 3 righe (una card per giorno) con
           i valori su due colonne interne, mai schiacciati in 3 colonne da ~100px. */
-        .tds-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-        .tds-head { display: flex; flex-direction: column; gap: 2px; }
+        .tds-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; position: relative; }
+        .tds-head { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+        .tds-head > .tds-note { padding-right: 30px; min-width: 0; }
         .tds-title { font-size: 12px; font-weight: 700; color: #e2e8f0; }
         .tds-note { font-size: 11px; line-height: 1.3; color: #94a3b8; }
         .tds-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -648,9 +649,9 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         .tds-snow-badge.tds-snow-l3 { background: #f97316; color: #fff; }
         .tds-snow-badge.tds-snow-l4 { background: #ef4444; color: #fff; }
         .tds-snow-badge.tds-snow-pos { background: repeating-linear-gradient(135deg, #475569 0 4px, #94a3b8 4px 8px); color: #f8fafc; border: 1px dashed #e2e8f0; }
-        .tds-cov { font-size: 10.5px; line-height: 1.4; color: #fde68a; background: #1e293b; border: 1px solid #854d0e; border-radius: 6px; padding: 5px 7px; margin: 3px 0 1px; overflow-wrap: anywhere; }
+        .tds-cov { font-size: 10px; line-height: 1.45; color: #cbd5e1; background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0; overflow-wrap: anywhere; }
         .tds-cov[hidden] { display: none; }
-        .tds-prov-legend { font-size: 10px; line-height: 1.35; color: #94a3b8; margin: 0 0 2px; overflow-wrap: anywhere; }
+        .tds-prov-legend { font-size: 10px; line-height: 1.45; color: #cbd5e1; margin: 0; overflow-wrap: anywhere; }
         .tds-prov-legend[hidden] { display: none; }
         .wk-et0 { font-size: 9px; color: #cbd5e1; line-height: 1.18; white-space: normal; overflow-wrap: anywhere; }
         .wk-et0.wk-nd { color: #64748b; font-style: italic; }
@@ -784,6 +785,10 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         .legend-help-body { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; padding: 7px 9px; border: 1px solid #334155; border-radius: 6px; background: rgba(15,23,42,0.92); color: #cbd5e1; font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
         .legend-help-body p { margin: 0; }
         .legend-help-body b { color: #e2e8f0; }
+        /* 1.3.2.25 - Scheda 3 giorni compatta: il "?" 24x24 sta in alto a destra della card e apre un unico details con tutte le note (CAPE, provenienza, copertura ECMWF, legenda provincia). */
+        .tds-help > summary { top: 8px; right: 8px; }
+        .tds-help .legend-help-body { margin-top: 2px; }
+        .tds-help .tds-note { font-size: 10px; line-height: 1.45; color: #cbd5e1; }
         .legend-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
         /* 1.2.4.64+Doppler - legenda radar compatta sotto la mappa.
@@ -1241,6 +1246,34 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
             line-height: 1.55;
         }
         .sources-panel .src-disclaimer b { color: #f8fafc; }
+        /* 1.3.2.25 - VERIFICA OPERATIVA DEL NOWCAST (pannello Fonti): tabella compatta scrollabile su mobile. */
+        .sources-panel .nrel-wrap { gap: 4px; min-width: 0; max-width: 100%; }
+        .sources-panel #nowcast-rel-section { min-width: 0; max-width: 100%; }
+        #sources-panel.sources-panel { min-width: 0; width: 100%; box-sizing: border-box; }
+        .nrel-msg { font-size: 10.5px; line-height: 1.45; color: #94a3b8; margin: 0; }
+        .nrel-msg.nrel-err { color: #fca5a5; }
+        .nrel-stamp { font-size: 10.5px; line-height: 1.45; color: #cbd5e1; margin: 0; overflow-wrap: anywhere; }
+        .nrel-stamp b { color: #f1f5f9; }
+        .nrel-essential { font-size: 10px; line-height: 1.4; color: #94a3b8; margin: 0; overflow-wrap: anywhere; }
+        .nrel-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; max-width: 100%; min-width: 0; padding-bottom: 2px; }
+        .nrel-scroll:focus-visible { outline: 2px solid #38bdf8; outline-offset: 1px; }
+        .nrel-table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 10px; line-height: 1.3; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+        .nrel-table caption { caption-side: top; text-align: left; font-size: 9.5px; color: #94a3b8; padding-bottom: 3px; }
+        .nrel-table th, .nrel-table td { border-bottom: 1px solid rgba(51,65,85,0.8); padding: 3px 5px; text-align: right; white-space: nowrap; }
+        .nrel-table th:first-child, .nrel-table td:first-child, .nrel-table th:nth-child(2), .nrel-table td:nth-child(2) { text-align: left; }
+        .nrel-table thead th { color: #e2e8f0; font-weight: 600; border-bottom: 1px solid #475569; }
+        .nrel-table tbody tr:nth-child(3n) td { border-bottom: 1px solid #475569; }
+        .nrel-table .nrel-nd { color: #94a3b8; font-style: italic; }
+        .nrel-lead90 { font-size: 10px; line-height: 1.45; color: #cbd5e1; margin: 2px 0 0; overflow-wrap: anywhere; }
+        .nrel-lead90 b { color: #f1f5f9; }
+        .nrel-code { color: #64748b; font-size: 9.5px; overflow-wrap: anywhere; }
+        .nrel-backtest { font-size: 10px; line-height: 1.45; color: #94a3b8; margin: 0; overflow-wrap: anywhere; }
+        .nrel-backtest b { color: #e2e8f0; }
+        .nrel-limits { font-size: 10px; line-height: 1.45; color: #94a3b8; margin: 2px 0 0; }
+        .nrel-limits > summary { cursor: pointer; color: #93c5fd; }
+        .nrel-limits ul { margin: 4px 0 4px 16px; padding: 0; }
+        .nrel-limits li { margin: 0 0 2px; overflow-wrap: anywhere; }
+        .nrel-defs { margin: 0; color: #94a3b8; overflow-wrap: anywhere; }
         .dev-switch {
             display: inline-flex;
             align-items: center;
@@ -3945,6 +3978,16 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             📚 Fonti Dati &amp; Metodologie
         </div>
         <div class="fl-body">
+            <!-- ===== VERIFICA OPERATIVA DEL NOWCAST (1.3.2.25) =====
+                 Dato live data/radar/nowcast_reliability_live.json (schema
+                 meteorisk.nowcast_reliability_live/1), caricato LAZY solo
+                 all'apertura del pannello Fonti e metodologie. -->
+            <div class="fl-section" id="nowcast-rel-section">
+                <div class="fl-section-title">Verifica operativa del nowcast</div>
+                <div class="src-list nrel-wrap" id="nowcast-rel-live" role="region" aria-label="Verifica operativa del nowcast: POD, FAR, CSI e bias per lead e soglia, confronto con la persistenza">
+                    <p class="nrel-msg" id="nowcast-rel-msg">Apri il pannello Fonti e metodologie per caricare la verifica operativa del nowcast.</p>
+                </div>
+            </div>
             <!-- ===== FONTI DATI ===== -->
             <div class="fl-section">
                 <div class="fl-section-title">Previsioni &amp; Modelli Numerici (NWP)</div>
@@ -4167,11 +4210,17 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 <div class="fc-pane" id="fc-pane-provincia" role="tabpanel" aria-labelledby="fc-tab-provincia">
                     <div class="tds-card" id="three-day-summary" aria-label="Sintesi previsionale a tre giorni">
                         <div class="tds-head">
-                            <span class="tds-note">CAPE = potenziale previsto dal modello NWP, non un temporale osservato.</span>
                             <span class="tds-note" id="tds-source-note"></span>
+                            <details class="legend-help tds-help" id="tds-help">
+                                <summary aria-label="Note e fonti" title="Note, fonti e legenda della scheda">?</summary>
+                                <div class="legend-help-body">
+                                    <p class="tds-note" id="tds-cape-note">CAPE = potenziale previsto dal modello NWP, non un temporale osservato.</p>
+                                    <p class="tds-note" id="tds-source-detail"></p>
+                                    <div class="tds-cov" id="tds-ecmwf-cov" hidden></div>
+                                    <div class="tds-prov-legend" id="tds-prov-legend" hidden></div>
+                                </div>
+                            </details>
                         </div>
-                        <div class="tds-cov" id="tds-ecmwf-cov" hidden></div>
-                        <div class="tds-prov-legend" id="tds-prov-legend" hidden></div>
                         <div class="tds-grid" id="tds-grid">
                             <div class="tds-empty">Seleziona una località sulla mappa o cerca un comune.</div>
                         </div>
@@ -5657,9 +5706,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.24';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.25';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-29';
     const APP_CHANGELOG = [
+{ version: '1.3.2.25', date: '2026-12-29', changes: [
+"CLIENT (1.3.2.25, BUILD 288): DUE INTERVENTI. (1) SCHEDA 3 GIORNI MENO CARICA: dentro #three-day-summary resta visibile solo una riga compatta .tds-head (11 px, es. Punto piu' convettivo (N punti) · best_match · ECMWF 19/52) con il pulsante ? 24x24 in alto a destra (stile legend-help 1.3.2.16); tutte le note (CAPE, provenienza completa, box copertura ECMWF senza stile ambra, legenda provincia con IDW) stanno in un unico details#tds-help chiuso di default (summary aria-label Note e fonti + legend-help-body): nessuna informazione persa, nessun IDW fuori dal ?. Nuove funzioni tdsSourceNoteText (breve) e tdsSourceDetailText (completa); tdsUpdateSourceNote aggiorna riga e dettaglio; copertura ECMWF solo dual/ecmwf; legenda provincia nascosta su localita' personalizzata come prima. (2) VERIFICA OPERATIVA DEL NOWCAST (8b) nel pannello Fonti e metodologie: nuova sezione Verifica operativa del nowcast che carica LAZY solo all'apertura del pannello data/radar/nowcast_reliability_live.json (schema meteorisk.nowcast_reliability_live/1, NON il backtest statico nowcast_reliability.json): tabella compatta scorrevole su mobile con lead 15/30/60 x soglie 0,5/2/5 mm/h e POD, FAR, CSI, bias (nowcast) + CSI persistenza, conteggi casi; lead 90 non misurato dalla verifica operativa + riga del backtest statico (CSI nowcast vs persistenza, 25/11); nota misurata su N casi / N giorni e generated_at; limiti e definizioni in details; null mostrati come n.d. mai come 0; fallback dichiarato se il file non risponde. File: mri-light-1.3.2.25.html (rimosso mri-light-1.3.2.24.html), VERSION BUILD=288, sw.js CACHE_NAME=mri-1.3.2.25; nuovo test scripts/tests/test_13225_tds_nowcastrel.mjs; aggiornati test_forecast_details_13119, test_fc_logic_1332, test_fc_logic_p1_1333, test_fc_summary_audit_13220 e pinned di versione. Non toccati: engine, workflow, dati, simple/, mare/."
+] },
 { version: '1.3.2.24', date: '2026-12-29', changes: [
 "CLIENT (1.3.2.24, BUILD 287): QUATTRO INTERVENTI. (1) #PRODUCT-SELECT FERMO AL CAMBIO PRODOTTO: .toolbar in colonna (flex-direction:column; align-items:stretch); #product-select-row order:0, width:100%, max-width:1200px, justify-content:flex-start, label/select flex:0 0 auto; #standalone-toggles-row order:10 width:100%; .toolbar > .map-toolbar-scroll order:20 width:100% (scroll interno preservato, niente piu' shift di #radar-provider-select quando compare #dpc-product-select); #product-status desktop flex:0 1 auto order:5 con ellipsis e title (mobile resta flex:1 0 100% order:99); setProductStatus imposta anche s.title. (2) RIMOSSO div#italia-synth-disclaimer (markup, CSS .is-disclaimer, popolamento runtime, nonWeightedNote e stringa Aree amministrative (regioni), non meteo-climatiche): la sintesi Aree resta integra (badge 6 macro-aree, title metodologico, colonne #italia-synth-cols). (3) C2 SOGLIE P2: pioggia 1h L4 da 60 a 50 mm/h (rainHourly 10/25/40/50); nuova finestra 12h rain12h 20/45/80/110 mm (massimo scorrevole di 12 ore consecutive dentro il giorno nella vista giornaliera, 12 ore terminanti all'ora scelta nella vista oraria; dato incompleto -> null) combinata col massimo fra 24h/1h e 12h in badge, R2, fill e reason; neve terza fascia altimetrica >1200 m veryhigh 10/30/50/70 cm/24h (snowBandSplitHighM 1200; 800-1200 m resta high 5/15/30/50); grandine esclusa da Rischio complessivo e fill (badge/lista e metrica risk_hail restano); legenda con nota Verde != nessuna allerta ufficiale (dentro il details ?), soglie 12h e neve >1200 m aggiornate. (4) P-F FASCE ORARIE NAZIONALI NELLA SINTESI AREE: riga separata #fc-summary-bands sotto la frase header (cap 200 invariato su #fc-summary-text) con mattina 06-12, pomeriggio 12-18, sera 18-24, notte 00-06; per fascia le aree con somma oraria >= 1 mm ordinate per somma decrescente (scelta ingegneristica dichiarata), pioggia ovunque / asciutto / n.d. se mancano i dati orari; derivata dalle somme orarie gia' accumulate in st.bands (nessun nuovo accumulo). File: mri-light-1.3.2.24.html (rimosso mri-light-1.3.2.23.html), VERSION BUILD=287, sw.js CACHE_NAME=mri-1.3.2.24; nuovo test scripts/tests/test_13224_interventi.mjs; aggiornati test_soglie_rischi_1329, test_legenda_compatta_13216, test_fc_logic_p1_1333, test_fc_temp_area_13221, test_fc_summary_audit_13220, test_rischi_p0_13111, test_rischi_p1_13121, test_province_p1_13123, test_neve_possible_13124 e pinned di versione. Non toccati: engine, workflow, dati, simple/, mare/."
 ] },
@@ -47238,6 +47290,42 @@ function renderContinuousOverlay() {
     }
 
     function tdsSourceNoteText() {
+        // 1.3.2.25 - riga compatta visibile (11 px) in #tds-source-note:
+        // punto piu' convettivo (N punti) + fonte + copertura ECMWF (solo
+        // dual/ecmwf; best_match nascosto come prima). Il dettaglio completo
+        // resta in tdsSourceDetailText() dentro il "?" (#tds-help).
+        var rawModel = (typeof selectedWeatherModel !== 'undefined' && selectedWeatherModel) ? String(selectedWeatherModel) : 'best_match';
+        var cov = (typeof datasetState !== 'undefined' && datasetState && datasetState.ecmwfCoverage) ? datasetState.ecmwfCoverage : null;
+        var covTxt = (cov && cov.fields_total) ? ('ECMWF ' + cov.fields_covered + '/' + cov.fields_total) : '';
+        var parts = [];
+        var custom = (typeof isCustomCity !== 'undefined' && isCustomCity);
+        if (custom) {
+            parts.push('Punto selezionato (localit\u00E0 personalizzata)');
+            return parts.join(' ');
+        }
+        if (rawModel === 'ecmwf_ifs') {
+            parts.push('Fonte: ecmwf_ifs');
+            if (covTxt) parts.push(covTxt);
+        } else {
+            if (typeof selectedIndex === 'number' && selectedIndex >= 0) {
+                var n = tdsProvincePointCount(selectedIndex);
+                parts.push('Punto pi\u00F9 convettivo' + (n !== null ? ' (' + n + ' punti)' : ''));
+            }
+            if (rawModel === 'best_match') {
+                parts.push('best_match');
+            } else if (rawModel === 'dual_best_ecmwf') {
+                parts.push('best_match');
+                if (covTxt) parts.push(covTxt);
+            } else {
+                parts.push('Fonte: ' + rawModel);
+            }
+        }
+        return parts.join(' \u00B7 ');
+    }
+
+    function tdsSourceDetailText() {
+        // 1.3.2.25 - ex tdsSourceNoteText: testo COMPLETO (zona, provenienza,
+        // fonte, copertura ECMWF) mostrato solo dentro #tds-help (chiuso di default).
         var parts = [];
         var model = (typeof selectedWeatherModel !== 'undefined' && selectedWeatherModel) ? String(selectedWeatherModel) : 'best_match';
         var cov = (typeof datasetState !== 'undefined' && datasetState && datasetState.ecmwfCoverage) ? datasetState.ecmwfCoverage : null;
@@ -47274,8 +47362,9 @@ function renderContinuousOverlay() {
 
     function tdsUpdateSourceNote() {
         var el = document.getElementById('tds-source-note');
-        if (!el) return;
-        el.textContent = tdsSourceNoteText();
+        if (el) el.textContent = tdsSourceNoteText();
+        var det = document.getElementById('tds-source-detail');
+        if (det) det.textContent = (typeof tdsSourceDetailText === 'function') ? tdsSourceDetailText() : '';
     }
 
     function tdsDayHtml(day, idx) {
@@ -47474,6 +47563,7 @@ function renderContinuousOverlay() {
                 if (phrase) phrase.textContent = '';
                 tdsState = { days: [], day0: '', provStats: [], provModel: panelModel };
             }
+            if (typeof tdsUpdateSourceNote === 'function') tdsUpdateSourceNote();
             if (typeof tdsUpdateProvinceMeta === 'function') tdsUpdateProvinceMeta();
             fcUpdateSummary();
             return;
@@ -51824,6 +51914,162 @@ function renderContinuousOverlay() {
         if (panel && window.mriLegendPref) window.mriLegendPref.set('forecast', panel.classList.contains('collapsed'));
     }
 
+    // ===================================================================
+    // 1.3.2.25 - VERIFICA OPERATIVA DEL NOWCAST (8b) nel pannello Fonti.
+    // Dato: data/radar/nowcast_reliability_live.json (schema
+    // meteorisk.nowcast_reliability_live/1), NON il backtest statico
+    // nowcast_reliability.json. Caricamento LAZY solo all'apertura del
+    // pannello: zero richieste al boot. Valori null -> n.d., mai 0.
+    // ===================================================================
+    var NOWCAST_REL_URL = 'data/radar/nowcast_reliability_live.json';
+    var NOWCAST_REL_SCHEMA = 'meteorisk.nowcast_reliability_live/1';
+    var nowcastRelState = { promise: null, data: null, error: '' };
+
+    function nrelEsc(s) {
+        return String(s === null || s === undefined ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function nrelNum(v, dec) {
+        if (v === null || v === undefined || v === '' || !isFinite(Number(v))) return 'n.d.';
+        var s = Number(v).toFixed(dec === undefined ? 3 : dec).replace('.', ',');
+        if (/^-0(,0+)?$/.test(s)) s = s.slice(1);
+        return s;
+    }
+    function nrelThrLabel(t) {
+        var n = Number(t);
+        if (!isFinite(n)) return String(t);
+        return (Math.abs(n - Math.round(n)) < 1e-9) ? String(Math.round(n)) : String(n).replace('.', ',');
+    }
+    function nrelThrEntry(hor, thr) {
+        var th = (hor && hor.thresholds && typeof hor.thresholds === 'object') ? hor.thresholds : null;
+        if (!th) return null;
+        var keys = Object.keys(th);
+        for (var i = 0; i < keys.length; i++) {
+            if (Number(keys[i]) === Number(thr)) return th[keys[i]];
+        }
+        return null;
+    }
+    function nrelCell(v) {
+        return (v === null || v === undefined || v === '' || !isFinite(Number(v)))
+            ? '<span class="nrel-nd">n.d.</span>'
+            : nrelNum(v, 3);
+    }
+    function nrelCount(v) {
+        if (v === null || v === undefined || v === '' || !isFinite(Number(v))) return '<span class="nrel-nd">n.d.</span>';
+        return String(Math.round(Number(v)));
+    }
+    function nowcastRelBuildHtml(d) {
+        if (!d || typeof d !== 'object') {
+            return '<p class="nrel-msg nrel-err" role="status">Verifica operativa del nowcast non disponibile: documento assente. Nessun valore mostrato.</p>';
+        }
+        var leads = Array.isArray(d.leads_official_min) ? d.leads_official_min : [15, 30, 60];
+        var thrs = Array.isArray(d.thresholds_mmh) ? d.thresholds_mmh : [0.5, 2, 5];
+        var hz = (d.horizons && typeof d.horizons === 'object') ? d.horizons : {};
+        var html = '';
+        html += '<p class="nrel-stamp">misurata su <b>' + nrelEsc(d.cases) + '</b> casi / <b>' + nrelEsc(d.days) + '</b> giorni \u2014 aggiornata ' + nrelEsc(d.generated_at || 'n.d.') + '</p>';
+        var essential = [];
+        var ret = (d.sample && d.sample.retention_days) ? d.sample.retention_days : null;
+        if (ret !== null) essential.push('retention ' + nrelEsc(ret) + ' giorni');
+        essential.push('lead ufficiali ' + nrelEsc(leads.join('/')) + ' min');
+        essential.push('pixel non indipendenti (contingenza pooled)');
+        if (d.variant) essential.push('variante ' + nrelEsc(d.variant));
+        html += '<p class="nrel-essential">' + essential.join(' \u00B7 ') + '</p>';
+        html += '<div class="nrel-scroll" tabindex="0" role="region" aria-label="Tabella verifica operativa del nowcast, scorrevole orizzontalmente su mobile"><table class="nrel-table" id="nowcast-rel-table" aria-label="Verifica operativa del nowcast per lead e soglia: POD, FAR, CSI, bias del nowcast e CSI della persistenza">';
+        html += '<caption>Verifica operativa del nowcast (variante ' + nrelEsc(d.variant || 'n/d') + '): metriche adimensionali, soglie in mm/h. Persistenza = SRI dello slot sorgente tenuto fermo.</caption>';
+        html += '<thead><tr><th scope="col">Lead</th><th scope="col">Soglia (mm/h)</th><th scope="col" title="POD = Probability of Detection: H/(H+M)">POD</th><th scope="col" title="FAR = False Alarm Ratio: FA/(H+FA)">FAR</th><th scope="col" title="CSI = Critical Success Index: H/(H+M+FA)">CSI</th><th scope="col" title="bias = frequency bias: (H+FA)/(H+M)">bias</th><th scope="col" title="CSI della persistenza (stesse formule)">CSI persist.</th><th scope="col">Casi</th></tr></thead><tbody>';
+        for (var li = 0; li < leads.length; li++) {
+            var lead = leads[li];
+            var hor = hz[String(lead)] || null;
+            var horReason = (hor && hor.null_reason) ? String(hor.null_reason) : '';
+            for (var ti = 0; ti < thrs.length; ti++) {
+                var thr = thrs[ti];
+                var e = nrelThrEntry(hor, thr);
+                var nc = (e && e.nowcast) ? e.nowcast : null;
+                var pe = (e && e.persistence) ? e.persistence : null;
+                var reason = (e && e.null_reason) ? String(e.null_reason) : horReason;
+                var rowTitle = reason ? ' title="' + nrelEsc(reason) + '"' : '';
+                var casesV = (e && Object.prototype.hasOwnProperty.call(e, 'cases')) ? e.cases : ((hor && hor.cases !== undefined) ? hor.cases : null);
+                html += '<tr class="nrel-row nrel-lead-' + nrelEsc(lead) + '"' + rowTitle + '>' +
+                    '<td>+' + nrelEsc(lead) + ' min</td>' +
+                    '<td>' + nrelEsc(nrelThrLabel(thr)) + '</td>' +
+                    '<td>' + nrelCell(nc ? nc.pod : null) + '</td>' +
+                    '<td>' + nrelCell(nc ? nc.far : null) + '</td>' +
+                    '<td>' + nrelCell(nc ? nc.csi : null) + '</td>' +
+                    '<td>' + nrelCell(nc ? nc.bias : null) + '</td>' +
+                    '<td>' + nrelCell(pe ? pe.csi : null) + '</td>' +
+                    '<td>' + nrelCount(casesV) + '</td>' +
+                    '</tr>';
+            }
+        }
+        html += '</tbody></table></div>';
+        var h90 = hz['90'] || null;
+        html += '<p class="nrel-lead90" id="nowcast-rel-lead90">+90 min: <b>non misurato dalla verifica operativa</b>' +
+            ((h90 && h90.null_reason) ? ' <span class="nrel-code">(' + nrelEsc(h90.null_reason) + ')</span>' : '') +
+            '. Il backtest statico di confronto \u00E8 nella riga sotto.</p>';
+        var bt = d.reliability_backtest || null;
+        var b90 = (bt && bt.by_lead && bt.by_lead['90']) ? bt.by_lead['90'] : null;
+        if (b90 && b90.nowcast_csi !== null && b90.nowcast_csi !== undefined && b90.persistence_csi !== null && b90.persistence_csi !== undefined) {
+            html += '<p class="nrel-backtest" id="nowcast-rel-backtest">Backtest statico (+90 min, ' + nrelEsc(bt.cases) + ' casi, ' + nrelEsc(bt.days) + ' giorni, ' + nrelEsc(bt.measured_on || 'n.d.') + '): CSI nowcast <b>' + nrelNum(b90.nowcast_csi, 3) + '</b> vs persistenza <b>' + nrelNum(b90.persistence_csi, 3) + '</b>' + ((b90.csi_delta !== null && b90.csi_delta !== undefined && isFinite(Number(b90.csi_delta))) ? ' (\u0394 ' + nrelNum(b90.csi_delta, 3) + ')' : '') + '.</p>';
+        } else {
+            html += '<p class="nrel-backtest" id="nowcast-rel-backtest">Backtest statico +90 min non disponibile' + ((bt && bt.null_reason) ? ' (' + nrelEsc(bt.null_reason) + ')' : '') + '.</p>';
+        }
+        var lim = Array.isArray(d.limits) ? d.limits : [];
+        html += '<details class="nrel-limits" id="nowcast-rel-limits"><summary>Limiti e definizioni</summary>';
+        if (lim.length) {
+            html += '<ul>' + lim.map(function (x) { return '<li>' + nrelEsc(x) + '</li>'; }).join('') + '</ul>';
+        } else {
+            html += '<p>Nessun limite dichiarato nel file.</p>';
+        }
+        var defs = (d.definitions && typeof d.definitions === 'object') ? d.definitions : null;
+        if (defs) {
+            var dparts = [];
+            ['POD', 'FAR', 'CSI', 'bias'].forEach(function (k) { if (defs[k]) dparts.push('<b>' + nrelEsc(k) + '</b> = ' + nrelEsc(defs[k])); });
+            if (dparts.length) html += '<p class="nrel-defs"><b>Definizioni:</b> ' + dparts.join(' \u00B7 ') + '.</p>';
+        }
+        html += '</details>';
+        return html;
+    }
+    function nowcastRelRender() {
+        if (typeof document === 'undefined') return;
+        var el = document.getElementById('nowcast-rel-live');
+        if (!el) return;
+        var st = nowcastRelState;
+        if (st.data) { el.innerHTML = nowcastRelBuildHtml(st.data); return; }
+        if (st.error) {
+            el.innerHTML = '<p class="nrel-msg nrel-err" role="status">Verifica operativa del nowcast non disponibile: ' + nrelEsc(st.error) + '. Nessun valore mostrato.</p>';
+            return;
+        }
+        el.innerHTML = '<p class="nrel-msg" role="status">Caricamento della verifica operativa del nowcast\u2026</p>';
+    }
+    function nowcastRelEnsureLoaded(force) {
+        var st = nowcastRelState;
+        if (typeof fetch !== 'function') {
+            st.data = null; st.error = 'fetch non disponibile';
+            nowcastRelRender();
+            return Promise.resolve();
+        }
+        if (st.promise && !force) return st.promise;
+        if (st.data && !force) { nowcastRelRender(); return Promise.resolve(); }
+        if (force) { st.promise = null; st.data = null; }
+        st.error = '';
+        st.promise = fetch(NOWCAST_REL_URL, { cache: 'no-store' }).then(function (r) {
+            if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : '?'));
+            return r.json();
+        }).then(function (doc) {
+            if (!doc || doc.schema !== NOWCAST_REL_SCHEMA) throw new Error('schema non riconosciuto');
+            st.data = doc; st.error = '';
+        }).catch(function (err) {
+            st.data = null;
+            st.error = (err && err.message) ? err.message : 'errore di rete';
+        }).then(function () {
+            st.promise = null;
+            nowcastRelRender();
+        });
+        nowcastRelRender();
+        return st.promise;
+    }
+
     // ====== PANNELLO FONTI & METODOLOGIE — apri/chiudi e collassa ======
     function toggleSourcesPanel() {
         var panel = document.getElementById('sources-panel');
@@ -51840,6 +52086,9 @@ function renderContinuousOverlay() {
             } else {
                 panel.classList.add('collapsed');
             }
+            // 1.3.2.25 - verifica operativa del nowcast: caricamento LAZY solo
+            // all'apertura del pannello (zero richieste al boot).
+            if (typeof nowcastRelEnsureLoaded === 'function') nowcastRelEnsureLoaded();
             if (btn) btn.innerHTML = '📚 Fonti &amp; Metodologie (ON)';
         }
     }
@@ -51847,6 +52096,7 @@ function renderContinuousOverlay() {
     function toggleSourcesPanelCollapse() {
         var panel = document.getElementById('sources-panel');
         if (panel && panel.classList.contains('active')) panel.classList.toggle('collapsed');
+        if (panel && panel.classList.contains('active') && !panel.classList.contains('collapsed') && typeof nowcastRelEnsureLoaded === 'function') nowcastRelEnsureLoaded();
         // 1.2.4.64 - stato persistente
         if (panel && panel.classList.contains('active') && window.mriLegendPref) {
             window.mriLegendPref.set('sources', panel.classList.contains('collapsed'));

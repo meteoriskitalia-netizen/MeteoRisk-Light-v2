@@ -151,7 +151,7 @@ function pureBlock(begin, end) {
 {
   const ctx = { TDS_DAY_NAMES: ['Oggi', 'Domani', 'Dopodomani'], tdsState: { day0: '' } };
   vm.runInNewContext(pureBlock('//#pure# BEGIN dayMapping', '//#pure# END dayMapping') +
-    '\n' + grab('tdsDayName') + '\n' + grab('tdsProvincePointCount') + '\n' + grab('tdsSourceNoteText') +
+    '\n' + grab('tdsDayName') + '\n' + grab('tdsProvincePointCount') + '\n' + grab('tdsSourceNoteText') + '\n' + grab('tdsSourceDetailText') +
     '\n' + grab('dayLabel'), ctx);
   const now = new Date();
   const todayKey = ctx.dateKeyInTimeZone('Europe/Rome', now);
@@ -177,7 +177,7 @@ function pureBlock(begin, end) {
   const clock = ctx.dayLabel(0, 'Oggi');
   ok('L4: senza day0 fallback al clock (formato Oggi dd/mm)', /^Oggi \d{2}\/\d{2}$/.test(clock), clock);
 
-  // tdsSourceNoteText
+  // tdsSourceNoteText (1.3.2.25: riga compatta) + tdsSourceDetailText (testo completo nel "?")
   ctx.provinceSamplePoints = [
     { provinceIdx: 0, index: 1, is_virtual: false },
     { provinceIdx: 0, index: 2, is_virtual: false },
@@ -190,27 +190,41 @@ function pureBlock(begin, end) {
   ctx.datasetState = { day0: todayKey, ecmwfCoverage: { fields_total: 51, fields_covered: 18,
     fields_null: 33, fields_partial: 1, null_pct: 64.9 } };
   const tDual = ctx.tdsSourceNoteText();
-  ok('S1: dual dichiara punto più convettivo + 2 punti (solo reali)',
-    /Punto più convettivo della provincia \(2 punti nel dataset\)/.test(tDual) && /non media provinciale/.test(tDual), tDual.slice(0, 160));
-  ok('S2: dual dichiara fonte best_match e che dove ECMWF è vuoto NON è dual',
-    /Fonte: best_match/.test(tDual) && /18\/51 campi orari/.test(tDual) && /33 campi su 51 vuoti/.test(tDual) &&
-    /NON è dual, mostra best_match/.test(tDual), tDual.slice(120, 360));
+  const dDual = ctx.tdsSourceDetailText();
+  ok('S1: dual (riga compatta) = Punto pi\u00F9 convettivo (2 punti) \u00B7 best_match \u00B7 ECMWF 18/51',
+    tDual === 'Punto pi\u00F9 convettivo (2 punti) \u00B7 best_match \u00B7 ECMWF 18/51', tDual);
+  ok('S2: dettaglio dual dichiara punto pi\u00F9 convettivo + 2 punti (solo reali), fonte best_match e dove ECMWF \u00E8 vuoto NON \u00E8 dual',
+    /Punto pi\u00F9 convettivo della provincia \(2 punti nel dataset\)/.test(dDual) && /non media provinciale/.test(dDual) &&
+    /Fonte: best_match/.test(dDual) && /18\/51 campi orari/.test(dDual) && /33 campi su 51 vuoti/.test(dDual) &&
+    /NON \u00E8 dual, mostra best_match/.test(dDual), dDual.slice(0, 360));
   ctx.selectedWeatherModel = 'ecmwf_ifs';
   const tEc = ctx.tdsSourceNoteText();
-  ok('S3: ecmwf_ifs dichiara fonte e campi mancanti n/d senza prendere dati da altri',
-    /Fonte: ecmwf_ifs/.test(tEc) && /campi mancanti restano n\/d/.test(tEc), tEc.slice(0, 220));
+  const dEc = ctx.tdsSourceDetailText();
+  ok('S3: ecmwf_ifs (riga compatta) = Fonte: ecmwf_ifs \u00B7 ECMWF 18/51; dettaglio dichiara campi mancanti n/d senza prendere dati da altri',
+    tEc === 'Fonte: ecmwf_ifs \u00B7 ECMWF 18/51' &&
+    /Fonte: ecmwf_ifs\./.test(dEc) && /campi mancanti restano n\/d/.test(dEc), tEc + ' | ' + dEc.slice(0, 220));
   ctx.selectedWeatherModel = 'best_match';
   const tBm = ctx.tdsSourceNoteText();
-  ok('S4: best_match dichiara Fonte: best_match', /Fonte: best_match\./.test(tBm));
+  const dBm = ctx.tdsSourceDetailText();
+  ok('S4: best_match (riga compatta) = Punto pi\u00F9 convettivo (2 punti) \u00B7 best_match (nessuna copertura ECMWF); dettaglio Fonte: best_match',
+    tBm === 'Punto pi\u00F9 convettivo (2 punti) \u00B7 best_match' && !/ECMWF/.test(tBm) &&
+    /Fonte: best_match\./.test(dBm) && !/18\/51/.test(dBm), tBm);
   ctx.isCustomCity = true;
   const tCust = ctx.tdsSourceNoteText();
-  ok('S5: località personalizzata dichiara singolo punto Open-Meteo (non punto convettivo)',
-    /singolo punto Open-Meteo/.test(tCust) && !/Punto più convettivo/.test(tCust), tCust.slice(0, 150));
+  const dCust = ctx.tdsSourceDetailText();
+  ok('S5: localit\u00E0 personalizzata: riga compatta Punto selezionato (localit\u00E0 personalizzata); dettaglio singolo punto Open-Meteo (non punto convettivo)',
+    tCust === 'Punto selezionato (localit\u00E0 personalizzata)' &&
+    /singolo punto Open-Meteo/.test(dCust) && !/Punto pi\u00F9 convettivo/.test(dCust), tCust + ' | ' + dCust.slice(0, 150));
   ctx.isCustomCity = false;
   ctx.selectedWeatherModel = 'dual_best_ecmwf';
   ctx.datasetState = { day0: todayKey };
   const tNoCov = ctx.tdsSourceNoteText();
-  ok('S6: senza copertura misurata non inventa numeri ECMWF', !/18\/51|campi su/.test(tNoCov) && /Fonte: best_match/.test(tNoCov));
+  const dNoCov = ctx.tdsSourceDetailText();
+  ok('S6: senza copertura misurata non inventa numeri ECMWF (riga compatta senza ECMWF, dettaglio senza 18/51)',
+    tNoCov === 'Punto pi\u00F9 convettivo (2 punti) \u00B7 best_match' && !/18\/51|campi su/.test(tNoCov) && !/18\/51|campi su/.test(dNoCov) && /Fonte: best_match/.test(dNoCov), tNoCov);
+  ok('S7: dettaglio completo (dettaglio/cov/legenda) dentro #tds-help chiuso di default; riga compatta in #tds-source-note',
+    /<details class="legend-help tds-help" id="tds-help">/.test(src) && /<summary aria-label="Note e fonti"[^>]*>\?<\/summary>/.test(src) &&
+    /id="tds-source-note"/.test(src) && /id="tds-source-detail"/.test(src) && /id="tds-cape-note"/.test(src));
 }
 
 // ============ 5. wkAreaPhrases: raffiche solo giorni con dato ============

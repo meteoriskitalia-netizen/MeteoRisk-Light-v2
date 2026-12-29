@@ -311,14 +311,17 @@ const zeros = (n, v = 0) => new Array(n).fill(v);
     datasetState: { day0: '2026-12-28' },
     zoneInfoFor: () => ({ name: 'Zona Test' }),
   };
-  vm.runInNewContext(grab('tdsProvincePointCount') + '\n' + grab('tdsSourceNoteText'), ctx);
-  const tZone = ctx.tdsSourceNoteText();
-  ok('Z2: con una zona selezionata la nota dichiara zona e provincia di riferimento',
-    /^Zona Zona Test → dettaglio della provincia di riferimento: Roma\./.test(tZone) && /Punto più convettivo della provincia \(2 punti nel dataset\)/.test(tZone),
-    tZone.slice(0, 260));
+  vm.runInNewContext(grab('tdsProvincePointCount') + '\n' + grab('tdsSourceNoteText') + '\n' + grab('tdsSourceDetailText'), ctx);
+  const tZone = ctx.tdsSourceDetailText();
+  const tZoneShort = ctx.tdsSourceNoteText();
+  ok('Z2: con una zona selezionata il dettaglio dichiara zona e provincia di riferimento; la riga compatta resta Punto pi\u00F9 convettivo (2 punti) \u00B7 best_match',
+    /^Zona Zona Test \u2192 dettaglio della provincia di riferimento: Roma\./.test(tZone) && /Punto pi\u00F9 convettivo della provincia \(2 punti nel dataset\)/.test(tZone) &&
+    tZoneShort === 'Punto pi\u00F9 convettivo (2 punti) \u00B7 best_match', tZone.slice(0, 260) + ' | ' + tZoneShort);
   ctx.selectedZoneIndex = null;
-  const tProv = ctx.tdsSourceNoteText();
-  ok('Z3: senza zona la nota resta invariata (nessun prefisso Zona)', !/^Zona /.test(tProv) && /^Punto più convettivo/.test(tProv), tProv.slice(0, 120));
+  const tProv = ctx.tdsSourceDetailText();
+  const tProvShort = ctx.tdsSourceNoteText();
+  ok('Z3: senza zona il dettaglio resta invariato (nessun prefisso Zona) e la riga compatta non contiene Zona',
+    !/^Zona /.test(tProv) && /^Punto pi\u00F9 convettivo/.test(tProv) && tProvShort === 'Punto pi\u00F9 convettivo (2 punti) \u00B7 best_match', tProv.slice(0, 120));
 }
 
 // ============ 6. metrica unica temperatura/icona + getForecastSlotData orario ============

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // TEST 1.3.2.19 (BUILD 282) - DOMINIO MARE NELLA MAPPA DEI RISCHI.
-// Release attiva verificata: 1.3.2.23 (BUILD 286); lo storico 1.3.2.19 resta.
+// Release attiva verificata: 1.3.2.24 (BUILD 287); lo storico 1.3.2.19 resta.
 //
 // COSA COPRE:
 //   A) statico: optgroup "Mare" in #metric-select (3 sezioni-azione, non dev),
@@ -349,13 +349,13 @@ function makeEnv(opts = {}) {
   const idxNow = c.marePickDefaultStep(lHs.steps, Date.now());
   const minIdxNow = c.mareFirstUsefulStep(lHs.steps, Date.now());
   const expIdx = Math.max(idxNow, minIdxNow);
-  ok('B3c (1.3.2.24): slider.min = primo passo utile (>= now-5min), valore iniziale = passo piu\' vicino a adesso (mai < min), etichetta Roma + UTC',
+  ok('B3c (1.3.2.25): slider.min = primo passo utile (>= now-5min), valore iniziale = passo piu\' vicino a adesso (mai < min), etichetta Roma + UTC',
     c.__env.els['mare-time-slider'].min === String(minIdxNow) && minIdxNow >= 0 && minIdxNow < lHs.steps.length &&
     c.__env.els['mare-time-slider'].max === String(lHs.steps.length - 1) &&
     c.mareState.stepIdx === expIdx && c.__env.els['mare-time-slider'].value === String(expIdx) &&
     c.__env.els['mare-time-label'].textContent.includes('Europe/Rome') && c.__env.els['mare-time-label'].textContent.includes('UTC') &&
     ov.url.startsWith(lHs.steps[expIdx].f + '?v=' + man.input_hash.slice(0, 8)));
-  ok('B3c2 (1.3.2.24): prev disabilitato quando il passo iniziale coincide con minIdx (stepIdx <= minIdx)',
+  ok('B3c2 (1.3.2.25): prev disabilitato quando il passo iniziale coincide con minIdx (stepIdx <= minIdx)',
     c.__env.els['mare-prev-btn'].disabled === (c.mareState.stepIdx <= minIdxNow));
   ok('B3d: legenda dedicata Mappa onde Hs (9 chip Douglas + details "?"), layer e info',
     c.__env.els['legend-container'].classList.contains('legend-compact-mode') &&
@@ -372,13 +372,13 @@ function makeEnv(opts = {}) {
     ov.url !== before && c.__env.els['mare-time-slider'].value === String(c.mareState.stepIdx));
   const beforeInput = ov.url;
   c.mareOnStepInput('0');
-  ok('B3f (1.3.2.24): slider input sotto il minimo -> clamp a minIdx; etichetta/slider coerenti e debounce (nessuna raffica)',
+  ok('B3f (1.3.2.25): slider input sotto il minimo -> clamp a minIdx; etichetta/slider coerenti e debounce (nessuna raffica)',
     c.mareState.stepIdx === minIdxNow && c.__env.els['mare-time-slider'].value === String(minIdxNow) &&
     c.__env.els['mare-time-label'].textContent === c.mareStepLabel(lHs.steps[minIdxNow].t) &&
     c.mareState.stepTimer !== null && ov.url === beforeInput,
     'idx=' + c.mareState.stepIdx + ' min=' + minIdxNow + ' timer=' + !!c.mareState.stepTimer + ' label=' + c.__env.els['mare-time-label'].textContent);
   await tick(180);
-  ok('B3g (1.3.2.24): dopo il debounce l\'overlay punta a minIdx (=passo utile piu\' vecchio) e prev e\' disabilitato',
+  ok('B3g (1.3.2.25): dopo il debounce l\'overlay punta a minIdx (=passo utile piu\' vecchio) e prev e\' disabilitato',
     ov.url.startsWith(lHs.steps[minIdxNow].f + '?v=') && c.__env.els['mare-prev-btn'].disabled === true);
   // cambio layer T01
   c.mareLayerChanged('ww3_t01');
@@ -412,14 +412,14 @@ function makeEnv(opts = {}) {
     c.mareMetricActive === null && c.mareState.overlay === null && c.__env.map._overlays.length === 0 && c.__env.els['mare-panel'].hidden === true);
 }
 
-// --- B3S. 1.3.2.24 - slider Mare: min = primo passo utile (casi sintetici) ---
+// --- B3S. 1.3.2.25 - slider Mare: min = primo passo utile (casi sintetici) ---
 {
   const c = makeEnv();
   const now = Date.now();   // istante reale: le funzioni usano Date.now() internamente
   const iso = (deltaMin) => new Date(now + deltaMin * 60000).toISOString().slice(0, 19) + 'Z';
   const mk = (deltaMin, i) => ({ t: iso(deltaMin), f: 'data/mare/layers/ww3_hs/s' + i + '.webp' });
   const steps = [mk(-180, 0), mk(-90, 1), mk(-30, 2), mk(-10, 3), mk(-4, 4), mk(60, 5), mk(120, 6)];
-  ok('B3S1 (1.3.2.24): mareFirstUsefulStep = primo indice con t >= now-5min (4); tutti vecchi -> ultimo; vuoto -> -1',
+  ok('B3S1 (1.3.2.25): mareFirstUsefulStep = primo indice con t >= now-5min (4); tutti vecchi -> ultimo; vuoto -> -1',
     c.mareFirstUsefulStep(steps, now) === 4 &&
     c.mareFirstUsefulStep([mk(-60, 0), mk(-10, 1), mk(-4, 2), mk(30, 3)], now) === 2 &&
     c.mareFirstUsefulStep([mk(-60, 0), mk(-10, 1)], now) === 1 &&
@@ -435,24 +435,24 @@ function makeEnv(opts = {}) {
   c.mareState.stepByLayer = { ww3_hs: 0 };   // passo salvato vecchio (< min)
   c.mareApplyLayer(man1, 'ww3_hs', false);
   const sl = c.__env.els['mare-time-slider'];
-  ok('B3S2 (1.3.2.24): passo salvato < minIdx clampato a minIdx; slider.min = minIdx, max = ultimo, value = minIdx',
+  ok('B3S2 (1.3.2.25): passo salvato < minIdx clampato a minIdx; slider.min = minIdx, max = ultimo, value = minIdx',
     c.mareState.stepIdx === 4 && sl.min === '4' && sl.max === '6' && sl.value === '4',
     JSON.stringify({ idx: c.mareState.stepIdx, min: sl.min, max: sl.max, value: sl.value }));
-  ok('B3S3 (1.3.2.24): prev disabilitato a stepIdx == minIdx, next abilitato',
+  ok('B3S3 (1.3.2.25): prev disabilitato a stepIdx == minIdx, next abilitato',
     c.__env.els['mare-prev-btn'].disabled === true && c.__env.els['mare-next-btn'].disabled === false);
   c.mareStepBy(-1);
-  ok('B3S4 (1.3.2.24): mareStepBy(-1) al minimo non scende sotto minIdx (resta 4)',
+  ok('B3S4 (1.3.2.25): mareStepBy(-1) al minimo non scende sotto minIdx (resta 4)',
     c.mareState.stepIdx === 4 && sl.value === '4' && c.__env.els['mare-prev-btn'].disabled === true);
   c.mareStepBy(1);
-  ok('B3S5 (1.3.2.24): mareStepBy(+1) va a minIdx+1 (5) e riabilita prev',
+  ok('B3S5 (1.3.2.25): mareStepBy(+1) va a minIdx+1 (5) e riabilita prev',
     c.mareState.stepIdx === 5 && sl.value === '5' && c.__env.els['mare-prev-btn'].disabled === false);
   c.mareOnStepInput('0');
-  ok('B3S6 (1.3.2.24): mareOnStepInput(0) clampato a minIdx (stepIdx 4, slider 4, etichetta = passo 4)',
+  ok('B3S6 (1.3.2.25): mareOnStepInput(0) clampato a minIdx (stepIdx 4, slider 4, etichetta = passo 4)',
     c.mareState.stepIdx === 4 && sl.value === '4' &&
     c.__env.els['mare-time-label'].textContent === c.mareStepLabel(steps[4].t));
   if (c.mareState.stepTimer) { clearTimeout(c.mareState.stepTimer); c.mareState.stepTimer = null; }
   const info = c.mareLayerInfoText(man1.layers[0], man1, now);
-  ok('B3S7 (1.3.2.24): mareLayerInfoText parte da steps[minIdx] (now-5min), non da steps[0]',
+  ok('B3S7 (1.3.2.25): mareLayerInfoText parte da steps[minIdx] (now-5min), non da steps[0]',
     info.includes(c.mareFmtFull(c.mareParseMs(steps[4].t))) &&
     !info.includes(c.mareFmtFull(c.mareParseMs(steps[0].t))) &&
     info.includes(String(steps.length) + ' passi orari'));
@@ -460,7 +460,7 @@ function makeEnv(opts = {}) {
   const manOld = Object.assign({}, man1, { layers: [Object.assign({}, man1.layers[0], { steps: oldSteps })] });
   c.mareState.layers = manOld;
   c.mareApplyLayer(manOld, 'ww3_hs', true);
-  ok('B3S8 (1.3.2.24): manifest vecchio in cache (tutti i passi < now-5min) -> min = ultimo passo, prev/next disabilitati, nessun crash',
+  ok('B3S8 (1.3.2.25): manifest vecchio in cache (tutti i passi < now-5min) -> min = ultimo passo, prev/next disabilitati, nessun crash',
     c.mareState.stepIdx === 2 && sl.min === '2' && sl.max === '2' && sl.value === '2' &&
     c.__env.els['mare-prev-btn'].disabled === true && c.__env.els['mare-next-btn'].disabled === true,
     JSON.stringify({ idx: c.mareState.stepIdx, min: sl.min, max: sl.max, prev: c.__env.els['mare-prev-btn'].disabled, next: c.__env.els['mare-next-btn'].disabled }));
@@ -601,7 +601,7 @@ console.log('\nC. DATI REALI');
   ok('C2: marine_points.json: schema, 64 punti, 12 zone, now + daily 7 + h72 25 valori', D.points.schema === 'meteorisk.marine_points/1' &&
     pts.length === 64 && D.points.point_count === 64 && (D.points.zones || []).length === 12 &&
     pts.every((p) => p.now && p.now.hs !== undefined && (p.daily || []).length === 7 && p.h72 && p.h72.hs.length === 25));
-  // 1.3.2.24 - il workflow marine filtra i passi (t >= now - keep_past_minutes, default 60):
+  // 1.3.2.25 - il workflow marine filtra i passi (t >= now - keep_past_minutes, default 60):
   // niente piu' 96+96+73=265 fissi; si verificano i 3 layer con gli stessi passi
   // e il primo passo non piu' vecchio di generated_at - 60 min.
   const genMs = Date.parse(D.layers.generated_at);
@@ -611,7 +611,7 @@ console.log('\nC. DATI REALI');
   });
   const sameCounts = ls.length === 3 && ls.every((l) => (l.steps || []).length > 0) &&
     ls.every((l) => l.steps.length === ls[0].steps.length);
-  ok('C3 (1.3.2.24): marine_layers.json: schema, 3 layer (ww3_hs, ww3_t01, shyfem_ecmwf_wl), stessi passi filtrati dal workflow (primo >= generated_at - 60 min), bounds e CC BY 4.0',
+  ok('C3 (1.3.2.25): marine_layers.json: schema, 3 layer (ww3_hs, ww3_t01, shyfem_ecmwf_wl), stessi passi filtrati dal workflow (primo >= generated_at - 60 min), bounds e CC BY 4.0',
     D.layers.schema === 'meteorisk.marine_layers/1' &&
     ls.length === 3 && ls.map((l) => l.id).join(',') === 'ww3_hs,ww3_t01,shyfem_ecmwf_wl' &&
     sameCounts && firstOk && steps === ls[0].steps.length * 3 &&
@@ -621,19 +621,19 @@ console.log('\nC. DATI REALI');
 }
 
 // --- D. Release ---
-console.log('\nD. RELEASE ATTIVA 1.3.2.24 (BUILD 287; storico 1.3.2.23 verificato)');
+console.log('\nD. RELEASE ATTIVA 1.3.2.25 (BUILD 288; storico 1.3.2.24 verificato)');
 {
   const APP_VER = appVersion(), APP_FILE = appHtmlName();
-  ok('D1: versione attiva 1.3.2.24 BUILD 287 (APP_VERSION, APP_FILE, VERSION head, changelog); storico 1.3.2.23 conservato', APP_VER === '1.3.2.24' && APP_FILE === 'mri-light-1.3.2.24.html' &&
-    src.includes("const APP_VERSION = '1.3.2.24';") && src.includes("const APP_RELEASE_DATE = '2026-12-29';") &&
-    /^VERSION=1\.3\.2\.24\nBUILD=287\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.24\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.24\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=287\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.24 BUILD=287/.test(versionSrc) &&
-    /\{ version: '1\.3\.2\.24', date: '2026-12-29', changes: \[/.test(src) &&
-    /\{ version: '1\.3\.2\.23', date: '2026-12-29', changes: \[/.test(src) && /DOMINIO MARE NELLA MAPPA DEI RISCHI/.test(src));
-  ok('D2: sw.js CACHE_NAME mri-1.3.2.24, html 1.3.2.24 presente, 1.3.2.23 rimosso, storico 1.3.2.23 conservato', swSrc.includes("var CACHE_NAME = 'mri-1.3.2.24';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.23.html')) && fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.24.html')) &&
-    /VERSION=1\.3\.2\.23\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=286/.test(versionSrc) &&
-    /\{ version: '1\.3\.2\.23', date: '2026-12-29', changes: \[/.test(src));
+  ok('D1: versione attiva 1.3.2.25 BUILD 288 (APP_VERSION, APP_FILE, VERSION head, changelog); storico 1.3.2.24 conservato', APP_VER === '1.3.2.25' && APP_FILE === 'mri-light-1.3.2.25.html' &&
+    src.includes("const APP_VERSION = '1.3.2.25';") && src.includes("const APP_RELEASE_DATE = '2026-12-29';") &&
+    /^VERSION=1\.3\.2\.25\nBUILD=288\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.25\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.25\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=288\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.25 BUILD=288/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.25', date: '2026-12-29', changes: \[/.test(src) &&
+    /\{ version: '1\.3\.2\.24', date: '2026-12-29', changes: \[/.test(src) && /DOMINIO MARE NELLA MAPPA DEI RISCHI/.test(src));
+  ok('D2: sw.js CACHE_NAME mri-1.3.2.25, html 1.3.2.25 presente, 1.3.2.24 rimosso, storico 1.3.2.24 conservato', swSrc.includes("var CACHE_NAME = 'mri-1.3.2.25';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.24.html')) && fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.25.html')) &&
+    /VERSION=1\.3\.2\.24\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=287/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.24', date: '2026-12-29', changes: \[/.test(src));
   ok('D3: mare/index.html e simple/index.html non modificati dalla release (nessun link mare/ introdotto in simple)', !/href="mare\/"/.test(fs.readFileSync(path.join(ROOT, 'simple', 'index.html'), 'utf8')));
 }
 

@@ -1,8 +1,17 @@
-VERSION=1.3.2.24
-BUILD=287
+VERSION=1.3.2.25
+BUILD=288
 DATE=2026-12-29
-APP_FILE=mri-light-1.3.2.24.html
-MeteoRisk Light - 1.3.2.24 - #product-select fermo; rimosso disclaimer Aree; C2 soglie P2 (pioggia 1h 50 e 12h, neve >1200 m, grandine fuori fill, nota legenda); P-F fasce orarie nazionali. (BUILD=287, release)
+APP_FILE=mri-light-1.3.2.25.html
+MeteoRisk Light - 1.3.2.25 - Scheda 3 giorni compatta (una riga + ? con tutte le note in details); verifica operativa del nowcast nel pannello Fonti (JSON live lazy, tabella POD/FAR/CSI/bias + persistenza, lead 90 backtest, limiti, fallback). (BUILD=288, release)
+VERSION=1.3.2.25
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=288
+RELEASE_TYPE=release
+DATE=2026-12-29
+NOTE=Release 1.3.2.25 BUILD=288 (bump dalla 1.3.2.24 BUILD=287): DUE INTERVENTI CLIENT. (1) Scheda 3 giorni compatta: #three-day-summary mostra solo .tds-head con una riga (Punto piu' convettivo (N punti) / Fonte: ecmwf_ifs + fonte + ECMWF coperti/totali solo dual/ecmwf) e ? 24x24 in alto a destra; CAPE, provenienza completa (tdsSourceDetailText), box ECMWF completo senza stile ambra e legenda provincia (IDW) in un unico details#tds-help chiuso di default; tdsSourceNoteText breve + nuova tdsSourceDetailText, tdsUpdateSourceNote aggiorna entrambi; legenda provincia nascosta su localita' personalizzata. (2) Verifica operativa del nowcast nel pannello Fonti e metodologie: sezione che carica LAZY solo all'apertura data/radar/nowcast_reliability_live.json (meteorisk.nowcast_reliability_live/1): tabella lead 15/30/60 x soglie 0,5/2/5 mm/h con POD/FAR/CSI/bias nowcast + CSI persistenza e casi, lead 90 non misurato dalla verifica operativa + backtest statico 25/11 (CSI nowcast vs persistenza), nota casi/giorni/generated_at, limiti e definizioni in details, null -> n.d. mai 0, fallback dichiarato; zero peso al boot. File: mri-light-1.3.2.25.html (rimosso mri-light-1.3.2.24.html), VERSION BUILD=288, sw.js CACHE_NAME=mri-1.3.2.25; nuovo test test_13225_tds_nowcastrel.mjs; aggiornati test_forecast_details_13119, test_fc_logic_1332, test_fc_logic_p1_1333, test_fc_summary_audit_13220 e pinned. Non toccati: engine, workflow, dati, simple/, mare/.
+APP_FILE=mri-light-1.3.2.25.html
 VERSION=1.3.2.24
 MAJOR=1
 MINOR=3
