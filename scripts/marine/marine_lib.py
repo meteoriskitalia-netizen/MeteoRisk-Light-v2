@@ -18,7 +18,7 @@ Contenuti:
 Nessun valore mancante viene sostituito con zero: `None` -> `null` e la UI
 mostra "n.d.".
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 SCHEMA = "meteorisk.marine/1"
 SUMMARY_SCHEMA = "meteorisk.marine_summary/1"
@@ -141,6 +141,34 @@ def parse_iso_utc(text):
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return int(dt.timestamp())
+
+
+def _last_sunday_0100_utc(year, month):
+    """Ultima domenica del mese alle 01:00 UTC (regola UE per l'ora legale)."""
+    d = datetime(year, month, 31, 1, 0, 0, tzinfo=timezone.utc)
+    while d.weekday() != 6:  # 6 = domenica
+        d -= timedelta(days=1)
+    return d
+
+
+def rome_offset_hours(epoch):
+    """Offset di Europe/Rome da UTC: +1 (CET) o +2 (CEST).
+
+    Regola UE in vigore dal 1996: ora legale dall'ultima domenica di marzo
+    alle 01:00 UTC all'ultima domenica di ottobre alle 01:00 UTC. Si evita
+    `zoneinfo` (su Windows richiede il pacchetto `tzdata`) e il risultato e'
+    deterministico e verificabile (vedi test).
+    """
+    dt = datetime.fromtimestamp(int(epoch), tz=timezone.utc)
+    start = _last_sunday_0100_utc(dt.year, 3)
+    end = _last_sunday_0100_utc(dt.year, 10)
+    return 2 if start <= dt < end else 1
+
+
+def rome_day_key(epoch):
+    """Giorno civile Europe/Rome ('YYYY-MM-DD') di un istante epoch UTC."""
+    off = rome_offset_hours(epoch) * 3600
+    return datetime.fromtimestamp(int(epoch) + off, tz=timezone.utc).strftime("%Y-%m-%d")
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
@@ -348,12 +376,23 @@ def build_summary(marine, now_epoch):
     def hour_index(iso):
         return int((parse_iso_utc(iso) - start_epoch) // 3600)
 
+    # Coordinate per marcare gli eventi sulla mappa (la Mappa dei rischi legge
+    # SOLO marine_summary.json per gli episodi: senza lat/lon dovrebbe scaricare
+    # marine.json, 555 KB). Le coordinate dell'evento sono quelle del punto
+    # offshore che lo ha generato (nessuna interpolazione spaziale).
+    point_by_id = {p["id"]: p for p in points}
+    zone_name_by_id = {z["id"]: z["name"] for z in zones}
+
     events = []
     for e in marine.get("events", []):
+        src_pt = point_by_id.get(e["point_id"]) or {}
         events.append({
             "point_id": e["point_id"],
             "point": e["point"],
             "zone": e["zone"],
+            "zone_name": zone_name_by_id.get(e["zone"], e["zone"]),
+            "lat": src_pt.get("lat"),
+            "lon": src_pt.get("lon"),
             "level": e["level"],
             "start_h": hour_index(e["start"]),
             "end_h": hour_index(e["end"]),
@@ -385,9 +424,18 @@ def build_summary(marine, now_epoch):
                 if mx_entry is None or mx > mx_entry[0]:
                     mx_entry = (mx, p["hs"].index(mx), p["name"])
         ze = [e for e in events if e["zone"] == zid]
+        # Centroide dei punti offshore della zona (NON il centro geografico del
+        # mare): serve solo a posizionare un marker/etichetta di zona sulla mappa.
+        if zp:
+            z_lat = round(sum(p["lat"] for p in zp) / len(zp), 3)
+            z_lon = round(sum(p["lon"] for p in zp) / len(zp), 3)
+        else:
+            z_lat = z_lon = None
         zone_rows.append({
             "id": zid,
             "name": z["name"],
+            "lat": z_lat,
+            "lon": z_lon,
             "points": len(zp),
             "hs_now": hs_now,
             "cls": douglas_class(hs_now),

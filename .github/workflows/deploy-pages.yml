@@ -180,6 +180,17 @@ jobs:
             echo "[INFO] Finestra satellite/ ripristinata da satellite-cache per l'artifact."
           fi
           if [ -d satellite ]; then cp -R satellite _site/satellite; fi
+          # Dominio MARE - mappa onde pre-renderizzata WebP (branch orphan mare-map,
+          # ~2,7 MB): senza questo restore un deploy senza data/mare cancellerebbe da
+          # Pages i layer pubblicati da marine-map.yml (stesso schema di
+          # radar-history / satellite-cache). Tollerante al branch mancante.
+          if git fetch --depth 1 origin "+mare-map:refs/heads/mare-map-base" 2>/dev/null && \
+             git restore --source mare-map-base --worktree -- data/mare 2>/dev/null; then
+            echo "[INFO] Mappa mare WebP (data/mare) ripristinata da mare-map per l'artifact."
+          else
+            echo "[WARN] branch mare-map assente o non ripristinabile: il deploy prosegue senza data/mare (tollerante al branch mancante)."
+          fi
+          if [ -d data/mare ]; then cp -R data/mare _site/data/mare; fi
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

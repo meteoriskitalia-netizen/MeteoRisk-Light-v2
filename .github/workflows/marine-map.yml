@@ -1,0 +1,226 @@
+# Dominio MARE - mappa onde pre-renderizzata + punti compatti per la Mappa dei rischi.
+#
+# PERCHE' UN SECONDO WORKFLOW DEDICATO (rispetto a marine.yml):
+#   * marine.yml scarica i dati punto Open-Meteo (marine.json, marine_summary.json,
+#     marine_map.json) ogni 6 h;
+#   * QUESTO workflow prepara server-side i layer mare della mappa (MeteoHub
+#     WMS -> WebP lossless, 265 immagini ~2,7 MB) e il payload punti compatto
+#     (marine_points.json ~85 KB raw / ~20 KB gzip): il client della Mappa dei
+#     rischi NON scarica marine.json (555 KB raw / ~107 KB gzip) ne' decine di
+#     tile WMS verso MeteoHub.
+#   * immagini su branch ORPHAN `mare-map` (1 solo commit, force-with-lease):
+#     main non cresce di ~2,7 MB a ogni run; i 4 workflow che pubblicano Pages
+#     (deploy-pages.yml, radar-engine.yml, update-weather-data.yml,
+#     nowcast-frame.yml) ripristinano il branch in data/mare e lo copiano in
+#     _site/data/mare. Manifest (marine_layers.json) e payload punti
+#     (marine_points.json), piccoli, stanno su main in data/latest/.
+#
+# FONTI E LICENZE:
+#   * MeteoHub / Agenzia ItaliaMeteo - CINECA "Marine forecast map" (WW3 MEDITA,
+#     SHYFEM) CC BY 4.0: PNG GetMap solo convertiti in WebP lossless (pixel
+#     identici verificati a ogni passo), attribuzione nel manifest e in UI;
+#   * Open-Meteo Marine (CC BY 4.0) per marine_points.json derivato da marine.json.
+#   Nessun token personale: solo GITHUB_TOKEN implicito.
+#
+# COSA PRODUCE:
+#   data/latest/marine_layers.json   manifest layer WebP (bbox, passi, file, attribuzione)
+#   data/latest/marine_points.json   payload compatto 64 punti per marker/popup/bollettino
+#   branch mare-map (orphan): data/mare/layers/<layer_id>/<YYYYMMDDTHHMMZ>.webp
+
+name: Marine map (layer WebP + punti compatti mappa)
+
+on:
+  schedule:
+    # 4 run/giorno a :41 UTC (24 min dopo marine.yml a :17) per leggere il
+    # marine.json appena aggiornato; WW3 si aggiorna ~03:26Z, SHYFEM 08:35-13:14Z.
+    # Se i TIME dei layer non sono cambiati il passo layer e' NO-OP (input_hash).
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: marine-map
+  cancel-in-progress: false
+
+jobs:
+  marine-map:
+    name: layer WebP mare (branch mare-map) + marine_layers.json + marine_points.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: true
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Installa Pillow e pytest
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet pillow pytest
+
+      # 1) Layer WebP dalla WMS MeteoHub (GetMap /wms, WMS 1.3.0, EPSG:3857, bbox
+      #    Italia 1024x1212). NO-OP se input_hash coincide col manifest pubblicato:
+      #    nessun download. Scrive in data/mare (non tracciato su main) e il
+      #    manifest in data/latest/marine_layers.json. Se la GetCapabilities
+      #    fallisce o ww3_hs non produce passi esce 2 senza scrivere: resta
+      #    l'ultimo manifest valido.
+      - name: Pre-render layer mare MeteoHub -> WebP (GetMap WMS 1.3.0 EPSG:3857)
+        id: layers
+        run: |
+          set -euo pipefail
+          python -u scripts/marine/build_marine_layers.py \
+            --out-dir data/mare \
+            --manifest-out data/latest/marine_layers.json \
+            --existing-manifest data/latest/marine_layers.json \
+            --status-out "$RUNNER_TEMP/mare_layers_status.json"
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          st = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "mare_layers_status.json"), encoding="utf-8"))
+          print("noop=%s" % ("true" if st.get("noop") else "false"))
+          print("hash=%s" % st.get("input_hash", ""))
+          print("steps=%s" % st.get("total_steps", 0))
+          print("bytes=%s" % st.get("total_bytes", 0))
+          PY
+
+      # 2) Pubblica i WebP sul branch orphan `mare-map` (1 commit, nessun parent,
+      #    force-with-lease: una sovrascrittura concorrente DEVE fallire). Se il
+      #    passo layer e' NO-OP ma il branch manca, ricostruisce con --force.
+      - name: Pubblica layer WebP sul branch orphan mare-map
+        id: push_branch
+        run: |
+          set -euo pipefail
+          git config user.name "meteorisk-bot"
+          git config user.email "actions@users.noreply.github.com"
+          if [ "${{ steps.layers.outputs.noop }}" = "true" ] && \
+             git ls-remote --exit-code --heads origin mare-map >/dev/null 2>&1; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "[NOOP] layer mare invariati e branch mare-map presente: nessun push"
+            exit 0
+          fi
+          if [ ! -d data/mare/layers ]; then
+            echo "[INFO] layer non scaricati (NO-OP) ma branch mare-map assente: rebuild forzato"
+            python -u scripts/marine/build_marine_layers.py --force \
+              --out-dir data/mare \
+              --manifest-out data/latest/marine_layers.json \
+              --status-out "$RUNNER_TEMP/mare_layers_status.json"
+          fi
+          # scope guard sul working tree: solo .webp sotto layers/
+          BAD="$(find data/mare -type f ! -name '*.webp' | head -5 || true)"
+          if [ -n "$BAD" ]; then echo "::error::file non webp in data/mare: $BAD"; exit 1; fi
+          N="$(find data/mare/layers -type f -name '*.webp' | wc -l | tr -d ' ')"
+          if [ "$N" -lt 100 ]; then echo "::error::attesi >= 100 WebP in data/mare/layers, trovati $N"; exit 1; fi
+          MSG="chore(mare): layer WebP pre-renderizzati MeteoHub (WW3 Hs/T01 + SHYFEM ECMWF wl, $N passi, CC BY 4.0)"
+          IDX="$(mktemp -u)"
+          rm -f "$IDX"
+          GIT_INDEX_FILE="$IDX" git read-tree --empty
+          GIT_INDEX_FILE="$IDX" git add -f -- data/mare
+          TREE="$(GIT_INDEX_FILE="$IDX" git write-tree)"
+          rm -f "$IDX"
+          # guardia di scope sul tree: solo data/mare/layers/<id>/<YYYYMMDDTHHMMZ>.webp
+          OUTSIDE="$(git ls-tree -r --name-only "$TREE" | grep -v -E '^data/mare/layers/[a-z0-9_]+/[0-9]{8}T[0-9]{4}Z\.webp$' || true)"
+          if [ -n "$OUTSIDE" ]; then
+            echo "::error::GUARDIA DI SCOPE: path inattesi nel tree mare-map:"
+            echo "$OUTSIDE" | head -10
+            exit 1
+          fi
+          for i in 1 2 3 4 5; do
+            PARENT="$(git ls-remote origin refs/heads/mare-map | awk '{print $1}' | head -1)"
+            NEW="$(git commit-tree "$TREE" -m "$MSG")"
+            if git push --force-with-lease="refs/heads/mare-map:$PARENT" origin "$NEW:refs/heads/mare-map"; then
+              echo "[INFO] push su mare-map riuscito (tentativo $i/5), commit $NEW ($N file)"
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              echo "commit=$NEW" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "[WARN] push mare-map rifiutato (race sul branch) - tentativo $i/5"
+            sleep $((i*3))
+          done
+          echo "::error::push su mare-map non riuscito dopo 5 tentativi"
+          exit 1
+
+      # 3) Payload punti compatti (da marine.json gia' su main): marker, popup,
+      #    bollettino e righe giornaliere della Mappa dei rischi senza scaricare
+      #    marine.json. Se marine.json manca (anomalia) il resto del workflow
+      #    prosegue e marine_points.json resta quello precedente.
+      - name: Payload punti compatti per la mappa (marine_points.json da marine.json)
+        id: points
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -f data/latest/marine.json ]; then
+            echo "::warning::data/latest/marine.json assente: marine_points.json non aggiornato"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python -u scripts/marine/build_marine_points.py \
+            --marine data/latest/marine.json \
+            --out data/latest/marine_points.json \
+            --status-out "$RUNNER_TEMP/mare_points_status.json"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # Gate di regressione: logica pura + contratto sui file appena scritti.
+      - name: Test (layer WMS, conversione, manifest, schema punti, contratto mare)
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          set -euo pipefail
+          python -m pytest scripts/tests/test_marine_layers.py scripts/tests/test_marine_points.py \
+            scripts/tests/test_marine_builder.py scripts/tests/test_marine_data_contract.py \
+            -q --capture=sys
+
+      # 4) Manifest e payload punti su main: SOLO i due file noti (mai git add di
+      #    directory: data/mare NON deve finire su main).
+      - name: Commit manifest e punti su main (solo se cambiati)
+        id: commit_main
+        run: |
+          set -euo pipefail
+          git config user.name "meteorisk-bot"
+          git config user.email "actions@users.noreply.github.com"
+          for f in data/latest/marine_layers.json data/latest/marine_points.json; do
+            if [ -f "$f" ]; then git add -- "$f"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "[NOOP] marine_layers.json / marine_points.json invariati: nessun commit"
+            exit 0
+          fi
+          git commit -m "chore(mare): marine_layers.json + marine_points.json (layer WebP MeteoHub + punti compatti mappa)"
+          for i in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort 2>/dev/null || true
+              echo "::error::rebase conflittuale su main"
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "push non fast-forward, retry $i/3"
+            sleep 5
+          done
+          exit 1
+
+      # 5) I file layer WebP vivono sul branch mare-map: i deploy Pages li
+      #    ripristinano in _site/data/mare. Un dispatch esplicito porta subito
+      #    su Pages il nuovo branch + manifest/punti senza aspettare il prossimo giro.
+      - name: Ricarica Pages (dispatch esplicito)
+        if: steps.push_branch.outputs.changed == 'true' || steps.commit_main.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          curl -sS -f -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/deploy-pages.yml/dispatches" \
+            -d '{"ref":"main"}'
+          echo "deploy-pages.yml dispacciato"

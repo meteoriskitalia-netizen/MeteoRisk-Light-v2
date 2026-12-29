@@ -348,12 +348,17 @@ def test_build_summary_counts_zones_and_hour_indices():
     assert e["peak_time_h"] == 13 and e["peak_hs"] == 4.3
     assert e["level"] == "forte" and e["point"] == "Punto A"
     assert "peak_class" not in e
+    # coordinate per marcare l'evento sulla mappa (1.3.2.x - Mappa dei rischi)
+    assert e["lat"] == 44.0 and e["lon"] == 9.0 and e["zone_name"] == "Mar Ligure"
     assert "points" not in s  # i punti/serie stanno in marine.json (on-demand)
     zl = next(z for z in s["zones"] if z["id"] == "ligure")
     za = next(z for z in s["zones"] if z["id"] == "adriatico_nord")
     assert zl["points"] == 2 and zl["max_hs"] == 4.3 and zl["max_point"] == "Punto A"
     assert zl["max_time_h"] == 13 and zl["level"] == "forte" and zl["n_events"] == 1
     assert zl["hs_now"] == 2.9 and zl["cls"] == ML.douglas_class(2.9)
+    # centroide dei punti offshore della zona (non centro geografico del mare)
+    assert zl["lat"] == 44.05 and zl["lon"] == 9.05
+    assert za["lat"] == 45.0 and za["lon"] == 13.0
     assert za["level"] is None and za["n_events"] == 0 and za["max_hs"] == 0.05
     assert za["cls"] == 0  # calmo
 

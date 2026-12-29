@@ -22,6 +22,8 @@ LATEST = os.path.join(ROOT, "data", "latest")
 MARINE = os.path.join(LATEST, "marine.json")
 SUMMARY = os.path.join(LATEST, "marine_summary.json")
 MAP = os.path.join(LATEST, "marine_map.json")
+LAYERS = os.path.join(LATEST, "marine_layers.json")
+PTS = os.path.join(LATEST, "marine_points.json")
 
 
 def _load(path):
@@ -172,3 +174,66 @@ def test_marine_map_manifest_contract():
     sh = next(l for l in mp["layers"] if l["id"] == "shyfem_icon_wl")
     assert ww3["count"] >= sh["count"] - 30
     assert "status" in mp and isinstance(mp["status"], dict)
+
+
+def test_marine_layers_manifest_contract():
+    """Manifest dei layer WebP pre-renderizzati (workflow marine-map.yml)."""
+    mp, _ = _load(LAYERS)
+    assert mp["schema"] == "meteorisk.marine_layers/1"
+    assert mp["wms_url"] == "https://maps.mistralportal.it/wms"
+    assert mp["wms_version"] == "1.3.0"
+    assert mp["projection"].startswith("EPSG:3857")
+    assert mp["bbox"] == [6.0, 35.0, 19.5, 47.0]
+    assert mp["leaflet_bounds"] == [[35.0, 6.0], [47.0, 19.5]]
+    assert mp["width"] == 1024 and mp["height"] == 1212
+    assert mp["format"] == "image/webp" and mp["source_format"] == "image/png"
+    assert "CC BY 4.0" in mp["license"] and "Agenzia ItaliaMeteo" in mp["attribution"]
+    assert "lossless" in mp["license_note"].lower()
+    ids = [l["id"] for l in mp["layers"]]
+    assert ids[0] == "ww3_hs" and "ww3_t01" in ids
+    total = 0
+    for l in mp["layers"]:
+        steps = l["steps"]
+        assert l["count"] == len(steps) >= 24, l["id"]
+        assert l["times"] == [s["t"] for s in steps]
+        assert l["times"] == sorted(set(l["times"]))
+        epochs = [ML.parse_iso_utc(t) for t in l["times"]]
+        assert all(b - a == 3600 for a, b in zip(epochs, epochs[1:]))
+        assert l["start"] == l["times"][0] and l["end"] == l["times"][-1]
+        for s in steps:
+            assert s["f"].startswith("data/mare/layers/%s/" % l["id"]) and s["f"].endswith(".webp")
+            assert s["b"] > 0
+        total += l["count"]
+    assert total == mp["total_steps"]
+    assert mp["total_bytes"] == sum(s["b"] for l in mp["layers"] for s in l["steps"])
+    assert mp["total_bytes"] < 4_000_000
+    raw = _raw(LAYERS)
+    assert len(gzip.compress(raw, 9)) <= 12000
+
+
+def test_marine_points_contract():
+    """Payload compatto punti per la Mappa dei rischi (senza marine.json)."""
+    pt, _ = _load(PTS)
+    assert pt["schema"] == "meteorisk.marine_points/1"
+    assert pt["point_count"] == 64 and len(pt["points"]) == 64
+    assert 0 <= pt["now_h"] < pt["hours"]
+    assert pt["days"] and len(pt["days"]) >= 7
+    assert pt["daily"]["fields"][0] == "d" and len(pt["daily"]["fields"]) == 9
+    assert len(pt["zones"]) == 12
+    for z in pt["zones"]:
+        assert 35 <= z["lat"] <= 47 and 6 <= z["lon"] <= 20, z["id"]
+    idx = pt["h72"]["indices"]
+    assert idx[0] == pt["now_h"] and len(idx) >= 12
+    assert "CC BY 4.0" in pt["attribution"] and "Open-Meteo" in pt["attribution"]
+    for p in pt["points"]:
+        assert p["now"]["h"] == pt["now_h"]
+        assert p["now"]["cls"] == ML.douglas_class(p["now"]["hs"])
+        assert len(p["daily"]) == len(pt["days"])
+        assert len(p["h72"]["hs"]) == len(idx)
+        for row in p["daily"]:
+            assert row[0] in pt["days"]
+            assert row[7] == ML.douglas_class(row[1])
+            assert row[8] in (None, "mareggiata", "forte", "estremo")
+    raw = _raw(PTS)
+    assert len(raw) < 120000, len(raw)
+    assert len(gzip.compress(raw, 9)) < 30000
