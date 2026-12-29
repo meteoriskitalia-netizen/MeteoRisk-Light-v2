@@ -10,9 +10,9 @@
 
 ## 0.1 Polling delle mappe (misurato il 2026-12-20): **cron-job.org ogni 10 minuti + fallback nativo + 5 dispatcher operativi**
 
-**Stato misurato** il 2026-12-20 (GET /jobs su cron-job.org in sola lettura + run GitHub Actions).
+**Stato misurato** il 2026-12-29 (GET /jobs su cron-job.org + run GitHub Actions; `nowcast_frame_5min` applicato il 2026-12-29, job #9186453).
 
-- **11 job attivi** su cron-job.org (verifica GET /jobs del 2026-12-20): 5 poller mappe (`forecast-maps-dwd`, `-dwdicon`, `-ecmwf`, `-ncep`, `-meteofrance`, cadenza `*/10` -> 720 dispatch/giorno), 1 `WebP Index Backup` (`8702608`, 4/giorno) e **5 dispatcher operativi** (`8626677` phenomena-verify :03/:23/:43, `8626678` radar-engine :05/:15/:25/:35/:45/:55, `8626679` satellite-engine :02/:12/:22/:32/:42/:52, `8626680` update-weather-data :01/:21/:41, `8733721` stations :00/:10/.../:50, fuso Europe/Rome, +576 dispatch/giorno). I 5 dispatcher operativi sono stati aggiunti a `scripts/cronjobs/cronjobs_config.json` (id `ops_*`) perche' prima esistevano solo sul servizio; il config ha ora **24 voci** (23 gestite + `nowcast_frame_5min` con `apply:false`, NON applicato: `setup_cronjobs_api.js` lo salta). Sul servizio restano 29 job: 23 gestiti + 5 titoli `retired` disabilitati + `8626676` forecast-maps-v2 disabilitato; i 12 job T17 sono `enabled:false`. `dispatch_per_day_maps=720` e `dispatch_per_day_including_index=724` contano i soli poller mappe + index.
+- **12 job attivi** su cron-job.org (verifica GET /jobs del 2026-12-29): 5 poller mappe (`forecast-maps-dwd`, `-dwdicon`, `-ecmwf`, `-ncep`, `-meteofrance`, cadenza `*/10` -> 720 dispatch/giorno), 1 `WebP Index Backup` (`8702608`, 4/giorno), **5 dispatcher operativi** (`8626677` phenomena-verify :03/:23/:43, `8626678` radar-engine :05/:15/:25/:35/:45/:55, `8626679` satellite-engine :02/:12/:22/:32/:42/:52, `8626680` update-weather-data :01/:21/:41, `8733721` stations :00/:10/.../:50, fuso Europe/Rome, +576 dispatch/giorno) e **1 nowcast frame SRI** (`9186453`, `nowcast-frame.yml`, minuti `3,8,...,58` UTC, **288 dispatch/giorno**; applicato il 2026-12-29). I 5 dispatcher operativi sono stati aggiunti a `scripts/cronjobs/cronjobs_config.json` (id `ops_*`) perche' prima esistevano solo sul servizio; il config ha **24 voci**, tutte gestite da `setup_cronjobs_api.js` (`nowcast_frame_5min` e' passato da `apply:false` ad `apply:true` il 2026-12-29). Sul servizio ci sono **30 job**: 24 gestiti + 5 titoli `retired` disabilitati + `8626676` forecast-maps-v2 disabilitato; i 12 job T17 sono `enabled:false`. `dispatch_per_day_maps=720` e `dispatch_per_day_including_index=724` contano i soli poller mappe + index; con i 5 dispatcher operativi (576) e il nowcast (288) il totale attivo e' **1588 dispatch/giorno**.
 - **Porta d'ingresso**: job `gate` in testa a ogni workflow (`scripts/forecast_v2/check_source.py`, 2 GET per dominio). Se non c'e' un run nuovo il workflow finisce li': **gate 5-9 s** misurati sui run delle 11:40Z (dwd 5 s, dwdicon 6 s, ecmwf 9 s, ncep 6 s, meteofrance 5 s), con `engine` e `render-merge` **skipped**.
 - **Schedule nativo (fallback)**: il 2026-12-01 e' stato provato (commit `aca84341`, 10:37:36Z: `schedule: - cron: '*/10 * * * *'` nei 5 workflow) e nella finestra 10:37:36Z-10:53:27Z (16 minuti, 2 tick) non e' partito nessun run `event=schedule`. GitHub puo' ritardare i cron di decine di minuti: 16 minuti non provano che il meccanismo non funzioni. Rimosso da `a88f172f` (10:53:27Z), e' stato **RIPRISTINATO** il 2026-12-01 come fallback indipendente da cron-job.org. Non e' il trigger primario (restano i 5 job ogni 10'), ma evita che le mappe si fermino se cron-job.org smette di dispatchare. Con il gate in testa un dispatch nativo a vuoto costa 5-9 s e non avvia engine/render.
 - **Misura 2026-12-01 (storica)**: dal commit `0faa4ff2` (12:28Z) al 14:05Z, 10 tick `*/10`, **0 run `event=schedule`** sui 5 workflow: il fallback nativo era configurato ma non osservato in quella finestra. **Misura 2026-12-20**: gli eventi `schedule` sono invece PRESENTI nelle ultime 20 run (dwd 1, ecmwf 1, meteofrance 1, stations 1; e 20/20 sulle daily experimental/meso/radar-availability/risk-verification/synoptic/tests-slow), sempre con ritardo di ore (es. synoptic cron 12:23 eseguito 17:25; tests-slow 03:00 eseguito 08:51-13:55): il fallback nativo parte davvero, ma NON e' puntuale e i cron-job.org restano il trigger primario.
@@ -86,16 +86,12 @@ cadenza 5 minuti) deve ripartire ad **ogni nuovo frame**, non solo al run di
    **4 tick in 24 h** (e `nowcast-verify` 4 in 16 h su 96 attesi). Quindi lo
    schedule nativo e' solo best-effort, NON la garanzia della cadenza.
 3. `workflow_dispatch` / `repository_dispatch`: per il job **cron-job.org**
-   ogni 5 min (sotto). **Stato: PRONTO NEL CONFIG, NON APPLICATO** — il
-   cambio su cron-job.org richiede la API key + un token GitHub con
-   `actions:write` e non e' stato eseguito in questa sessione.
+   ogni 5 min (sotto). **Stato: APPLICATO il 2026-12-29** — job **#9186453**
+   su cron-job.org (`enabled:true`, `apply:true` nel config); primo dispatch
+   misurato 2026-12-29T19:18:12Z (HTTP 204) -> run GitHub Actions
+   `workflow_dispatch` id **52594813187** creata 2026-12-29T19:18:14Z.
 
-**Job cron-job.org pronto in `scripts/cronjobs/cronjobs_config.json`** (`enabled:false`, `apply:false`: NON applicato al 2026-12-20, verificato con GET /jobs: nessun job con questo titolo; lo script lo salta finche' `apply` non diventa `true`)
-(`id: nowcast_frame_5min`, titolo `MeteoRisk - Nowcast frame SRI (ogni 5
-min)`, workflow `nowcast-frame.yml`, UTC, `hours` 0-23, `minutes`
-`[3,8,13,18,23,28,33,38,43,48,53,58]`, **288 dispatch/giorno**, body
-`{"ref":"main"}`). E' un job NUOVO: `setup_cronjobs_api.js` non trova un job
-dello stesso workflow da cui copiare gli header, quindi servono **entrambi**:
+**Job cron-job.org attivo in `scripts/cronjobs/cronjobs_config.json`** (`jobId 9186453`, `enabled:true`, `apply:true`: creato il 2026-12-29 con `setup_cronjobs_api.js`, `PUT /jobs` HTTP 200; verificato con `GET /jobs/9186453`: titolo `MeteoRisk - Nowcast frame SRI (ogni 5 min)`, workflow `nowcast-frame.yml`, UTC, `hours` 0-23, `minutes` `[3,8,13,18,23,28,33,38,43,48,53,58]`, **288 dispatch/giorno**, `requestMethod:1`, `saveResponses:true`, body `{"ref":"main"}`, header `Authorization: Bearer ...` presente). Storico: il job era NUOVO e non esisteva un job dello stesso workflow da cui copiare gli header, quindi servono **entrambi** (API key + token GitHub con `actions:write`):
 
 ```powershell
 $env:CRONJOB_API_KEY = "..."   # API key di cron-job.org
@@ -105,10 +101,9 @@ node scripts/cronjobs/setup_cronjobs_api.js --diff      # confronto col vivo
 node scripts/cronjobs/setup_cronjobs_api.js             # applica (PUT del nuovo job)
 ```
 
-Finche' il job non viene applicato, la cadenza 5 min dipende dai
-`workflow_run` (+ schedule nativo best-effort). Dopo l'applicazione il job
-dispatches ogni 5 min garantisce il tick regolare; il gate rende innocui i
-trigger ridondanti.
+Dal 2026-12-29 il job dispatches ogni 5 min e garantisce il tick regolare;
+`workflow_run` (+ schedule nativo best-effort) restano trigger ridondanti e
+il gate rende innocui i doppioni.
 
 **Nota di prodotto**: `nowcast-frame.yml` committa su main SOLO i file
 `data/radar/nowcast.json`, `nowcast_coverage_mask.png`, `nowcast_lead*.webp`,
@@ -312,7 +307,7 @@ Note operative:
 - **`requestMethod: 1`** = POST. Il campo `schedule` è un **oggetto** `{timezone, hours[], minutes[], mdays[], months[], wdays[]}` con `-1` = "tutti", **non** una stringa cron.
 - **Verifica**: lo script rilegge `/jobs` dopo l'applicazione e confronta di nuovo (con `--check-body` anche il body via `GET /jobs/<id>`); se qualcosa non torna esce con codice 1.
 
-### 4.1 Schede di configurazione (24 voci: 18 mappe + 5 dispatcher operativi + 1 nowcast non applicato)
+### 4.1 Schede di configurazione (24 voci: 18 mappe + 5 dispatcher operativi + 1 nowcast applicato)
 
 | # | Title (cron-job.org) | Workflow | Cron (UTC) |
 | ---: | :--- | :--- | :--- |
@@ -334,7 +329,7 @@ Note operative:
 | 16 | `MeteoRisk - ARPEGE 0.25 (intermedio +4h55)` | `forecast-maps-meteofrance.yml` | `55 4,10,16,22 * * *` |
 | 17 | `MeteoRisk - ARPEGE 0.25 (completo)` | `forecast-maps-meteofrance.yml` | `10 0,6,12,18 * * *` |
 | 18 | `MeteoRisk - WebP Index Backup` | `forecast-maps-index.yml` | `50 3,11,17,23 * * *` |
-| 19 | `MeteoRisk - Nowcast frame SRI (ogni 5 min)` | `nowcast-frame.yml` | `3-59/5 * * * *` (minuti 3,8,...,58 UTC; slot SRI + 8 min) **`enabled:false` + `apply:false` - non applicato** |— **config pronto, NON ancora applicato** |
+| 19 | `MeteoRisk - Nowcast frame SRI (ogni 5 min)` (#9186453) | `nowcast-frame.yml` | `3-59/5 * * * *` (minuti 3,8,...,58 UTC; slot SRI + 8 min; applicato il 2026-12-29, `enabled:true`) |
 | 20 | `MeteoRisk 1.2.4.2 - dispatch phenomena-verify` (#8626677) | `phenomena-verify.yml` | `3,23,43 * * * *` Europe/Rome (ogni ora) |
 | 21 | `MeteoRisk 1.2.4.2 - dispatch radar-engine` (#8626678) | `radar-engine.yml` | `5,15,25,35,45,55 * * * *` Europe/Rome (ogni ora) |
 | 22 | `MeteoRisk 1.2.4.2 - dispatch satellite-engine` (#8626679) | `satellite-engine.yml` | `2,12,22,32,42,52 * * * *` Europe/Rome (ogni ora) |

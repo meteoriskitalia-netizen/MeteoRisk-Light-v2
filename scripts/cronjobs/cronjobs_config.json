@@ -22,7 +22,7 @@
     "cost": "68 dispatch/giorno di mappe (56 -> 72 contando l'indice). Ricalcolo con lo STESSO modello (fill_study/day2.py): PRIMA 52 dispatch (non 48: i 2 job DWD hanno 8 slot ciascuno) = 49,0 h/giorno senza incrementale, 36,5 h con; DOPO = 63,1 h senza, 42,6 h con. Cioe' +14,1 h/giorno senza incrementale (+29%) e +6,1 h con (+17%). Il render incrementale fra dispatch diversi NON esiste ancora in render_fm_webp.py: finche' non viene implementato questa tabella costa ~63,1 h/giorno. Opzione a costo zero (non scelta): riposizionare gli 11 job esistenti -> 46 dispatch, perdendo la progressione.",
     "native_safety_net": "NESSUNO dal 2026-10-25 (1.2.4.23): il blocco `schedule:` e' stato rimosso dai 5 workflow per-fornitore, quindi il trigger delle mappe e' solo cron-job.org. Resta nativo il solo `50 */6 * * *` di forecast-maps-index.yml."
   },
-  "job_count": 23,
+  "job_count": 24,
   "job_count_including_index": 24,
   "dispatch_per_day_maps": 720,
   "dispatch_per_day_including_index": 724,
@@ -2945,7 +2945,7 @@
       "slot_role": "poll_nowcast",
       "serves": "nowcast campo pioggia SRI: ricalcolo ad OGNI nuovo frame (cadenza DPC 5 min), workflow dedicato nowcast-frame.yml; radar-engine.yml resta a 10 min con --no-nowcast",
       "timezone": "UTC",
-      "enabled": false,
+      "enabled": true,
       "hours": [
         0,
         1,
@@ -3295,11 +3295,11 @@
       "payload": {
         "ref": "main"
       },
-      "cronjob_org_job_id": null,
-      "apply_requires": "CRONJOB_API_KEY (API key cron-job.org) + GH_TOKEN (token con actions:write) perche' il job e' NUOVO e non esiste un job dello stesso workflow da cui copiare gli header; non applicato il 2026-12-19 (modifica pronta, non eseguita)",
-      "apply": false,
-      "apply_status": "NON APPLICATO su cron-job.org al 2026-12-20 (verifica GET /jobs: nessun job con questo titolo)",
-      "apply_note": "apply:false -> setup_cronjobs_api.js lo SALTA (non crea nessun job). Per applicarlo davvero serve decidere il trigger 5' e impostare apply:true + enabled:true, poi eseguire setup_cronjobs_api.js con CRONJOB_API_KEY e GH_TOKEN (actions:write)."
+      "cronjob_org_job_id": 9186453,
+      "apply_requires": "APPLICATO il 2026-12-29: richiedeva CRONJOB_API_KEY (API key cron-job.org) + GH_TOKEN (token con actions:write) perche' il job e' NUOVO e non esiste un job dello stesso workflow da cui copiare gli header; creato con setup_cronjobs_api.js (PUT /jobs HTTP 200)",
+      "apply": true,
+      "apply_status": "APPLICATO su cron-job.org il 2026-12-29: jobId 9186453, PUT /jobs HTTP 200; GET /jobs/9186453 conferma enabled:true, UTC, hours 0-23, minutes [3,8,13,18,23,28,33,38,43,48,53,58], requestMethod 1, saveResponses true, body {\"ref\":\"main\"}, header Authorization Bearer presente; primo dispatch 2026-12-29T19:18:12Z (history: status 1, httpStatus 204 No Content) -> run GitHub Actions nowcast-frame.yml id 52594813187 event workflow_dispatch created_at 2026-12-29T19:18:14Z",
+      "apply_note": "apply:true -> setup_cronjobs_api.js gestisce il job (idempotente: PATCH se il vivo differisce, PUT se assente). Applicato il 2026-12-29 con CRONJOB_API_KEY e GH_TOKEN in-memory (mai scritti su disco ne' stampati)."
     }
   ],
   "polling_policy": {
@@ -3325,7 +3325,7 @@
     "introduced": "2026-12-19",
     "workflow_file": "nowcast-frame.yml",
     "cronjob_title": "MeteoRisk - Nowcast frame SRI (ogni 5 min)",
-    "status": "CONFIGURATO in jobs[] ma NON APPLICATO su cron-job.org: l'applicazione richiede CRONJOB_API_KEY + GH_TOKEN e non e' stata eseguita in questa sessione",
+    "status": "APPLICATO su cron-job.org il 2026-12-29 (jobId 9186453, enabled:true, apply:true): PUT /jobs HTTP 200; GET /jobs/9186453 conferma schedule UTC hours 0-23 minutes [3,8,13,18,23,28,33,38,43,48,53,58] e body {\"ref\":\"main\"}; primo dispatch 2026-12-29T19:18:12Z (HTTP 204) -> run workflow_dispatch 52594813187 creata 2026-12-29T19:18:14Z",
     "cadence": "3-59/5 * * * * (UTC): 288 dispatch/giorno, slot SRI + 8 min",
     "why_dedicated_workflow": "radar-engine completo: run 315-664 s, motore 194-369 s, nowcast_field 154 s = 58,6% (50471483122, 2026-12-19); a 5 min saturerebbe radar-history (cancel-in-progress false, coda). nowcast-frame.yml gira solo nowcast_field.run.",
     "triggers_in_workflow": [
@@ -3337,7 +3337,7 @@
     "concurrency": "job nowcast-frame: group nowcast-frame (cancel-in-progress false); job deploy-pages: group pages-deploy-2 (cancel-in-progress false): un deploy in coda non blocca il calcolo successivo",
     "how_to_apply": "export CRONJOB_API_KEY=... ; export GH_TOKEN=... ; node scripts/cronjobs/setup_cronjobs_api.js --dry-run ; node scripts/cronjobs/setup_cronjobs_api.js --diff ; node scripts/cronjobs/setup_cronjobs_api.js"
   },
-  "job_count_definition": "job_count = voci di jobs[] gestite da setup_cronjobs_api.js (23: 5 poller mappe + 12 T17 disabilitati + 1 index backup + 5 dispatcher operativi); job_count_including_index = voci totali in jobs[] (24, include nowcast_frame_5min con apply:false NON applicato); il servizio cron-job.org ha 29 job: 23 gestiti + 5 titoli retired disabilitati (retired_job_titles) + 1 job storico forecast-maps-v2 disabilitato (8626676).",
+  "job_count_definition": "job_count = voci di jobs[] gestite da setup_cronjobs_api.js (24: 5 poller mappe + 12 T17 disabilitati + 1 index backup + 5 dispatcher operativi + 1 nowcast_frame_5min, apply:true dal 2026-12-29); job_count_including_index = voci totali in jobs[] (24); il servizio cron-job.org ha 30 job: 24 gestiti + 5 titoli retired disabilitati (retired_job_titles) + 1 job storico forecast-maps-v2 disabilitato (8626676).",
   "operational_dispatchers_note": "I 5 dispatcher operativi (8626677 phenomena, 8626678 radar, 8626679 satellite, 8626680 update-weather, 8733721 stations) sono stati aggiunti al config il 2026-12-20 dopo verifica GET /jobs (sola lettura) del servizio: prima esistevano solo sul servizio, fuori dal setup idempotente. Sul servizio hanno hours:[-1] (ogni ora); il config usa hours 0..23, equivalente, e setup_cronjobs_api.js normalizza [-1] <-> 0..23 nel confronto per restare idempotente.",
-  "dispatch_per_day_note": "dispatch_per_day_maps=720 e dispatch_per_day_including_index=724 contano SOLO i 5 poller mappe + index backup; i 5 dispatcher operativi aggiungono 576 dispatch/giorno."
+  "dispatch_per_day_note": "dispatch_per_day_maps=720 e dispatch_per_day_including_index=724 contano SOLO i 5 poller mappe + index backup; i 5 dispatcher operativi aggiungono 576 dispatch/giorno; nowcast_frame_5min (#9186453, applicato il 2026-12-29) aggiunge 288 dispatch/giorno: totale attivo 1588 dispatch/giorno."
 }
