@@ -20,9 +20,9 @@ Mappa dei rischi della Pro) e la descrizione del **lato dati/workflow**.
 | :--- | :--- | :--- | ---: |
 | Manifest layer WebP | `main`: `data/latest/marine_layers.json` | `data/latest/marine_layers.json` | 36.054 B raw / 4.638 B gzip-9 |
 | Immagini layer WebP (265) | branch orphan **`mare-map`**: `data/mare/layers/<layer_id>/<YYYYMMDDTHHMMZ>.webp` (ripristinato in `_site/data/mare/...` dai 4 workflow di deploy) | `data/mare/layers/<layer_id>/<YYYYMMDDTHHMMZ>.webp` | 2.669.732 B totali (~10 KB/passo) |
-| Punti compatti mappa | `main`: `data/latest/marine_points.json` | `data/latest/marine_points.json` | 84.568 B raw / 20.253 B gzip-9 |
-| Riepilogo mare (eventi+zone) | `main`: `data/latest/marine_summary.json` (aggiornato da `marine.yml`) | `data/latest/marine_summary.json` | 13,6 KB raw / 2,6 KB gzip-9 (con `lat`/`lon`) |
-| Serie orarie complete (on-demand) | `main`: `data/latest/marine.json` | `data/latest/marine.json` | 554.948 B raw / 106.714 B gzip-9 |
+| Punti compatti mappa | `main`: `data/latest/marine_points.json` | `data/latest/marine_points.json` | 84.524 B raw / 20.350 B gzip-9 |
+| Riepilogo mare (eventi+zone) | `main`: `data/latest/marine_summary.json` (aggiornato da `marine.yml`) | `data/latest/marine_summary.json` | 14.391 B raw / 2.792 B gzip-9 (con `lat`/`lon`) |
+| Serie orarie complete (on-demand) | `main`: `data/latest/marine.json` | `data/latest/marine.json` | 555.848 B raw / 108.037 B gzip-9 |
 | Manifest WMS per `/mare/` (invariato) | `main`: `data/latest/marine_map.json` | `data/latest/marine_map.json` | 14.176 B |
 | Pagina `/mare/` (NON toccata) | `mare/index.html` | `mare/` | — |
 
@@ -95,17 +95,37 @@ GetCapabilities fresca (un TIME vecchio/non in elenco → ServiceException 200
 text/xml: lo script valida il PNG e lo tratta come passo fallito). La pagina
 `/mare/` continua a usare `marine_map.json` + `/wms/cache` (invariata).
 
-### Misure reali del run di build (29/12/2026, host locale, dati live MeteoHub)
+### Misure reali del run di build (29/12/2026, dati live MeteoHub)
 
 - Layer: `ww3_hs` 96/96 passi (996.532 B), `ww3_t01` 96/96 (961.704 B),
   `shyfem_ecmwf_wl` 73/73 (711.496 B) → **265 passi, 2.669.732 B WebP** (~10,1 KB/passo:
   media 10,4 / 10,0 / 9,75 KB).
-- Tempo: **96,7 s** totali (capability 1,40 s + fetch/conversione 94,79 s, 4 worker);
-  **268 richieste HTTP** = 1 GetCapabilities + 2 status API + 265 GetMap.
-- Manifest: **36.054 B raw / 4.638 B gzip-9**; `marine_points.json`: **84.568 B raw /
-  20.253 B gzip-9** (controllo a `--h72-step 6`: ~66 KB raw; scelto 3 h perché resta
-  sotto 100 KB raw).
-- Run GitHub Actions reale: vedi §8.
+- Run locale: **96,7 s** totali (capability 1,40 s + fetch/conversione 94,79 s, 4 worker);
+  **268 richieste HTTP** = 1 GetCapabilities + 2 status API + 265 GetMap;
+  `input_hash = 89f34883c8e6eb31…` (identico nel run GitHub reale → stessi byte).
+- Manifest: **36.054 B raw / 4.638 B gzip-9**; `marine_points.json` (build locale):
+  **84.568 B raw / 20.253 B gzip-9** (controllo a `--h72-step 6`: ~66 KB raw; scelto 3 h
+  perché resta sotto 100 KB raw). Run GitHub reale (now_h diverso):
+  `marine_points.json` **84.524 B raw / 20.350 B gzip-9**.
+- **Run reale GitHub Actions** (`marine-map.yml` run **52540295821**, 29/12/2026
+  14:22:12Z→14:24:13Z = **121 s** di job, `conclusion: success`): passo pre-render
+  **100,0 s** (cap 1,21 s + fetch/conv 97,90 s, 268 richieste, 265/265 passi,
+  2.669.732 B); push branch `mare-map` 2 s; payload punti < 1 s; test **69 passed in
+  1,02 s**; commit main dei 2 JSON 3 s; dispatch `deploy-pages.yml` riuscito.
+  Branch `mare-map` = commit **`8cc95c66db2aafc8a87359829ecc49cb6fdb520b`** (0 parent,
+  265 blob, 2.669.732 B). Commit codice = `960bfd7f82`; commit dati
+  `chore(mare)` → main `c621deab09` (dopo rebase); `deploy-pages` run **52540688475**
+  `success` (14:24:12Z→14:25:34Z). `marine.yml` run **52540321086** `success`
+  (14:22:21Z→14:22:44Z): `marine_summary.json` 14.391 B / 2.792 B gzip-9 con 42 eventi
+  tutti con `lat`/`lon`; contract test 44 passed, 2 skipped.
+- **Verifica LIVE Pages** (dopo il deploy): `data/latest/marine_layers.json` HTTP 200
+  36.054 B; `data/latest/marine_points.json` HTTP 200 84.524 B (gzip-9 20.375 B);
+  `data/latest/marine_summary.json` HTTP 200 14.391 B (42/42 eventi con `lat`/`lon`,
+  12/12 zone con `lat`/`lon`, es. `{point: "La Spezia offshore", zone_name: "Mar Ligure",
+  lat: 44.0, lon: 9.95, level: "mareggiata", peak_hs: 2.76}`, zona ligure
+  `lat 43.923, lon 9.08`); WebP campione per ognuno dei 3 layer HTTP 200 con byte =
+  `steps[].b` del manifest, magic `RIFF/WEBP`, dimensioni 1024×1212; `index.html`
+  (5.229.571 B), `mare/` (73.926 B) e `data/latest/marine_map.json` invariati HTTP 200.
 
 ---
 
@@ -306,8 +326,8 @@ Note di contratto:
   geografico del mare); utile per etichette/marker di zona o vista iniziale.
 - **`grid_lat/grid_lon/offset_km`**: cella del modello (~0,083°, ~8 km) e
   scostamento dal punto richiesto (trasparenza, come in `marine.json`).
-- **Peso**: misurato 84.568 B raw / 20.253 B gzip-9 (vs `marine.json` 554.948 B
-  raw / 106.714 B gzip-9); gzip calcolato con `gzip.compress(raw, 9)`.
+- **Peso**: misurato 84.524 B raw / 20.350 B gzip-9 nel run reale del 29/12/2026 (vs
+  `marine.json` 555.848 B raw / 108.037 B gzip-9); gzip calcolato con `gzip.compress(raw, 9)`.
 
 ---
 
@@ -332,7 +352,7 @@ Esempio di marcatura sulla mappa: per ogni `events[*]` un marker a
 `[lat, lon]` colorato per `level` (o un cerchio/alone attorno al punto), popup con
 `point`, `zone_name`, `level`, `hours`, `peak_hs`, `peak_time_h`; per le zone
 `zones[*].lat/lon` con `level`/`n_events`/`hs_now`. La sezione «Mareggiate» può
-quindi usare solo `marine_summary.json` (~13,6 KB raw / 2,6 KB gzip) senza
+quindi usare solo `marine_summary.json` (~14,4 KB raw / 2,8 KB gzip-9) senza
 `marine.json`.
 
 ---
@@ -400,8 +420,12 @@ python scripts/marine/build_marine_points.py --marine data/latest/marine.json \
 gh workflow run marine-map.yml --ref main   # oppure POST /actions/workflows/marine-map.yml/dispatches
 ```
 
-- Run reale `marine-map.yml`: **da compilare dopo il push** (run id, conclusione,
-  tempi, commit `mare-map`, verifica HTTP 200 su manifest/WebP/points via Pages).
+- Run reale `marine-map.yml`: **52540295821**, `success`, 29/12/2026 14:22:12Z→14:24:13Z
+  (121 s), head `960bfd7f82`; branch `mare-map` `8cc95c66db2a…` (0 parent, 265 WebP);
+  commit dati su main `c621deab09`; deploy Pages `52540688475` `success`. Verifica live:
+  manifest/points/summary/3 WebP campione HTTP 200 (dettaglio §2).
 - Test locali: 69 passed su `test_marine_layers.py` + `test_marine_points.py` +
-  `test_marine_builder.py` + `test_marine_data_contract.py` (29/12/2026);
-  vedi sezione "Consegna" del report di sessione per il dettaglio.
+  `test_marine_builder.py` + `test_marine_data_contract.py` (29/12/2026); suite Python
+  completa in copia locale: 2653 passed, 21 failed in moduli NON mare (synoptic,
+  bootstrap, tooltips, render_fm_webp, nowcast mask…), fallimenti già presenti nella
+  copia base (`test_radar_workflow_nowcast_mask` e gli altri verificati sulla base).
