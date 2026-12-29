@@ -147,6 +147,7 @@ function runIn(ctx, code) { vm.runInContext(code, ctx); return ctx; }
   });
   const code = [
     extractFn('nowcastClientSlotIso'),
+    extractFn('nowcastAgeLabel'),
     extractFn('nowcastSlotLabel'),
     extractFn('nowcastFrameLabel'),
     extractFn('nowcastLowReliability'),
@@ -157,8 +158,8 @@ function runIn(ctx, code) { vm.runInContext(code, ctx); return ctx; }
     /^slot 18:15 UTC/.test(label), label);
   ctx.nowcastClient.result = { slotMs: Date.parse('2026-12-20T18:20:00Z') };
   const labelClient = ctx.nowcastSlotLabel();
-  ok('B1b: con risultato client attivo lo slot label e\' quello client, sempre UTC',
-    /^slot 18:20 UTC/.test(labelClient), labelClient);
+  ok('B1b (1.3.2.27): con risultato client attivo resta primario lo slot server e N1 e\' accanto (non maschera lo stallo)',
+    /^slot 18:15 UTC/.test(labelClient) && labelClient.includes('N1 slot 18:20 UTC'), labelClient);
   ctx.nowcastState.data = { low_reliability_over_min: 90, source_slot: '2026-12-20T18:15:00Z' };
   const lblOfficial = ctx.nowcastFrameLabel({ lead: 30, valid: '2026-12-20T18:45:00Z', official: true });
   const lblClient = ctx.nowcastFrameLabel({ lead: 15, valid: '2026-12-20T18:30:00Z', official: false, client: true });

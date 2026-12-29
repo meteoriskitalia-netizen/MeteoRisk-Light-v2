@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MeteoRisk Italia – Light v1.2 - Educational / Public Edition</title>
+    <title>MeteoRisk Italia – Light v1.3.2.27 - Educational / Public Edition</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -941,6 +941,17 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         .bl-tip .bl-tip-origin { color: #22c55e; font-weight: normal; }
 
         .attribution-small { font-size: 9px; color: #64748b; text-align: center; margin-top: 4px; }
+
+        /* 1.3.2.27 - BANNER staleness in flusso sopra .map-card (solo se stale). */
+        #stale-banner { grid-column: 1 / -1; box-sizing: border-box; max-width: 1200px; width: 100%; margin: 0 auto; padding: 8px 12px; border-radius: 8px; font-size: 12px; line-height: 1.35; font-weight: 600; }
+        #stale-banner[hidden] { display: none !important; }
+        @media (max-width: 950px) { #stale-banner { width: calc(100% - 22px); } }
+        #stale-banner[data-level="amber"] { color: #fde68a; background: rgba(120,53,15,.55); border: 1px solid #b45309; }
+        #stale-banner[data-level="red"] { color: #fecaca; background: rgba(127,29,29,.55); border: 1px solid #b91c1c; }
+        #nowcast-slot[data-stale="amber"] { color: #fbbf24; font-weight: 600; }
+        #nowcast-slot[data-stale="red"] { color: #f87171; font-weight: 600; }
+        #stale-badge[data-level="amber"] { color: #fde68a !important; border-color: #b45309 !important; }
+        #stale-badge[data-level="red"] { color: #fecaca !important; border-color: #b91c1c !important; }
 
         /* Easter egg uovo La Caletta */
         #easter-egg {
@@ -2412,8 +2423,8 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         can understand them. NEVER use generic placeholders like 'varie' or
         'aggiornamento'. One short line per change is sufficient.
         Example: 'FX fcst icon: flag→inline w/ emoji+temp, centered, marker sz↓'
-     5. Update the <title> tag version
-     6. Update the version badge in the HTML header (attribute id app-version-badge)
+     5. Update the <title> tag version (full MAJOR.MINOR.PATCH.BUILD)
+     6. Update the version badge in the HTML header (attribute id app-version-badge, full MAJOR.MINOR.PATCH.BUILD)
      ================================================================ -->
 
 <style id="ui-fix-1-3-0-20">
@@ -2692,7 +2703,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
 
 <div class="app-header">
     <div class="app-title">
-        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.2</span></h1>
+        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.27</span></h1>
         <p>Mappa geografica reale — Previsioni &amp; Modelli Comparati · Uso educativo e sperimentale · Non sostituisce bollettini o allerte ufficiali</p>
         <button type="button" id="intro-reopen" class="intro-reopen" aria-controls="intro-banner" aria-expanded="false" aria-label="Riapri il banner introduttivo: cos'è MeteoRisk?" onclick="mriIntroBannerShow()" title="Riapri il banner introduttivo su MeteoRisk Light v2 (cos'è e cosa si vede)">Info · Cos'è MeteoRisk?</button>
     </div>
@@ -3402,6 +3413,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
 </div>
 
 <div class="container">
+    <div id="stale-banner" role="status" aria-live="polite" hidden></div>
     <div class="map-card">
         <div id="forecast-slot-container" style="position:absolute; top:8px; left:50%; transform:translateX(-50%); z-index:1000; display:none; gap:4px; align-items:center; background:rgba(15,23,42,0.85); padding:6px 10px; border-radius:8px; border:1px solid #10b981;">
             <label style="font-size:10px; color:#94a3b8; white-space:nowrap;">Fascia:</label>
@@ -4076,7 +4088,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             <div class="fl-section">
                 <div class="fl-section-title">Profilo di rischio</div>
                 <div class="src-list">
-                    <div class="src-item"><b>Classificazione del rischio</b> (Lieve → Estremo): combina probabilità di precipitazione, cumulata prevista, raffiche di vento e codice meteo WMO. La fascia "Lieve" copre probabilità 20-60% o cumulate 0.2-1 mm. In modalità <b>Sviluppo</b> il profilo si arricchisce degli indici convettivi sotto.</div>
+                    <div class="src-item"><b>Classificazione del rischio</b> (Nessuno / L2 Moderato / L3 Forte / L4 Estremo; L1 Attenzione solo badge/lista): combina pioggia, raffiche di vento, neve, gelo, nebbia, caldo e, in Sviluppo, gli indici convettivi sotto. Tabella unica RISK_LEVEL_THRESHOLDS: pioggia 24 h &gt;20/50/90/130 mm, 12 h &gt;20/45/80/110 mm, 1 h &gt;10/25/40/50 mm/h; raffiche 40/60/80/100 km/h uniformi per ogni quota; grandine esclusa dal Rischio complessivo. Dettagli nel «?» della legenda in Mappa dei rischi.</div>
                 </div>
             </div>
             <div class="fl-section">
@@ -5686,8 +5698,8 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //      - changes[]: una riga per ogni modifica concreta
     //      - Usa i prefissi: FX=fix, ADD=aggiunto, RM=rimosso, REPL=sostituito,
     //        MV=spostato, REFA=refactored, DOC=documentazione
-    //   5. Aggiorna <title> con la nuova versione (MAJOR.MINOR)
-    //   6. Aggiorna il badge dell'header (attributo id app-version-badge, solo MAJOR.MINOR)
+    //   5. Aggiorna <title> con la versione completa (MAJOR.MINOR.PATCH.BUILD)
+    //   6. Aggiorna il badge dell'header (attributo id app-version-badge, versione completa MAJOR.MINOR.PATCH.BUILD)
     //   7. Il footer usa APP_VERSION completa automaticamente
     //
     //   SEMANTICA INDICI:
@@ -5706,9 +5718,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.26';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.27';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-29';
     const APP_CHANGELOG = [
+{ version: '1.3.2.27', date: '2026-12-29', changes: [
+"CLIENT (1.3.2.27, BUILD 290): IGIENE UI E CONSOLE DALL'AUDIT. (1) BANNER STALENESS #stale-banner in flusso sopra .map-card (solo se stale): radar latest.json >45 min, nowcast source_slot >30 min, ambra fino al doppio e rosso oltre; testo con HH:MM UTC ed eta' in h/min (mai 1923 min fa), varianti fallback server e N1 browser; #stale-badge non e' piu' sempre visibile (solo in stato stale); #nowcast-slot resta sullo slot server (N1 non maschera piu' lo stallo) con stato ambra/rosso e «dati fermi». (2) BADGE VERSIONE: header e titolo mostrano v + APP_VERSION completa (es. v1.3.2.27), non piu' solo MAJOR.MINOR. (3) GUIDA ? e Fonti: rimosse le voci morte (Analisi sinottica, WMAXSHEAR/SCP/SHIP/HSLC), aggiunti Nowcast pioggia e Indici sperimentali, soglie allineate a RISK_LEVEL_THRESHOLDS (pioggia 24 h 20/50/90/130, 12 h 20/45/80/110, 1 h 10/25/40/50; raffiche 40/60/80/100; Nessuno/L2/L3/L4; 6 macro-aree). (4) CONSOLE: DPC minNativeZoom 5 + bounds [[35,6],[48,20]] + skip tile 403 fuori copertura (z6/z7) su Radar Player e LIVE, preload clampato a z>=5 e filtrato fuori bounds, preload worker/core N1 lazy (solo aprendo Nowcast), memo 404 per index fm2-rendered. (5) FOOTER: ripristinato il link Mare a /mare/. (6) EASTER EGG La Caletta: il bottone viene spostato in #product-select-row visibile, admin1 Lazio. (7) LEGENDA Rischio complessivo: nota esplicita che la regola temporali L2 (K/TT/SWEAT/PWAT/theta-e/lapse) usa soglie ingegneristiche non validate sul Mediterraneo. File: mri-light-1.3.2.27.html (rimosso mri-light-1.3.2.26.html), VERSION BUILD=290, sw.js CACHE_NAME=mri-1.3.2.27; nuovo test scripts/tests/test_13227_igiene.mjs; aggiornati pinned di versione e test A4/A5 Mare. Non toccati: engine, workflow, dati, simple/, mare/."
+] },
 { version: '1.3.2.26', date: '2026-12-29', changes: [
 "CLIENT (1.3.2.26, BUILD 289): C5 AUDIT CLIENT - QUATTRO INTERVENTI. (1) FINDING 20 - FALLBACK NOWCAST CLIENT: prima nowcastClientOnMessage scartava l'intero risultato N1 del browser con QUALSIASI errors>0 o framesSkipped>0 (un singolo tile transitorio dopo 1 retry o 1 frame senza tile -> Server (fallback) anche con 5/6 frame validi). Ora nowcastClientCoverageCheck() applica soglie dichiarate: almeno 4 frame usati su 6 (NOWCAST_CLIENT_MIN_FRAMES), al massimo 1 frame storico saltato (NOWCAST_CLIENT_MAX_SKIPPED_FRAMES), ultimo slot richiesto presente (frameSlots/perFrame: se manca il risultato sarebbe etichettato con uno slot falso), nessun tile mancante nell'ultimo frame (sarebbe un buco visibile in output, validCopy=latestValid), al massimo 2 tile mancanti nei frame precedenti (NOWCAST_CLIENT_MAX_OLD_TILE_ERRORS). Il degrado accettato e' DICHIARATO: badge con suffisso (es. 5/6 frame, N tile mancanti), title con il dettaglio, result.coverage {ok,degraded,why,frames,framesUsed,framesSkipped,latestTileErrors,oldTileErrors,detail,short}; oltre soglia resta il fallback server con motivo in title. (2) FINDING 18 RESIDUO: toggleBlitzEmbed e updateBlitzEmbedUrl (senza chiamanti, id blitz-embed-container/iframe/url assenti dal markup) ora hanno guardie null-safe: non possono piu' lanciare TypeError se riagganciate. (3) SW CACHE TILE/FRAME: TILE_CACHE/FRAME_CACHE restano mri-tiles-1.3.0.68 / mri-frames-1.3.0.68 - criterio esplicito in sw.js: NON si cambiano a ogni release (butterebbero via tile/frame validi e li farebbero riscaricare tutti), si cambiano solo se cambia formato/chiave/URL delle voci; scadenza ai TTL interni (tile 7 giorni, frame 30 minuti). (4) FRONTE D F9 - NUVOLE IR: quando il lead del frame non e' mappabile sul payload server (nowcastClientServerLeadFor -> null, lag >= 35 min) il layer nuvole viene nascosto (opacity 0) e la nota #nowcast-clouds-note dichiara il motivo; al lead mappabile successivo opacity e nota tornano quelli di prima. File: mri-light-1.3.2.26.html (rimosso mri-light-1.3.2.25.html), VERSION BUILD=289, sw.js CACHE_NAME=mri-1.3.2.26; nuovo test scripts/tests/test_13226_c5_audit.mjs; aggiornati test_nowcast_client_1320/1322 e pinned di versione. Non toccati: engine, workflow, dati, simple/, mare/."
 ] },
@@ -10228,6 +10243,19 @@ function enabledLightningSourceIds() {
     };
     var dpcProductType = 'VMI';
 
+    // 1.3.2.27 - il bucket DPC risponde 403 sui tile fuori dalla copertura radar
+    // (misurato su 3 slot 2026-12-29 2215/2230/2245: z6 33/25 e 35/22; z7 i 14
+    // tile elencati). Leaflet li salta in _isValidTile e il preload non li chiede.
+    var DPC_SKIP_TILES = {
+        6: { '33,25': 1, '35,22': 1 },
+        7: { '66,44': 1, '66,50': 1, '67,50': 1, '69,44': 1, '70,44': 1, '70,45': 1, '70,46': 1,
+             '71,44': 1, '71,45': 1, '71,46': 1, '71,47': 1, '71,48': 1, '71,49': 1, '71,50': 1 }
+    };
+    function dpcTileAllowed(z, x, y) {
+        var m = DPC_SKIP_TILES[z];
+        return !(m && m[x + ',' + y]);
+    }
+
     const RADAR_PROVIDERS = {
         // RainViewer: tile XYZ standard, API v2 (default originale)
         'rainviewer': {
@@ -10287,6 +10315,12 @@ function enabledLightningSourceIds() {
             type: 'xyz',
             attribution: '© <a href="https://www.protezionecivile.gov.it/" target="_blank">Radar-DPC</a> (CC-BY-SA 4.0)',
             maxNativeZoom: 7,
+            // 1.3.2.27 - il bucket DPC espone tile SOLO da z5 a z7 e nella copertura
+            // radar italiana (bbox radar_engine config [6,35,20,48]): z3/z4 e angoli
+            // fuori copertura rispondono 403. Leaflet scala da z5 e non chiede i tile
+            // fuori bounds.
+            minNativeZoom: 5,
+            bounds: [[35, 6], [48, 20]],
             apiBaseUrl: 'https://radar-api.protezionecivile.it',
             tileBaseUrl: 'https://s3-prod-dpc-radar-webp-cache.s3.eu-south-1.amazonaws.com',
             productType: dpcProductType,
@@ -12768,15 +12802,34 @@ function warmAheadEumetsatTiles() {
         var urlBase = p.buildTileUrl(radarHost, radarFrames[ri]);
         var st = { ri: ri, vpKey: vpKey, urlBase: urlBase, total: 0, settled: 0, ready: false };
         var z = map.getZoom();
+        var minNZ = (p && p.minNativeZoom) ? p.minNativeZoom : 0;
+        // 1.3.2.27 - sotto lo zoom nativo del provider (DPC: z5) NIENTE preload di
+        // tile: il layer reale scala i tile z5. Bounds: salta i tile fuori copertura.
+        if (z < minNZ) { st.ready = true; return st; }
+        function _tileInBounds(zb, xb, yb) {
+            if (p && p.id === 'dpc' && typeof dpcTileAllowed === 'function' && !dpcTileAllowed(zb, xb, yb)) return false;
+            if (!p || !p.bounds) return true;
+            try {
+                var b = p.bounds, south = b[0][0], west = b[0][1], north = b[1][0], east = b[1][1];
+                var n = Math.pow(2, zb);
+                var lonW = xb / n * 360 - 180, lonE = (xb + 1) / n * 360 - 180;
+                var latN = Math.atan(Math.sinh(Math.PI * (1 - 2 * yb / n))) * 180 / Math.PI;
+                var latS = Math.atan(Math.sinh(Math.PI * (1 - 2 * (yb + 1) / n))) * 180 / Math.PI;
+                return lonE > west && lonW < east && latN > south && latS < north;
+            } catch (e) { return true; }
+        }
         var minX = Math.floor(pb.min.x / 256), maxX = Math.floor(pb.max.x / 256);
         var minY = Math.floor(pb.min.y / 256), maxY = Math.floor(pb.max.y / 256);
-        var total = (maxX - minX + 1) * (maxY - minY + 1);
-        if (!(total > 0)) { st.ready = true; return st; }
-        st.total = total;
+        var tiles = [];
         for (var x = minX; x <= maxX; x++) {
             for (var y = minY; y <= maxY; y++) {
-                radarPrepLoadTile(st, p, urlBase.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+                if (_tileInBounds(z, x, y)) tiles.push([x, y]);
             }
+        }
+        if (!tiles.length) { st.ready = true; return st; }
+        st.total = tiles.length;
+        for (var ti = 0; ti < tiles.length; ti++) {
+            radarPrepLoadTile(st, p, urlBase.replace('{z}', z).replace('{x}', tiles[ti][0]).replace('{y}', tiles[ti][1]));
         }
         return st;
     }
@@ -14532,6 +14585,11 @@ satSource = enabledSatSourceIds()[0] || 'eumetsat';
     function getDPCRadarLayerClass() {
         if (DPCRadarLayer) return DPCRadarLayer;
         DPCRadarLayer = L.TileLayer.extend({
+        _isValidTile: function(coords) {
+            // 1.3.2.27 - salta i tile DPC fuori copertura (altrimenti 403 in console).
+            if (typeof dpcTileAllowed === 'function' && !dpcTileAllowed(this._tileZoom, coords.x, coords.y)) return false;
+            return L.TileLayer.prototype._isValidTile.call(this, coords);
+        },
         createTile: function(coords, done) {
             var cv = L.DomUtil.create('canvas', 'leaflet-tile');
             var size = this.getTileSize();
@@ -14565,6 +14623,17 @@ satSource = enabledSatSourceIds()[0] || 'eumetsat';
         }
         });
         return DPCRadarLayer;
+    }
+    var DPCSkipLayer = null;
+    function getDPCSkipLayerClass() {
+        if (DPCSkipLayer) return DPCSkipLayer;
+        DPCSkipLayer = L.TileLayer.extend({
+            _isValidTile: function(coords) {
+                if (typeof dpcTileAllowed === 'function' && !dpcTileAllowed(this._tileZoom, coords.x, coords.y)) return false;
+                return L.TileLayer.prototype._isValidTile.call(this, coords);
+            }
+        });
+        return DPCSkipLayer;
     }
     // 1.3.0.53 - RICOLORAZIONE DPC PER PRODOTTO --------------------------------
     // MISURATO: il tile DPC porta il valore nel SOLO canale R (G=B=0) e il renderer
@@ -14900,6 +14969,8 @@ satSource = enabledSatSourceIds()[0] || 'eumetsat';
                 opacity: 0,
                 tileSize: 256,
                 maxNativeZoom: p.maxNativeZoom || 7,
+                minNativeZoom: p.minNativeZoom || 0,
+                bounds: p.bounds || undefined,
                 pane: 'radarPane',
                 attribution: p.attribution
             };
@@ -17139,14 +17210,21 @@ if (lightningFilterLayer && map.hasLayer(lightningFilterLayer)) { map.removeLaye
                 hrdEnsure(true);
             } else {
                 const url = _lp.buildTileUrl(liveRadarHost, lastFrame);
-                liveRadarLayer = L.tileLayer(url, {
+                var _liveTileOpts = {
                     opacity: 1,
                     zIndex: 400,
                     pane: 'radarPane',
                     tileSize: 256,
                     maxNativeZoom: _lp.maxNativeZoom || 7,
+                    minNativeZoom: _lp.minNativeZoom || 0,
+                    bounds: _lp.bounds || undefined,
                     attribution: _lp.attribution + ' (LIVE)'
-                }).addTo(map);
+                };
+                if (_lp.id === 'dpc' && typeof getDPCSkipLayerClass === 'function') {
+                    liveRadarLayer = new (getDPCSkipLayerClass())(url, _liveTileOpts).addTo(map);
+                } else {
+                    liveRadarLayer = L.tileLayer(url, _liveTileOpts).addTo(map);
+                }
             }
         }
         // Live Blitzortung SOLO se abilitato in questa edizione (tile raster + marker WS).
@@ -22667,9 +22745,24 @@ stopSyncPlay();
                     var minY = Math.floor(pb.min.y / 256);
                     var maxY = Math.floor(pb.max.y / 256);
                     var _p = getRadarProvider();
-                    if (_p.type === 'xyz') {
+                    var _minNZ = (_p && _p.minNativeZoom) ? _p.minNativeZoom : 0;
+                    // 1.3.2.27 - preload sotto lo zoom nativo (DPC z5) o fuori bounds: salta.
+                    if (_p.type === 'xyz' && z >= _minNZ) {
+                        function _tileInPBounds(zb, xb, yb) {
+                            if (_p && _p.id === 'dpc' && typeof dpcTileAllowed === 'function' && !dpcTileAllowed(zb, xb, yb)) return false;
+                            if (!_p || !_p.bounds) return true;
+                            try {
+                                var b = _p.bounds, south = b[0][0], west = b[0][1], north = b[1][0], east = b[1][1];
+                                var n = Math.pow(2, zb);
+                                var lonW = xb / n * 360 - 180, lonE = (xb + 1) / n * 360 - 180;
+                                var latN = Math.atan(Math.sinh(Math.PI * (1 - 2 * yb / n))) * 180 / Math.PI;
+                                var latS = Math.atan(Math.sinh(Math.PI * (1 - 2 * (yb + 1) / n))) * 180 / Math.PI;
+                                return lonE > west && lonW < east && latN > south && latS < north;
+                            } catch (e) { return true; }
+                        }
                         for (var x = minX; x <= maxX; x++) {
                             for (var y = minY; y <= maxY; y++) {
+                                if (!_tileInPBounds(z, x, y)) continue;
                                 var tileUrl = _p.buildTileUrl(radarHost, radarFrames[ri]);
                                 tileUrl = tileUrl.replace('{z}', z).replace('{x}', x).replace('{y}', y);
                                 urls.push(tileUrl);
@@ -23170,7 +23263,7 @@ stopSyncPlay();
                 hourly: data.hourly,
                 lat: CALETTA_LAT,
                 lon: CALETTA_LON,
-                admin1: 'Sardegna'
+                admin1: 'Lazio'
             };
             isCustomCity = true;
             updateMarkerSelection();
@@ -30237,6 +30330,7 @@ var fmLoaderTimer = null;
     var fm2MetaCache = null;
     var fmMetaReqGen = 0;      // token anti-race di fm2FetchMeta (risposte fuori ordine scartate)
     var fmWebpIndexGen = 0;    // token anti-race di fmFetchRenderedIndex
+    var fmWebpIndexMissing = {}; // 1.3.2.27 - regioni con index.json 404: niente retry a ogni poll
     var fmDomainRegistered = false;
     var fmWebpLayer = null; // fast-path raster WebP pre-renderizzato (L.imageOverlay su data/fm2-rendered)
     var fmWebpIndex = null; // contenuto di index.json della regione corrente (renderer WebP)
@@ -30985,8 +31079,9 @@ async function fmRevalidateRendered(opts) {
     fmRenderedRechecks++;
     var out = { region: region, index: false, timeline: false, reason: opts.reason || null };
     try {
-        if (!fmWebpIndexLoading) {
+        if (!fmWebpIndexLoading && !fmWebpIndexMissing[region]) {
             var idxRes = await fetch(FM_RENDERED_BASE + region + '/index.json', { cache: 'no-cache' });
+            if (idxRes && idxRes.status === 404) fmWebpIndexMissing[region] = true;
             if (idxRes && idxRes.ok) {
                 var idx = await idxRes.json();
                 var oldIdxGen = (fmWebpIndex && fmWebpIndexRegion === region) ? fmWebpIndex.generated_at : null;
@@ -31889,6 +31984,11 @@ function fmFetchRenderedIndex(serverRegion, cb) {
     // Carica <FM_RENDERED_BASE>/<serverRegion>/index.json in fmWebpIndex (una volta per regione).
     if (!serverRegion) return;
     fmFetchTimeline(serverRegion);   // 1.2.4.22: la timeline non aspetta index.json
+    // 1.3.2.27 - 404 gia' visto per questa regione: nessuna richiesta ripetuta.
+    if (fmWebpIndexMissing[serverRegion]) {
+        if (cb) cb(new Error('HTTP 404'));
+        return;
+    }
     if (fmWebpIndex && fmWebpIndexRegion === serverRegion) {
         fmRefreshAnomalyMenu();   // 1.2.4.60: index gia' in memoria (ritorno su una regione)
         if (cb) cb(null, fmWebpIndex);
@@ -31937,7 +32037,10 @@ function fmFetchRenderedIndex(serverRegion, cb) {
     };
     try {
         fetch(url, { cache: 'no-cache' }).then(function (r) {
-            if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : '?'));
+            if (!r || !r.ok) {
+                if (r && r.status === 404) fmWebpIndexMissing[serverRegion] = true;
+                throw new Error('HTTP ' + (r ? r.status : '?'));
+            }
             if (fmIsStaleResponse(r)) fmScheduleStaleRecheck(); else fmResetStaleBudget();
             return r.json();
         }).then(function (j) { done(null, j); }).catch(function (e) { done(e); });
@@ -34616,6 +34719,10 @@ function toggleForecastMaps() {
             nowcastState.loading = false;
             nowcastState.loaded = true;
             nowcastState.slot = (nowcastState.data && nowcastState.data.source_slot) || null;
+            if (typeof window !== 'undefined' && window.MRIStale && window.MRIStale.track) {
+                var _ncd = nowcastState.data;
+                window.MRIStale.track('nowcast', (_ncd && (_ncd.source_slot || _ncd.generated_at)) || null, 'Nowcast');
+            }
             var w = nowcastState.waiters.slice();
             nowcastState.waiters = [];
             for (var i = 0; i < w.length; i++) { try { w[i](nowcastState.data); } catch (e) { } }
@@ -34705,14 +34812,22 @@ function toggleForecastMaps() {
         }
         return nowcastImgUrl(item);
     }
+    function nowcastAgeLabel(ms) {
+        var age = Math.max(0, Math.floor((Date.now() - ms) / 60000));
+        if (age < 60) return age + ' min fa';
+        var h = Math.floor(age / 60), r = age % 60;
+        return h + ' h' + (r ? ' ' + r + ' min' : '') + ' fa';
+    }
     function nowcastSlotLabel(d) {
         d = d || nowcastState.data;
-        var slot = d && d.source_slot;
-        // 1.3.2.1 - con il risultato N1 del browser attivo lo slot mostrato e'
-        // quello del frame (ancorato a L), coerente con badge e timeline.
+        var serverSlot = d && d.source_slot;
+        var clientSlot = null;
         if (typeof nowcastClient !== 'undefined' && nowcastClient && nowcastClient.result) {
-            slot = nowcastClientSlotIso(nowcastClient.result.slotMs) || slot;
+            clientSlot = nowcastClientSlotIso(nowcastClient.result.slotMs) || null;
         }
+        // 1.3.2.27 - lo slot mostrato e' SEMPRE quello del payload server: il
+        // risultato N1 del browser non deve mascherare lo stallo del server.
+        var slot = serverSlot || clientSlot;
         if (!slot) return 'slot \u2014';
         var ms = new Date(slot).getTime();
         if (isNaN(ms)) return 'slot \u2014';
@@ -34724,12 +34839,35 @@ function toggleForecastMaps() {
         var age = Math.floor((Date.now() - ms) / 60000);
         var gaps = (d && d.gap_minutes) || [];
         var gapTxt = (gaps.length ? ' \u00b7 buco ' + gaps.join('/') + ' min' : '');
-        return 'slot ' + t + gapTxt +
-            (age > NOWCAST_STALE_MIN ? ' \u00b7 ' + age + ' min fa' : '');
+        var txt = 'slot ' + t + gapTxt;
+        if (serverSlot && clientSlot) {
+            var cms = new Date(clientSlot).getTime();
+            if (!isNaN(cms) && Math.abs(cms - ms) > 60000) {
+                try { txt += ' \u00b7 N1 slot ' + new Date(cms).toISOString().slice(11, 16) + ' UTC'; } catch (e) { }
+            }
+        }
+        if (age > NOWCAST_STALE_MIN) txt += ' \u00b7 dati fermi \u00b7 ' + nowcastAgeLabel(ms);
+        return txt;
     }
     function nowcastUpdateSlot(txt) {
         var el = document.getElementById('nowcast-slot');
-        if (el) el.textContent = txt || nowcastSlotLabel(nowcastState.data);
+        if (!el) return;
+        if (txt) {
+            el.textContent = txt;
+            if (el.removeAttribute) el.removeAttribute('data-stale');
+            return;
+        }
+        el.textContent = nowcastSlotLabel(nowcastState.data);
+        var d = nowcastState.data;
+        var ms = (d && d.source_slot) ? new Date(d.source_slot).getTime() : NaN;
+        var age = isNaN(ms) ? -1 : Math.floor((Date.now() - ms) / 60000);
+        if (age > NOWCAST_STALE_MIN) {
+            if (el.setAttribute) el.setAttribute('data-stale', age > NOWCAST_STALE_MIN * 2 ? 'red' : 'amber');
+            el.title = 'Slot sorgente del nowcast fermo da ' + nowcastAgeLabel(ms);
+        } else {
+            if (el.removeAttribute) el.removeAttribute('data-stale');
+            el.title = 'Slot sorgente del nowcast e quanti minuti sono passati';
+        }
     }
     // Ricarica i WebP con cache:'reload' (URL nudo) e tiene un blob per file:
     // il browser non puo' servire la versione vecchia e non si usa ?v=.
@@ -34768,6 +34906,9 @@ function toggleForecastMaps() {
         var changed = (d.source_slot || null) !== prevSlot;
         nowcastState.data = d;
         nowcastState.slot = d.source_slot || null;
+        if (typeof window !== 'undefined' && window.MRIStale && window.MRIStale.track) {
+            window.MRIStale.track('nowcast', d.source_slot || d.generated_at || null, 'Nowcast');
+        }
         nowcastUpdateSlot();
         if (typeof nowcastUpdateReanchorNote === 'function') nowcastUpdateReanchorNote(d);
         nowcastSyncProductOption();
@@ -35604,6 +35745,7 @@ function toggleForecastMaps() {
     function nowcastProductOn() {
         if (nowcastState.on && nowcastState.layer) return true;
         if (typeof nowcastClientPreconnect === 'function') nowcastClientPreconnect();
+        if (typeof nowcastClientPreloadAssets === 'function') nowcastClientPreloadAssets();
         nowcastState.timelineActive = true;
         nowcastSuppressOtherLayers();
         nowcastLoad(function (d) {
@@ -35813,10 +35955,16 @@ function toggleForecastMaps() {
                 ': resta il nowcast del server.';
         }
         el.setAttribute('data-state', state || 'off');
-        if (!txt) { el.textContent = ''; el.style.display = 'none'; el.title = ''; return; }
+        if (!txt) {
+            el.textContent = ''; el.style.display = 'none'; el.title = '';
+            if (typeof window !== 'undefined' && window.MRIStale && window.MRIStale.render) window.MRIStale.render();
+            return;
+        }
         el.textContent = txt;
         el.title = title || '';
         el.style.display = 'inline-flex';
+        // 1.3.2.27 - il cambio di stato N1/fallback aggiorna subito il banner di stallo.
+        if (typeof window !== 'undefined' && window.MRIStale && window.MRIStale.render) window.MRIStale.render();
     }
     function nowcastClientUpdateState() {
         if (nowcastClient.result) {
@@ -36034,6 +36182,10 @@ function toggleForecastMaps() {
     // worker): al primo click i file sono gia' in cache HTTP.
     function nowcastClientPreloadAssets() {
         try {
+            if (typeof nowcastClient !== 'undefined' && nowcastClient) {
+                if (nowcastClient._preloadDone) return;
+                nowcastClient._preloadDone = true;
+            }
             var v = (typeof APP_VERSION !== 'undefined' && APP_VERSION)
                 ? ('?v=' + encodeURIComponent(APP_VERSION)) : '';
             var urls = [NOWCAST_CLIENT_WORKER_URL + v, 'client/nowcast-core.js' + v];
@@ -36396,7 +36548,9 @@ function toggleForecastMaps() {
     }
 
     function nowcastBoot() {
-        if (typeof nowcastClientPreloadAssets === 'function') nowcastClientPreloadAssets();
+        // 1.3.2.27 - preload worker/core N1 SPOSTATO in nowcastProductOn(): al boot
+        // non si scaricano file che senza aprire Nowcast restano inutilizzati
+        // (warning "preloaded but not used" in console).
         nowcastBuildLegend();
         nowcastLoad(function () {
             nowcastSyncProductOption();
@@ -44666,6 +44820,7 @@ function renderContinuousOverlay() {
             _helpParas.push('<p>' + ('Soglie (tabella unica): pioggia 24 h &gt;' + _RTl.rainDaily.join('/') + ' mm, 12 h &gt;' + _RTl.rain12h.join('/') + ' mm, 1 h &gt;' + _RTl.rainHourly.join('/') + ' mm/h \u00b7 nebbia &lt;' + _RTl.fogVisM.join('/') + ' m (L1 solo badge) \u00b7 neve 24 h ' + _RTl.snowByBand.low.join('/') + ' cm (pianura/collina \u2264800 m), ' + _RTl.snowByBand.high.join('/') + ' cm (montagna 800-1200 m) e ' + _RTl.snowByBand.veryhigh.join('/') + ' cm (alta montagna &gt;1200 m) \u00b7 gelo pianura/collina ' + _RTl.coldByBand.low.join('/') + ' \u00b0C, montagna ' + _RTl.coldByBand.high.join('/') + ' \u00b0C \u00b7 caldo ' + _RTl.heatC.join('/') + ' \u00b0C + persistenza 2 giorni \u00b7 disgelo-rigelo ' + _RTl.freezeThawH.join('/') + ' h \u00b7 ghiaccio su strada ' + _RTl.iceMm24h.join('/') + ' mm/24 h (liquida a T\u22640) \u00b7 gelicidio ' + _RTl.freezingRainMmH.join('/') + ' mm/h (T\u22640 stessa ora) \u00b7 gelo' + (_RTl.coldTmedByBand ? (' media Tmed ' + _RTl.coldTmedByBand.low.join('/') + ' \u00b0C (\u2264800 m) / ' + _RTl.coldTmedByBand.high.join('/') + ' \u00b0C (>800 m, L2\u2192L4)') : '') + '.') + '</p>');
             _helpParas.push('<p>' + ('Vento (raffiche), soglie valide per ogni quota: ' + _RTl.windByBand.pianura.join('/') + ' km/h (L1\u2192L4, soglie strette &gt;). Temporali: L2 codice 95-99, L3 solo ambiente organizzato (WMS\u2265800 o SRH\u226580+CAPE\u2265150 o SCP\u22651), nessun L4 pubblico. Grandine e convezione organizzata restano indicatori NWP non validati; la grandine resta badge/indicatore (e metrica dedicata) ma non entra nel Rischio complessivo.') + '</p>');
             _helpParas.push('<p>' + ('Temporali possibili L2 (1.3.2.15, indici convettivi sperimentali, anche con Sviluppo OFF): rovescio convettivo + almeno 2 fra K-index &ge;30, Total Totals &ge;50, SWEAT &ge;250 + umidit&agrave; (PWAT &ge;25 mm o theta-e 850 &ge;330 K) + lapse (850-700 &ge;5,5 o 700-500 &ge;6,0 &deg;C/km); CIN |&gt;150 inibisce. BRN resta descrittore. Soglie ingegneristiche non validate sul Mediterraneo.') + '</p>');
+            _helpParas.push('<p>' + ('Nota: la regola &laquo;temporali possibili&raquo; L2 basata sugli indici convettivi (K-index, Total Totals, SWEAT, PWAT, theta-e, lapse rate) usa soglie ingegneristiche non validate sul Mediterraneo: non &egrave; una calibrazione locale.') + '</p>');
             if (_isDev) _helpParas.push('<p>In Sviluppo \u00e8 attivo anche L5 Mesociclone (solo convezione organizzata).</p>');
         } else if (_hazard) {
             var _hzLab = riskHazardLabel(currentMetric);
@@ -54692,9 +54847,11 @@ initMap();
         var footer = document.createElement('div');
         footer.id = 'app-footer';
         footer.style.cssText = 'max-width:1200px;margin:16px auto 0 auto;text-align:center;font-size:10px;color:#475569;padding:8px;';
-        // 1.3.2.19 - il link «Mare» NON sta piu' nel footer: il dominio mare e'
-        // una sezione della Mappa dei rischi (optgroup «Mare» di #metric-select).
-        footer.innerHTML = 'MeteoRisk Italia – Light <strong id="footer-version" style="color:#64748b;">v' + APP_VERSION + '</strong> · Educational / Non-Commercial Public Edition · ' + APP_RELEASE_DATE + ' <span id="easter-egg" onclick="crackEgg()" title="·">🥚</span>' +
+        // 1.3.2.27 - ripristinato il link «Mare» nel footer Pro: accesso stabile
+        // alla pagina completa /mare/ anche senza selezionare una metrica Mare.
+        footer.innerHTML = 'MeteoRisk Italia – Light <strong id="footer-version" style="color:#64748b;">v' + APP_VERSION + '</strong> · Educational / Non-Commercial Public Edition · ' + APP_RELEASE_DATE +
+            ' · <a href="mare/" title="Apri la pagina Mare completa (mareggiate, bollettino coste, mappa onde)" style="color:#64748b;text-decoration:underline;">Mare</a>' +
+            ' <span id="easter-egg" onclick="crackEgg()" title="·">🥚</span>' +
             '<label class="dev-switch" title="Mostra/nascondi funzionalità sperimentali (Sviluppo)">' +
                 '<input type="checkbox" id="sviluppo-switch" onchange="toggleSviluppo(this.checked)">' +
                 '<span class="dev-track"></span>' +
@@ -54727,15 +54884,20 @@ initMap();
         egg.style.opacity = '0.5';
         egg.style.cursor = 'default';
         var btn = document.getElementById('btn-caletta');
-        if (btn) btn.style.display = '';
+        if (btn) {
+            btn.style.display = '';
+            // 1.3.2.27 - il bottone viveva in #legacy-toolbar-row (display:none
+            // !important): spostato in #product-select-row, sempre visibile.
+            var row = document.getElementById('product-select-row');
+            if (row && btn.parentNode !== row) row.appendChild(btn);
+        }
     }
 
-    // Auto-update version badge from APP_VERSION (header: solo MAJOR.MINOR)
+    // Auto-update version badge from APP_VERSION (header: versione completa MAJOR.MINOR.PATCH.BUILD)
     (function() {
-        var parts = APP_VERSION.split('.');
         var badge = document.getElementById('app-version-badge');
-        if (badge) badge.textContent = 'v' + parts[0] + '.' + parts[1];
-        if (document.title) document.title = 'MeteoRisk Italia – Light v' + parts[0] + '.' + parts[1] + ' - Educational / Public Edition';
+        if (badge) badge.textContent = 'v' + APP_VERSION;
+        if (document.title) document.title = 'MeteoRisk Italia – Light v' + APP_VERSION + ' - Educational / Public Edition';
     })();
 
 </script>
@@ -55473,11 +55635,20 @@ const THRESHOLDS_MIN = {
   radar: 20,
   meteo: 180
 };
-const LABEL_DEFAULT = { radar: 'Radar DPC', meteo: 'Dataset meteo' };
+// 1.3.2.27 - soglie del BANNER di stallo (radar latest.json >45 min, nowcast
+// source_slot >30 min, meteo 180 min come il dataset). Ambra fino al doppio
+// della soglia, rosso oltre il doppio.
+const BANNER_THRESHOLDS_MIN = {
+  radar: 45,
+  nowcast: 30,
+  meteo: 180
+};
+const LABEL_DEFAULT = { radar: 'Radar DPC', meteo: 'Dataset meteo', nowcast: 'Nowcast' };
 const TICK_MS = 30000;
 
 const sources = new Map(); // key -> { label, tsMs, iso }
 let badgeEl = null;
+let bannerEl = null;
 
 function parseTs(iso) {
   if (!iso || typeof iso !== 'string') return null;
@@ -55485,12 +55656,19 @@ function parseTs(iso) {
   return isNaN(t) ? null : t;
 }
 
+// 1.3.2.27 - eta' leggibile in h/min (mai "1923 min fa").
+function ageShort(ms) {
+  var min = Math.max(0, Math.floor((Date.now() - ms) / 60000));
+  if (min < 1) return '<1 min fa';
+  if (min < 60) return min + ' min fa';
+  var h = Math.floor(min / 60), r = min % 60;
+  return h + ' h' + (r ? ' ' + r + ' min' : '') + ' fa';
+}
+
 function fmtAge(ms) {
   var min = Math.floor((Date.now() - ms) / 60000);
   if (min < 1) return 'aggiornato <1 min fa';
-  if (min < 60) return 'aggiornato ' + min + ' min fa';
-  var h = Math.floor(min / 60), r = min % 60;
-  return 'aggiornato ' + h + 'h' + (r ? ' ' + r + 'min' : '') + ' fa';
+  return 'aggiornato ' + ageShort(ms);
 }
 
 function fmtAgeMin(ms) {
@@ -55500,6 +55678,11 @@ function fmtAgeMin(ms) {
 function ageText(iso) {
   var t = parseTs(iso);
   return t === null ? '' : fmtAge(t);
+}
+
+function hhmmUtc(ms) {
+  try { return new Date(ms).toISOString().slice(11, 16) + ' UTC'; }
+  catch (e) { return '--:-- UTC'; }
 }
 
 function ensureEls() {
@@ -55512,9 +55695,17 @@ function ensureEls() {
       'pointer-events:none;display:none;max-width:46vw;';
     document.body.appendChild(badgeEl);
   }
-  // 1.1.0.8: la panic-band fissa in cima alla finestra (band "⚠ Dati non aggiornati")
-  // e' stata RIMOSSA: il segnale di staleness vive ora nel chip #stale-chip dentro la
-  // riga di status del radar.
+  bannerEl = document.getElementById('stale-banner');
+  if (!bannerEl && document.body) {
+    bannerEl = document.createElement('div');
+    bannerEl.id = 'stale-banner';
+    bannerEl.setAttribute('role', 'status');
+    bannerEl.setAttribute('aria-live', 'polite');
+    bannerEl.hidden = true;
+    var card = document.querySelector ? document.querySelector('.map-card') : null;
+    if (card && card.parentNode) card.parentNode.insertBefore(bannerEl, card);
+    else document.body.appendChild(bannerEl);
+  }
 }
 
 // Chip discreto nella riga di status del radar (#stale-chip, inserito da renderScRadar).
@@ -55534,7 +55725,7 @@ function renderChip() {
   var thr = THRESHOLDS_MIN.radar;
   var color = min <= thr ? '#22c55e' : (min <= thr * 2 ? '#f59e0b' : '#ef4444');
   var edge = min <= thr ? 'rgba(34,197,94,.55)' : (min <= thr * 2 ? 'rgba(245,158,11,.6)' : 'rgba(239,68,68,.6)');
-  el.textContent = fmtAge(s.tsMs);   // "aggiornato X min fa" / "aggiornato Xh Ymin fa"
+  el.textContent = fmtAge(s.tsMs);   // "aggiornato X min fa" / "aggiornato X h Y min fa"
   el.title = 'Radar DPC — soglia ' + thr + ' min (verde entro ' + thr +
     ', ambra entro ' + (thr * 2) + ', rosso oltre ' + (thr * 2) + ' min). ' +
     'I tick GitHub Actions sono best-effort: il motore riparte al prossimo trigger ' +
@@ -55545,19 +55736,112 @@ function renderChip() {
     ';background:rgba(15,23,42,.6);border:1px solid ' + edge + ';';
 }
 
+function staleLevel(min, thr) {
+  if (min === null || min === undefined || !isFinite(min)) return null;
+  if (min <= thr) return null;
+  return min > thr * 2 ? 'red' : 'amber';
+}
+
+function worseLevel(a, b) {
+  if (a === 'red' || b === 'red') return 'red';
+  if (a === 'amber' || b === 'amber') return 'amber';
+  return null;
+}
+
+function nowcastClientBadgeState() {
+  try {
+    var cb = document.getElementById('nowcast-client-badge');
+    var st = (cb && cb.getAttribute) ? cb.getAttribute('data-state') : '';
+    if (st === 'active' || st === 'fallback') return st;
+  } catch (e) { }
+  try {
+    if (typeof window !== 'undefined' && window.nowcastClient) {
+      if (window.nowcastClient.result) return 'active';
+      if (window.nowcastClient.state === 'fallback') return 'fallback';
+    }
+  } catch (e) { }
+  return '';
+}
+
+// 1.3.2.27 - BANNER globale in flusso: solo se i dati sono fermi (radar >45 min
+// oppure nowcast >30 min). Varianti: fallback server, N1 browser attivo,
+// solo-nowcast fermo. 0 banner da fresco.
+function renderBanner() {
+  if (!bannerEl) bannerEl = document.getElementById('stale-banner');
+  var rad = sources.get('radar');
+  var nowc = sources.get('nowcast');
+  var nowMs = Date.now();
+  var radMin = (rad && rad.tsMs !== null) ? Math.floor((nowMs - rad.tsMs) / 60000) : null;
+  var ncMin = (nowc && nowc.tsMs !== null) ? Math.floor((nowMs - nowc.tsMs) / 60000) : null;
+  var radLevel = staleLevel(radMin, BANNER_THRESHOLDS_MIN.radar);
+  var ncLevel = staleLevel(ncMin, BANNER_THRESHOLDS_MIN.nowcast);
+  var level = worseLevel(radLevel, ncLevel);
+  var clientState = nowcastClientBadgeState();
+  var txt = '';
+  if (radLevel) {
+    var rAge = ageShort(rad.tsMs);
+    var rTime = hhmmUtc(rad.tsMs);
+    if (clientState === 'active') {
+      txt = 'Dati radar del server fermi alle ' + rTime + ' (' + rAge + ') \u2014 N1 del browser aggiornato, probabilit\u00e0 e nuvole del server no.';
+    } else if (clientState === 'fallback') {
+      txt = 'Dati radar fermi alle ' + rTime + ' (' + rAge + ') \u2014 il nowcast non \u00e8 aggiornato (fallback server).';
+    } else {
+      txt = 'Dati radar fermi alle ' + rTime + ' (' + rAge + ') \u2014 il nowcast non \u00e8 aggiornato.';
+    }
+  } else if (ncLevel) {
+    var nAge = ageShort(nowc.tsMs);
+    var nTime = hhmmUtc(nowc.tsMs);
+    txt = 'Nowcast del server fermo alle ' + nTime + ' (' + nAge + ') \u2014 probabilit\u00e0 e nuvole non aggiornate' +
+      (clientState === 'fallback' ? ' (fallback server).' : '.');
+  }
+  if (!bannerEl) return;
+  if (bannerEl.setAttribute) {
+    bannerEl.setAttribute('role', 'status');
+    bannerEl.setAttribute('aria-live', 'polite');
+  }
+  if (level && txt) {
+    bannerEl.textContent = txt;
+    bannerEl.setAttribute('data-level', level);
+    bannerEl.hidden = false;
+    if (bannerEl.style) bannerEl.style.display = '';
+  } else {
+    bannerEl.textContent = '';
+    bannerEl.hidden = true;
+    if (bannerEl.removeAttribute) bannerEl.removeAttribute('data-level');
+  }
+}
+
 function render() {
   if (!document.body) return;
   ensureEls();
+  var nowMs = Date.now();
+  var staleAny = false;
+  var levelAny = null;
+  sources.forEach(function (s, key) {
+    if (s.tsMs === null) return;
+    var thr = BANNER_THRESHOLDS_MIN[key];
+    if (thr !== undefined) {
+      var lv = staleLevel(Math.floor((nowMs - s.tsMs) / 60000), thr);
+      if (lv) { staleAny = true; levelAny = worseLevel(levelAny, lv); }
+    }
+  });
+  renderBanner();
   var badgeLines = [];
   sources.forEach(function (s, key) {
     if (s.tsMs === null) return;
     badgeLines.push(s.label + ': ' + fmtAge(s.tsMs));
   });
-  if (badgeLines.length) {
-    badgeEl.innerHTML = badgeLines.join('<br>');
-    badgeEl.style.display = 'block';
-  } else {
-    badgeEl.style.display = 'none';
+  if (badgeEl) {
+    // 1.3.2.27 - il badge fisso non e' piu' sempre visibile: compare SOLO in stato stale.
+    if (staleAny && badgeLines.length) {
+      badgeEl.innerHTML = badgeLines.join('<br>');
+      badgeEl.style.display = 'block';
+      if (levelAny) badgeEl.setAttribute('data-level', levelAny);
+      else badgeEl.removeAttribute('data-level');
+    } else {
+      badgeEl.style.display = 'none';
+      if (badgeEl.removeAttribute) badgeEl.removeAttribute('data-level');
+    }
   }
   renderChip();
 }
@@ -55594,7 +55878,8 @@ function start() {
   setInterval(render, TICK_MS);   // l'eta' scorre anche senza nuove fetch
 }
 
-window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: THRESHOLDS_MIN };
+window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: THRESHOLDS_MIN,
+  bannerThresholds: BANNER_THRESHOLDS_MIN, _test: { renderBanner: renderBanner, ageShort: ageShort, staleLevel: staleLevel } };
   start();
 
   // 1.2.4.62 - TERZA VIA ESPLICITA: evento nativo 'search' (alcuni browser lo
@@ -55631,18 +55916,18 @@ window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: 
         <div class="help-body" id="help-body">
             <div class="help-sec">
                 <h3>1. I prodotti (uno alla volta)</h3>
-                <p>Tre prodotti principali: <b>Mappe previsionali</b> (modello, dominio, variabile e ora, player con isolinee e frecce del vento disegnate nel WebP), <b>Radar Player</b> (radar e satellite, Struttura convettiva, Centraline, Area Doppler) e <b>Mappa dei rischi</b> (colore delle province, slider orario, confronto fra modelli). Sono disponibili anche <b>Previsioni</b> (3 giorni, 6 macro-aree, 7 giorni e sintesi nazionale), <b>Pannello LIVE</b>, <b>Analisi sinottica</b>, <b>Teleconnessioni e indici</b> e <b>Fonti e metodologie</b>. «— nessuno —» spegne il prodotto attivo.</p>
+                <p>Tre prodotti principali: <b>Mappe previsionali</b> (modello, dominio, variabile e ora, player con isolinee e frecce del vento disegnate nel WebP), <b>Radar Player</b> (radar e satellite, Struttura convettiva, Centraline, Area Doppler) e <b>Mappa dei rischi</b> (colore delle province, slider orario, confronto fra modelli). Sono disponibili anche <b>Previsioni</b> (3 giorni, 6 macro-aree, 7 giorni e sintesi nazionale), <b>Nowcast pioggia</b> (SRI DPC, 5-90 min), <b>Pannello LIVE</b>, <b>Teleconnessioni e indici</b>, <b>Fonti e metodologie</b> e, solo in Sviluppo, <b>Indici sperimentali</b>. «— nessuno —» spegne il prodotto attivo.</p>
             </div>
             <div class="help-sec">
                 <h3>2. Che cosa significa il colore delle province</h3>
-                <p>Il colore e' il <b>rischio piu' alto fra i pericoli previsti dal modello</b>, non un temporale in corso: verde Basso, verde chiaro Lieve, giallo Moderato, arancione Moderato-Alto, rosso Alto. Il viola (Mesociclone) compare solo con Sviluppo ON. Il tooltip dice quale rischio guida il colore.</p>
+                <p>Il colore e' il <b>rischio piu' alto fra i pericoli previsti dal modello</b>, non un temporale in corso. La scala della legenda e': <b>Nessuno</b> (verde), <b>L2 Moderato</b> (giallo), <b>L3 Forte</b> (arancione), <b>L4 Estremo</b> (rosso); il livello <b>L1 (Attenzione)</b> resta solo nel badge/lista e non colora la mappa. Il viola (<b>L5 Mesociclone</b>) compare solo con Sviluppo ON. Il tooltip dice quale rischio guida il colore.</p>
                 <ul class="help-scale">
-                    <li><span class="hs-dot" style="background:#22c55e;"></span><span><b>Basso</b>: condizioni stabili, nessun fenomeno rilevante.</span></li>
-                    <li><span class="hs-dot" style="background:#a3e635;"></span><span><b>Lieve</b>: pioggia debole (probabilita' oltre il 20% o 0,2-1 mm).</span></li>
-                    <li><span class="hs-dot" style="background:#eab308;"></span><span><b>Moderato</b>: pioggia oltre il 60%, 1-15 mm oppure vento oltre 25 km/h.</span></li>
-                    <li><span class="hs-dot" style="background:#f97316;"></span><span><b>Moderato-Alto</b>: 15-45 mm, vento 40-60 km/h o rovescio/temporale.</span></li>
-                    <li><span class="hs-dot" style="background:#ef4444;"></span><span><b>Alto</b>: oltre 45 mm, vento oltre 60 km/h oppure temporale.</span></li>
+                    <li><span class="hs-dot" style="background:#22c55e;"></span><span><b>Nessuno</b>: condizioni stabili, nessun livello &ge; L2 nel modello.</span></li>
+                    <li><span class="hs-dot" style="background:#eab308;"></span><span><b>L2 Moderato</b>: pioggia 24 h oltre 20 mm (12 h oltre 20, 1 h oltre 10 mm/h) o raffiche oltre 40 km/h, oppure altri pericoli alla soglia L2.</span></li>
+                    <li><span class="hs-dot" style="background:#f97316;"></span><span><b>L3 Forte</b>: pioggia 24 h oltre 50 mm (12 h oltre 45, 1 h oltre 25 mm/h) o raffiche oltre 60 km/h.</span></li>
+                    <li><span class="hs-dot" style="background:#ef4444;"></span><span><b>L4 Estremo</b>: pioggia 24 h oltre 90 mm (12 h oltre 80, 1 h oltre 40 mm/h) o raffiche oltre 80 km/h; la fascia massima arriva a 130/110/50 e raffiche 100 km/h.</span></li>
                 </ul>
+                <p class="help-note">Tabella unica RISK_LEVEL_THRESHOLDS: pioggia 24 h &gt;20/50/90/130 mm, 12 h &gt;20/45/80/110 mm, 1 h &gt;10/25/40/50 mm/h; raffiche 40/60/80/100 km/h uguali per ogni quota. Grandine e convezione organizzata restano indicatori NWP e non entrano nel Rischio complessivo.</p>
                 <p class="help-note"><b>Potenziale alto non significa temporale in corso.</b> Celle, grandine e struttura convettiva vengono dal radar osservato; il colore delle province viene dal modello. Se un valore manca (n/d) il livello non lo usa.</p>
             </div>
             <div class="help-sec">
@@ -55654,6 +55939,7 @@ window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: 
                 <h3>4. Nebbia, cono e frecce del nowcast</h3>
                 <p>La <b>nebbia</b> e' una metrica di Sviluppo: il punteggio usa solo ore con punteggio alto, vento debole e umidita' elevata nella stessa ora; sotto la soglia la provincia resta grigia, non viene colorata a caso.</p>
                 <p>La <b>Struttura convettiva</b> mostra il <b>cono di previsione</b> (fascio di traiettorie simulate, non una probabilita' calibrata) con etichette +30/+60/+90 min e, quando il moto e' affidabile, una <b>freccia lunga 30 minuti di tragitto</b> alla velocita' osservata. L'<b>allerta di prossimita'</b> misura la distanza dal bordo del cono, non dal centroide: e' una stima cinematica, non una probabilita'.</p>
+                <p>Il prodotto <b>Nowcast pioggia</b> (SRI DPC) mostra pioggia prevista a 5-90 min (passo 5): oltre +30 min il campo e' ri-ancorato all'ultima osservazione, non una previsione indipendente.</p>
             </div>
             <div class="help-sec">
                 <h3>5. Criticita DPC</h3>
@@ -55682,7 +55968,7 @@ window.MRIStale = { track: track, render: render, ageText: ageText, thresholds: 
             </div>
             <div class="help-sec">
                 <h3>9. Modalita' Sviluppo</h3>
-                <p>Lo switch <b>Sviluppo</b> (nel footer) sblocca le metriche <b>Nebbia</b>, <b>Conv.</b>, <b>Grandine</b> e, nella sola <b>Mappa dei rischi</b>, le quattro voci aggiuntive del selettore metrica <b>WMAXSHEAR, SCP, SHIP, HSLC</b>: attivano la stessa logica di profilo severo di sempre, senza un prodotto separato. Con Sviluppo OFF tutte queste voci spariscono e si torna alla metrica Rischio.</p>
+                <p>Lo switch <b>Sviluppo</b> (nel footer) sblocca nella <b>Mappa dei rischi</b> le metriche <b>Nebbia</b>, <b>Conv.</b>, <b>Grandine</b> e <b>Convezione organizzata</b> e, nel selettore Prodotto, <b>Indici sperimentali</b> (PWAT, K-index, Total Totals, SWEAT, Theta-e 850 hPa, BRN, lapse rate 850-700 e 700-500). I vecchi indici di profilo severo restano nel profilo Nuovi Indici e nei dati radar, non come voci del selettore metrica. Con Sviluppo OFF tutte queste voci spariscono e si torna alla metrica Rischio.</p>
                 <p class="help-note">Dati sperimentali: non sostituiscono i bollettini ufficiali.</p>
             </div>
         </div>

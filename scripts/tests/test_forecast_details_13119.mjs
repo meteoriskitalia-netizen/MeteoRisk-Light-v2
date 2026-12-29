@@ -177,7 +177,7 @@ function pureBlock(begin, end) {
   const clock = ctx.dayLabel(0, 'Oggi');
   ok('L4: senza day0 fallback al clock (formato Oggi dd/mm)', /^Oggi \d{2}\/\d{2}$/.test(clock), clock);
 
-  // tdsSourceNoteText (1.3.2.26: riga compatta) + tdsSourceDetailText (testo completo nel "?")
+  // tdsSourceNoteText (1.3.2.27: riga compatta) + tdsSourceDetailText (testo completo nel "?")
   ctx.provinceSamplePoints = [
     { provinceIdx: 0, index: 1, is_virtual: false },
     { provinceIdx: 0, index: 2, is_virtual: false },

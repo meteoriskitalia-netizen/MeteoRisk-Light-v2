@@ -72,7 +72,7 @@ function extractVar(s, name) {
 // A. STATICO: versione, CSS, wiring
 // ===========================================================================
 console.log('A. STATICO');
-ok('A1: versione 1.3.2.26 (BUILD 289)', APP_VER === '1.3.2.26' && src.includes("const APP_VERSION = '1.3.2.26';"), APP_VER);
+ok('A1: versione 1.3.2.27 (BUILD 290)', APP_VER === '1.3.2.27' && src.includes("const APP_VERSION = '1.3.2.27';"), APP_VER);
 const style = src.slice(src.indexOf('<style'), src.indexOf('</style>'));
 ok('A2: CSS legenda compatta: blocco dedicato, chip inline-flex nowrap, summary ? in alto a destra, body con overflow-wrap:anywhere',
   /\.legend\.legend-compact-mode\s*\{[^}]*display:\s*block/.test(style) &&
@@ -169,6 +169,7 @@ ok('B2: Rischio complessivo: 1 solo <details> chiuso (senza attributo open) e TU
   /Vento \(raffiche\), soglie valide per ogni quota: 40\/60\/80\/100 km\/h/.test(rRiskOff.detailsText) &&
   !/60\/80\/100\/120|80\/100\/150\/200/.test(rRiskOff.detailsText) &&
   /Temporali possibili L2 \(1\.3\.2\.15.*K-index.*Total Totals.*SWEAT.*PWAT.*theta-e 850.*lapse.*BRN/.test(rRiskOff.detailsText) &&
+  /Nota: la regola .*temporali possibili.* L2 basata sugli indici convettivi \(K-index, Total Totals, SWEAT, PWAT, theta-e, lapse rate\) usa soglie ingegneristiche non validate sul Mediterraneo/.test(rRiskOff.detailsText) &&
   !/Soglie \(tabella unica\)|Il colore della mappa|Temporali possibili L2/.test(rRiskOff.outsideDetails), rRiskOff.detailsText.slice(0, 400));
 const rRiskOn = render('risk', true);
 ok('B3: Rischio complessivo ON: compare SOLO con Sviluppo ON il chip L5 Mesociclone e la nota Sviluppo',

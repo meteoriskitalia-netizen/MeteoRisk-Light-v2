@@ -118,9 +118,9 @@ const DAY_TOKENS = ['2026-12-29T00:00Z', '2026-12-30T00:00Z', '2026-12-31T00:00Z
     /id="fm-snow-days"/.test(src) && /id="fm-snow-sectors"/.test(src));
   ok('A4: CSS nasconde il player in modalita\' Giorni (nessuna animazione/play)',
     /#forecast-maps-panel\.fm-snow-daily\s+\.fm-player\s*\{\s*display:\s*none;\s*\}/.test(src));
-  const _footerBlock = (src.match(/footer\.innerHTML = 'MeteoRisk[\s\S]{0,900}document\.body\.appendChild\(footer\)/) || [''])[0];
-  ok('A5: link Mare RIMOSSO dal footer Pro (1.3.2.19: ora sezione della Mappa dei rischi; il link "Pagina Mare completa" vive nel pannello #mare-panel)',
-    _footerBlock.length > 0 && !/href="mare\/"/.test(_footerBlock) && !/Mare<\/a>/.test(_footerBlock) &&
+  const _footerBlock = (src.match(/footer\.innerHTML = 'MeteoRisk[\s\S]{0,1200}document\.body\.appendChild\(footer\)/) || [''])[0];
+  ok('A5: link Mare nel footer Pro (1.3.2.27: ripristinato <a href="mare/">Mare</a>) e link "Pagina Mare completa" nel pannello #mare-panel',
+    _footerBlock.length > 0 && /<a href="mare\/"[^>]*>Mare<\/a>/.test(_footerBlock) &&
     /<div id="mare-panel"[\s\S]{0,900}<a class="mare-link" href="mare\/" title="Apri la pagina Mare completa/.test(src) &&
     !/href="\/mare\/"/.test(src));
   ok('A6: Simple e Mare non toccati dal link (simple/index.html senza link mare)',
@@ -468,22 +468,22 @@ async function fallbackScenario(label, fetchImpl, expectCalls = 1) {
   await fallbackScenario('G4: JSON non valido', () => Promise.resolve({ ok: true, status: 200, json: () => Promise.reject(new SyntaxError('bad json')) }));
 }
 
-// ---------- H. RELEASE ATTIVA 1.3.2.26 (BUILD 289; lo storico 1.3.2.25 resta) ----------
+// ---------- H. RELEASE ATTIVA 1.3.2.27 (BUILD 290; lo storico 1.3.2.26 resta) ----------
 {
   const APP_VER = appVersion();
   const APP_FILE = appHtmlName();
-  ok('H1: versione attiva 1.3.2.26, file mri-light-1.3.2.26.html, VERSION head BUILD=289',
-    APP_VER === '1.3.2.26' && APP_FILE === 'mri-light-1.3.2.26.html' &&
-    src.includes("const APP_VERSION = '1.3.2.26';") &&
+  ok('H1: versione attiva 1.3.2.27, file mri-light-1.3.2.27.html, VERSION head BUILD=290',
+    APP_VER === '1.3.2.27' && APP_FILE === 'mri-light-1.3.2.27.html' &&
+    src.includes("const APP_VERSION = '1.3.2.27';") &&
     src.includes("const APP_RELEASE_DATE = '2026-12-29';") &&
-    /^VERSION=1\.3\.2\.26\nBUILD=289\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.26\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.26\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=289\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.26 BUILD=289/.test(versionSrc));
-  ok('H2: sw.js CACHE_NAME = mri-1.3.2.26; 1.3.2.25 rimosso; changelog 1.3.2.25 e 1.3.2.26 presenti',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.26';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.25.html')) &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.26.html')) &&
-    /\{ version: '1\.3\.2\.25', date: '2026-12-29', changes: \[/.test(src) &&
+    /^VERSION=1\.3\.2\.27\nBUILD=290\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.27\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.27\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=290\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.27 BUILD=290/.test(versionSrc));
+  ok('H2: sw.js CACHE_NAME = mri-1.3.2.27; 1.3.2.26 rimosso; changelog 1.3.2.26 e 1.3.2.27 presenti',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.27';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.26.html')) &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.27.html')) &&
     /\{ version: '1\.3\.2\.26', date: '2026-12-29', changes: \[/.test(src) &&
+    /\{ version: '1\.3\.2\.27', date: '2026-12-29', changes: \[/.test(src) &&
     /DOMINIO MARE NELLA MAPPA DEI RISCHI/.test(src) &&
     /AUDIT DELLA SINTESI PREVISIONALE/.test(src) &&
     /FIX TEMPERATURE AREE E GELATE/.test(src));
