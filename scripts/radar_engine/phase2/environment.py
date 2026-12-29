@@ -23,14 +23,16 @@ EVIDENZA (lettera A0 + verifica live 2026-10-07):
     Bolton da dew point + pressure_msl (flags["q_source"]).
 
 Approssimazioni documentate (mai nascoste):
-  - muCAPE: Open-Meteo espone la CAPE di dominio (MLCAPE); e' usata come
-    proxy di MUCAPE (stessa scelta dell'app, audit C2 "ML-SHIP").
+  - CAPE/CIN/LI: il tipo di parcel NON e' documentato dal fornitore per tutti
+    i modelli (Open-Meteo documenta mean-layer per ICON; per gli altri non lo
+    specifica; best_match non pubblica il modello sorgente). Il codice non
+    distingue SB/ML/MU: non chiamarla "MUCAPE" ne' "sbCAPE" in modo assertivo.
   - SRH_0_3: integrale discrete (Davies-Jones) sul profilo [superficie 10m,
     1000, 925, 850 hPa] con storm-motion Bunkers right-mover dal profilo
     profondo disponibile (10m + 925/850/700/500). I livelli di pressione sono
-    quote variabili (ASL, non AGL fissi): l'errore sullo spessore di strato
-    e' lo stesso rilevato dall'audit C1 della release e va validato su
-    radiosonde; qui e' DICHIARATO, non corretto a oltraggio.
+    quote variabili (ASL, non AGL fissi) e il top e' 850 hPa (~1.5 km ASL in
+    pianura): NON e' un vero SRH 0-3 km AGL. Dichiarato in flags
+    (srh_0_3_top_hpa=850); il client JS integra invece fino a 700 hPa.
   - SRH_1km: proxy = integrale sul solo strato [10m, 1000, 925] (925 hPa
     ~0.7-1.0 km AGL in pianura), NON un vero SRH 0-1km AGL.
   - EBWD/BWD_0_6: |V(500hPa) - V(10m)| (~5.5 km): proxy del bulk 0-6 km.
@@ -38,18 +40,31 @@ Approssimazioni documentate (mai nascoste):
     (l'app espone la stessa: Open-Meteo non serve LCL di livello).
   - LR 700-500: spessore geometrico da geopotenziale con la conversione
     H_geo = R*G/(1.00122*R - G) della release (geoToMetres).
+  - Profilo vento con quote (wind_profile_nodes): dal 2026-12-30 la radice
+    `elevation` della risposta Open-Meteo viene letta e sottratta dalle quote
+    dei livelli di pressione; i livelli a quota <= suolo vengono scartati.
+    Prima il nodo di superficie era a 10 m AGL e i livelli a quota ASL:
+    su rilievo il profilo "0-6 km" copriva in realta' meno di 6 km AGL.
+    Se `elevation` manca nella risposta, il comportamento resta quello
+    storico e il flag `profile_height_reference` lo dichiara.
 
 Formule (come da specifica Fase 2, note SPC/Thompson/Gropp-Davenport/NOAA):
-  SCP  = (muCAPE/1000) * (ESRH/50) * (EBWD/20) * (-40/muCIN)
-  STP  = (sbCAPE/1500) * ((2000-sbLCL)/1000) * (SRH1/150) * (BWD06/20)
-         * ((200+sbCIN)/150)          [ogni termine clampato a >=0]
-  SHIP = (MUCAPE*qMU*LR700500*(-T500)*BWD06)/42000000 con clamp
+  SCP  = (CAPE/1000) * (ESRH/50) * (EBWD/20) * min(40/|CIN|, 4)
+         [VARIANTE: il fattore CIN non e' nella definizione canonica di
+          Thompson et al. (2004) (MUCAPE/1000 * SRH03/50 * SH06/20)]
+  STP  = (CAPE/1500) * ((2000-LCL)/1000) * (SRH1/150) * (BWD06/20)
+         * ((200-|CIN|)/150)          [ogni termine clampato a >=0]
+         [CIN usata come MAGNITUDINE: Open-Meteo pubblica CIN >= 0;
+          corretto il 2026-12-30, prima (200+CIN)/150 premiava l'inibizione]
+  SHIP = (CAPE*qMU*LR700500*(-T500)*BWD06)/42000000 con clamp
          (BWD in [7,27] m/s, q in [11,13.6] g/kg, T500 max -5.5 C,
           correzioni: CAPE<1300 -> *CAPE/1300; LR<5.8 -> *LR/5.8;
           freezing<2400 m -> *freezing/2400)
   NOTA: la release applica SHIP/44000000 (fix 1.0.0.11): qui vale il
   denominatore 42000000 della specifica Fase 2, esplicito in
-  SHIP_DENOMINATOR per rendere il disallineamento ispezionabile.
+  SHIP_DENOMINATOR per rendere il disallineamento ispezionabile. Entrambi i
+  denominatori compaiono in pagine SPC diverse (pagina SHIP 44e6, help
+  mesoanalisi 42e6). Vedi docs/INDEX_FORMULAS.md e INDEX_VALIDATION_REPORT.md.
 
 env_score = 100 * tanh(SCP/3) * clamp01(completeness): fuzzy su SCP con
 soglie operative 1 (debole) / 3 (forte); completeness = frazione di
@@ -364,24 +379,40 @@ def pick_current_index(times_iso, now_ms=None):
     return last_idx
 
 
-def wind_profile_nodes(winds, geop_heights=None):
+def wind_profile_nodes(winds, geop_heights=None, terrain_elevation_m=None):
     """Profilo vento con QUOTA: nodo di superficie (10 m) + livelli di pressione.
 
     winds: {"10m": (u,v), 1000: (u,v), ...} (da parse_environment).
-    geop_heights: {hPa: quota_geometrica_m | None} (geo_to_metres).
+    geop_heights: {hPa: quota_geometrica_m | None} (geo_to_metres, ASL).
+    terrain_elevation_m: elevazione del suolo (m ASL) dalla risposta
+    Open-Meteo (`elevation`). Se fornita, le quote dei livelli di pressione
+    sono convertite in AGL (quota - elevazione) e i livelli a quota <= suolo
+    vengono SCARTATI: il profilo e' coerente con il nodo di superficie a
+    10 m AGL. Se None (payload senza `elevation`), il comportamento e' quello
+    storico (quote ASL) e `height_reference` lo dichiara.
+
     Ritorna una lista ORDINATA di dict {"height_m","pressure_hpa","u_ms","v_ms",
-    "height_source"}: la quota viene dal geopotenziale del modello
-    ("geopotential") oppure, SOLO se assente, dalla tabella ISA
+    "height_source","height_reference"}: la quota viene dal geopotenziale del
+    modello ("geopotential") oppure, SOLO se assente, dalla tabella ISA
     ("standard_atmosphere"); senza nessuna delle due il nodo NON si crea (mai
     una quota inventata). E' il profilo che serve all'hodografo 0-6 km: il
     livello piu' alto disponibile e' dichiarato (profile_top_m), non esteso."""
     geop_heights = geop_heights or {}
+    terrain = None
+    if terrain_elevation_m is not None:
+        try:
+            t = float(terrain_elevation_m)
+            if math.isfinite(t):
+                terrain = t
+        except (TypeError, ValueError):
+            terrain = None
     nodes = []
     sfc = (winds or {}).get("10m")
     if sfc is not None:
         nodes.append({"height_m": 10.0, "pressure_hpa": None,
                       "u_ms": float(sfc[0]), "v_ms": float(sfc[1]),
-                      "height_source": "anemometer_10m"})
+                      "height_source": "anemometer_10m",
+                      "height_reference": "agl"})
     for pl in PROFILE_LEVELS_HPA:
         uv = (winds or {}).get(pl)
         if uv is None:
@@ -393,9 +424,18 @@ def wind_profile_nodes(winds, geop_heights=None):
             source = "standard_atmosphere"
         if h is None:
             continue
-        nodes.append({"height_m": float(h), "pressure_hpa": int(pl),
+        if terrain is not None:
+            h = float(h) - terrain
+            if h <= 0.0:
+                continue  # livello di pressione sotto (o al) suolo: fuori dal profilo AGL
+            ref = "agl"
+        else:
+            h = float(h)
+            ref = "asl"
+        nodes.append({"height_m": h, "pressure_hpa": int(pl),
                       "u_ms": float(uv[0]), "v_ms": float(uv[1]),
-                      "height_source": source})
+                      "height_source": source,
+                      "height_reference": ref})
     nodes.sort(key=lambda n: n["height_m"])
     return nodes
 
@@ -481,12 +521,15 @@ def bunkers_right_mover(levels_uv):
 # Indici (funzioni pure sui valori estratti)
 # ---------------------------------------------------------------------------
 def scp_env(mu_cape, esrh, ebwd_ms, mu_cin):
-    """SCP = (muCAPE/1000)*(ESRH/50)*(EBWD/20)*(-40/muCIN), termini >=0.
+    """SCP = (CAPE/1000)*(ESRH/50)*(EBWD/20)*min(40/|CIN|, 4), termini >=0.
 
-    mu_cin: CIN (J/kg, valore NEGATIVO come da convenzione Open-Meteo); il
-    termine vale 40/|CIN| con cap CIN_TERM_CAP (|CIN| -> 0 = termine esploso,
-    troncato: nessun SCP infinito). CIN mancante -> termine neutro 1.0 (il
-    chiamante marca il flag). CAPE mancante -> None (score parziale)."""
+    VARIANTE DICHIARATA: il fattore CIN non e' nella definizione canonica di
+    Thompson et al. (2004) (MUCAPE/1000 * SRH03/50 * SH06/20). Il chiamante
+    usa `mu_cin` come magnitudine (|CIN|): Open-Meteo pubblica
+    convective_inhibition >= 0 (misurato 2026-12-29: 0 valori negativi).
+    Il termine vale 40/|CIN| con cap CIN_TERM_CAP (|CIN| -> 0 = termine
+    esploso, troncato: nessun SCP infinito). CIN mancante -> termine neutro
+    1.0 (il chiamante marca il flag). CAPE mancante -> None (score parziale)."""
     if mu_cape is None:
         return None
     try:
@@ -515,9 +558,19 @@ def scp_env(mu_cape, esrh, ebwd_ms, mu_cin):
 
 
 def stp_env(sb_cape, sb_lcl_m, srh1, bwd06_ms, sb_cin):
-    """STP (SPL) = (sbCAPE/1500)*((2000-sbLCL)/1000)*(SRH1/150)*(BWD06/20)
-    *((200+sbCIN)/150), ogni termine clampato a >=0 (0 se non valido o
-    negativo: LCL >= 2000 m -> termine LCL 0; CIN <= -200 -> termine CIN 0).
+    """STP (variante Fase 2) = (CAPE/1500)*((2000-LCL)/1000)*(SRH1/150)
+    *(BWD06/20)*((200 - |CIN|)/150), ogni termine clampato a >=0 (0 se non
+    valido o negativo: LCL >= 2000 m -> termine LCL 0; |CIN| >= 200 J/kg ->
+    termine CIN 0).
+
+    CIN: Open-Meteo pubblica `convective_inhibition` come MAGNITUDINE
+    positiva (misurato 2026-12-29: min 0, max 342 J/kg, 0 negativi su
+    22.032 slot best_match). Fino al 2026-12-29 il termine era
+    (200 + CIN)/150 assumendo CIN negativa: con i dati reali (positivi) il
+    termine CRESCEVA con l'inibizione. Ora si usa |CIN|, compatibile con
+    entrambe le convenzioni di segno.
+    Approssimazioni: BWD06 e' il proxy sfc-500 hPa (non 0-6 km), SRH1 e'
+    il proxy 10m-1000-925 hPa; SPC operativo usa EBWD/12, qui /20.
 
     Ritorna None se sb_cape manca (dato assente, mai fabbricato)."""
     if sb_cape is None:
@@ -528,7 +581,7 @@ def stp_env(sb_cape, sb_lcl_m, srh1, bwd06_ms, sb_cin):
     except (TypeError, ValueError):
         lcl_term = 0.0
     try:
-        cin_term = _term((CIN_TERM_OFFSET_SB + float(sb_cin)) / CIN_TERM_DIVISOR_SB) \
+        cin_term = _term((CIN_TERM_OFFSET_SB - abs(float(sb_cin))) / CIN_TERM_DIVISOR_SB) \
             if sb_cin is not None else 0.0
     except (TypeError, ValueError):
         cin_term = 0.0
@@ -632,8 +685,21 @@ def parse_environment(payload, index=None):
     hourly = (payload or {}).get("hourly") or {}
     idx = index if index is not None else pick_current_index(
         hourly.get("time") or [])
+    # 2026-12-30: elevazione del suolo dalla radice della risposta Open-Meteo
+    # (es. "elevation": 241.0). Serve per esprimere le quote dei livelli di
+    # pressione in AGL (wind_profile_nodes). None se assente/non valida.
+    elev_m = None
+    try:
+        raw_elev = (payload or {}).get("elevation")
+        if raw_elev is not None:
+            fe = float(raw_elev)
+            if math.isfinite(fe):
+                elev_m = fe
+    except (TypeError, ValueError):
+        elev_m = None
     out = {
         "index": idx,
+        "elevation_m": elev_m,
         "time_iso": (hourly.get("time") or [None])[idx]
         if (hourly.get("time") and idx is not None
             and idx < len(hourly["time"])) else None,
@@ -780,8 +846,15 @@ def evaluate_environment(lat, lon, openmeteo_client=None, timeout_s=None,
 
     flags = {
         "srh_1km_approx": True,
+        "srh_0_3_top_hpa": min(SRH_LOW_LEVELS_HPA),
+        "srh_1km_top_hpa": min(SRH1_LEVELS_HPA),
+        "srh_0_3_note": ("integrale sui livelli disponibili fino a 850 hPa "
+                         "(~1.5 km ASL in pianura), NON 0-3 km AGL"),
         "srh_low_levels_used": [pl for pl in SRH_LOW_LEVELS_HPA
                                 if pl in winds],
+        "profile_height_reference": ("agl_from_provider_elevation"
+                                      if env.get("elevation_m") is not None
+                                      else "mixed_surface_agl_levels_asl"),
         "storm_motion": None,
         "cin_term_neutral": False,
         "q_source": None,
@@ -792,13 +865,18 @@ def evaluate_environment(lat, lon, openmeteo_client=None, timeout_s=None,
     # --- 1.2.4.18: HODOGRAFO CON QUOTE (0-6 km) e quota del -20 C ----------
     # Il profilo e' quello che i livelli dichiarano: nessuna estrapolazione.
     geop = env.get("geopotential_heights") or {}
-    wind_profile = wind_profile_nodes(winds, geop)
+    # 2026-12-30: wind_profile in AGL usando l'elevazione del fornitore (se
+    # presente); t_nodes/h20 restano su quote ASL perche' i CAPPI DPC sono ASL.
+    wind_profile = wind_profile_nodes(
+        winds, geop, terrain_elevation_m=env.get("elevation_m"))
     t_nodes = temperature_profile_nodes(env.get("temperatures") or {}, geop)
     h20_profile = h20_height_from_t_profile(t_nodes)
     profile_top_m = wind_profile[-1]["height_m"] if wind_profile else None
     flags["wind_profile_nodes"] = len(wind_profile)
     flags["profile_height_sources"] = sorted(
         {n["height_source"] for n in wind_profile})
+    flags["profile_height_references"] = sorted(
+        {n["height_reference"] for n in wind_profile})
     flags["h20_source"] = ("t_profile_interpolation"
                            if h20_profile is not None else None)
 
@@ -870,10 +948,11 @@ def evaluate_environment(lat, lon, openmeteo_client=None, timeout_s=None,
     scp = scp_env(env["cape"], srh_0_3, ebwd, env["cin"])
     stp = stp_env(env["cape"], sb_lcl, srh_1km, ebwd, env["cin"])
     freezing = env["freezing_level_height"]
-    if freezing is not None and scp is not None:
-        flags["freezing_correction_applied"] = freezing \
-            < SHIP_FREEZING_CORR_M
     ship = ship_env(env["cape"], q, lr, t500, ebwd, freezing)
+    # 2026-12-30: il flag riguarda la correzione SHIP, non lo SCP.
+    flags["freezing_correction_applied"] = bool(
+        freezing is not None and ship is not None
+        and freezing < SHIP_FREEZING_CORR_M)
 
     # --- completeness / missing / score ---
     present = {
@@ -901,6 +980,7 @@ def evaluate_environment(lat, lon, openmeteo_client=None, timeout_s=None,
         "lat": float(lat),
         "lon": float(lon),
         "time_iso": env["time_iso"],
+        "terrain_elevation_m": env.get("elevation_m"),
         "cape": env["cape"],
         "cin": env["cin"],
         "lifted_index": env["lifted_index"],

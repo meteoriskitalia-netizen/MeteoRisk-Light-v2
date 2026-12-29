@@ -20,3 +20,7 @@ riga) del file stesso; i file non vengono modificati.
 - METEORISK_LIGHT_1.0.0.9_RESPONSIVE_AUDIT_REPORT.md — Report A: audit responsive (HOTFIX4)
 - METEORISK_LIGHT_1.0.0.9_SCIENTIFIC_AUDIT_IT_MEDITERRANEO.md — Audit scientifico degli indici convettivi (Italia/Mediterraneo)
 - METEORISK_LIGHT_DATA_ARCHITECTURE_AUDIT.md — Data architecture & model update audit
+
+- INDEX_FORMULAS.md — Schede tecniche degli indici meteorologici (Intervento 3, §1.2; 44 voci)
+- SCIENTIFIC_INDEX_AUDIT.md — Audit scientifico degli indici: inventario, problemi, correzioni, soglie, stato §14 (Intervento 3)
+- INDEX_VALIDATION_REPORT.md — Validazione preliminare misurata e cosa manca per validare (Intervento 3, §1.6)

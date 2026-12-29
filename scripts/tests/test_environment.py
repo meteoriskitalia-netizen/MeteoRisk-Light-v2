@@ -296,3 +296,63 @@ def test_evaluate_environment_deep_profile_when_optional_levels_ok():
     for node in res["wind_profile"]:
         assert {"height_m", "u_ms", "v_ms", "height_source"} <= set(node)
 
+
+
+# ---------------------------------------------------------------------------
+# Intervento 3 (2026-12-30): CIN magnitudine + profilo vento AGL
+# ---------------------------------------------------------------------------
+def test_stp_env_cin_is_magnitude_sign_agnostic():
+    """Open-Meteo pubblica CIN >= 0: lo STP deve usare |CIN|."""
+    assert env.stp_env(3000, 800, 300, 20, 50) == env.stp_env(3000, 800, 300, 20, -50)
+    assert env.stp_env(3000, 800, 300, 20, 250) == 0.0
+    # piu' inibizione = STP minore (non maggiore)
+    assert env.stp_env(3000, 800, 300, 20, 50) > env.stp_env(3000, 800, 300, 20, 150)
+
+
+def test_stp_env_positive_cin_value():
+    # 3000/1500=2 ; (2000-800)/1000=1.2 ; 300/150=2 ; 20/20=1 ; (200-50)/150=1.0
+    assert env.stp_env(3000, 800, 300, 20, 50) == pytest.approx(4.8, abs=1e-12)
+
+
+def test_wind_profile_nodes_terrain_elevation_agl_and_below_ground_skipped():
+    winds = {"10m": (10.0, 0.0), 1000: (10.0, 0.0), 850: (15.0, 0.0), 500: (25.0, 0.0)}
+    geop = {1000: 110.0, 850: 1500.0, 500: 5600.0}
+    # senza elevazione: comportamento storico (quote ASL, riferimento dichiarato)
+    nodes_asl = env.wind_profile_nodes(winds, geop)
+    heights_asl = {n["pressure_hpa"]: n["height_m"] for n in nodes_asl}
+    assert heights_asl[1000] == 110.0 and heights_asl[850] == 1500.0
+    assert all(n["height_reference"] == ("agl" if n["pressure_hpa"] is None else "asl")
+               for n in nodes_asl)
+    # con elevazione 2000 m: 1000 e 850 hPa sotto il suolo -> scartati; 500 hPa in AGL
+    nodes_agl = env.wind_profile_nodes(winds, geop, terrain_elevation_m=2000.0)
+    pls = [n["pressure_hpa"] for n in nodes_agl]
+    assert pls == [None, 500]
+    assert nodes_agl[0]["height_m"] == 10.0 and nodes_agl[0]["height_reference"] == "agl"
+    assert nodes_agl[1]["height_m"] == 5600.0 - 2000.0
+    assert nodes_agl[1]["height_reference"] == "agl"
+    assert all(n["height_m"] > 0 for n in nodes_agl)
+
+
+def test_evaluate_environment_reads_elevation_and_agl_profile():
+    p = _payload_deep()
+    p["elevation"] = 1500.0
+    res = env.evaluate_environment(41.9, 12.5, openmeteo_client=lambda url: p)
+    assert res["terrain_elevation_m"] == 1500.0
+    assert res["flags"]["profile_height_reference"] == "agl_from_provider_elevation"
+    assert res["flags"]["profile_height_references"] == ["agl"]
+    assert res["flags"]["srh_0_3_top_hpa"] == 850
+    heights = [n["height_m"] for n in res["wind_profile"]]
+    assert heights == sorted(heights)
+    assert heights[0] == 10.0
+    # 850 hPa (1460 m ASL) e' sotto il suolo a 1500 m: non deve entrare nel profilo
+    assert all(n["pressure_hpa"] != 850 for n in res["wind_profile"])
+    # il profilo non copre piu' 6 km AGL a 1500 m di quota
+    assert res["profile_top_m"] < 6000.0
+
+
+def test_evaluate_environment_positive_cin_matches_negative():
+    p = _payload()
+    p["hourly"]["convective_inhibition"] = _seq(100.0)  # come i dati reali Open-Meteo
+    res = env.evaluate_environment(41.9, 12.5, openmeteo_client=lambda url: p)
+    assert res["stp"] == pytest.approx(0.075, abs=1e-9)
+    assert res["scp"] == pytest.approx(0.675, abs=1e-9)
