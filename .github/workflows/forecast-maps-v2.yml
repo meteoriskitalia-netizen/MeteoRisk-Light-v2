@@ -151,6 +151,8 @@ name: Forecast Maps V2 (mappe .om su cache GitHub)
 #     non li copiano piu' (data/fm2 e data/fm2-rendered sono letti dal client via
 #     FM_CACHE_BASE / FM_RENDERED_BASE, che devono puntare al branch `fm2-cache`).
 
+# P0.1 (2026-12-29): disarmato - trigger esterno legacy rimosso;
+# resta solo l'avvio manuale workflow_dispatch.
 on:
   workflow_dispatch:
     inputs:
@@ -158,8 +160,6 @@ on:
         description: "Ignora il NO-OP guard e riscrive i frame anche se il manifest e' invariato"
         type: boolean
         default: false
-  repository_dispatch:
-    types: [ci-run]
 
 # CONCURRENCY A LIVELLO WORKFLOW (FIX 1.2.4.16 — ISOLAMENTO DEL DOMINIO dwd_icon).
 # Motivo: `dwd_icon` (l'artifact engine piu' pesante, 4775 MB = 4,66 GiB, il 43%
