@@ -128,7 +128,7 @@ ok('lead server rimappati 65..80: immagine del lead server con lo stesso valid_t
   cl[65].image === 'nowcast_lead075.webp' && cl[65].valid.startsWith('2026-12-19T21:25:00') &&
   cl[80].image === 'nowcast_lead090.webp' && cl[80].valid.startsWith('2026-12-19T21:40:00') &&
   cl[65].client === undefined && cl[65].serverLead === 75 && cl[80].serverLead === 90);
-// 1.3.2.24 - B3: oltre +30 ri-ancorato (ancora = slot del frame mostrato)
+// 1.3.2.25 - B3: oltre +30 ri-ancorato (ancora = slot del frame mostrato)
 ok('client 5..30 standard, 35..60 ri-ancorati allo slot client 20:20 UTC',
   [5, 10, 15, 20, 25, 30].every(l => cl[l].reanchored === false && cl[l].anchored_at === null) &&
   [35, 40, 45, 50, 55, 60].every(l => cl[l].reanchored === true &&

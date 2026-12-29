@@ -1,4 +1,4 @@
-/* MeteoRisk-Light 1.3.2.25 - Service Worker (cache applicativa + offline parziale).
+/* MeteoRisk-Light 1.3.2.26 - Service Worker (cache applicativa + offline parziale).
  *
  * SCOPO: far partire l'app anche offline/su rete lenta e togliere dalla rete i
  * payload che non cambiano (WebP pre-renderizzati e indici delle mappe), senza
@@ -70,7 +70,7 @@
  * ===== FASE 4 (1.2.4.77): PWA INSTALLABILE E OFFLINE PARZIALE =====
  *
  * TRE cache separate (la potatura di una non tocca le altre):
- *   CACHE_NAME   'mri-1.3.2.25' (bump a ogni release del client) html, manifest,
+ *   CACHE_NAME   'mri-1.3.2.26' (bump a ogni release del client) html, manifest,
  *                                        offline.html, Leaflet, indici/WebP, JSON radar.
  *   TILE_CACHE   'mri-tiles-1.3.0.68'    tile della mappa base (OpenStreetMap)
  *   FRAME_CACHE  'mri-frames-1.3.0.68'   frame radar (DPC / RainViewer) e satellite
@@ -122,13 +122,16 @@
  *   NUMERO di voci, non sui byte.
  *
  * VERSIONE: cambiare CACHE_NAME a ogni release dell'app; TILE_CACHE e FRAME_CACHE
- * RESTANO quelli (scelta 1.3.2.7: il bump di CACHE_NAME svuota gia' l'app e i TTL
- * interni fanno scadere tile/frame). `activate` elimina tutte le cache che non sono
- * in APP_CACHES.
+ * RESTANO quelli (scelta 1.3.2.7, confermata 1.3.2.26 - audit A #21: NON sono legati
+ * alla release perche' invalidarli a ogni bump butterebbe via tile e frame validi e
+ * li farebbe riscaricare tutti). CRITERIO: si cambiano SOLO se cambia il formato,
+ * la chiave o l'URL delle voci in cache (es. nuova griglia/zoom dei tile), mai per
+ * numero di versione; la scadenza resta affidata ai TTL interni (tile 7 giorni,
+ * frame 30 minuti) e `activate` elimina tutte le cache che non sono in APP_CACHES.
  */
 'use strict';
 
-var CACHE_NAME = 'mri-1.3.2.25';
+var CACHE_NAME = 'mri-1.3.2.26';
 var TILE_CACHE = 'mri-tiles-1.3.0.68';
 var FRAME_CACHE = 'mri-frames-1.3.0.68';
 var APP_CACHES = [CACHE_NAME, TILE_CACHE, FRAME_CACHE];

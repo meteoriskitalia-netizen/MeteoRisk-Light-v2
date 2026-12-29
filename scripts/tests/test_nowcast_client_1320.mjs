@@ -177,7 +177,7 @@ ok('worker: messaggi config/ready e compute senza slot -> errore no_slot',
 ok('APP_VERSION = versione del file attivo (' + APP_VER + ')', new RegExp("const APP_VERSION = '" + APP_VER.replace(/\./g, '\\.') + "';").test(src));
 ok('HTML: badge #nowcast-client-badge nel markup della riga slot',
   /<span id="nowcast-slot"[^>]*>slot -<\/span>\s*\n\s*<span id="nowcast-client-badge" data-state="off" style="display:none;"/.test(src));
-// 1.3.2.24 - B3: badge del regime ri-ancorato accanto ai badge dello slot
+// 1.3.2.25 - B3: badge del regime ri-ancorato accanto ai badge dello slot
 ok('HTML: badge #nowcast-reanchor-badge nella riga slot e nota #nowcast-reanchor-note in legenda',
   /<span id="nowcast-client-badge"[^>]*><\/span>\s*\n\s*<span id="nowcast-reanchor-badge" data-state="standard" style="display:none;"/.test(src) &&
   /id="nowcast-reanchor-note"[^>]*>[^<]*ri-ancorato[^<]*non una previsione a 60\/90 min/.test(src));
@@ -202,9 +202,10 @@ ok('HTML: cancel client su nowcastProductOff e nowcastProductChanged',
   /function nowcastProductChanged\(\) \{[\s\S]*?nowcastClientCancel\(\)/.test(src));
 ok('HTML: nowcastApplyFreshData allinea il client al payload server',
   /nowcastCloudsRefresh\(\);[\s\S]{0,400}nowcastClientOnServerData\(d\);/.test(src));
-ok('HTML: fallback copertura incompleta (framesUsati/saltati/errori) e lead incomplete',
-  /framesUsed \|\| 0\) < 2/.test(src) && /framesSkipped \|\| 0\) > 0/.test(src) &&
-  /errors \|\| 0\) > 0/.test(src) && /leads_incomplete/.test(src) && /coverage_incomplete/.test(src));
+ok('HTML: fallback copertura (1.3.2.26: soglie min frame / max saltati / max errori vecchi / ultimo slot / errore ultimo frame) e lead incomplete',
+  /NOWCAST_CLIENT_MIN_FRAMES = 4;/.test(src) && /NOWCAST_CLIENT_MAX_SKIPPED_FRAMES = 1;/.test(src) &&
+  /NOWCAST_CLIENT_MAX_OLD_TILE_ERRORS = 2;/.test(src) && /function nowcastClientCoverageCheck\(meta, slotMs\)/.test(src) &&
+  /nowcastClientCoverageCheck\(meta, slotMs\)/.test(src) && /leads_incomplete/.test(src) && /coverage_incomplete/.test(src));
 ok('HTML: worker error -> fallback worker_error + terminate',
   /nowcastClientFailActive\('worker_error'/.test(src) && /w\.terminate\(\)/.test(src));
 ok('HTML: mobile downscale 2', /downscale: nowcastClientMobile\(\) \? 2 : 1/.test(src));
@@ -221,11 +222,12 @@ const badgeEl = { textContent: '', title: '', style: {}, attrs: {},
 let pure = '\n';
 pure += 'var nowcastState = { data: null };\n';
 pure += 'var nowcastClient = { worker: null, seq: 0, job: null, timer: null, results: {}, result: null, busy: false, failedSlotMs: null, lastReason: null, state: "off", lastApiSlotMs: null, lastVia: null };\n';
+pure += 'var NOWCAST_CLIENT_MIN_FRAMES = 4; var NOWCAST_CLIENT_MAX_SKIPPED_FRAMES = 1; var NOWCAST_CLIENT_MAX_OLD_TILE_ERRORS = 2;\n';
 for (const n of ['function nowcastClientSlotIso', 'function nowcastClientSlotLabel',
   'function nowcastClientServerSlotMs', 'function nowcastClientTargetSlot',
   'function nowcastClientImageFor', 'function nowcastClientBadgeUpdate',
   'function nowcastClientUpdateState', 'function nowcastClientFailActive',
-  'function nowcastClientOnMessage']) {
+  'function nowcastClientCoverageCheck', 'function nowcastClientOnMessage']) {
   pure += extractFn(n) + '\n';
 }
 let applyFrameCalls = 0;
@@ -330,9 +332,15 @@ ok('copertura incompleta (framesSkipped>0) -> fallback coverage_incomplete',
 NC.state = 'off'; NC.failedSlotMs = null; NC.lastReason = null;
 NC.job = { jobId: 6, slotMs: SRV };
 ctx.nowcastClientOnMessage({ type: 'result', jobId: 6, slotMs: SRV,
-  meta: { engine: 'client-n1', framesUsed: 6, tileStats: { framesSkipped: 0, errors: 1 } },
+  meta: { engine: 'client-n1', framesUsed: 6,
+          frameSlots: [SRV - 1500000, SRV - 1200000, SRV - 900000, SRV - 600000, SRV - 300000, SRV],
+          tileStats: { frames: 6, framesSkipped: 0, errors: 1, perFrame: [
+            { slot: SRV - 1500000, cached: true }, { slot: SRV - 1200000, cached: true },
+            { slot: SRV - 900000, cached: true }, { slot: SRV - 600000, cached: true },
+            { slot: SRV - 300000, cached: true },
+            { slot: SRV, ok: 11, noCoverage: 1, skippedKnown: 0, errors: 1, validPx: 500000 } ] } },
   grid: { W: 728, H: 784, bounds_3857: [0, 0, 1, 1] }, leads: [{ lead: 5 }] });
-ok('copertura incompleta (errors>0) -> fallback coverage_incomplete',
+ok('copertura incompleta (errors>0 nell\'ultimo frame) -> fallback coverage_incomplete',
   NC.state === 'fallback' && NC.lastReason === 'coverage_incomplete');
 
 // ===========================================================================

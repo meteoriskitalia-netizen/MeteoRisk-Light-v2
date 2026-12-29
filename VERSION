@@ -1,8 +1,17 @@
-VERSION=1.3.2.25
-BUILD=288
+VERSION=1.3.2.26
+BUILD=289
 DATE=2026-12-29
-APP_FILE=mri-light-1.3.2.25.html
-MeteoRisk Light - 1.3.2.25 - Scheda 3 giorni compatta (una riga + ? con tutte le note in details); verifica operativa del nowcast nel pannello Fonti (JSON live lazy, tabella POD/FAR/CSI/bias + persistenza, lead 90 backtest, limiti, fallback). (BUILD=288, release)
+APP_FILE=mri-light-1.3.2.26.html
+MeteoRisk Light - 1.3.2.26 - C5 audit client: Finding 20 (soglie fallback nowcast client con degrado dichiarato nel badge), Finding 18 residuo (guardie Blitz embed), criterio TILE/FRAME cache in sw.js, nuvole IR con lead non mappato nascoste e dichiarate (D F9). (BUILD=289, release)
+VERSION=1.3.2.26
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=289
+RELEASE_TYPE=release
+DATE=2026-12-29
+NOTE=Release 1.3.2.26 BUILD=289 (bump dalla 1.3.2.25 BUILD=288): C5 AUDIT CLIENT. (1) FINDING 20 (fallback nowcast client): il risultato N1 del browser non e' piu' scartato al primo tile mancante; nowcastClientCoverageCheck() con soglie dichiarate: almeno 4 frame usati su 6, al massimo 1 frame storico saltato, ultimo slot richiesto presente, nessun tile mancante nell'ultimo frame (buco visibile), al massimo 2 tile mancanti nei frame precedenti; il degrado accettato e' esposto nel badge (testo + title) e in result.coverage; oltre soglia resta il fallback server. (2) FINDING 18 residuo: guardie null-safe su toggleBlitzEmbed/updateBlitzEmbedUrl (id blitz-embed-* assenti dal markup). (3) SW: TILE_CACHE/FRAME_CACHE restano mri-tiles-1.3.0.68/mri-frames-1.3.0.68 con criterio dichiarato in sw.js (si cambiano solo se cambia formato/chiave/URL, mai per release; TTL interni 7 gg / 30 min). (4) Fronte D F9: nuvole IR con lead non mappato sul payload server -> layer nascosto (opacity 0) e nota che dichiara il motivo, ripristino al lead mappabile. File: mri-light-1.3.2.26.html (rimosso mri-light-1.3.2.25.html), VERSION BUILD=289, sw.js CACHE_NAME=mri-1.3.2.26; nuovo test test_13226_c5_audit.mjs; aggiornati test_nowcast_client_1320/1322 e pinned di versione. Non toccati: engine, workflow, dati, simple/, mare/.
+APP_FILE=mri-light-1.3.2.26.html
 VERSION=1.3.2.25
 MAJOR=1
 MINOR=3

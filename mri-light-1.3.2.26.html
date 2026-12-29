@@ -5706,9 +5706,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.25';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.26';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-29';
     const APP_CHANGELOG = [
+{ version: '1.3.2.26', date: '2026-12-29', changes: [
+"CLIENT (1.3.2.26, BUILD 289): C5 AUDIT CLIENT - QUATTRO INTERVENTI. (1) FINDING 20 - FALLBACK NOWCAST CLIENT: prima nowcastClientOnMessage scartava l'intero risultato N1 del browser con QUALSIASI errors>0 o framesSkipped>0 (un singolo tile transitorio dopo 1 retry o 1 frame senza tile -> Server (fallback) anche con 5/6 frame validi). Ora nowcastClientCoverageCheck() applica soglie dichiarate: almeno 4 frame usati su 6 (NOWCAST_CLIENT_MIN_FRAMES), al massimo 1 frame storico saltato (NOWCAST_CLIENT_MAX_SKIPPED_FRAMES), ultimo slot richiesto presente (frameSlots/perFrame: se manca il risultato sarebbe etichettato con uno slot falso), nessun tile mancante nell'ultimo frame (sarebbe un buco visibile in output, validCopy=latestValid), al massimo 2 tile mancanti nei frame precedenti (NOWCAST_CLIENT_MAX_OLD_TILE_ERRORS). Il degrado accettato e' DICHIARATO: badge con suffisso (es. 5/6 frame, N tile mancanti), title con il dettaglio, result.coverage {ok,degraded,why,frames,framesUsed,framesSkipped,latestTileErrors,oldTileErrors,detail,short}; oltre soglia resta il fallback server con motivo in title. (2) FINDING 18 RESIDUO: toggleBlitzEmbed e updateBlitzEmbedUrl (senza chiamanti, id blitz-embed-container/iframe/url assenti dal markup) ora hanno guardie null-safe: non possono piu' lanciare TypeError se riagganciate. (3) SW CACHE TILE/FRAME: TILE_CACHE/FRAME_CACHE restano mri-tiles-1.3.0.68 / mri-frames-1.3.0.68 - criterio esplicito in sw.js: NON si cambiano a ogni release (butterebbero via tile/frame validi e li farebbero riscaricare tutti), si cambiano solo se cambia formato/chiave/URL delle voci; scadenza ai TTL interni (tile 7 giorni, frame 30 minuti). (4) FRONTE D F9 - NUVOLE IR: quando il lead del frame non e' mappabile sul payload server (nowcastClientServerLeadFor -> null, lag >= 35 min) il layer nuvole viene nascosto (opacity 0) e la nota #nowcast-clouds-note dichiara il motivo; al lead mappabile successivo opacity e nota tornano quelli di prima. File: mri-light-1.3.2.26.html (rimosso mri-light-1.3.2.25.html), VERSION BUILD=289, sw.js CACHE_NAME=mri-1.3.2.26; nuovo test scripts/tests/test_13226_c5_audit.mjs; aggiornati test_nowcast_client_1320/1322 e pinned di versione. Non toccati: engine, workflow, dati, simple/, mare/."
+] },
 { version: '1.3.2.25', date: '2026-12-29', changes: [
 "CLIENT (1.3.2.25, BUILD 288): DUE INTERVENTI. (1) SCHEDA 3 GIORNI MENO CARICA: dentro #three-day-summary resta visibile solo una riga compatta .tds-head (11 px, es. Punto piu' convettivo (N punti) · best_match · ECMWF 19/52) con il pulsante ? 24x24 in alto a destra (stile legend-help 1.3.2.16); tutte le note (CAPE, provenienza completa, box copertura ECMWF senza stile ambra, legenda provincia con IDW) stanno in un unico details#tds-help chiuso di default (summary aria-label Note e fonti + legend-help-body): nessuna informazione persa, nessun IDW fuori dal ?. Nuove funzioni tdsSourceNoteText (breve) e tdsSourceDetailText (completa); tdsUpdateSourceNote aggiorna riga e dettaglio; copertura ECMWF solo dual/ecmwf; legenda provincia nascosta su localita' personalizzata come prima. (2) VERIFICA OPERATIVA DEL NOWCAST (8b) nel pannello Fonti e metodologie: nuova sezione Verifica operativa del nowcast che carica LAZY solo all'apertura del pannello data/radar/nowcast_reliability_live.json (schema meteorisk.nowcast_reliability_live/1, NON il backtest statico nowcast_reliability.json): tabella compatta scorrevole su mobile con lead 15/30/60 x soglie 0,5/2/5 mm/h e POD, FAR, CSI, bias (nowcast) + CSI persistenza, conteggi casi; lead 90 non misurato dalla verifica operativa + riga del backtest statico (CSI nowcast vs persistenza, 25/11); nota misurata su N casi / N giorni e generated_at; limiti e definizioni in details; null mostrati come n.d. mai come 0; fallback dichiarato se il file non risponde. File: mri-light-1.3.2.25.html (rimosso mri-light-1.3.2.24.html), VERSION BUILD=288, sw.js CACHE_NAME=mri-1.3.2.25; nuovo test scripts/tests/test_13225_tds_nowcastrel.mjs; aggiornati test_forecast_details_13119, test_fc_logic_1332, test_fc_logic_p1_1333, test_fc_summary_audit_13220 e pinned di versione. Non toccati: engine, workflow, dati, simple/, mare/."
 ] },
@@ -22490,6 +22493,10 @@ if (lightningFilterLayer && map.hasLayer(lightningFilterLayer)) { map.removeLaye
         var container = document.getElementById('blitz-embed-container');
         var iframe = document.getElementById('blitz-embed-iframe');
         var urlInput = document.getElementById('blitz-embed-url');
+        // 1.3.2.26 - Finding 18 residuo (audit A 20/12): il widget embed non e' nel
+        // markup (0 id nel documento); senza guardia questa funzione morta lanciava
+        // TypeError su container/iframe/urlInput null.
+        if (!container || !iframe || !urlInput) return;
         var presets = {
             'italia': '#6.22/42.912/13.795',
             'europa': '#4.5/48.0/10.0',
@@ -22535,6 +22542,7 @@ if (lightningFilterLayer && map.hasLayer(lightningFilterLayer)) { map.removeLaye
 
     function updateBlitzEmbedUrl(hash) {
         var iframe = document.getElementById('blitz-embed-iframe');
+        if (!iframe) return;   // 1.3.2.26 - Finding 18 residuo: id assente dal markup
         // Pulisci l'hash: assicurati che inizi con #
         if (hash && hash[0] !== '#') hash = '#' + hash;
         iframe.src = 'https://maps.blitzortung.org/en/' + hash;
@@ -34334,7 +34342,7 @@ function toggleForecastMaps() {
     };
     // NUVOLE IR (contesto): stato SEPARATO dal nowcast pioggia. Il toggle
     // non chiama nowcastShow/nowcastProductOn: nessuna pioggia accesa.
-    var nowcastCloudState = { on: false, layer: null, blob: null };
+    var nowcastCloudState = { on: false, layer: null, blob: null, opacity: 0.70, unmapped: false };
     // 1.3.2.10 - VISTA MANUALE, NESSUNO SWITCH AUTOMATICO: default INTENSITA'
     // su TUTTI i lead (5..90). La vista "frequenza dell'ensemble (20 membri)"
     // (ex probabilita') si attiva SOLO a mano dal pulsante e resta scelta
@@ -35273,6 +35281,8 @@ function toggleForecastMaps() {
             nowcastCloudState.blob = null;
         }
         nowcastCloudState.on = false;
+        nowcastCloudState.unmapped = false;
+        nowcastCloudsNoteUnmapped(false);
         nowcastDimOff();
         nowcastCloudsButton();
     }
@@ -35297,11 +35307,46 @@ function toggleForecastMaps() {
         if (m && lead !== null && m[String(lead)]) return m[String(lead)];
         return cl.image || null;
     }
+    // 1.3.2.26 - fronte D F9: quando il lead del frame non e' mappabile sul payload
+    // server (lag client-server >= 35 min: nowcastClientServerLeadFor -> null) prima
+    // restava l'immagine del lead precedente senza avviso. Ora il layer viene
+    // nascosto (opacity 0) e la nota dichiara il motivo; al lead successivo
+    // mappabile opacity e nota tornano quelli di prima.
+    var NOWCAST_CLOUDS_NOTE_BASE = 'Nuvole IR (contesto) · scala continua −70…+3 °C · estrapolate col moto del nowcast · non è pioggia prevista';
+    var NOWCAST_CLOUDS_NOTE_UNMAPPED = 'Nuvole IR non mostrate a questo lead: il payload server non copre il valid_time del frame (lead oltre la copertura del payload).';
+    function nowcastCloudsNoteUnmapped(on) {
+        var note = document.getElementById('nowcast-clouds-note');
+        if (!note) return;
+        if (on) {
+            note.textContent = NOWCAST_CLOUDS_NOTE_UNMAPPED;
+            if (note.setAttribute) note.setAttribute('data-unmapped', '1');
+        } else if (note.getAttribute && note.getAttribute('data-unmapped') === '1') {
+            note.textContent = NOWCAST_CLOUDS_NOTE_BASE;
+            if (note.removeAttribute) note.removeAttribute('data-unmapped');
+        }
+    }
     function nowcastCloudsSetLead(lead) {
         if (!nowcastCloudState.on || !nowcastCloudState.layer) return;
         var d = nowcastState.data;
-        var name = nowcastCloudsName(d && d.clouds, lead);
-        if (!name) return;
+        var cl = d && d.clouds;
+        var name = nowcastCloudsName(cl, lead);
+        if (!name) {
+            try {
+                if (typeof nowcastCloudState.layer.setOpacity === 'function') nowcastCloudState.layer.setOpacity(0);
+            } catch (e) { }
+            nowcastCloudState.unmapped = true;
+            nowcastCloudsNoteUnmapped(true);
+            return;
+        }
+        if (nowcastCloudState.unmapped) {
+            nowcastCloudState.unmapped = false;
+            var op = (typeof nowcastCloudState.opacity === 'number' && nowcastCloudState.opacity > 0)
+                ? nowcastCloudState.opacity : ((cl && cl.opacity) || 0.70);
+            try {
+                if (typeof nowcastCloudState.layer.setOpacity === 'function') nowcastCloudState.layer.setOpacity(op);
+            } catch (e) { }
+            nowcastCloudsNoteUnmapped(false);
+        }
         try { nowcastCloudState.layer.setUrl('data/radar/' + name); } catch (e) { }
     }
     function nowcastCloudsAdd(d) {
@@ -35311,13 +35356,17 @@ function toggleForecastMaps() {
             setProductStatus('Nuvole IR non disponibili: ' + ((cl && cl.null_reason) || 'dato assente'));
             return false;
         }
-        var url = 'data/radar/' + nowcastCloudsName(cl, nowcastCloudsLead());
+        var lead0 = nowcastCloudsLead();
+        var op0 = (typeof cl.opacity === 'number' && cl.opacity > 0) ? cl.opacity : 0.70;
+        nowcastCloudState.opacity = op0;
+        var url = 'data/radar/' + (nowcastCloudsName(cl, lead0) || cl.image);
         try {
             if (nowcastCloudState.layer) {
                 nowcastCloudState.layer.setUrl(url);
+                if (typeof nowcastCloudState.layer.setOpacity === 'function') nowcastCloudState.layer.setOpacity(op0);
             } else {
                 nowcastCloudState.layer = L.imageOverlay(url, nowcastBounds(d.grid.bounds), {
-                    opacity: (cl.opacity || 0.70),
+                    opacity: op0,
                     pane: nowcastCloudsPane(),
                     className: 'nowcast-clouds',
                     interactive: false
@@ -35326,6 +35375,7 @@ function toggleForecastMaps() {
             nowcastCloudState.on = true;
             nowcastDimOn();
             nowcastCloudsButton();
+            nowcastCloudsSetLead(lead0);
             return true;
         } catch (e) {
             nowcastCloudsOff();
@@ -35660,7 +35710,10 @@ function toggleForecastMaps() {
     //    server viene tenuto pronto e applicato al refresh server che si allinea
     //    (nessun salto di timeline ne' etichette fuori sincrono).
     //  - fallback: errore worker / timeout 30 s / worker non supportato /
-    //    decodifica non supportata / frame o tile mancanti (copertura incompleta)
+    //    decodifica non supportata / copertura incompleta (1.3.2.26, Finding 20:
+    //    vedi nowcastClientCoverageCheck e le soglie NOWCAST_CLIENT_MIN_FRAMES /
+    //    MAX_SKIPPED_FRAMES / MAX_OLD_TILE_ERRORS: un tile transitorio o 1 frame
+    //    storico saltato non bastano piu' da soli a scartare il risultato)
     //    -> resta il WebP del server, badge discreto «Server (fallback)», nessun
     //    errore visibile; si ritenta al refresh successivo (5 min) o manuale.
     // ======================================================================
@@ -35668,6 +35721,21 @@ function toggleForecastMaps() {
     var NOWCAST_CLIENT_SLOT_API = 'https://radar-api.protezionecivile.it/findLastProductByType?type=SRI';
     var NOWCAST_CLIENT_LEADS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
     var NOWCAST_CLIENT_TIMEOUT_MS = 30000;
+    // 1.3.2.26 - Finding 20 (audit A 2026-12-20): soglie DICHIARATE del degrado
+    // accettato per il risultato N1 del browser. Prima QUALSIASI tile con errore
+    // (dopo 1 retry del worker) o QUALSIASI frame saltato faceva cadere sul server
+    // anche con 5/6 frame validi. Ora nowcastClientCoverageCheck() accetta:
+    //   - almeno 4 frame usati su 6;
+    //   - al massimo 1 frame storico saltato;
+    //   - nessun tile mancante nell'ULTIMO frame (sarebbe un buco visibile in
+    //     output: validCopy = latestValid) e ultimo slot = slot richiesto;
+    //   - al massimo 2 tile mancanti nei frame PRECEDENTI (colonna 256 px su
+    //     griglia 728x784: il moto resta stimato sui pixel validi residui).
+    // Oltre queste soglie resta il fallback server (badge Server (fallback)).
+    // Il degrado accettato e' esposto nel badge (testo + title) e in result.coverage.
+    var NOWCAST_CLIENT_MIN_FRAMES = 4;
+    var NOWCAST_CLIENT_MAX_SKIPPED_FRAMES = 1;
+    var NOWCAST_CLIENT_MAX_OLD_TILE_ERRORS = 2;
     // 1.3.2.2 - stessi oggetti SRI su 4 origin S3 (tutti CORS *): il worker li
     // shardizza per (x,y) superando il limite di 6 connessioni HTTP/1.1 per host.
     var NOWCAST_CLIENT_TILE_ORIGINS = [
@@ -35723,10 +35791,13 @@ function toggleForecastMaps() {
         var txt = '', title = '';
         if (state === 'active' && nowcastClient.result) {
             var r = nowcastClient.result;
+            var cov = r.coverage || null;
             txt = 'Calcolato nel browser \u00b7 N1 \u00b7 slot ' + nowcastClientSlotLabel(r.slotMs);
+            if (cov && cov.degraded && cov.short) txt += ' \u00b7 ' + cov.short;
             title = 'Campo N1 calcolato nel browser dallo slot SRI DPC ' +
                 (r.slotIso || nowcastClientSlotIso(r.slotMs) || '?') + ' (tile z6, ' +
                 ((r.meta && r.meta.framesUsed) || '?') + ' frame); non e\' il WebP del server. '
+                + (cov && cov.degraded ? 'Degrado dichiarato: ' + cov.detail + '. ' : '')
                 + 'Probabilita\'/ensemble, nuvole e copertura restano il payload server (stesso valid_time).';
         } else if (state === 'computing') {
             txt = 'Calcolo nel browser (N1)\u2026';
@@ -36157,7 +36228,8 @@ function toggleForecastMaps() {
                 slotMs: slotMs, slotIso: res.slotIso || nowcastClientSlotIso(slotMs),
                 grid: { W: W, H: H, bounds_3857: grid.bounds_3857 || null, bounds_latlng: grid.bounds_latlng || null,
                         zoom: grid.zoom, downscale: grid.downscale, crop: grid.crop },
-                bounds: bounds, urls: urls, convertMs: Date.now() - t0, meta: meta
+                bounds: bounds, urls: urls, convertMs: Date.now() - t0, meta: meta,
+                coverage: res.coverage || null
             };
             var prevUnix = null;
             try {
@@ -36224,6 +36296,74 @@ function toggleForecastMaps() {
         }
         if (!leads.length) finish();
     }
+    // 1.3.2.26 - Finding 20: verifica di copertura del risultato N1 del browser.
+    // Ritorna { ok, degraded, why, frames, framesUsed, framesSkipped, latestTileErrors,
+    // oldTileErrors, detail, short }. ok=false -> fallback coverage_incomplete.
+    function nowcastClientCoverageCheck(meta, slotMs) {
+        var m = meta || {};
+        var ts = m.tileStats || {};
+        var target = Number(slotMs);
+        var frames = Number(ts.frames || 0);
+        var framesUsed = Number(m.framesUsed || 0);
+        var framesSkipped = Number(ts.framesSkipped || 0);
+        if (!(frames > 0)) frames = Math.max(framesUsed + framesSkipped, 6);
+        var totalErrors = Number(ts.errors || 0);
+        var perFrame = Array.isArray(ts.perFrame) ? ts.perFrame : null;
+        var frameSlots = Array.isArray(m.frameSlots) ? m.frameSlots : null;
+        var out = {
+            ok: false, degraded: false, why: '', frames: frames,
+            framesUsed: framesUsed, framesSkipped: framesSkipped,
+            latestTileErrors: 0, oldTileErrors: 0, detail: '', short: ''
+        };
+        function bad(why, detail) { out.why = why; out.detail = detail || ''; return out; }
+        if (framesUsed < 2) return bad('frames_lt_2', 'frame usati ' + framesUsed + ' < 2');
+        if (frameSlots && frameSlots.length && Number(frameSlots[frameSlots.length - 1]) !== target) {
+            return bad('latest_slot_missing', 'ultimo frame usato ' + Number(frameSlots[frameSlots.length - 1]) + ' diverso dallo slot ' + target);
+        }
+        if (framesUsed < NOWCAST_CLIENT_MIN_FRAMES) {
+            return bad('frames_lt_min', 'frame usati ' + framesUsed + ' < ' + NOWCAST_CLIENT_MIN_FRAMES);
+        }
+        if (framesSkipped > NOWCAST_CLIENT_MAX_SKIPPED_FRAMES) {
+            return bad('frames_skipped', 'frame saltati ' + framesSkipped + ' > ' + NOWCAST_CLIENT_MAX_SKIPPED_FRAMES);
+        }
+        if (!frameSlots && !perFrame && framesSkipped > 0) {
+            return bad('latest_slot_unverified', 'frame saltati senza frameSlots/perFrame');
+        }
+        var latestSeen = false;
+        if (perFrame) {
+            for (var i = 0; i < perFrame.length; i++) {
+                var pf = perFrame[i];
+                if (!pf) continue;
+                var sl = Number(pf.slot);
+                if (sl === target) {
+                    if (pf.skipped) return bad('latest_slot_missing', 'slot ' + target + ' saltato');
+                    latestSeen = true;
+                    if (!pf.cached) out.latestTileErrors += Number(pf.errors || 0);
+                    continue;
+                }
+                if (pf.skipped || pf.cached) continue;
+                out.oldTileErrors += Number(pf.errors || 0);
+            }
+            if (!latestSeen) return bad('latest_slot_missing', 'slot ' + target + ' assente da perFrame');
+        } else if (totalErrors > 0) {
+            return bad('errors_unattributed', 'errori ' + totalErrors + ' senza perFrame');
+        }
+        if (out.latestTileErrors > 0) {
+            return bad('latest_tile_errors', 'tile mancanti nell\'ultimo frame: ' + out.latestTileErrors);
+        }
+        if (out.oldTileErrors > NOWCAST_CLIENT_MAX_OLD_TILE_ERRORS) {
+            return bad('old_tile_errors', 'tile mancanti nei frame precedenti: ' + out.oldTileErrors + ' > ' + NOWCAST_CLIENT_MAX_OLD_TILE_ERRORS);
+        }
+        out.ok = true;
+        out.degraded = !!(framesSkipped > 0 || out.oldTileErrors > 0);
+        var tot = frames || 6;
+        out.short = framesUsed + '/' + tot + ' frame';
+        if (out.oldTileErrors > 0) out.short += ' \u00b7 ' + out.oldTileErrors + (out.oldTileErrors === 1 ? ' tile mancante' : ' tile mancanti');
+        out.detail = framesUsed + '/' + tot + ' frame' +
+            (framesSkipped > 0 ? ', ' + framesSkipped + ' saltato' + (framesSkipped === 1 ? '' : 'i') : '') +
+            (out.oldTileErrors > 0 ? ', ' + out.oldTileErrors + ' tile mancante' + (out.oldTileErrors === 1 ? '' : 'i') + ' nei frame precedenti (max ' + NOWCAST_CLIENT_MAX_OLD_TILE_ERRORS + ')' : '');
+        return out;
+    }
     function nowcastClientOnMessage(msg) {
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'ready' || msg.type === 'progress' || msg.type === 'cancelled') return;
@@ -36244,11 +36384,14 @@ function toggleForecastMaps() {
             nowcastClientFailActive('bad_result', 'risultato worker incompleto', slotMs);
             return;
         }
-        if (Number(meta.framesUsed || 0) < 2 || Number(ts.framesSkipped || 0) > 0 || Number(ts.errors || 0) > 0) {
+        var coverage = nowcastClientCoverageCheck(meta, slotMs);
+        if (!coverage.ok) {
             nowcastClientFailActive('coverage_incomplete',
-                'frame usati ' + meta.framesUsed + ', saltati ' + ts.framesSkipped + ', errori ' + ts.errors, slotMs);
+                'frame usati ' + meta.framesUsed + ', saltati ' + ts.framesSkipped + ', errori ' + ts.errors +
+                (coverage.detail ? ' (' + coverage.detail + ')' : ''), slotMs);
             return;
         }
+        res.coverage = coverage;
         nowcastClientStoreResult(res, slotMs);
     }
 
