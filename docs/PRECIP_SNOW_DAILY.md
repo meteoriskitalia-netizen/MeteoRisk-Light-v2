@@ -59,6 +59,14 @@ data/fm2-rendered/italia/ecmwf_ifs025/runs/<run_id>/__precip_snow_daily/
   latest.json              manifest della variabile (stesso schema degli altri)
 ```
 
+La geografia serve al calcolo dei settori (`data/geography/regions_data.json`,
+`province_italiane.geojson`, `orography_it_0p05.json`): il checkout del job
+`engine` di `forecast-maps-ecmwf.yml` include `data/geography` nello
+`sparse-checkout`. Se la geografia manca, il post-pass scrive comunque i WebP
+ma NON `sectors.json`, e il manifest lo dichiara (`daily.sectors_file: null`,
+`daily.sectors_available: false`, riga `! __precip_snow_daily: sectors.json
+non calcolato` nel log).
+
 `index.json` (region `italia`, dominio `ecmwf_ifs025`, `variables.__precip_snow_daily`)
 è quello standard del renderer: `unit: "mm"`, `dir`, `themes.light.count` =
 numero di giorni, `valid_times` = token dei giorni, `manifest`.
@@ -88,7 +96,8 @@ Oltre ai campi comuni (`frames`, `valid_times`, `bbox`, `bounds`, `grid`, ...):
               "isobar_major_interval": 500.0, "label_unit": "m", ...},
 "daily": {"schema": "meteorisk.precip_snow_daily/1",
           "timezone": "Europe/Rome", "window": "local_day",
-          "sectors_file": "sectors.json", "days": 12,
+          "sectors_file": "sectors.json", "sectors_available": true,
+          "days": 12,
           "days_partial": ["2026-12-29", "2027-01-09"],
           "omitted_days": [{"date": "2027-01-13", "hours_covered": 1.0,
                             "reason": "hours_covered<6"}],

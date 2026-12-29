@@ -5730,13 +5730,19 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                             vmanifest["expected_frames"] = len(merged_recs)
                             vmanifest["complete"] = (bool(_sorted_recs)
                                                      and not _later_partial)
+                            _sectors_ok = bool(_dmeta.get("sectors_ok"))
                             vmanifest["daily"] = {
                                 "schema": PRECIP_SNOW_DAILY_SCHEMA,
                                 "timezone": _comp.get("daily_timezone",
                                                       PRECIP_SNOW_DAILY_TZ),
                                 "window": _comp.get("daily_window",
                                                     "local_day"),
-                                "sectors_file": "sectors.json",
+                                # null se sectors.json non e' stato prodotto
+                                # (es. geografia assente sul runner): il
+                                # manifest non promette un file che non c'e'.
+                                "sectors_file": ("sectors.json"
+                                                 if _sectors_ok else None),
+                                "sectors_available": _sectors_ok,
                                 "days": len(merged_recs),
                                 "days_partial": _partial,
                                 "omitted_days": list(_dmeta.get("omitted")
@@ -6298,6 +6304,7 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                 daily_meta = {
                     "records": _records,
                     "omitted": _dres.get("omitted") or [],
+                    "sectors_ok": _dres.get("sectors_doc") is not None,
                     "sector_cell_counts": (
                         (_dres.get("sectors_doc") or {}).get(
                             "sector_cell_counts") or {}),

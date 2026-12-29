@@ -505,6 +505,24 @@ def test_build_daily_sector_document_synthetic_case():
     assert sic["snow_min_altitude_m"] is None
 
 
+def test_ecmwf_workflow_checkout_includes_geography_for_sectors():
+    """Il post-pass giornaliero legge data/geography: senza quelle nel
+    sparse-checkout del job engine sectors.json non viene prodotto (misurato
+    sulla run 52512087830: 0 B, 'No such file regions_data.json')."""
+    wf = os.path.join(REPO_ROOT, ".github", "workflows",
+                      "forecast-maps-ecmwf.yml")
+    txt = open(wf, "r", encoding="utf-8").read()
+    assert "data/geography" in txt
+    # la riga deve stare nel blocco sparse-checkout del job engine (il gate ha
+    # un checkout proprio con il solo scripts/forecast_v2)
+    eng = txt.index("\n  engine:\n")
+    i = txt.index("sparse-checkout: |", eng)
+    block = txt[i:i + 400]
+    assert "data/geography" in block
+    assert "scripts/forecast_v2" in block
+    assert "data/climate" in block
+
+
 def test_italy_sector_geometry_matches_client_macro_areas():
     """Geografia reale del repo: 6 macro-aree ITALIA_AREAS, 533 celle Italia
     sul crop ECMWF 0.25 (49x43 da 36.5N 6.5E), conteggi 220/87/44/96/44/42."""
