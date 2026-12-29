@@ -111,16 +111,23 @@ def test_composite_ready_excludes_the_t0_frame():
                                ["geopotential_height_500hPa"]) is False
 
 
-def test_contour_interval_is_500m_on_every_region():
-    assert mod.contour_interval_for(COMPOSITE_ID, "italia") == 500.0
-    assert mod.contour_interval_for(COMPOSITE_ID, None) == 500.0
+def test_contour_interval_is_100m_with_major_500():
+    """1.3.2.x: livelli ogni 100 m (clamp 0), maggiori ogni 500 m."""
+    assert mod.contour_interval_for(COMPOSITE_ID, "italia") == 100.0
+    assert mod.contour_interval_for(COMPOSITE_ID, None) == 100.0
+    comp = mod.COMPOSITE_VARS[COMPOSITE_ID]
+    assert comp["isobar_interval"] == {"default": 100.0}
+    assert comp["isobar_major_interval"] == 500.0
+    assert comp["isobar_min_level"] == 0.0
+    assert comp["isobar_unit"] == "m"
 
 
 def test_label_unit_is_metres():
     comp = mod.COMPOSITE_VARS[COMPOSITE_ID]
     assert comp["label_unit"] == " m"
     assert comp["isobar_unit"] == "m"
-    assert mod._format_level(1500, 500) + comp["label_unit"] == "1500 m"
+    assert mod._format_level(1500, 100) + comp["label_unit"] == "1500 m"
+    assert mod._format_level(1200, 100) + comp["label_unit"] == "1200 m"
 
 
 # --------------------------------------------------------------------------- #
@@ -290,3 +297,124 @@ def test_snow_level_contours_are_every_500m_and_labelled():
     assert mod.contour_levels(500.0, 926.0, 2596.0) == [1000.0, 1500.0, 2000.0, 2500.0]
     assert mod.contour_levels(500.0, 0.0, 0.0) == [0.0]
     assert "1500 m" == mod._format_level(1500.0, 500.0) + " m"
+
+
+# --------------------------------------------------------------------------- #
+# 1.3.2.x - isolinee quota neve ogni 100 m (maggiori 500) ed etichette garantite
+# --------------------------------------------------------------------------- #
+def test_snow_level_levels_step_100_from_zero_clamped():
+    # quota minima 654 m, massima 1180 m -> 700..1100 ogni 100
+    lv = mod.snow_level_levels(654.0, 1180.0)
+    assert lv == [700.0, 800.0, 900.0, 1000.0, 1100.0]
+    # campo che scende sotto zero: si parte da 0 m ("neve al livello del mare")
+    lv0 = mod.snow_level_levels(-359.0, 499.0)
+    assert lv0 == [0.0, 100.0, 200.0, 300.0, 400.0]
+    assert lv0[0] == 0.0 and all(v >= 0.0 for v in lv0)
+    # campo interamente negativo: nessun livello (non esistono linee)
+    assert mod.snow_level_levels(-350.0, -10.0) == []
+    # 1200 e 1500 distinguibili: entrambi presenti come livelli
+    lv2 = mod.snow_level_levels(1190.0, 1520.0)
+    assert 1200.0 in lv2 and 1500.0 in lv2
+    # clamp duro sotto 0
+    assert mod.snow_level_levels(0.0, 0.0) == [0.0]
+    assert mod.snow_level_levels(50.0, 60.0) == []
+
+
+def test_snow_level_major_levels_are_the_500m_multiples():
+    majors = [v for v in mod.snow_level_levels(0.0, 2000.0)
+              if mod.is_snow_major_level(v)]
+    assert majors == [0.0, 500.0, 1000.0, 1500.0, 2000.0]
+    assert not mod.is_snow_major_level(1200.0)
+    assert mod.is_snow_major_level(1500.0)
+    assert not mod.is_snow_major_level(100.0)
+
+
+def test_snow_level_style_hierarchy_constants():
+    # maggiori piu' marcate e con font maggiore dei minori (stile del prototipo)
+    assert mod.SNOW_LEVEL_MAJOR_LINE_PX > mod.SNOW_LEVEL_MINOR_LINE_PX
+    assert mod.SNOW_LEVEL_MAJOR_ALPHA > mod.SNOW_LEVEL_MINOR_ALPHA
+    assert mod.SNOW_LEVEL_FONT_MAJOR_PX > mod.SNOW_LEVEL_FONT_MINOR_PX
+    assert mod.SNOW_LEVEL_MAJOR_CASING_ALPHA > mod.SNOW_LEVEL_MINOR_CASING_ALPHA
+
+
+def _cgrid_ramp(nx=40, ny=12):
+    return {"nx": nx, "ny": ny, "latMin": 40.0, "lonMin": 10.0,
+            "dx": 0.25, "dy": 0.25}
+
+
+def _draw_snow(z, cgrid, scale=10, ss=2.0, **kw):
+    W = (int(cgrid["nx"]) - 1) * scale + 1
+    H = int(cgrid.get("out_ny") or ((int(cgrid["ny"]) - 1) * scale + 1))
+    layer = mod.Image.new("RGBA", (int(W * ss), int(H * ss)), (0, 0, 0, 0))
+    draw = mod.ImageDraw.Draw(layer)
+    stats = {}
+    res = mod._draw_snow_level_contours(
+        draw, z, cgrid, scale, ss=ss, font_px=16, stats=stats, **kw)
+    return res, stats, layer
+
+
+def _boxes_from_labels(res, font_px_major=16, font_px_minor=13, ss=2.0):
+    boxes = []
+    for level, x, y in res["labels"]:
+        fpx = font_px_major if mod.is_snow_major_level(level) else font_px_minor
+        font = mod._font(int(round(fpx * ss)))
+        text = mod._format_level(level, mod.SNOW_LEVEL_STEP_M) + " m"
+        bb = mod._label_bbox_px(font, text, ss)
+        boxes.append((x + bb[0], y + bb[1], x + bb[2], y + bb[3]))
+    return boxes
+
+
+def test_ramp_100m_all_levels_labelled_and_1200_1500_distinct():
+    """Rampa 1050..1550 m: 1100..1500 ogni 100, tutti etichettati, 1200 e
+    1500 presenti come etichette distinte, nessuna sovrapposizione."""
+    nx, ny = 40, 12
+    cols = np.linspace(0.0, 1.0, nx)[None, :]
+    z = np.repeat(1000.0 + 590.0 * cols, ny, axis=0)
+    res, stats, _layer = _draw_snow(z, _cgrid_ramp(nx, ny))
+    assert res["levels"] == [1100.0, 1200.0, 1300.0, 1400.0, 1500.0]
+    assert res["missing_levels"] == []
+    assert res["overlaps"] == 0
+    labeled = set(res["labeled_levels"])
+    assert {1200.0, 1500.0} <= labeled
+    # etichette distinte e leggibili: 1200 m e 1500 m compaiono come testi
+    texts = [mod._format_level(lv, 100.0) + " m"
+             for lv, _x, _y in res["labels"]]
+    assert "1200 m" in texts and "1500 m" in texts
+    # nessun box etichetta si sovrappone a un altro
+    boxes = _boxes_from_labels(res)
+    for i in range(len(boxes)):
+        for j in range(i + 1, len(boxes)):
+            assert not mod._boxes_hit([boxes[j]], *boxes[i]), (i, j)
+    # stats aggiornate come il valore di ritorno
+    assert stats["labels"] and stats["levels"] == res["levels"]
+
+
+def test_short_contour_gets_a_label_from_exhaustive_fallback():
+    """Isolinea corta (< spaziatura): i candidati regolari sono vuoti, il
+    ripiego esaustivo ogni 3 px trova comunque posto per l'etichetta."""
+    nx, ny = 11, 11
+    z = np.full((ny, nx), 50.0)
+    # piccola collina: 450 al centro, 130 sui 4 vicini -> anello 100 m corto
+    z[5, 5] = 450.0
+    z[5, 4] = z[5, 6] = z[4, 5] = z[6, 5] = 130.0
+    cg = _cgrid_ramp(nx, ny)
+    z2 = z.copy()
+    z2[2, 2] = 260.0
+    z2[2, 1] = z2[2, 3] = z2[1, 2] = z2[3, 2] = 80.0
+    res, _stats, _layer = _draw_snow(z2, cg, scale=10)
+    assert 100.0 in res["levels"], res["levels"]
+    assert 100.0 in res["labeled_levels"], res["labeled_levels"]
+    assert res["label_counts"].get("100.0", 0) >= 1
+    assert res["overlaps"] == 0
+    # il conteggio per livello somma il numero di etichette
+    assert sum(res["label_counts"].values()) == len(res["labels"])
+
+
+def test_snow_level_contour_does_not_change_other_draw_routes():
+    """_draw_contours generico (altre variabili) resta quello storico:
+    il composito quota neve passa solo da _draw_snow_level_contours."""
+    import inspect
+    src = inspect.getsource(mod._overlay_drawer)
+    assert "snow_levels" in src and "_draw_snow_level_contours" in src
+    src2 = inspect.getsource(mod._draw_contours)
+    assert "snow_level_levels" not in src2

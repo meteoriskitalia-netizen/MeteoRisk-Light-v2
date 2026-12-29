@@ -230,11 +230,13 @@ manifest union and the prune protection, not the skip.
 from __future__ import annotations
 
 import argparse
+import base64
 import concurrent.futures
 import datetime as _dt
 import functools
 import hashlib
 import json
+import lzma
 import math
 import multiprocessing
 import os
@@ -571,7 +573,12 @@ def palette_var(var: str) -> str:
     and the incremental reuse test are the raster's.
     """
     comp = composite_def(var)
-    return comp["raster"] if comp else var
+    if not comp:
+        return var
+    # ``palette`` (opzionale) dichiara una scala DIVERSA dal campo raster: il
+    # composito giornaliero legge ``precipitation`` dal frame ma si colora con
+    # ``precipitation_24h`` (mm/24h).
+    return comp.get("palette") or comp["raster"]
 
 
 def composite_ready(var: str, present) -> bool:
@@ -620,8 +627,14 @@ def contour_interval_for(var: str, region: str | None = None):
 # esplicito (dominio + regione) e vale sia per l'aggiunta automatica del
 # composito nel ciclo di render sia dentro il worker (seconda serratura).
 # --------------------------------------------------------------------------- #
-COMPOSITE_DOMAINS = {"__precip_snowlevel": frozenset({"ecmwf_ifs025"})}
-COMPOSITE_REGIONS = {"__precip_snowlevel": frozenset({"italia"})}
+COMPOSITE_DOMAINS = {
+    "__precip_snowlevel": frozenset({"ecmwf_ifs025"}),
+    "__precip_snow_daily": frozenset({"ecmwf_ifs025"}),
+}
+COMPOSITE_REGIONS = {
+    "__precip_snowlevel": frozenset({"italia"}),
+    "__precip_snow_daily": frozenset({"italia"}),
+}
 
 
 def composite_allowed(var, domain, region=None) -> bool:
@@ -693,6 +706,1033 @@ def precip_snow_fields(precip, swe, snow_fraction, t850, t500, z1000,
     snow = np.where(snow_mask, swe, 0.0)
     snow_level = snow_level_grid(t850, t500, z1000, z850, z500, offset_m)
     return rain, snow, snow_mask.astype(np.float64), snow_level
+
+
+# --------------------------------------------------------------------------- #
+# "PIOGGE PREVISTE": isolinee di quota neve ogni 100 m (maggiori ogni 500 m)
+#
+# PERCHE' (misure 29/12/2026 sul run ECMWF 2026-12-29T00Z): con
+# ``isobar_interval=500`` e ``contour_levels`` (soli multipli di 500) una quota
+# minima di 654 m non aveva l'isolinea 500 e l'etichetta piu' bassa restava
+# 1000/1500 m; inoltre ``strict_labels`` non aveva ripiego e 20 frame su 71
+# restavano senza etichetta sotto 1000 m.
+#
+# POLITICA (scelta di prodotto, dichiarata):
+#   * livelli ogni 100 m da 0 al massimo del campo, clamp >= 0: "0 m" = neve
+#     fino al livello del mare, nessuna etichetta negativa. Il 50 m sotto
+#     1000 m e' stato prototipato ma affolla i pendii alpini -> NON usato;
+#   * maggiori = multipli di 500 m (linea 1.5 px alpha 0.95, etichetta 16 px),
+#     minori = gli altri multipli di 100 m (linea 0.85 px alpha 0.65,
+#     etichetta 13 px); prima le linee minori, poi le maggiori sopra;
+#   * etichette in due fasi: prima i maggiori (spaziatura 110 px), poi i
+#     minori (75 px). Per ogni livello che resta senza etichette si fa una
+#     ricerca esaustiva ogni 3 px lungo le polilinee per il primo riquadro
+#     libero (dentro il raster, senza sovrapposizioni con box gia' messi). Solo
+#     se non esiste spazio il livello resta senza etichetta (``missing_levels``);
+#   * testo "NNNN m", inchiostro adattivo rispetto al raster sotto (come il
+#     composito del disco).
+# Solo ``__precip_snowlevel`` e il giornaliero ``__precip_snow_daily`` usano
+# questa funzione: le altre variabili restano su ``_draw_contours`` e i loro
+# byte non cambiano.
+# --------------------------------------------------------------------------- #
+SNOW_LEVEL_STEP_M = 100.0
+SNOW_LEVEL_MAJOR_INTERVAL_M = 500.0
+SNOW_LEVEL_MIN_M = 0.0
+SNOW_LEVEL_FONT_MAJOR_PX = 16
+SNOW_LEVEL_FONT_MINOR_PX = 13
+SNOW_LEVEL_MAJOR_LINE_PX = 1.5
+SNOW_LEVEL_MINOR_LINE_PX = 0.85
+SNOW_LEVEL_MAJOR_ALPHA = 0.95
+SNOW_LEVEL_MINOR_ALPHA = 0.65
+SNOW_LEVEL_MAJOR_CASING_ALPHA = 150
+SNOW_LEVEL_MINOR_CASING_ALPHA = 95
+SNOW_LEVEL_SPACING_MAJOR_PX = 110.0
+SNOW_LEVEL_SPACING_MINOR_PX = 75.0
+SNOW_LEVEL_EXHAUSTIVE_STEP_PX = 3.0
+SNOW_LEVEL_LINE_RGB = (255, 255, 255)
+SNOW_LEVEL_CASING_RGB = (15, 23, 42)
+SNOW_LEVEL_LABEL_INK = (15, 23, 42, 255)
+SNOW_LEVEL_LABEL_HALO = (255, 255, 255, 235)
+SNOW_LEVEL_MAJOR_HALO_STROKE_PX = 2.0
+SNOW_LEVEL_MINOR_HALO_STROKE_PX = 1.6
+SNOW_LEVEL_POLICY = ("livelli ogni 100 m da 0 al massimo (0 = neve al livello "
+                     "del mare); maggiori ogni 500 m; etichette priority "
+                     "maggiori->minori + ricerca esaustiva ogni 3 px")
+
+
+def is_snow_major_level(level, major=SNOW_LEVEL_MAJOR_INTERVAL_M) -> bool:
+    """True when ``level`` is a major snow-level contour (multiple of 500 m)."""
+    try:
+        m = float(major)
+        v = float(level)
+    except (TypeError, ValueError):
+        return False
+    if not (np.isfinite(m) and m > 0.0 and np.isfinite(v)):
+        return False
+    return abs(v / m - round(v / m)) < 1e-6
+
+
+def snow_level_levels(data_min, data_max, step=SNOW_LEVEL_STEP_M,
+                      min_level=SNOW_LEVEL_MIN_M,
+                      max_levels=None):
+    """Livelli delle isolinee di quota neve: multipli di ``step`` (100 m) da
+    ``min_level`` (0) a ``data_max``.
+
+    Clamp >= 0: un campo che scende sotto zero parte da 0 ("0 m = neve al
+    livello del mare"), nessuna etichetta negativa. Come ``contour_levels``, se
+    i livelli superano ``max_levels`` (default ``MAX_CONTOUR_LEVELS``, letto a
+    chiamata perche' definito piu' sotto) il passo raddoppia (protezione su
+    campi patologici; la quota neve reale arriva a ~2900 m = 30 livelli).
+    """
+    if max_levels is None:
+        max_levels = MAX_CONTOUR_LEVELS
+    try:
+        stp = float(step)
+        dmin = float(data_min)
+        dmax = float(data_max)
+        lo_min = float(min_level)
+    except (TypeError, ValueError):
+        return []
+    if not (np.isfinite(stp) and stp > 0.0):
+        return []
+    if not (np.isfinite(dmin) and np.isfinite(dmax)) or dmax < dmin:
+        return []
+    if dmax < lo_min - 1e-9:
+        return []
+    for _ in range(32):
+        if dmin <= lo_min + 1e-9:
+            first = lo_min
+        else:
+            first = math.ceil((dmin - lo_min) / stp - 1e-9) * stp + lo_min
+        levels = []
+        v = first
+        while v <= dmax + 1e-9 and len(levels) <= max_levels + 1:
+            levels.append(float(round(v, 6)))
+            v += stp
+        if len(levels) <= max_levels:
+            return levels
+        stp *= 2.0
+        if not np.isfinite(stp) or stp > 1e12:
+            return []
+    return []
+
+
+def _draw_snow_level_contours(draw, sub, cgrid, scale, variant=None,
+                              interval=SNOW_LEVEL_STEP_M, ss=1.0, placed=None,
+                              font_px=None, clip_circle=None, bg_rgba=None,
+                              label_unit=" m", stats=None, major=None,
+                              **_ignored):
+    """Disegna le isolinee di quota neve a 100 m (maggiori 500 m) con etichette
+    prioritarie e ricerca esaustiva di ripiego.
+
+    ``draw`` e' l'ImageDraw del layer sovracampionato (coordinate x ``ss``).
+    Ritorna (e aggiorna ``stats``) un dict con ``levels`` (livelli con linea),
+    ``labels`` ((livello, x, y) in px di output), ``labeled_levels``,
+    ``missing_levels``, ``label_counts``, ``overlaps`` (sempre 0: i box non si
+    sovrappongono per costruzione).
+    """
+    empty = {"levels": [], "labels": [], "labeled_levels": [],
+             "missing_levels": [], "label_counts": {}, "overlaps": 0}
+    if sub is None:
+        if stats is not None:
+            stats.update(empty)
+        return empty
+    z = np.asarray(sub, dtype=np.float64)
+    if z.ndim != 2 or z.size == 0:
+        if stats is not None:
+            stats.update(empty)
+        return empty
+    finite = np.isfinite(z)
+    if not finite.any():
+        if stats is not None:
+            stats.update(empty)
+        return empty
+    dmin = float(z[finite].min())
+    dmax = float(z[finite].max())
+    levels = snow_level_levels(dmin, dmax, step=interval)
+    if not levels:
+        if stats is not None:
+            stats.update(empty)
+        return empty
+    row_of, col_of, H, W = _grid_to_pixel(cgrid, scale)
+    if placed is None:
+        placed = []
+    placed_boxes = []
+    placed_anchors = []
+    ss = max(1.0, float(ss or 1.0))
+    major_v = SNOW_LEVEL_MAJOR_INTERVAL_M if major is None else float(major)
+    # Geometria per livello: segmenti -> polilinee in px di output.
+    geoms = []
+    for level in levels:
+        segs = contour_segments(z, level)
+        if len(segs) < 2:
+            continue
+        if cgrid.get("map") == "polar":
+            px0, py0 = _project_polar(cgrid, segs[:, 0], segs[:, 1])
+            px1, py1 = _project_polar(cgrid, segs[:, 2], segs[:, 3])
+        else:
+            px0, py0 = _data_to_pixel(row_of, col_of, scale, segs[:, 0],
+                                      segs[:, 1])
+            px1, py1 = _data_to_pixel(row_of, col_of, scale, segs[:, 2],
+                                      segs[:, 3])
+        seg_px = np.stack([px0, py0, px1, py1], axis=1)
+        lines = _chain_segments(seg_px)
+        if not lines:
+            continue
+        geoms.append((float(level), lines))
+    if not geoms:
+        if stats is not None:
+            stats.update(empty)
+        return empty
+    # Luminanza del raster sotto il layer (RGBA compositato su bianco: i pixel
+    # trasparenti non devono far scegliere inchiostro chiaro su fondo bianco).
+    lum = None
+    if bg_rgba is not None:
+        try:
+            _bg = np.asarray(bg_rgba, dtype=np.float32)
+            _al = _bg[:, :, 3:4] / 255.0
+            _rgb = _bg[:, :, :3] * _al + 255.0 * (1.0 - _al)
+            lum = (0.2126 * _rgb[:, :, 0] + 0.7152 * _rgb[:, :, 1]
+                   + 0.0722 * _rgb[:, :, 2])
+        except (IndexError, TypeError, ValueError):
+            lum = None
+    # Linee: prima TUTTE le minori, poi TUTTE le maggiori sopra.
+    for want_major in (False, True):
+        for level, lines in geoms:
+            if is_snow_major_level(level, major_v) != want_major:
+                continue
+            if want_major:
+                w = SNOW_LEVEL_MAJOR_LINE_PX * ss
+                alpha = SNOW_LEVEL_MAJOR_ALPHA
+                casing_a = SNOW_LEVEL_MAJOR_CASING_ALPHA
+            else:
+                w = SNOW_LEVEL_MINOR_LINE_PX * ss
+                alpha = SNOW_LEVEL_MINOR_ALPHA
+                casing_a = SNOW_LEVEL_MINOR_CASING_ALPHA
+            iw = max(1, int(round(w)))
+            cw = max(iw + 2, int(round(w * 1.8)))
+            line_col = SNOW_LEVEL_LINE_RGB + (int(round(alpha * 255.0)),)
+            casing_col = SNOW_LEVEL_CASING_RGB + (int(casing_a),)
+            for line in lines:
+                poly = [(x * ss, y * ss) for (x, y) in line]
+                if len(poly) >= 2:
+                    draw.line(poly, fill=casing_col, width=cw, joint="curve")
+            for line in lines:
+                poly = [(x * ss, y * ss) for (x, y) in line]
+                if len(poly) >= 2:
+                    draw.line(poly, fill=line_col, width=iw, joint="curve")
+    # Etichette: prima i maggiori (font 16, spaziatura 110), poi i minori
+    # (font 13, spaziatura 75). Per ogni livello, se nessun candidato regolare
+    # trova posto, ricerca esaustiva ogni 3 px lungo le polilinee.
+    labels = []
+    per_level = {}
+    base_major = int(font_px or SNOW_LEVEL_FONT_MAJOR_PX)
+    base_minor = max(1, int(round(base_major * SNOW_LEVEL_FONT_MINOR_PX
+                                  / float(SNOW_LEVEL_FONT_MAJOR_PX))))
+    off_unit = "" if label_unit is None else str(label_unit)
+
+    def _fits(cx, cy, box, spacing, check_anchor):
+        if not _label_fits(cx, cy, box, W, H, clip_circle):
+            return None
+        x0 = cx + box[0]
+        y0 = cy + box[1]
+        x1 = cx + box[2]
+        y1 = cy + box[3]
+        if _boxes_hit(placed_boxes, x0, y0, x1, y1):
+            return None
+        if check_anchor and spacing > 0.0:
+            for p in placed_anchors:
+                if math.hypot(p[0] - cx, p[1] - cy) < spacing:
+                    return None
+        return (x0, y0, x1, y1)
+
+    def _commit(level, cx, cy, text, font, box4, is_major):
+        placed_boxes.append(box4)
+        placed_anchors.append((cx, cy))
+        placed.append((cx, cy))
+        ink = halo = None
+        # Inchiostro adattivo: luminanza media del raster sotto il riquadro
+        # (box4 e' in coordinate assolute del raster di output).
+        if lum is not None:
+            ix0 = max(0, int(round(box4[0])) - 1)
+            ix1 = min(int(lum.shape[1]), int(round(box4[2])) + 1)
+            iy0 = max(0, int(round(box4[1])) - 1)
+            iy1 = min(int(lum.shape[0]), int(round(box4[3])) + 1)
+            if ix1 > ix0 and iy1 > iy0:
+                if float(lum[iy0:iy1, ix0:ix1].mean()) < COMPOSITE_LABEL_DARK_BG_LUM:
+                    ink = COMPOSITE_LABEL_INK_ON_DARK
+                    halo = COMPOSITE_LABEL_HALO_ON_DARK
+                else:
+                    ink = SNOW_LEVEL_LABEL_INK
+                    halo = SNOW_LEVEL_LABEL_HALO
+        _draw_label(draw, cx * ss, cy * ss, text, font, ink=ink, halo=halo,
+                    halo_stroke=(SNOW_LEVEL_MAJOR_HALO_STROKE_PX if is_major
+                                 else SNOW_LEVEL_MINOR_HALO_STROKE_PX))
+        labels.append((level, cx, cy))
+
+    for phase in ("major", "minor"):
+        for level, lines in geoms:
+            want_major = (phase == "major")
+            if is_snow_major_level(level, major_v) != want_major:
+                continue
+            fpx = base_major if want_major else base_minor
+            spacing = (SNOW_LEVEL_SPACING_MAJOR_PX if want_major
+                       else SNOW_LEVEL_SPACING_MINOR_PX)
+            font = _font(max(1, int(round(fpx * ss))))
+            text = _format_level(level, SNOW_LEVEL_STEP_M) + off_unit
+            box = _label_bbox_px(font, text, ss)
+            cands = _label_candidates(lines, spacing)
+            placed_here = 0
+            for (cx, cy) in cands:
+                b4 = _fits(cx, cy, box, spacing, True)
+                if b4 is None:
+                    continue
+                _commit(level, cx, cy, text, font, b4, want_major)
+                placed_here += 1
+            if placed_here == 0:
+                # Ripiego esaustivo: ogni 3 px lungo le polilinee, primo box
+                # libero (solo sovrapposizione: la spaziatura non si applica).
+                best = None
+                for line in lines:
+                    for k in range(len(line) - 1):
+                        x0l, y0l = line[k]
+                        x1l, y1l = line[k + 1]
+                        seg = math.hypot(x1l - x0l, y1l - y0l)
+                        if seg <= 0.0:
+                            continue
+                        n = max(1, int(math.ceil(seg
+                                                 / SNOW_LEVEL_EXHAUSTIVE_STEP_PX)))
+                        for q in range(n):
+                            f = (q + 0.5) / n
+                            cx = x0l + (x1l - x0l) * f
+                            cy = y0l + (y1l - y0l) * f
+                            b4 = _fits(cx, cy, box, 0.0, False)
+                            if b4 is not None:
+                                best = (cx, cy, b4)
+                                break
+                        if best is not None:
+                            break
+                    if best is not None:
+                        break
+                if best is not None:
+                    cx, cy, b4 = best
+                    _commit(level, cx, cy, text, font, b4, want_major)
+                    placed_here += 1
+            per_level[level] = placed_here
+    # overlap check (diagnostica: per costruzione 0)
+    overlaps = 0
+    for a in range(len(placed_boxes)):
+        for b in range(a + 1, len(placed_boxes)):
+            if _boxes_hit([placed_boxes[b]], *placed_boxes[a]):
+                overlaps += 1
+    labeled = [lv for lv, _ in geoms if per_level.get(lv, 0) > 0]
+    missing = [lv for lv, _ in geoms if per_level.get(lv, 0) == 0]
+    result = {
+        "levels": [lv for lv, _ in geoms],
+        "labels": labels,
+        "labeled_levels": labeled,
+        "missing_levels": missing,
+        "label_counts": {str(k): v for k, v in per_level.items()},
+        "overlaps": overlaps,
+    }
+    if stats is not None:
+        stats.update(result)
+    return result
+
+
+# --------------------------------------------------------------------------- #
+# "PIOGGE PREVISTE": accumulo giornaliero __precip_snow_daily
+#
+# Un WebP per GIORNO CIVILE Europe/Rome (385x453, regione italia) con pioggia
+# accumulata (palette precipitation_24h, mm/24h) e neve accumulata (palette
+# snow_solid, mm SWE) + isolinee della quota neve minima del giorno.
+#
+# FATTI VERIFICATI (run ECMWF 2026-12-29T00Z, 71 frame con precipitazione):
+#   * ``precipitation`` e' l'accumulo DEL PASSO che termina al valid_time
+#     (3 h fino a T+144 = 04/01 00Z, poi 6 h); ``precipitation_6h`` = somma
+#     esatta degli ultimi 6 h (diff max 0.0000);
+#   * il giorno civile Europe/Rome non e' allineato ai passi (21-24Z = 22-01
+#     locali): l'intervallo [t-dt, t] si ripartisce per SOVRAPPOSIZIONE ORARIA;
+#   * fase conservativa: neve = SWE dove snow_fraction >= 0.5 e SWE > 0;
+#     pioggia = P - neve (la regola del composito orario, max(P-SWE,0) fuori
+#     dalla maschera, perde il 3,57% del totale in celle miste);
+#   * 85 frame -> 15 giorni utili (29/12 23 h, 30/12-12/01 pieni, 13/01 1 h
+#     omesso perche' < 6 h).
+#
+# Il WebP giornaliero usa il token ``YYYY-MM-DDT00:00Z`` come ETICHETTA del
+# giorno locale (NON e' l'inizio della finestra: la finestra e' 00-24 locali,
+# cioe' giorno-1 23Z -> giorno 23Z). Il manifest della variabile e sectors.json
+# dichiarano finestra, ore coperte e giorni parziali.
+# --------------------------------------------------------------------------- #
+PRECIP_SNOW_DAILY_ID = "__precip_snow_daily"
+PRECIP_SNOW_DAILY_TZ = "Europe/Rome"
+PRECIP_SNOW_DAILY_SCHEMA = "meteorisk.precip_snow_daily/1"
+PRECIP_SNOW_DAILY_RAIN_SCALE = "precipitation_24h"
+PRECIP_SNOW_DAILY_SNOW_SCALE = "snow_solid"
+PRECIP_SNOW_DAILY_SNOW_MIN_MM = 0.05
+PRECIP_SNOW_DAILY_MIN_HOURS = 6.0
+PRECIP_SNOW_DAILY_STEP_EARLY_H = 3.0
+PRECIP_SNOW_DAILY_STEP_LATE_H = 6.0
+PRECIP_SNOW_DAILY_STEP_SWITCH_LEAD_H = 144.0
+DAILY_SECTORS = ("Nord", "Centro Tirreno", "Centro Adriatico", "Sud",
+                 "Sicilia", "Sardegna")
+DAILY_SECTOR_REGIONS = {
+    "Nord": frozenset({"Valle d'Aosta", "Piemonte", "Lombardia",
+                       "Trentino-Alto Adige", "Veneto",
+                       "Friuli-Venezia Giulia", "Liguria", "Emilia-Romagna"}),
+    "Centro Tirreno": frozenset({"Toscana", "Umbria", "Lazio"}),
+    "Centro Adriatico": frozenset({"Marche", "Abruzzo", "Molise"}),
+    "Sud": frozenset({"Campania", "Puglia", "Basilicata", "Calabria"}),
+    "Sicilia": frozenset({"Sicilia"}),
+    "Sardegna": frozenset({"Sardegna"}),
+}
+GEOGRAPHY_DIR = os.path.normpath(os.path.join(HERE, os.pardir, os.pardir,
+                                              "data", "geography"))
+_GEO_CACHE: dict = {}
+
+
+def is_daily_composite(var) -> bool:
+    """True for the daily-accumulation composite: rendered by the post-pass,
+    NEVER per frame."""
+    comp = composite_def(var)
+    return bool(comp and comp.get("kind") == "precip_snow_daily")
+
+
+def _tzinfo(name=PRECIP_SNOW_DAILY_TZ):
+    """ZoneInfo del fuso; ripiego dichiarato UTC+1 se manca tzdata."""
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo(str(name))
+    except Exception:
+        return _dt.timezone(_dt.timedelta(hours=1),
+                            "%s-fallback" % name)
+
+
+def _aware_elapsed_hours(a, b) -> float:
+    """Ore reali fra due datetime aware (converte in UTC: con lo stesso
+    tzinfo Python sottrarrebbe i wall-clock)."""
+    return ((b.astimezone(_dt.timezone.utc)
+             - a.astimezone(_dt.timezone.utc)).total_seconds() / 3600.0)
+
+
+def parse_valid_time_utc(value):
+    """``2026-12-29T03:00Z`` -> datetime UTC (None se non parsabile)."""
+    s = str(value or "").strip()
+    if not s:
+        return None
+    try:
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        t = _dt.datetime.fromisoformat(s)
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=_dt.timezone.utc)
+        return t.astimezone(_dt.timezone.utc)
+    except ValueError:
+        return None
+
+
+def local_day_overlaps(start_utc, end_utc, tz_name=PRECIP_SNOW_DAILY_TZ):
+    """Ripartisce ``[start_utc, end_utc)`` fra i giorni civili locali.
+
+    Ritorna ``[(date_iso, overlap_hours)]`` in ordine cronologico; le ore sono
+    REALI (conversione UTC, giorni DST da 23/25 h corretti).
+    """
+    if start_utc is None or end_utc is None or end_utc <= start_utc:
+        return []
+    tz = _tzinfo(tz_name)
+    cur = start_utc.astimezone(tz)
+    end = end_utc.astimezone(tz)
+    parts = []
+    guard = 0
+    while cur < end and guard < 1000:
+        guard += 1
+        nxt = _dt.datetime.combine(cur.date() + _dt.timedelta(days=1),
+                                   _dt.time(0, 0), tzinfo=tz)
+        seg_end = end if end < nxt else nxt
+        hours = _aware_elapsed_hours(cur, seg_end)
+        if hours > 0.0:
+            parts.append((cur.date().isoformat(), hours))
+        cur = seg_end
+    return parts
+
+
+def local_day_hours(date_iso, tz_name=PRECIP_SNOW_DAILY_TZ) -> float:
+    """Ore reali del giorno civile locale (24, 23 o 25 ai cambi d'ora)."""
+    tz = _tzinfo(tz_name)
+    d = _dt.date.fromisoformat(str(date_iso))
+    a = _dt.datetime.combine(d, _dt.time(0, 0), tzinfo=tz)
+    b = _dt.datetime.combine(d + _dt.timedelta(days=1), _dt.time(0, 0),
+                             tzinfo=tz)
+    return _aware_elapsed_hours(a, b)
+
+
+def ecmwf_step_hours(t_utc, ref_utc=None, prev_utc=None) -> float:
+    """Durata del passo ECMWF IFS che termina a ``t_utc``: 3 h fino a T+144,
+    poi 6 h (verificato: ``precipitation_6h`` = somma esatta degli ultimi 6 h).
+    Senza ``ref_utc`` ricade sulla differenza dal frame precedente."""
+    if t_utc is None:
+        return 0.0
+    if ref_utc is not None:
+        lead = (t_utc - ref_utc).total_seconds() / 3600.0
+        if lead > 0.0 and abs(lead - round(lead)) < 1e-6:
+            if lead <= PRECIP_SNOW_DAILY_STEP_SWITCH_LEAD_H + 1e-9:
+                return PRECIP_SNOW_DAILY_STEP_EARLY_H
+            return PRECIP_SNOW_DAILY_STEP_LATE_H
+    if prev_utc is not None:
+        d = (t_utc - prev_utc).total_seconds() / 3600.0
+        if d > 0.0:
+            return d
+    return 0.0
+
+
+def precip_snow_daily_step(precip, swe, snow_fraction, t850, t500, z1000,
+                           z850, z500, threshold=0.5, offset_m=500.0):
+    """Campi di UN PASSO per l'accumulo giornaliero (griglia sorgente).
+
+    * ``precip`` = precipitazione del passo (mm), NaN/negativi -> 0;
+    * ``snow_step`` = SWE dove ``snow_fraction >= threshold`` e SWE > 0;
+    * ``rain_step`` = ``precip - snow_step`` (conservativa: rain+snow = P);
+    * ``snow_mask`` booleana; ``snow_level`` = FL - offset (NaN se indefinita).
+    """
+    p = np.asarray(precip, dtype=np.float64)
+    p = np.where(np.isfinite(p) & (p > 0.0), p, 0.0)
+    sw = np.asarray(swe, dtype=np.float64)
+    sw = np.where(np.isfinite(sw) & (sw > 0.0), sw, 0.0)
+    sf = np.asarray(snow_fraction, dtype=np.float64)
+    sf = np.where(np.isfinite(sf), sf, 0.0)
+    mask = (sf >= float(threshold)) & (sw > 0.0)
+    snow = np.where(mask, sw, 0.0)
+    rain = p - snow
+    snow_level = snow_level_grid(t850, t500, z1000, z850, z500, offset_m)
+    return {"precip": p, "snow_step": snow, "rain_step": rain,
+            "snow_mask": mask, "snow_level": snow_level}
+
+
+def _new_day_accumulator(shape):
+    inf = np.full(shape, np.inf, dtype=np.float64)
+    return {
+        "rain": np.zeros(shape, dtype=np.float64),
+        "snow": np.zeros(shape, dtype=np.float64),
+        "ptotal": np.zeros(shape, dtype=np.float64),
+        "hours": 0.0,
+        "steps": [],
+        "snow_mask": np.zeros(shape, dtype=bool),
+        "snow_min_sl": inf.copy(),
+        "snow_sl_undefined": np.zeros(shape, dtype=bool),
+        "sl_min": inf.copy(),
+        "max_rate": np.zeros(shape, dtype=np.float64),
+        "max_snow_rate": np.zeros(shape, dtype=np.float64),
+    }
+
+
+def accumulate_precip_snow_daily(steps, tz_name=PRECIP_SNOW_DAILY_TZ,
+                                 min_day_hours=PRECIP_SNOW_DAILY_MIN_HOURS):
+    """Accumula i passi ``(valid_time, step_h, campi_di_precip_snow_daily_step)``
+    per giorno civile ``tz_name`` con ripartizione a sovrapposizione oraria.
+
+    Ritorna ``{"tz", "days": {date: accumulatore}, "omitted": [...]}``. I giorni
+    con meno di ``min_day_hours`` ore coperte (es. l'1 h finale del 13/01 nel run
+    completo) sono OMESSI e dichiarati in ``omitted``.
+    """
+    days = {}
+    for item in steps:
+        vt, step_h, f = item
+        t = parse_valid_time_utc(vt)
+        try:
+            sh = float(step_h)
+        except (TypeError, ValueError):
+            continue
+        if t is None or not np.isfinite(sh) or sh <= 0.0:
+            continue
+        t0 = t - _dt.timedelta(hours=sh)
+        for day, ov in local_day_overlaps(t0, t, tz_name):
+            w = ov / sh
+            if w <= 0.0:
+                continue
+            D = days.get(day)
+            if D is None:
+                shape = np.asarray(f["precip"]).shape
+                D = days[day] = _new_day_accumulator(shape)
+            p = np.asarray(f["precip"], dtype=np.float64)
+            snow_step = np.asarray(f["snow_step"], dtype=np.float64)
+            sl = np.asarray(f["snow_level"], dtype=np.float64)
+            mask = np.asarray(f["snow_mask"], dtype=bool)
+            fin = np.isfinite(sl)
+            D["rain"] += w * np.asarray(f["rain_step"], dtype=np.float64)
+            D["snow"] += w * snow_step
+            D["ptotal"] += w * p
+            D["hours"] += ov
+            D["steps"].append([vt, round(ov, 3)])
+            D["snow_mask"] |= mask
+            D["snow_min_sl"] = np.minimum(
+                D["snow_min_sl"], np.where(mask & fin, sl, np.inf))
+            D["snow_sl_undefined"] |= (mask & ~fin)
+            D["sl_min"] = np.minimum(D["sl_min"],
+                                     np.where(fin, sl, np.inf))
+            D["max_rate"] = np.maximum(D["max_rate"], p / sh)
+            D["max_snow_rate"] = np.maximum(D["max_snow_rate"],
+                                            snow_step / sh)
+    kept = {}
+    omitted = []
+    for day in sorted(days):
+        D = days[day]
+        exp = local_day_hours(day, tz_name)
+        D["expected_hours"] = exp
+        D["complete"] = bool(D["hours"] >= exp - 1e-6)
+        D["partial"] = not D["complete"]
+        if D["hours"] < float(min_day_hours) - 1e-9:
+            omitted.append({"date": day,
+                            "hours_covered": round(float(D["hours"]), 3),
+                            "reason": "hours_covered<%g" % float(min_day_hours)})
+            continue
+        kept[day] = D
+    return {"tz": tz_name, "days": kept, "omitted": omitted}
+
+
+# --- geografia per i settori (stesse 6 macro-aree ITALIA_AREAS del client) --- #
+def _ring_contains(ring, x, y):
+    c = False
+    n = len(ring)
+    j = n - 1
+    for i in range(n):
+        xi, yi = ring[i][0], ring[i][1]
+        xj, yj = ring[j][0], ring[j][1]
+        if ((yi > y) != (yj > y)) and (
+                x < (xj - xi) * (y - yi) / (yj - yi + 1e-30) + xi):
+            c = not c
+        j = i
+    return c
+
+
+def _poly_contains(part, x, y):
+    if not part:
+        return False
+    if not _ring_contains(part[0], x, y):
+        return False
+    for hole in part[1:]:
+        if _ring_contains(hole, x, y):
+            return False
+    return True
+
+
+def _load_dem():
+    """DEM 0,02 gradi (orography_it_0p05.json): (array metri, grid)."""
+    if "dem" in _GEO_CACHE:
+        return _GEO_CACHE["dem"]
+    path = os.path.join(GEOGRAPHY_DIR, "orography_it_0p05.json")
+    with open(path, "r", encoding="utf-8-sig") as fh:
+        o = json.load(fh)
+    g = o["grid"]
+    enc = o["encoding"]
+    raw = lzma.decompress(base64.b64decode(o["elevations_m"]))
+    arr = (np.frombuffer(raw, dtype=np.uint8)
+           .reshape(int(g["ny"]), int(g["nx"])).astype(np.float64)
+           * float(enc.get("scale_m", 1.0)))
+    _GEO_CACHE["dem"] = (arr, g)
+    return _GEO_CACHE["dem"]
+
+
+def _italy_geography():
+    """Poligoni provinciali con bbox -> indice settore; caricati una volta."""
+    if "sectors" in _GEO_CACHE:
+        return _GEO_CACHE["sectors"]
+    regions_path = os.path.join(GEOGRAPHY_DIR, "regions_data.json")
+    geo_path = os.path.join(GEOGRAPHY_DIR, "province_italiane.geojson")
+    with open(regions_path, "r", encoding="utf-8-sig") as fh:
+        regions = json.load(fh)
+    with open(geo_path, "r", encoding="utf-8-sig") as fh:
+        gj = json.load(fh)
+    region_to_sector = {}
+    for sec in DAILY_SECTORS:
+        for reg in DAILY_SECTOR_REGIONS[sec]:
+            region_to_sector[reg] = DAILY_SECTORS.index(sec)
+    sig_to_sector = {}
+    for item in regions or []:
+        if isinstance(item, dict) and item.get("sigla"):
+            sig_to_sector[item["sigla"]] = region_to_sector.get(item.get("region"))
+    polys = []
+    for feat in (gj.get("features") or []):
+        props = feat.get("properties") or {}
+        sec_idx = sig_to_sector.get(props.get("SIGLA"))
+        if sec_idx is None:
+            continue
+        geom = feat.get("geometry") or {}
+        t = geom.get("type")
+        c = geom.get("coordinates") or []
+        parts = [c] if t == "Polygon" else (c if t == "MultiPolygon" else [])
+        for part in parts:
+            if not part or not part[0]:
+                continue
+            ring = part[0]
+            xs = [p[0] for p in ring]
+            ys = [p[1] for p in ring]
+            polys.append(((min(xs), min(ys), max(xs), max(ys)), part, sec_idx))
+    _GEO_CACHE["sectors"] = polys
+    return polys
+
+
+def italy_sector_geometry(cgrid):
+    """Griglia settori (int16, -1 = non Italia) + DEM media per cella.
+
+    Il punto di ogni cella e' il centro (lat, lon) del grid del crop ``italia``;
+    dentro i poligoni delle province italiane -> provincia -> regione -> macro-area
+    (le stesse 6 di ``ITALIA_AREAS`` nel client: 220/87/44/96/44/42 = 533 celle).
+    """
+    key = (int(cgrid["nx"]), int(cgrid["ny"]),
+           round(float(cgrid["latMin"]), 4), round(float(cgrid["lonMin"]), 4),
+           round(float(cgrid["dx"]), 4), round(float(cgrid["dy"]), 4))
+    cached = _GEO_CACHE.get("grid", {}).get(key)
+    if cached is not None:
+        return cached
+    polys = _italy_geography()
+    ny, nx = int(cgrid["ny"]), int(cgrid["nx"])
+    dy, dx = float(cgrid["dy"]), float(cgrid["dx"])
+    lats = float(cgrid["latMin"]) + np.arange(ny, dtype=np.float64) * dy
+    lons = float(cgrid["lonMin"]) + np.arange(nx, dtype=np.float64) * dx
+    grid = np.full((ny, nx), -1, dtype=np.int16)
+    for j in range(ny):
+        y = float(lats[j])
+        for i in range(nx):
+            x = float(lons[i])
+            for (x0, y0, x1, y1), part, sec in polys:
+                if x < x0 or x > x1 or y < y0 or y > y1:
+                    continue
+                if _poly_contains(part, x, y):
+                    grid[j, i] = sec
+                    break
+    dem, g = _load_dem()
+    zmean = np.zeros((ny, nx), dtype=np.float64)
+    for j, lat in enumerate(lats):
+        for i, lon in enumerate(lons):
+            iy0 = max(0, int(round((lat - 0.125 - float(g["lat0"]))
+                                   / float(g["dlat"]))))
+            iy1 = min(int(g["ny"]), int(round((lat + 0.125 - float(g["lat0"]))
+                                              / float(g["dlat"]))))
+            ix0 = max(0, int(round((lon - 0.125 - float(g["lon0"]))
+                                   / float(g["dlon"]))))
+            ix1 = min(int(g["nx"]), int(round((lon + 0.125 - float(g["lon0"]))
+                                              / float(g["dlon"]))))
+            zmean[j, i] = float(dem[iy0:iy1, ix0:ix1].mean()) if (
+                iy1 > iy0 and ix1 > ix0) else 0.0
+    out = (grid, zmean, lats, lons)
+    _GEO_CACHE.setdefault("grid", {})[key] = out
+    return out
+
+
+def _round_or_none(value, nd=1):
+    try:
+        f = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not np.isfinite(f):
+        return None
+    return round(f, nd)
+
+
+def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
+                                reference_time=None, run_id=None, domain=None,
+                                region="italia", tz_name=PRECIP_SNOW_DAILY_TZ,
+                                files=None, snow_threshold=0.5,
+                                offset_m=500.0):
+    """Documento ``sectors.json``: per ogni giorno e ciascuna delle 6 aree, la
+    quota neve piu' bassa dove il modello da' neve (alt. DEM della cella piu'
+    bassa con neve + quota FL-500 li'), neve/pioggia accumulate, intensita' max.
+
+    Righe per TUTTI i giorni x 6 settori (campi neve null se non nevica).
+    """
+    days_sorted = sorted(acc["days"])
+    doc_days = []
+    rows = []
+    files = files or {}
+    for day in days_sorted:
+        D = acc["days"][day]
+        exp = float(D.get("expected_hours") or local_day_hours(day, tz_name))
+        finfo = files.get(day) or {}
+        doc_days.append({
+            "date": day,
+            "token": finfo.get("valid_time") or ("%sT00:00Z" % day),
+            "file": finfo.get("file") or ("%sT0000.webp" % day),
+            "hours_covered": round(float(D["hours"]), 2),
+            "expected_hours": round(exp, 2),
+            "partial": bool(D["partial"]),
+            "steps": list(D["steps"]),
+        })
+        rain = np.maximum(D["rain"], 0.0)
+        snow = D["snow"]
+        sl_snow = D["snow_min_sl"]
+        for si, sector in enumerate(DAILY_SECTORS):
+            m = (sector_grid == si)
+            n_cells = int(m.sum())
+            snow_here = m & (snow > 1e-6)
+            rain_here = m & (rain > 1e-6)
+            row = {
+                "date": day,
+                "sector": sector,
+                "hours_covered": round(float(D["hours"]), 2),
+                "partial": bool(D["partial"]),
+                "cells": n_cells,
+                "snow_cells": int(snow_here.sum()),
+                "rain_cells": int(rain_here.sum()),
+                "rain_mean_mm": _round_or_none(
+                    float(rain[m].mean()) if n_cells else 0.0, 2),
+                "rain_mm_area_total": _round_or_none(
+                    float(rain[m].sum()) if n_cells else 0.0, 1),
+                "snow_mm_area_total": _round_or_none(
+                    float(snow[m].sum()) if n_cells else 0.0, 1),
+                "max_snow_mm": _round_or_none(
+                    float(snow[m].max()) if n_cells else 0.0, 1),
+                "max_rain_mm": _round_or_none(
+                    float(rain[m].max()) if n_cells else 0.0, 1),
+                "max_rate_mm_h": _round_or_none(
+                    float(D["max_rate"][m].max()) if n_cells else 0.0, 2),
+                "max_snow_rate_mm_h": _round_or_none(
+                    float(D["max_snow_rate"][m].max()) if n_cells else 0.0, 2),
+                "snow_min_altitude_m": None,
+                "snow_min_alt_lat": None,
+                "snow_min_alt_lon": None,
+                "sl_min_on_snow_m": None,
+                "sl_med_on_snow_m": None,
+                "sl_min_at_lowest_snow_cell_m": None,
+                "lowest_snow_cell_dz_sl_minus_alt": None,
+                "snow_cells_sl_undefined": 0,
+                "sl_min_sector_all_m": None,
+            }
+            if n_cells:
+                sla = D["sl_min"][m]
+                sla = sla[np.isfinite(sla)]
+                if sla.size:
+                    row["sl_min_sector_all_m"] = int(round(float(sla.min())))
+            if snow_here.any():
+                zm = np.where(snow_here, dem_mean, np.inf)
+                jmin, imin = np.unravel_index(int(np.argmin(zm)), zm.shape)
+                alt = float(dem_mean[jmin, imin])
+                row["snow_min_altitude_m"] = int(round(alt))
+                row["snow_min_alt_lat"] = round(float(lats[jmin]), 2)
+                row["snow_min_alt_lon"] = round(float(lons[imin]), 2)
+                vals = sl_snow[snow_here]
+                vals = vals[np.isfinite(vals)]
+                if vals.size:
+                    row["sl_min_on_snow_m"] = int(round(float(vals.min())))
+                    row["sl_med_on_snow_m"] = int(round(float(np.median(vals))))
+                row["snow_cells_sl_undefined"] = int(
+                    (D["snow_sl_undefined"] & snow_here).sum())
+                vlow = float(sl_snow[jmin, imin])
+                if np.isfinite(vlow):
+                    row["sl_min_at_lowest_snow_cell_m"] = int(round(vlow))
+                    row["lowest_snow_cell_dz_sl_minus_alt"] = int(
+                        round(vlow - alt))
+            rows.append(row)
+    doc = {
+        "schema": PRECIP_SNOW_DAILY_SCHEMA,
+        "generated_at": _utcnow_iso(),
+        "timezone": tz_name,
+        "window": "local_day",
+        "snow_fraction_threshold": float(snow_threshold),
+        "snow_level_offset_m": float(offset_m),
+        "phase_rule": ("neve = SWE dove snow_fraction >= %.2f e SWE > 0; "
+                       "pioggia = precipitation - neve (conservativa); "
+                       "accumulo per sovrapposizione oraria del passo"
+                       % float(snow_threshold)),
+        "snow_level_rule": ("FL - %.0f m; per cella minimo fra i passi con neve "
+                            "del giorno; indefinita se T1000* <= 0 o nessun "
+                            "passaggio >0-><=0" % float(offset_m)),
+        "snow_min_altitude_rule": ("DEM media (orography_it_0p05.json) della "
+                                   "cella 0,25 gradi piu' bassa con neve nel "
+                                   "modello"),
+        "sectors": list(DAILY_SECTORS),
+        "sector_cell_counts": {s: int((sector_grid == i).sum())
+                               for i, s in enumerate(DAILY_SECTORS)},
+        "days": doc_days,
+        "omitted_days": list(acc.get("omitted") or []),
+        "rows": rows,
+    }
+    if reference_time:
+        doc["reference_time"] = reference_time
+    if run_id:
+        doc["run_id"] = run_id
+    if domain:
+        doc["domain"] = domain
+    if region:
+        doc["region"] = region
+    return doc
+
+
+def read_daily_steps_from_frames(domain_dir, frames, crop, reference_time=None,
+                                 threshold=0.5, offset_m=500.0,
+                                 fields=None):
+    """Legge i frame ``.om`` del manifest (solo il crop Italia) e prepara i
+    passi per ``accumulate_precip_snow_daily``.
+
+    Il passo e' quello del modello (3 h fino a T+144, poi 6 h) calcolato dal
+    ``reference_time``; un frame senza i campi (T+0) viene saltato ma la sua
+    posizione temporale resta (lo step successivo e' comunque 3 h).
+    """
+    comp = composite_def(PRECIP_SNOW_DAILY_ID) or {}
+    fld = tuple(fields or comp.get("fields") or ())
+    row0, row1 = int(crop["row0"]), int(crop["row1"])
+    col0, col1 = int(crop["col0"]), int(crop["col1"])
+    sl = (slice(row0, row1), slice(col0, col1))
+    ref_utc = parse_valid_time_utc(reference_time) if reference_time else None
+    ordered = sorted(
+        [fr for fr in (frames or [])
+         if isinstance(fr, dict) and fr.get("valid_time") and fr.get("file")],
+        key=lambda fr: str(fr["valid_time"]))
+    steps = []
+    prev_utc = None
+    for fr in ordered:
+        vt = str(fr["valid_time"])
+        t = parse_valid_time_utc(vt)
+        if t is None:
+            continue
+        step_h = ecmwf_step_hours(t, ref_utc, prev_utc)
+        prev_utc = t
+        if step_h <= 0.0:
+            continue
+        path = os.path.join(domain_dir, str(fr["file"]))
+        if not os.path.isfile(path):
+            continue
+        reader = OmFileReader(path)
+        try:
+            names = set(frame_array_names(reader))
+            if not all(f in names for f in fld):
+                continue
+            arrs = {}
+            for f in fld:
+                child = reader.get_child_by_name(f)
+                arrs[f] = np.asarray(child.read_array(sl), dtype=np.float64)
+        finally:
+            try:
+                reader.close()
+            except Exception:
+                pass
+        f = precip_snow_daily_step(
+            arrs["precipitation"], arrs["snowfall_water_equivalent"],
+            arrs["snow_fraction"], arrs["temperature_850hPa"],
+            arrs["temperature_500hPa"],
+            arrs["geopotential_height_1000hPa"],
+            arrs["geopotential_height_850hPa"],
+            arrs["geopotential_height_500hPa"],
+            threshold=threshold, offset_m=offset_m)
+        steps.append((vt, step_h, f))
+    return steps
+
+
+def render_precip_snow_daily_pass(domain_dir, out_root, region, domain, run_id,
+                                  frames, crop, scales, quality, lossless,
+                                  method, reference_time=None, font_px=None,
+                                  min_day_hours=PRECIP_SNOW_DAILY_MIN_HOURS,
+                                  tz_name=PRECIP_SNOW_DAILY_TZ):
+    """Post-pass del composito giornaliero ``__precip_snow_daily``.
+
+    Scrive ``<out>/<region>/<domain>/runs/<run>/__precip_snow_daily/``:
+    un WebP per giorno civile Europe/Rome (token ``YYYY-MM-DDT0000``),
+    ``sectors.json`` (schema ``meteorisk.precip_snow_daily/1``) e ritorna i
+    record per il manifest della variabile. Non scrive ``latest.json``: lo fa
+    ``emit_manifests`` con l'unione dei record.
+    """
+    comp = COMPOSITE_VARS[PRECIP_SNOW_DAILY_ID]
+    t0 = time.perf_counter()
+    threshold = float(comp.get("snow_fraction_threshold", 0.5))
+    offset_m = float(comp.get("snow_level_offset_m", 500.0))
+    steps = read_daily_steps_from_frames(
+        domain_dir, frames, crop, reference_time=reference_time,
+        threshold=threshold, offset_m=offset_m)
+    t_read = time.perf_counter()
+    acc = accumulate_precip_snow_daily(steps, tz_name=tz_name,
+                                       min_day_hours=min_day_hours)
+    t_acc = time.perf_counter()
+    base = {"records": [], "omitted": list(acc.get("omitted") or []),
+            "sectors_doc": None, "sectors_bytes": 0, "webp_bytes": 0,
+            "steps": len(steps), "contour": {},
+            "timings": {"read_s": round(t_read - t0, 3),
+                        "accumulate_s": round(t_acc - t_read, 3),
+                        "render_s": 0.0, "sectors_s": 0.0,
+                        "total_s": round(t_acc - t0, 3)}}
+    if not acc["days"]:
+        return base
+    lk_rain = make_lookup(scales, comp.get("palette") or comp["raster"],
+                          "light")
+    lk_snow = make_lookup(scales, comp["snow_scale"], "light")
+    if lk_rain is None or lk_snow is None:
+        raise RuntimeError(
+            "scale mancanti per %s: %r / %r"
+            % (PRECIP_SNOW_DAILY_ID, comp.get("palette"), comp["snow_scale"]))
+    vdir = _theme_var_dir(out_root, region, domain, PRECIP_SNOW_DAILY_ID,
+                          "light", run_id)
+    os.makedirs(vdir, exist_ok=True)
+    _prune_legacy_theme_dirs(out_root, region, domain, PRECIP_SNOW_DAILY_ID)
+    resample = crop["resample"]
+    cgrid = crop["grid"]
+    cscale = crop["scale"]
+    base_font = int(font_px or COMPOSITE_LABEL_FONT_PX)
+    label_unit = str(comp.get("label_unit") or " m")
+    records = []
+    files_map = {}
+    contour_tel = {}
+    total_bytes = 0
+    for day in sorted(acc["days"]):
+        D = acc["days"][day]
+        rain = np.maximum(D["rain"], 0.0).astype(np.float32)
+        snow = np.maximum(D["snow"], 0.0).astype(np.float32)
+        mask = (snow > PRECIP_SNOW_DAILY_SNOW_MIN_MM).astype(np.float32)
+        r_out = resample(rain)
+        s_out = resample(snow)
+        m_out = resample(mask)
+        rgba = np.where((m_out >= 0.5)[:, :, None], lk_snow(s_out),
+                        lk_rain(r_out)).astype(np.uint8)
+        sl_field = np.where(np.isfinite(D["sl_min"]), D["sl_min"], np.nan)
+        day_stats = {}
+
+        def _draw_ov(draw, ss, _sl=sl_field, _rgba=rgba, _st=day_stats):
+            _draw_snow_level_contours(
+                draw, _sl, cgrid, cscale, ss=ss, font_px=base_font,
+                bg_rgba=_rgba, label_unit=label_unit, stats=_st)
+
+        rgba = _apply_overlay(rgba, _draw_ov)
+        token = "%sT00:00Z" % day
+        fname = valid_time_to_filename(token) + ".webp"
+        wpath = os.path.join(vdir, fname)
+        size = save_webp(rgba, wpath, quality, lossless, method)
+        total_bytes += size
+        rec = {"file": fname, "valid_time": token, "bytes": size,
+               "date": day,
+               "hours_covered": round(float(D["hours"]), 2),
+               "expected_hours": round(float(D["expected_hours"]), 2),
+               "partial": bool(D["partial"])}
+        records.append(rec)
+        files_map[day] = rec
+        contour_tel[day] = {
+            "levels": len(day_stats.get("levels") or []),
+            "labels": len(day_stats.get("labels") or []),
+            "missing_levels": [int(x) for x in
+                               (day_stats.get("missing_levels") or [])],
+        }
+    t_webp = time.perf_counter()
+    sectors_doc = None
+    sectors_bytes = 0
+    try:
+        sector_grid, dem_mean, lats, lons = italy_sector_geometry(cgrid)
+        sectors_doc = build_daily_sector_document(
+            acc, sector_grid, dem_mean, lats, lons,
+            reference_time=reference_time, run_id=run_id, domain=domain,
+            region=region, tz_name=tz_name, files=files_map,
+            snow_threshold=threshold, offset_m=offset_m)
+        write_json(os.path.join(vdir, "sectors.json"), sectors_doc)
+        sectors_bytes = os.path.getsize(os.path.join(vdir, "sectors.json"))
+    except Exception as exc:
+        print("  ! %s: sectors.json non calcolato (%s)"
+              % (PRECIP_SNOW_DAILY_ID, exc), file=sys.stderr)
+        sectors_doc = None
+    t_end = time.perf_counter()
+    return {"records": records, "omitted": list(acc.get("omitted") or []),
+            "sectors_doc": sectors_doc, "sectors_bytes": sectors_bytes,
+            "webp_bytes": total_bytes, "steps": len(steps),
+            "contour": contour_tel,
+            "timings": {"read_s": round(t_read - t0, 3),
+                        "accumulate_s": round(t_acc - t_read, 3),
+                        "render_s": round(t_webp - t_acc, 3),
+                        "sectors_s": round(t_end - t_webp, 3),
+                        "total_s": round(t_end - t0, 3)}}
 
 
 # --------------------------------------------------------------------------- #
@@ -1661,8 +2701,11 @@ COMPOSITE_VARS = {
     },
     # 1.3.1.15 - "Piogge previste": pioggia liquida (palette precipitation) +
     # neve solida (palette snow_solid, viola/lavanda) + isolinee di quota neve
-    # (FL - 500 m) ogni 500 m con etichette "NNNN m". Legge gli 8 campi dallo
-    # stesso frame .om di ECMWF; solo dominio ecmwf_ifs025, solo regione italia.
+    # (FL - 500 m) ogni 100 m (maggiori ogni 500 m, etichette garantite; fino
+    # alla 1.3.2.16 erano ogni 500 m senza ripiego: l'etichetta piu' bassa
+    # restava 1000/1500 m anche con quota 654 m) con etichette "NNNN m". Legge
+    # gli 8 campi dallo stesso frame .om di ECMWF; solo dominio ecmwf_ifs025,
+    # solo regione italia.
     "__precip_snowlevel": {
         "kind": "precip_snowlevel",
         "raster": "precipitation",
@@ -1681,18 +2724,77 @@ COMPOSITE_VARS = {
         "snow_level_offset_m": 500.0,
         "isobar_color": (255, 255, 255, int(round(CONTOUR_ALPHA * 255.0))),
         "isobar_casing": (15, 23, 42, 150),
-        "isobar_interval": {"default": 500.0},
+        "isobar_interval": {"default": SNOW_LEVEL_STEP_M},
+        "isobar_major_interval": SNOW_LEVEL_MAJOR_INTERVAL_M,
+        "isobar_min_level": SNOW_LEVEL_MIN_M,
         "isobar_unit": "m",
         "label_unit": " m",
         "strict_labels": True,
+        "level_rule": SNOW_LEVEL_POLICY,
         "extra_scales": ("snow_solid",),
         "digest_style": {
             "snow_fraction_threshold": 0.5,
             "snow_level_offset_m": 500.0,
-            "isobar_interval": 500.0,
+            "isobar_interval": SNOW_LEVEL_STEP_M,
+            "isobar_major_interval": SNOW_LEVEL_MAJOR_INTERVAL_M,
+            "isobar_min_level": SNOW_LEVEL_MIN_M,
+            "label_minor_font_px": SNOW_LEVEL_FONT_MINOR_PX,
+            "label_major_font_px": SNOW_LEVEL_FONT_MAJOR_PX,
+            "label_policy": SNOW_LEVEL_POLICY,
             "isobar_color": [255, 255, 255],
             "isobar_casing": [15, 23, 42, 150],
             "label_unit": " m",
+        },
+    },
+    # 1.3.2.x - "Piogge previste" GIORNALIERO: un WebP per giorno civile
+    # Europe/Rome (pioggia accumulata mm/24h con palette precipitation_24h,
+    # neve accumulata mm con snow_solid, isolinee della quota neve minima del
+    # giorno) + sectors.json (quota neve minima per le 6 macro-aree). NON si
+    # disegna per frame: e' un post-pass (render_precip_snow_daily_pass) dopo
+    # il ciclo dei frame; gate ecmwf_ifs025 + italia.
+    "__precip_snow_daily": {
+        "kind": "precip_snow_daily",
+        "raster": "precipitation",
+        "palette": PRECIP_SNOW_DAILY_RAIN_SCALE,
+        "fields": (
+            "precipitation",
+            "snowfall_water_equivalent",
+            "snow_fraction",
+            "temperature_850hPa",
+            "temperature_500hPa",
+            "geopotential_height_1000hPa",
+            "geopotential_height_850hPa",
+            "geopotential_height_500hPa",
+        ),
+        "snow_scale": PRECIP_SNOW_DAILY_SNOW_SCALE,
+        "snow_fraction_threshold": 0.5,
+        "snow_level_offset_m": 500.0,
+        "isobar_color": (255, 255, 255, int(round(CONTOUR_ALPHA * 255.0))),
+        "isobar_casing": (15, 23, 42, 150),
+        "isobar_interval": {"default": SNOW_LEVEL_STEP_M},
+        "isobar_major_interval": SNOW_LEVEL_MAJOR_INTERVAL_M,
+        "isobar_min_level": SNOW_LEVEL_MIN_M,
+        "isobar_unit": "m",
+        "label_unit": " m",
+        "strict_labels": True,
+        "level_rule": SNOW_LEVEL_POLICY,
+        "daily_timezone": PRECIP_SNOW_DAILY_TZ,
+        "daily_window": "local_day",
+        "daily_min_hours": PRECIP_SNOW_DAILY_MIN_HOURS,
+        "daily_snow_min_mm": PRECIP_SNOW_DAILY_SNOW_MIN_MM,
+        "extra_scales": ("snow_solid",),
+        "digest_style": {
+            "kind": "precip_snow_daily",
+            "snow_fraction_threshold": 0.5,
+            "snow_level_offset_m": 500.0,
+            "rain_scale": PRECIP_SNOW_DAILY_RAIN_SCALE,
+            "snow_scale": PRECIP_SNOW_DAILY_SNOW_SCALE,
+            "snow_min_mm": PRECIP_SNOW_DAILY_SNOW_MIN_MM,
+            "timezone": PRECIP_SNOW_DAILY_TZ,
+            "isobar_interval": SNOW_LEVEL_STEP_M,
+            "isobar_major_interval": SNOW_LEVEL_MAJOR_INTERVAL_M,
+            "label_unit": " m",
+            "phase_rule": "snow=SWE if sf>=0.5; rain=P-snow",
         },
     },
 }
@@ -3070,7 +4172,7 @@ def _overlay_drawer(sub, cgrid, scale, variant, interval, placed,
                     contour_casing=None, contour_bg=None, contour_casing_px=None,
                     label_ink=None, label_halo=None, label_halo_px=None,
                     smooth_joins=False, label_pad_px=None, label_gap_px=None,
-                    label_unit=None):
+                    label_unit=None, snow_levels=False, snow_stats=None):
     """Build the draw callback of the overlay (isolines + wind arrows).
 
     ``sub`` is the data-grid field (for the isolines), ``speed_out``/
@@ -3087,7 +4189,16 @@ def _overlay_drawer(sub, cgrid, scale, variant, interval, placed,
     overrides (see ``COMPOSITE_DISC_STYLE``).
     """
     def _draw(draw, ss):
-        if interval is not None:
+        if interval is not None and snow_levels:
+            # "Piogge previste": isolinee quota neve ogni 100 m (maggiori 500)
+            # con etichette prioritarie + ripiego esaustivo. Solo questo ramo:
+            # le altre variabili restano su _draw_contours (byte identici).
+            _draw_snow_level_contours(
+                draw, sub, cgrid, scale, variant, interval, ss=ss,
+                placed=placed, font_px=font_px, clip_circle=clip_circle,
+                bg_rgba=contour_bg, label_unit=label_unit or " m",
+                stats=snow_stats)
+        elif interval is not None:
             _draw_contours(draw, sub, cgrid, scale, variant, interval,
                            ss=ss, placed=placed, force_labels=force_labels,
                            font_px=font_px, clip_circle=clip_circle,
@@ -3683,6 +4794,13 @@ def _render_var_task(payload) -> dict:
     comp = composite_def(var)
     anom = anomaly_def(var)
     palette = palette_var(var)
+    snow_telemetry = {}
+
+    # Il composito giornaliero NON e' per-frame: lo produce il post-pass
+    # (render_precip_snow_daily_pass) con l'accumulo su tutti i frame.
+    if is_daily_composite(var):
+        return {"var": var, "valid_time": valid_time,
+                "skip": "daily_post_pass"}
 
     if var not in st["lookups"]:
         st["lookups"][var] = make_lookup(scales, palette, "light")
@@ -3922,6 +5040,7 @@ def _render_var_task(payload) -> dict:
                 else:
                     font_r = max(int(font_r or LABEL_FONT_PX),
                                  COMPOSITE_LABEL_FONT_PX)
+            snow_stats = {} if comp_kind == "precip_snowlevel" else None
             rgba = _apply_overlay(rgba, _overlay_drawer(
                 iso_sub, overlay_grid, overlay_scale,
                 variant, interval_r, [], force_labels=force_labels,
@@ -3946,8 +5065,18 @@ def _render_var_task(payload) -> dict:
                 contour_bg=(rgba if (comp and (style is None or bool(
                     style.get("adaptive_labels")))) else None),
                 label_unit=((style or comp).get("label_unit")
-                            if comp else None)),
+                            if comp else None),
+                snow_levels=(comp_kind == "precip_snowlevel"),
+                snow_stats=snow_stats),
                 ss=POLAR_OVERLAY_SUPERSAMPLE if polar else None)
+            if snow_stats is not None:
+                snow_telemetry[rname] = {
+                    "levels": len(snow_stats.get("levels") or []),
+                    "labels": len(snow_stats.get("labels") or []),
+                    "missing_levels": [int(x) for x in
+                                       (snow_stats.get("missing_levels") or [])],
+                    "overlaps": int(snow_stats.get("overlaps") or 0),
+                }
             if mask is not None:
                 # The overlay (isolines/labels/arrows) is composited on the full
                 # square: reapply the disc mask so alpha stays EXACTLY 0 outside
@@ -3964,8 +5093,11 @@ def _render_var_task(payload) -> dict:
         files.append({"region": rname, "file": base_name + ".webp",
                       "bytes": size})
 
-    return {"var": var, "valid_time": valid_time, "unit": unit,
-            "files": files, "dir_error": dir_error}
+    result = {"var": var, "valid_time": valid_time, "unit": unit,
+              "files": files, "dir_error": dir_error}
+    if snow_telemetry:
+        result["snow_telemetry"] = snow_telemetry
+    return result
 
 
 def _run_var_tasks(executor, payloads: list):
@@ -4287,6 +5419,9 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
     already = 0
     frames_done = 0
     hatch_missing = set()   # (dominio, variabile) gia' segnalate: log una volta
+    # Telemetria delle etichette del composito quota neve (per-frame, sommata).
+    _snow_tel = {"frames": 0, "levels": 0, "labels": 0, "missing": 0,
+                 "overlaps": 0, "missing_frames": 0, "examples": []}
     bytes_written = 0
     # Contatori del lavoro incrementale, nella chiave (regione, variabile,
     # frame): una "cella" e' un file potenzialmente da scrivere. Servono a
@@ -4423,6 +5558,8 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
     # incrementale) con quelli resi in questo giro; un blocco non cancella
     # mai un frame precedente. La scrittura e' atomica (write_json).
     # ------------------------------------------------------------------
+    daily_meta = None      # esito del post-pass __precip_snow_daily (sotto)
+
     def emit_manifests(is_final=True):
         """Scrive i manifest per-variabile per i frame resi FINO A ORA."""
         generated_at = _utcnow_iso()
@@ -4522,6 +5659,52 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                                 "isobar_unit": _comp.get("isobar_unit", "m"),
                                 "isobar_interval":
                                     contour_interval_for(var, rname),
+                                "isobar_major_interval":
+                                    _comp.get("isobar_major_interval",
+                                              SNOW_LEVEL_MAJOR_INTERVAL_M),
+                                "isobar_min_level":
+                                    _comp.get("isobar_min_level",
+                                              SNOW_LEVEL_MIN_M),
+                                "level_rule": _comp.get("level_rule",
+                                                        SNOW_LEVEL_POLICY),
+                                "label_unit": str(
+                                    _comp.get("label_unit") or "").strip(),
+                                "raster_labels": False,
+                                "label_font_px": _comp_label_font,
+                                "label_minor_font_px":
+                                    SNOW_LEVEL_FONT_MINOR_PX,
+                                "regions": sorted(
+                                    COMPOSITE_REGIONS.get(var, ())),
+                                "domains": sorted(
+                                    COMPOSITE_DOMAINS.get(var, ())),
+                            }
+                        elif _comp.get("kind") == "precip_snow_daily":
+                            _dmeta = daily_meta or {}
+                            _partial = [r.get("date") or r.get("valid_time")
+                                        for r in merged_recs
+                                        if r.get("partial")]
+                            vmanifest["composite"] = {
+                                "kind": "precip_snow_daily",
+                                "raster": _comp["raster"],
+                                "rain_scale": _comp.get("palette")
+                                              or _comp["raster"],
+                                "snow_scale": _comp["snow_scale"],
+                                "snow_fraction_threshold":
+                                    _comp["snow_fraction_threshold"],
+                                "snow_level_offset_m":
+                                    _comp["snow_level_offset_m"],
+                                "snow_min_mm":
+                                    _comp.get("daily_snow_min_mm",
+                                              PRECIP_SNOW_DAILY_SNOW_MIN_MM),
+                                "fields": list(_comp["fields"]),
+                                "isobar_unit": _comp.get("isobar_unit", "m"),
+                                "isobar_interval":
+                                    contour_interval_for(var, rname),
+                                "isobar_major_interval":
+                                    _comp.get("isobar_major_interval",
+                                              SNOW_LEVEL_MAJOR_INTERVAL_M),
+                                "level_rule": _comp.get("level_rule",
+                                                        SNOW_LEVEL_POLICY),
                                 "label_unit": str(
                                     _comp.get("label_unit") or "").strip(),
                                 "raster_labels": False,
@@ -4530,6 +5713,49 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                                     COMPOSITE_REGIONS.get(var, ())),
                                 "domains": sorted(
                                     COMPOSITE_DOMAINS.get(var, ())),
+                            }
+                            # Per il giornaliero il conteggio e' in GIORNI:
+                            # expected_frames = giorni pubblicati; complete =
+                            # nessun giorno DOPO il primo e' partial (il primo
+                            # giorno di una run e' parziale per costruzione:
+                            # un run 00Z copre dalle 00Z, cioe' manca la prima
+                            # ora locale). I manifest orari restano gli 85 frame.
+                            _sorted_recs = sorted(
+                                merged_recs,
+                                key=lambda r: str(r.get("valid_time") or ""))
+                            _later_partial = [
+                                r.get("date") or r.get("valid_time")
+                                for _i, r in enumerate(_sorted_recs)
+                                if _i > 0 and r.get("partial")]
+                            vmanifest["expected_frames"] = len(merged_recs)
+                            vmanifest["complete"] = (bool(_sorted_recs)
+                                                     and not _later_partial)
+                            vmanifest["daily"] = {
+                                "schema": PRECIP_SNOW_DAILY_SCHEMA,
+                                "timezone": _comp.get("daily_timezone",
+                                                      PRECIP_SNOW_DAILY_TZ),
+                                "window": _comp.get("daily_window",
+                                                    "local_day"),
+                                "sectors_file": "sectors.json",
+                                "days": len(merged_recs),
+                                "days_partial": _partial,
+                                "omitted_days": list(_dmeta.get("omitted")
+                                                     or []),
+                                "phase_rule": (
+                                    "neve = SWE dove snow_fraction >= 0.5 e "
+                                    "SWE > 0; pioggia = precipitation - neve "
+                                    "(conservativa); accumulo per "
+                                    "sovrapposizione oraria del passo"),
+                                "token_rule": (
+                                    "valid_time = YYYY-MM-DDT00:00Z e' "
+                                    "l'etichetta del giorno civile locale "
+                                    "(finestra 00-24 Europe/Rome)"),
+                                "rain_scale": _comp.get("palette")
+                                              or _comp["raster"],
+                                "snow_scale": _comp["snow_scale"],
+                                "sector_areas": list(DAILY_SECTORS),
+                                "sectors_cells": (
+                                    _dmeta.get("sector_cell_counts") or {}),
                             }
                         else:
                             vmanifest["composite"] = {
@@ -4678,7 +5904,10 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                 _base = os.path.join(out_root, _rname, domain)
                 for _dirpath, _dirnames, _filenames in os.walk(_base):
                     for _name in _filenames:
-                        if _name.lower().endswith(".webp"):
+                        # Anche i .json di variabile (sectors.json del
+                        # giornaliero): i latest.json sono comunque sempre
+                        # staggiati dal publisher, gli altri JSON no.
+                        if _name.lower().endswith((".webp", ".json")):
                             publish_list.append(os.path.join(_dirpath, _name))
             publish_list.sort()
         if publish_list:
@@ -4795,10 +6024,11 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                     pass
 
             names = [v for v in requested
-                     if (v in present
-                         or (composite_ready(v, present)
-                             and composite_allowed(v, domain))
-                         or (v in anom_here and anomaly_ready(v, present)))] \
+                     if not is_daily_composite(v)
+                     and (v in present
+                          or (composite_ready(v, present)
+                              and composite_allowed(v, domain))
+                          or (v in anom_here and anomaly_ready(v, present)))] \
                 if requested else present
             # I compositi NON esistono nel frame: sono il prodotto di due campi
             # dello stesso frame. Quando `--vars` non e' passato (la pipeline
@@ -4812,6 +6042,10 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
             names = list(names)
             if not args.vars:
                 for _cid in COMPOSITE_VARS:
+                    # Il giornaliero NON e' un file per frame: lo produce il
+                    # post-pass dopo il ciclo (is_daily_composite).
+                    if is_daily_composite(_cid):
+                        continue
                     if (_cid not in names and composite_ready(_cid, present)
                             and composite_allowed(_cid, domain)
                             and _allowed_regions(_cid)):
@@ -4918,6 +6152,19 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                 handled.add(var)
                 if res.get("dir_error"):
                     print("  ! %s" % res["dir_error"], file=sys.stderr)
+                if res.get("snow_telemetry"):
+                    for _tel in res["snow_telemetry"].values():
+                        _snow_tel["frames"] += 1
+                        _snow_tel["levels"] += int(_tel.get("levels") or 0)
+                        _snow_tel["labels"] += int(_tel.get("labels") or 0)
+                        _snow_tel["overlaps"] += int(_tel.get("overlaps") or 0)
+                        _miss = _tel.get("missing_levels") or []
+                        _snow_tel["missing"] += len(_miss)
+                        if _miss:
+                            _snow_tel["missing_frames"] += 1
+                            if len(_snow_tel["examples"]) < 10:
+                                _snow_tel["examples"].append(
+                                    [item["valid_time"], _miss])
                 if var not in var_meta:
                     var_meta[var] = res.get("unit")
                 for rec in res["files"]:
@@ -5000,6 +6247,96 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
         if executor is not None:
             executor.shutdown(wait=True, cancel_futures=True)
             executor = None
+
+    # ------------------------------------------------------------------
+    # POST-PASS __precip_snow_daily: accumulo giornaliero Europe/Rome,
+    # WebP per giorno + sectors.json (quota neve minima per macro-area).
+    # Gira DOPO il ciclo dei frame (l'accumulo e' cross-frame) e prima
+    # dell'emit_manifests finale, cosi' i record entrano nel manifest.
+    # Incrementale: si salta SOLO se nessun frame orario e' stato reso in
+    # questo giro e i giornalieri pubblicati sono gia' riusabili (stesso
+    # digest/palette); altrimenti si ricalcola tutto (~5 s per 12-15 giorni).
+    # ------------------------------------------------------------------
+    _daily_reuse = False
+    if incremental:
+        _dstate = var_state.get(("italia", PRECIP_SNOW_DAILY_ID)) or {}
+        _daily_reuse = bool(_dstate.get("reuse"))
+    _want_daily = (not args.vars) or (PRECIP_SNOW_DAILY_ID in args.vars)
+    if (incremental and _daily_reuse and frames_done == 0 and not args.vars):
+        _want_daily = False
+    if _want_daily:
+        _daily_comp = composite_def(PRECIP_SNOW_DAILY_ID) or {}
+        _daily_crop = crops.get("italia")
+        if (_daily_comp and _daily_crop is not None
+                and _daily_crop.get("kind") != "polar"
+                and composite_allowed(PRECIP_SNOW_DAILY_ID, domain, "italia")
+                and _scale_variant(scales, palette_var(PRECIP_SNOW_DAILY_ID),
+                                   "light") is not None
+                and _scale_variant(scales, _daily_comp.get("snow_scale"),
+                                   "light") is not None):
+            _all_frames = manifest.get("frames") or []
+            try:
+                _dres = render_precip_snow_daily_pass(
+                    domain_dir, out_root, "italia", domain, run_id,
+                    _all_frames, _daily_crop, scales, args.quality,
+                    args.lossless, args.method,
+                    reference_time=reference_time,
+                    font_px=max(int(_daily_crop.get("font_px") or LABEL_FONT_PX),
+                                COMPOSITE_LABEL_FONT_PX))
+                _daily_vdir = _theme_var_dir(out_root, "italia", domain,
+                                             PRECIP_SNOW_DAILY_ID, "light",
+                                             run_id)
+                _records = _dres.get("records") or []
+                for _rec in _records:
+                    var_frames["italia"].setdefault(
+                        PRECIP_SNOW_DAILY_ID, {}).setdefault(
+                            "light", []).append(_rec)
+                    block_files.add(os.path.join(_daily_vdir, _rec["file"]))
+                if _dres.get("sectors_doc") is not None:
+                    block_files.add(os.path.join(_daily_vdir, "sectors.json"))
+                var_meta[PRECIP_SNOW_DAILY_ID] = "mm"
+                daily_meta = {
+                    "records": _records,
+                    "omitted": _dres.get("omitted") or [],
+                    "sector_cell_counts": (
+                        (_dres.get("sectors_doc") or {}).get(
+                            "sector_cell_counts") or {}),
+                }
+                if _records:
+                    _n_part = sum(1 for r in _records if r.get("partial"))
+                    print("  [daily] %s: %d giorni (%d parziali), %d B webp, "
+                          "%d B sectors.json, %d passi, tempi %s"
+                          % (PRECIP_SNOW_DAILY_ID, len(_records), _n_part,
+                             int(_dres.get("webp_bytes") or 0),
+                             int(_dres.get("sectors_bytes") or 0),
+                             int(_dres.get("steps") or 0),
+                             _dres.get("timings")))
+                    _ctel = _dres.get("contour") or {}
+                    _n_lab = sum(1 for v in _ctel.values() if v.get("labels"))
+                    _miss = sorted({int(m) for v in _ctel.values()
+                                    for m in (v.get("missing_levels") or [])})
+                    print("  [daily] isolinee quota neve: %d/%d giorni con "
+                          "etichette, livelli mancanti %s"
+                          % (_n_lab, len(_records), _miss or "-"))
+                    bytes_written += int(_dres.get("webp_bytes") or 0) + int(
+                        _dres.get("sectors_bytes") or 0)
+            except Exception:
+                print("  ! %s: post-pass giornaliero fallito (i WebP orari "
+                      "restano validi):" % PRECIP_SNOW_DAILY_ID,
+                      file=sys.stderr)
+                traceback.print_exc()
+
+    if _snow_tel["frames"]:
+        print("  [snowlevel] __precip_snowlevel: %d frame, %d livelli, %d "
+              "etichette (%.1f/frame), %d livelli senza etichetta in %d frame, "
+              "%d sovrapposizioni%s"
+              % (_snow_tel["frames"], _snow_tel["levels"],
+                 _snow_tel["labels"],
+                 _snow_tel["labels"] / float(_snow_tel["frames"]),
+                 _snow_tel["missing"], _snow_tel["missing_frames"],
+                 _snow_tel["overlaps"],
+                 ("; es. " + str(_snow_tel["examples"][:5]))
+                 if _snow_tel["examples"] else ""))
 
     if not any(var_frames[r] for r in var_frames):
         if incremental and not skipped:

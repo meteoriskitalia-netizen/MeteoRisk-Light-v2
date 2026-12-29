@@ -250,6 +250,14 @@ MERGE_RULE = ("per ogni valid_time vince la run con reference_time piu' recente 
 # coprono l'anticipo con cui una run puo' essere resa rispetto al suo
 # reference_time senza lasciare scoperto l'istante della run stessa.
 DEFAULT_KEEP_PAST_HOURS = 3.0
+# Variabili il cui ``valid_time`` e' un'ETICHETTA DI GIORNO (non l'inizio di
+# una finestra oraria): il composito giornaliero "__precip_snow_daily" ha
+# token ``YYYY-MM-DDT00:00Z`` = giorno civile Europe/Rome (finestra 00-24
+# locali). La potatura della testa (``valid_time < reference_time - 3 h``)
+# NON va applicata: su una run 12Z il giorno corrente (token 00:00Z) verrebbe
+# scartato anche se e' il giorno appena iniziato. Restano nella timeline tutti
+# i giorni del manifest.
+DAILY_VARIABLE_IDS = frozenset({"__precip_snow_daily"})
 
 # Valore STRINGA che il client (fmRegionProjection, 1.2.4.27+) riconosce per il
 # disco polare stereografico. Qualunque altro valore, o l'assenza della chiave,
@@ -716,7 +724,7 @@ def merge_domain(domain: str, runs: list, max_runs: int, exists=None,
         if not winners:
             continue
         timeline = [winners[vt] for vt in sorted(winners, key=_valid_time_sort_key)]
-        if cutoff is not None:
+        if cutoff is not None and var not in DAILY_VARIABLE_IDS:
             # Potatura della TESTA. Un valid_time non parsabile resta: non c'e'
             # prova che sia anteriore al cutoff (e l'ordinamento lo mette in
             # coda, non in testa).
