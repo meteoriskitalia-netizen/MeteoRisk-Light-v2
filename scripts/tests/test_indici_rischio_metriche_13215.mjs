@@ -86,7 +86,7 @@ function extractVar(s, name) {
 }
 
 // ======================= A) STATICI =========================================
-ok('A1: versione 1.3.2.17 (BUILD 280) attiva nel file pubblicato', APP_VER === '1.3.2.17', APP_VER);
+ok('A1: versione 1.3.2.18 (BUILD 281) attiva nel file pubblicato', APP_VER === '1.3.2.18', APP_VER);
 {
   const m = src.match(/<select id="metric-select"[\s\S]*?<\/select>/);
   failFast('#metric-select non trovata', !!m);

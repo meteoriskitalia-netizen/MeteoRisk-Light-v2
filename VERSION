@@ -1,7 +1,17 @@
-VERSION=1.3.2.17
-BUILD=280
+VERSION=1.3.2.18
+BUILD=281
 DATE=2026-12-29
-APP_FILE=mri-light-1.3.2.17.html
+APP_FILE=mri-light-1.3.2.18.html
+MeteoRisk Light - 1.3.2.18 - PIOGGE PREVISTE: GIORNI (ACCUMULO 24 H) E QUOTA NEVE PER SETTORE (snow_min_altitude_m per macro-area, avviso quota che scende con precipitazioni intense, isolinee quota neve 100 m, palette precipitation_24h, link Mare nel footer). (BUILD=281, release)
+VERSION=1.3.2.18
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=281
+RELEASE_TYPE=release
+DATE=2026-12-29
+NOTE=Release 1.3.2.18 BUILD=281 (bump dalla 1.3.2.17 BUILD=280). PIOGGE PREVISTE - INTEGRAZIONE CLIENT DEL COMPOSITO GIORNALIERO __precip_snow_daily: (A) modalita' 'Giorni (accumulo 24 h)' di default e 'Orario' (toggle) nella voce precip_snow; Giorni = 12 giorni dal composito giornaliero (nessuna animazione, nessun play, nessun preload: WebP del giorno on-demand al click sul chip, chip con etichette 'mar 29/12' e oggi/domani/parziale, opacita' 0.74); Orario resta __precip_snowlevel con player/slider esistenti. (B) tabella settori per il giorno selezionato da sectors.json della run (6 macro-aree: quota neve piu' bassa snow_min_altitude_m, quota FL-500 li' sl_min_at_lowest_snow_cell_m con Delta, max_snow_mm in mm SWE ~ cm neve, max_rate_mm_h, celle; 'n.d.' per i settori senza neve; avviso 'Con precipitazioni intense (X mm/h) la neve nel modello arriva Y m piu' in basso della quota FL-500 (Z m)' se Delta >= 200 m e max_rate_mm_h >= 2, dichiarato campo snow_fraction del modello non previsione fisica validata, nota ARPAV/ARPA Piemonte/MeteoSwiss; nota quota FL-500 +-300 m ed etichette isolinee ogni 100 m, maggiori ogni 500 m; fallback 404/malformato = solo 'Tabella settori non disponibile'). (C) legenda precip_snow: Giorni con precipitation_24h (18 bande 0..200 mm/24 h, copia sincronizzata di color_scales.json) + snow_solid + isolinee quota neve minima del giorno; Orario con precipitation + snow_solid + isolinee quota neve ogni 100 m (maggiori 500 m, 0 m = neve al livello del mare). (D) link 'Mare' (href='mare/') nel footer della Pro; /mare/ live HTTP 200. File: mri-light-1.3.2.18.html (rimosso mri-light-1.3.2.17.html), VERSION BUILD=281, sw.js CACHE_NAME=mri-1.3.2.18; nuovo test scripts/tests/test_precip_snow_daily_13218.mjs; aggiornati test_precip_snow_map.mjs, test_fm_webp_palette_sync.mjs e i test pinned di versione.
+APP_FILE=mri-light-1.3.2.18.html
 MeteoRisk Light - 1.3.2.17 - FIX COMMENTI UTENTE RISCHI E UI (neve possibile con quota, ghiaccio su strada senza artefatti, default centraline, metriche distinte con optgroup, gelicidio stessa ora, giorno 0 intero 00-24, nebbia 500 m, gelo Tmed). (BUILD=280, release)
 VERSION=1.3.2.17
 MAJOR=1

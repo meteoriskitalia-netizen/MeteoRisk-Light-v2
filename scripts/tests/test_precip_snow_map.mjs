@@ -135,8 +135,8 @@ ok('B8: legenda composito usa il ramo dedicato (barra pioggia + barra neve)',
   (leg0.match(/fm-legend-bar/g) || []).length === 2);
 ok('B9: legenda dichiara soglia snow_fraction >= 0,5 e SWE > 0',
   /snow_fraction\s*≥\s*0,5/.test(leg0) && /SWE &gt; 0/.test(leg0));
-ok('B10: legenda dichiara isolinee quota neve FL-500 ogni 500 m',
-  /zero termico\s*−\s*500 m/.test(leg0) && /ogni 500 m/.test(leg0));
+ok('B10: legenda dichiara isolinee quota neve FL-500 ogni 100 m (maggiori ogni 500 m)',
+  /zero termico\s*−\s*500 m/.test(leg0) && /ogni 100 m/.test(leg0) && /maggiori ogni 500 m/.test(leg0));
 ok('B11: legenda dichiara la stima ±300 m e la fonte ECMWF/Open-Meteo',
   /±300 m/.test(leg0) && /ECMWF IFS 0\.025 via Open-Meteo/.test(leg0));
 ok('B12: legenda usa i colori viola/lavanda della snow_solid',
@@ -189,15 +189,23 @@ function resetState() {
 
 resetState();
 ctx.snowMapActivate();
-ok('C1: attivazione -> preset ECMWF + composito + regione Italia',
-  ctx.fmDomain === 'ecmwf_ifs025' && ctx.fmVariable === '__precip_snowlevel' &&
+ok('C1: attivazione -> preset ECMWF + GIORNI (default 1.3.2.18) + regione Italia',
+  ctx.fmDomain === 'ecmwf_ifs025' && ctx.fmVariable === '__precip_snow_daily' &&
+  ctx.snowMode === 'daily' &&
   ctx.fmRegion === 'italy' && ctx.fmRegionUserChosen === true);
+ctx.snowModeSet('hourly');
+ok('C1b: toggle Orario -> torna al composito __precip_snowlevel',
+  ctx.snowMode === 'hourly' && ctx.fmVariable === '__precip_snowlevel' && ctx.snowMapActive === true);
+ctx.snowModeSet('daily');
+ok('C1c: toggle Giorni -> torna a __precip_snow_daily',
+  ctx.snowMode === 'daily' && ctx.fmVariable === '__precip_snow_daily');
 ok('C2: attivazione -> snowMapActive true, run manuale azzerata',
   ctx.snowMapActive === true && ctx.fmRunManual === false && ctx.fmSelectedRunId === null);
 ok('C3: attivazione -> pannello aperto con toggleForecastMaps (1 chiamata)',
   toggleCalls === 1 && panel.classList.contains('active'), `calls=${toggleCalls}`);
-ok('C4: attivazione -> classe fm-snow-preset e titolo "Piogge previste"',
-  panel.classList.contains('fm-snow-preset') && /Piogge previste/.test(titleEl.textContent));
+ok('C4: attivazione -> classi fm-snow-preset/fm-snow-daily e titolo "Piogge previste · Giorni (accumulo 24 h)"',
+  panel.classList.contains('fm-snow-preset') && panel.classList.contains('fm-snow-daily') &&
+  /Piogge previste/.test(titleEl.textContent) && /Giorni \(accumulo 24 h\)/.test(titleEl.textContent));
 ok('C5: attivazione -> controlli tempo/legenda rischi nascosti',
   timeControlsEl.style.display === 'none' && hswEl.style.display === 'none' &&
   legendBox.style.display === 'none');
@@ -287,10 +295,10 @@ ok('D5c: snowMapActivate nasconde le ZONE DPC (DPCZ.hide)',
   ok('D8: toggleForecastMaps chiama fmHideRiskOverlays e fmRestoreRiskOverlays (invariati)',
     /fmHideRiskOverlays\(\)/.test(toggleSrc) && /fmRestoreRiskOverlays\(\)/.test(toggleSrc));
 }
-ok('D9: fmLoadDomain riconosce il composito se c\'e\' precipitation',
-  /fmVariable === FM_SYNTH_PRECIP_SNOW && vars\.indexOf\(FM_SYNTH_PRECIP_SNOW_RASTER\) >= 0/.test(src));
-ok('D10: fmRebuild NON usa il fallback .om per il composito (dichiara l\'assenza)',
-  /fmVariable === FM_SYNTH_PRECIP_SNOW && !webp/.test(src) &&
+ok('D9: fmLoadDomain riconosce i compositi (orario e giornaliero) se c\'e\' precipitation',
+  /\(fmVariable === FM_SYNTH_PRECIP_SNOW \|\| fmVariable === FM_SYNTH_PRECIP_SNOW_DAILY\) && vars\.indexOf\(FM_SYNTH_PRECIP_SNOW_RASTER\) >= 0/.test(src));
+ok('D10: fmRebuild NON usa il fallback .om per i compositi (dichiara l\'assenza)',
+  /\(fmVariable === FM_SYNTH_PRECIP_SNOW \|\| fmVariable === FM_SYNTH_PRECIP_SNOW_DAILY\) && !webp/.test(src) &&
   /Piogge previste: WebP composito non disponibile/.test(src));
 ok('D11: snowMapApplyPresetUI imposta il titolo "Piogge previste · ECMWF IFS 0.025"',
   /Piogge previste[\s\S]{0,40}ECMWF IFS 0\.025/.test(extractFn(src, 'snowMapApplyPresetUI')));

@@ -72,7 +72,7 @@ function extractVar(s, name) {
 // A. STATICO: versione, CSS, wiring
 // ===========================================================================
 console.log('A. STATICO');
-ok('A1: versione 1.3.2.17 (BUILD 280)', APP_VER === '1.3.2.17' && src.includes("const APP_VERSION = '1.3.2.17';"), APP_VER);
+ok('A1: versione 1.3.2.18 (BUILD 281)', APP_VER === '1.3.2.18' && src.includes("const APP_VERSION = '1.3.2.18';"), APP_VER);
 const style = src.slice(src.indexOf('<style'), src.indexOf('</style>'));
 ok('A2: CSS legenda compatta: blocco dedicato, chip inline-flex nowrap, summary ? in alto a destra, body con overflow-wrap:anywhere',
   /\.legend\.legend-compact-mode\s*\{[^}]*display:\s*block/.test(style) &&

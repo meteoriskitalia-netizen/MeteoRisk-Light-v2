@@ -575,6 +575,58 @@ ok('K: snow_solid distinta dalla palette precipitazione',
     scaleMatchesJson(jsSnowSolidBp, jsSnowSolidColors, badCol) === false);
 }
 
+// ---------- L. PRECIPITATION_24H (composito giornaliero "Piogge previste", 1.3.2.18) ----------
+// Il composito __precip_snow_daily colora la pioggia accumulata 24 h con la scala
+// precipitation_24h (18 bande 0..200 mm/24 h, prima banda [0, 0.5) trasparente):
+// deve essere IDENTICA in scripts/forecast_v2/color_scales.json e nelle costanti JS,
+// registrata in FM_COLOR_SCALE_OVERRIDES (altrimenti `precipitation` la cattura per
+// prefisso e legenda/mappa divergono).
+const jsPrecip24Bp = extractArrayLiteral('FM_PRECIP24H_BREAKPOINTS');
+const jsPrecip24Colors = extractArrayLiteral('FM_PRECIP24H_COLORS');
+ok('L: FM_PRECIP24H_BREAKPOINTS / COLORI estratti',
+  Array.isArray(jsPrecip24Bp) && Array.isArray(jsPrecip24Colors) &&
+  jsPrecip24Bp.length === 18 && jsPrecip24Colors.length === 18,
+  `${jsPrecip24Bp && jsPrecip24Bp.length}/${jsPrecip24Colors && jsPrecip24Colors.length}`);
+ok('L: precipitation_24h presente in color_scales.json (light+dark)',
+  !!(scales.precipitation_24h && scales.precipitation_24h.light && scales.precipitation_24h.dark));
+ok('L: precipitation_24h breakpoints == client == 18 bande 0..200 mm/24 h',
+  !!scales.precipitation_24h && eq(jsPrecip24Bp, scales.precipitation_24h.light.breakpoints) &&
+  eq(jsPrecip24Bp, [0, 0.5, 1, 2, 3, 5, 8, 12, 15, 20, 30, 40, 60, 80, 100, 125, 150, 200]));
+ok('L: precipitation_24h colori client == JSON (light e dark)',
+  scaleMatchesJson(jsPrecip24Bp, jsPrecip24Colors, scales.precipitation_24h));
+ok('L: precipitation_24h light == dark (palette identica)',
+  !!scales.precipitation_24h && eq(scales.precipitation_24h.light, scales.precipitation_24h.dark));
+ok('L: precipitation_24h unita\' "mm" in JSON e nel client',
+  !!scales.precipitation_24h && scales.precipitation_24h.light.unit === 'mm' &&
+  /var\s+FM_PRECIP24H_COLOR_SCALE\s*=\s*\{[^}]*unit:\s*'mm'/.test(src));
+ok('L: FM_COLOR_SCALE_OVERRIDES registra precipitation_24h',
+  /precipitation_24h:\s*FM_PRECIP24H_COLOR_SCALE/.test(src));
+ok('L: precipitation_24h breakpoints strettamente crescenti',
+  jsPrecip24Bp.every((v, i) => i === 0 || v > jsPrecip24Bp[i - 1]));
+ok('L: precipitation_24h prima banda trasparente, alpha 0 solo sulla prima',
+  jsPrecip24Colors[0][3] === 0 &&
+  jsPrecip24Colors.filter((c) => c[3] === 0).length === 1);
+{
+  const good = JSON.parse(JSON.stringify(scales.precipitation_24h));
+  ok('L: baseline precipitation_24h supera il comparatore', scaleMatchesJson(jsPrecip24Bp, jsPrecip24Colors, good) === true);
+  const badBp = JSON.parse(JSON.stringify(good));
+  badBp.light.breakpoints[1] = 0.6;
+  ok('L: sensibilita\' precipitation_24h - breakpoint mutato => FALLISCE',
+    scaleMatchesJson(jsPrecip24Bp, jsPrecip24Colors, badBp) === false);
+  const badCol = JSON.parse(JSON.stringify(good));
+  badCol.light.colors[17] = [1, 2, 3, 1];
+  ok('L: sensibilita\' precipitation_24h - colore mutato => FALLISCE',
+    scaleMatchesJson(jsPrecip24Bp, jsPrecip24Colors, badCol) === false);
+  const badClientBp = jsPrecip24Bp.slice();
+  badClientBp[17] = 199;
+  ok('L: sensibilita\' precipitation_24h - breakpoint CLIENT mutato => FALLISCE',
+    scaleMatchesJson(badClientBp, jsPrecip24Colors, good) === false);
+}
+// 1.3.2.18: legend composta del composito (Giorni precipitation_24h / Orario precipitation).
+ok('L: legenda Giorni usa precipitation_24h + snow_solid (18 bande / 16 bande)',
+  /FM_PRECIP24H_BREAKPOINTS,\s*FM_PRECIP24H_COLORS/.test(src) &&
+  /FM_SNOWSOLID_BREAKPOINTS,\s*FM_SNOWSOLID_COLORS/.test(src));
+
 // ---------- ESITO ----------
 console.log(`\n${failures === 0 ? 'PASS' : 'FAIL'}: ${checks - failures}/${checks} controlli superati`);
 process.exit(failures === 0 ? 0 : 1);

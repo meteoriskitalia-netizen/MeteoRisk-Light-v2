@@ -162,6 +162,36 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         /* 1.3.1.15 - preset "Piogge previste": dominio, variabile e area sono
            fissi (ECMWF IFS 0.025 / composito / Italia) e i tre selettori si nascondono. */
         #forecast-maps-panel.fm-snow-preset .fm-row { display: none; }
+        /* 1.3.2.18 - "Piogge previste": due modalita' (Giorni accumulo 24 h di default / Orario).
+           In Giorni non c'e' animazione: player, play, preload e slider sono nascosti. */
+        #forecast-maps-panel.fm-snow-daily .fm-player { display: none; }
+        #forecast-maps-panel.fm-snow-daily .fm-body { max-height: none; }
+        .fm-snow-modes { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .fm-snow-modes[hidden] { display: none; }
+        .fm-snow-mode { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 999px; padding: 4px 10px; font-size: 11px; cursor: pointer; }
+        .fm-snow-mode.active { background: #0369a1; border-color: #38bdf8; color: #f8fafc; font-weight: 600; }
+        .fm-snow-days { display: flex; flex-wrap: wrap; gap: 4px; }
+        .fm-snow-days[hidden] { display: none; }
+        .fm-snow-days-msg { font-size: 10px; color: #94a3b8; }
+        .fm-snow-day { background: #0f172a; color: #cbd5e1; border: 1px solid #334155; border-radius: 6px; padding: 3px 7px; font-size: 10px; line-height: 1.35; cursor: pointer; white-space: nowrap; }
+        .fm-snow-day.active { background: #0369a1; border-color: #38bdf8; color: #f8fafc; }
+        .fm-snow-day.is-today { box-shadow: inset 0 -2px 0 #38bdf8; }
+        .fm-snow-day.is-tomorrow { border-color: #64748b; }
+        .fm-snow-day .fm-snow-day-tag { display: inline-block; margin-left: 4px; font-size: 9px; color: #7dd3fc; }
+        .fm-snow-day .fm-snow-day-tag-partial { color: #fbbf24; }
+        .fm-snow-sectors { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+        .fm-snow-sectors[hidden] { display: none; }
+        .fm-snow-sectors-title { font-size: 11px; color: #e2e8f0; font-weight: 600; }
+        .fm-snow-sectors-msg { font-size: 11px; color: #94a3b8; }
+        .fm-snow-sec { background: rgba(15,23,42,.65); border: 1px solid #334155; border-radius: 6px; padding: 4px 7px; font-size: 10px; color: #cbd5e1; line-height: 1.4; min-width: 0; overflow-wrap: anywhere; }
+        .fm-snow-sec.has-snow { border-color: rgba(124,58,237,.55); }
+        .fm-snow-sec.no-snow { opacity: .75; }
+        .fm-snow-sec-head { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+        .fm-snow-sec-name { font-weight: 600; color: #f1f5f9; font-size: 11px; }
+        .fm-snow-sec-meta { color: #94a3b8; font-size: 10px; }
+        .fm-snow-sec-detail b { color: #e9d5ff; }
+        .fm-snow-sec-warn { color: #fde68a; font-size: 10px; margin-top: 2px; }
+        .fm-snow-notes { font-size: 9px; color: #94a3b8; line-height: 1.4; }
         .fm-select { background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 5px 6px; font-size: 12px; }
         .fm-player { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         .fm-btn { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 13px; }
@@ -3281,6 +3311,11 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 <span class="fm-close" role="button" tabindex="0" title="Chiudi il pannello delle mappe previsionali" onclick="toggleForecastMaps()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleForecastMaps();}">✕</span>
             </div>
             <div class="fm-body">
+                <div id="fm-snow-modes" class="fm-snow-modes" hidden role="group" aria-label="Vista Piogge previste: giorni o orario">
+                    <button type="button" id="fm-snow-mode-daily" class="fm-snow-mode active" aria-pressed="true" onclick="snowModeSet('daily')" title="Accumulo giornaliero 24 h (nessuna animazione)">Giorni (accumulo 24 h)</button>
+                    <button type="button" id="fm-snow-mode-hourly" class="fm-snow-mode" aria-pressed="false" onclick="snowModeSet('hourly')" title="Serie oraria del composito con player">Orario</button>
+                </div>
+                <div id="fm-snow-days" class="fm-snow-days" hidden aria-label="Giorni di accumulo previsto"></div>
                 <label class="fm-row"><span>Modello / Dominio</span>
                     <select id="fm-domain-select" class="fm-select" onchange="fmDomainChanged()" title="Scegli il modello e il dominio delle mappe previsionali"></select>
                 </label>
@@ -3310,6 +3345,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 </div>
                 <div id="fm-time-display" class="fm-time">—</div>
                 <div id="fm-run-display" class="fm-run">—</div>
+                <div id="fm-snow-sectors" class="fm-snow-sectors" hidden aria-live="polite"></div>
                 <div id="fm-legend" class="fm-legend"></div>
 <div id="fm-status" class="fm-status">Apri per caricare le mappe…</div>
                 <button type="button" id="fm-newrun" class="fm-newrun" hidden onclick="fmGoToPreferredFrame()" title="La timeline è stata aggiornata da una run più recente: vai al primo frame della run corrente">Nuova run disponibile · vai</button>
@@ -5470,9 +5506,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.17';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.18';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-29';
     const APP_CHANGELOG = [
+{ version: '1.3.2.18', date: '2026-12-29', changes: [
+"PIOGGE PREVISTE - GIORNI (ACCUMULO 24 H) E QUOTA NEVE PER SETTORE (1.3.2.18, BUILD 281). (A) DUE MODALITA' nella voce #metric-select precip_snow: 'Giorni (accumulo 24 h)' di default e 'Orario' (toggle). Giorni usa il composito __precip_snow_daily del renderer (12 giorni: 29/12 23 h parziale, 30/12-08/01 pieni, 09/01 19 h parziale; token YYYY-MM-DDT0000 = giorno civile Europe/Rome): nessuna animazione, nessun play, nessun preload/warm (WebP del giorno on-demand al click sul chip), chip dei giorni con etichette 'mar 29/12' e evidenza oggi/domani/parziale, opacita' 0.74 sul pane mappe, preset ECMWF IFS 0.025 / Italia invariato. Orario resta __precip_snowlevel con player/slider esistenti. (B) TABELLA SETTORI dal sectors.json della run (6 macro-aree: Nord, Centro Tirreno, Centro Adriatico, Sud, Sicilia, Sardegna): per il giorno selezionato mostra neve nel modello fino a snow_min_altitude_m (es. 1/1 Nord 160 m), quota FL-500 li' sl_min_at_lowest_snow_cell_m (680 m) con Delta (520 m), max_snow_mm (mm SWE ~ cm neve), max_rate_mm_h, celle; 'n.d.' per i settori senza neve; avviso 'Con precipitazioni intense (X mm/h) la neve nel modello arriva Y m piu' in basso della quota FL-500 (Z m)' quando Delta >= 200 m e max_rate_mm_h >= 2 (dichiarato campo snow_fraction del modello, non previsione fisica validata; nota con ARPAV/ARPA Piemonte/MeteoSwiss) e nota 'Quota FL-500 +-300 m; etichette isolinee ogni 100 m (maggiori ogni 500 m)'. Fallback 404/malformato: solo 'Tabella settori non disponibile', nessun valore inventato. (C) LEGENDA: Giorni con precipitation_24h (18 bande 0..200 mm/24 h, copia sincronizzata di color_scales.json) + snow_solid (mm SWE) + isolinee quota neve minima del giorno; Orario con precipitation (passo del modello) + snow_solid + isolinee quota neve ogni 100 m (maggiori ogni 500 m; 0 m = neve al livello del mare); disclaimer 'Quota neve stimata da ECMWF FL-500 (+-300 m) - stima' mantenuto. (D) LINK MARE nel footer della Pro (<a href='mare/'>Mare</a>, /mare/ live HTTP 200). Nuovo test scripts/tests/test_precip_snow_daily_13218.mjs; aggiornati test_precip_snow_map.mjs, test_fm_webp_palette_sync.mjs (precipitation_24h) e i test pinned di versione. File: mri-light-1.3.2.18.html (rimosso mri-light-1.3.2.17.html), VERSION BUILD=281, sw.js CACHE_NAME=mri-1.3.2.18."
+] },
 { version: '1.3.2.17', date: '2026-12-29', changes: [
 "COMMENTI UTENTE SU RISCHI E UI + CONTROLLO SOGLIE (1.3.2.17, BUILD 280). (A) NEVE POSSIBILE CON QUOTA: il badge e la lista mostrano l'altitudine stimata dalla regola (FL_min - 500 m arrotondata a 100 m; es. 'Neve possibile oltre ~1100 m (stima da T e quota)'); senza freezing_level_height dichiara 'quota non disponibile (senza FL, stima da Tmin, >800 m)'; campi snow_level_m/snow_level_source nel badge, propagati a badge, tooltip, lista rischi, riepilogo e scheda provincia; fase valutata sull'ora fredda di precipitazione massima. (B) GHIACCIO SU STRADA: rimosso il caso 'Ghiaccio grave' che nasceva da pioggia 24 h caduta con T>0 combinata con la Tmin notturna (es. BS 1070 m, ECMWF g2: 11.9 mm a +1.6/+2.8 C, Tmin -3.1 senza precipitazione -> L4). Ora il livello usa SOLO l'accumulo 24 h di precipitazione liquida caduta nelle ore con T<=0 (P*(1-snow_fraction) oppure P-SWE oppure codice 56/57/66/67); etichette 'Ghiaccio su strada' / 'Accumulo di ghiaccio su strada'. Live 29/12: badge ghiaccio punto-modello-giorno 53 -> 5 (tutti con accumulo liquido a T<=0 di 0,5-3,5 mm e gelicidio nella stessa ora; zero L3/L4, prima 5 L4 e 5 L3). Eliminate le voci contraddittorie ice/snow_possible/freezing_rain/snow nello stesso punto. (C) SORGENTE PANNELLO LIVE: default 'Centraline (osservato, ~30 min)' (option selected + fallback JS); niente persistenza da migrare. (D) SELETTORE METRICA: etichette distinte ('Gelicidio (pioggia gelata)', 'Ghiaccio su strada (accumulo)', 'Disgelo/rigelo notturno', 'Gelo (temperature minime)') e optgroup Panoramica/Pericoli/Meteo/Sviluppo; value/ID invariati (23 opzioni). (E) GELICIDIO: rimosso il fallback che combinava un codice 56/57/66/67 di un'ora qualsiasi con precipMax/Tmin di altre ore (3 falsi positivi live: UD 1812, PN 1869, BZ 1382), soglia snow_fraction allineata a 0,5 (prima 0,3 lasciava scoperta la fascia 0,3-0,5), stessa ora T<=0; 20 -> 18 casi punto-modello-giorno. Zona DPC path 40 = Bacino dell'Isonzo e Pianura di Udine e Gorizia: nessun gelicidio nei 3 giorni live. (F) P0/P1: vista giorno 0 SEMPRE 00-24 (riskDayWindow inattivo; niente taglio dall'ora corrente: 22:30 19 -> 106 zone L2+ sul dataset 28/12 e 30 -> 106 sul live 29/12), nebbia [1000,500,50,20], gelo con ramo ER Tmed (<=800 m <0/<-3/<-8 C; >800 m <-3/<-8/<-10 C) in OR con Tmin. Snap 28/12: nebbia L2 170 -> 311 zone-giorno, L3+ 11 -> 15, gelo d0 L2 5 -> 12 (L3 0 -> 3, L4 0 -> 1). Test nuovo test_fix_rischi_ui_13217.mjs; aggiornati test_soglie_rischi_1329, test_neve_possible_13124, test_indici_rischio_metriche_13215, test_rischi_p1_13121 e i test pinned."
 ] },
@@ -29482,13 +29521,18 @@ var FM_SYNTH_GEOPOT_RASTER = 'geopotential_height_500hPa';
 // Pubblicato dal renderer SOLO per ecmwf_ifs025 / regione italia; il client lo chiede
 // come variabile propria (fmVariable = FM_SYNTH_PRECIP_SNOW) e la regione UI e' 'italy'.
 var FM_SYNTH_PRECIP_SNOW = '__precip_snowlevel';
+// 1.3.2.18 - COMPOSITO GIORNALIERO "Piogge previste" (default della voce precip_snow):
+// 12 giorni di accumulo 24 h (pioggia precipitation_24h + neve snow_solid + isolinee
+// quota neve minima del giorno ogni 100 m), pubblicato dal renderer in
+// __precip_snow_daily/ con il proprio settori.json (quota neve piu' bassa per macro-area).
+var FM_SYNTH_PRECIP_SNOW_DAILY = '__precip_snow_daily';
 var FM_SYNTH_PRECIP_SNOW_RASTER = 'precipitation';
 var FM_SYNTH_PRECIP_SNOW_DOMAIN = 'ecmwf_ifs025';
 var FM_SYNTH_PRECIP_SNOW_REGION = 'italy';
-var FM_PRECIP_SNOW_NOTE = 'Quota neve stimata da ECMWF FL\u2212500 (\u00b1300 m)';
+var FM_PRECIP_SNOW_NOTE = 'Quota neve stimata da ECMWF FL\u2212500 (\u00b1300 m) \u00b7 stima';
 function fmRasterVarFor(v) {
     v = v || fmVariable;
-    if (v === FM_SYNTH_PRECIP_SNOW) return FM_SYNTH_PRECIP_SNOW_RASTER;
+    if (v === FM_SYNTH_PRECIP_SNOW || v === FM_SYNTH_PRECIP_SNOW_DAILY) return FM_SYNTH_PRECIP_SNOW_RASTER;
     return v === FM_SYNTH_PRESSURE_GEOPOT ? FM_SYNTH_GEOPOT_RASTER : v;
 }
 var FM_CAT_ORDER = ['Pressione', 'Livelli di pressione', 'Temperatura', 'Umidita', 'Precipitazione e neve', 'Nuvolosita', 'Vento', 'Instabilita', 'Quote termiche', 'Radiazione', 'Codice meteo', 'Altro'];
@@ -29631,6 +29675,13 @@ var FM_SNOWFRAC_COLOR_SCALE = { type: 'breakpoint', unit: 'frazione 0-1', min: n
 var FM_SNOWSOLID_BREAKPOINTS = [0, 0.1, 0.2, 0.5, 1, 2, 3, 4.5, 6, 8, 10, 12.5, 15, 20, 25, 30];
 var FM_SNOWSOLID_COLORS = [[0, 0, 0, 0], [221, 214, 254, 1], [196, 181, 253, 1], [167, 139, 250, 1], [139, 92, 246, 1], [124, 58, 237, 1], [109, 40, 217, 1], [91, 33, 182, 1], [76, 29, 149, 1], [88, 28, 135, 1], [112, 26, 117, 1], [134, 25, 143, 1], [157, 23, 77, 1], [136, 19, 55, 1], [99, 14, 40, 1], [60, 8, 24, 1]];
 var FM_SNOWSOLID_COLOR_SCALE = { type: 'breakpoint', unit: 'mm', min: null, max: null, breakpoints: FM_SNOWSOLID_BREAKPOINTS, colors: { light: FM_SNOWSOLID_COLORS, dark: FM_SNOWSOLID_COLORS } };
+// 1.3.2.18 - PALETTE PIOGGIA ACCUMULATA 24 h del composito giornaliero "Piogge previste".
+// Copia IDENTICA di scales.precipitation_24h in scripts/forecast_v2/color_scales.json:
+// 18 bande 0..200 mm/24 h (stessi colori di precipitation, coda estesa fino a 200 mm),
+// banda [0, 0.5) trasparente. Coerenza bloccata da test_fm_webp_palette_sync.mjs.
+var FM_PRECIP24H_BREAKPOINTS = [0, 0.5, 1, 2, 3, 5, 8, 12, 15, 20, 30, 40, 60, 80, 100, 125, 150, 200];
+var FM_PRECIP24H_COLORS = [[0, 0, 0, 0], [170, 220, 255, 1], [130, 200, 255, 1], [90, 180, 255, 1], [30, 150, 255, 1], [0, 100, 255, 1], [0, 190, 200, 1], [0, 205, 120, 1], [0, 205, 50, 1], [110, 215, 0, 1], [185, 230, 0, 1], [240, 225, 0, 1], [255, 195, 0, 1], [255, 145, 0, 1], [255, 90, 0, 1], [240, 30, 0, 1], [190, 0, 0, 1], [140, 0, 70, 1]];
+var FM_PRECIP24H_COLOR_SCALE = { type: 'breakpoint', unit: 'mm', min: null, max: null, breakpoints: FM_PRECIP24H_BREAKPOINTS, colors: { light: FM_PRECIP24H_COLORS, dark: FM_PRECIP24H_COLORS } };
 // 1.2.4.28 - weather_code CATEGORICO (45 codici WMO, una banda per codice).
 // Prima di questa release il client non registrava alcuna scala `weather_code`: la libreria
 // la risolveva per prefisso e il raster .om usciva con la rampa della TEMPERATURA, cioe' un
@@ -29721,7 +29772,7 @@ var FM_ANOM_Z500_COLOR_SCALE = { type: 'breakpoint', unit: 'dam (anomalia)', min
 // pressure_msl_anomaly: scales.pressure_msl_anomaly di scripts/forecast_v2/color_scales.json (light == dark)
 var FM_ANOM_MSL = [[11, 30, 107, 1], [42, 65, 138, 1], [61, 97, 165, 1], [77, 126, 190, 1], [98, 158, 215, 1], [155, 191, 231, 1], [207, 227, 247, 1], [255, 255, 255, 1], [247, 220, 220, 1], [239, 185, 185, 1], [227, 147, 147, 1], [203, 113, 109, 1], [180, 84, 78, 1], [153, 54, 46, 1], [122, 11, 11, 1]];
 var FM_ANOM_MSL_COLOR_SCALE = { type: 'breakpoint', unit: 'hPa (anomalia)', min: null, max: null, breakpoints: [-20, -15, -11, -8, -5, -3, -1, 0, 1, 3, 5, 8, 11, 15, 20], colors: { light: FM_ANOM_MSL, dark: FM_ANOM_MSL } };
-var FM_COLOR_SCALE_OVERRIDES = { temperature_2m: FM_TEMP2M_COLOR_SCALE, precipitation_cum: FM_PRECUM_COLOR_SCALE, precipitation: FM_PRECIP_COLOR_SCALE, rain: FM_PRECIP_COLOR_SCALE, showers: FM_PRECIP_COLOR_SCALE, geopotential_height_500hPa: FM_GEOP_500_COLOR_SCALE, geopotential_height_850hPa: FM_GEOP_850_COLOR_SCALE, geopotential_height_1000hPa: FM_GEOP_1000_COLOR_SCALE, pressure_msl: FM_MSL_COLOR_SCALE, wind_speed_10m: FM_WIND_COLOR_SCALE, wind_speed_850hPa: FM_WIND_COLOR_SCALE, wind_speed_300hPa: FM_JET_COLOR_SCALE, temperature_10hPa: FM_T10_COLOR_SCALE, temperature_850hPa: FM_T850_COLOR_SCALE, temperature_500hPa: FM_T500_COLOR_SCALE, geopotential_height_10hPa: FM_GEOP_10_COLOR_SCALE, wind_speed_10hPa: FM_JET10_COLOR_SCALE, snowfall_water_equivalent: FM_SNOWWE_COLOR_SCALE, snow_fraction: FM_SNOWFRAC_COLOR_SCALE, weather_code: FM_WCODE_COLOR_SCALE, precipitation_6h: FM_PRECIP6H_COLOR_SCALE, snow_fraction_6h: FM_SNOWFRAC6H_COLOR_SCALE, temperature_850hPa_anomaly: FM_ANOM_T850_COLOR_SCALE, geopotential_height_500hPa_anomaly: FM_ANOM_Z500_COLOR_SCALE, pressure_msl_anomaly: FM_ANOM_MSL_COLOR_SCALE, snow_solid: FM_SNOWSOLID_COLOR_SCALE };
+var FM_COLOR_SCALE_OVERRIDES = { temperature_2m: FM_TEMP2M_COLOR_SCALE, precipitation_cum: FM_PRECUM_COLOR_SCALE, precipitation: FM_PRECIP_COLOR_SCALE, rain: FM_PRECIP_COLOR_SCALE, showers: FM_PRECIP_COLOR_SCALE, geopotential_height_500hPa: FM_GEOP_500_COLOR_SCALE, geopotential_height_850hPa: FM_GEOP_850_COLOR_SCALE, geopotential_height_1000hPa: FM_GEOP_1000_COLOR_SCALE, pressure_msl: FM_MSL_COLOR_SCALE, wind_speed_10m: FM_WIND_COLOR_SCALE, wind_speed_850hPa: FM_WIND_COLOR_SCALE, wind_speed_300hPa: FM_JET_COLOR_SCALE, temperature_10hPa: FM_T10_COLOR_SCALE, temperature_850hPa: FM_T850_COLOR_SCALE, temperature_500hPa: FM_T500_COLOR_SCALE, geopotential_height_10hPa: FM_GEOP_10_COLOR_SCALE, wind_speed_10hPa: FM_JET10_COLOR_SCALE, snowfall_water_equivalent: FM_SNOWWE_COLOR_SCALE, snow_fraction: FM_SNOWFRAC_COLOR_SCALE, weather_code: FM_WCODE_COLOR_SCALE, precipitation_6h: FM_PRECIP6H_COLOR_SCALE, snow_fraction_6h: FM_SNOWFRAC6H_COLOR_SCALE, temperature_850hPa_anomaly: FM_ANOM_T850_COLOR_SCALE, geopotential_height_500hPa_anomaly: FM_ANOM_Z500_COLOR_SCALE, pressure_msl_anomaly: FM_ANOM_MSL_COLOR_SCALE, snow_solid: FM_SNOWSOLID_COLOR_SCALE, precipitation_24h: FM_PRECIP24H_COLOR_SCALE };
 var FM_VAR_LABELS = {
     temperature_2m: 'Temperatura 2 m',
     dew_point_2m: 'Punto di rugiada 2 m',
@@ -30732,13 +30783,14 @@ function fmFmtNum(v) { if (v === '' || v === null || v === undefined) return '';
 function fmVarLabel(v) {
     if (v === FM_SYNTH_PRESSURE_GEOPOT) return 'Pressione / Geopotenziale';
     if (v === FM_SYNTH_PRECIP_SNOW) return 'Piogge previste';
+    if (v === FM_SYNTH_PRECIP_SNOW_DAILY) return 'Piogge previste (giorno)';
     if (FM_VAR_LABELS[v]) return FM_VAR_LABELS[v];
     var m = v.match(/^(.+)_(\d{2,4})hPa$/);
     if (m) { var k = FM_LEVEL_KIND_LABELS[m[1]] || m[1]; return k + ' ' + m[2] + ' hPa'; }
     return v.replace(/_/g, ' ');
 }
 function fmCategory(v) {
-    if (v === FM_SYNTH_PRECIP_SNOW) return 'Precipitazione e neve';
+    if (v === FM_SYNTH_PRECIP_SNOW || v === FM_SYNTH_PRECIP_SNOW_DAILY) return 'Precipitazione e neve';
     if (/_\d{2,4}hPa$/.test(v)) return 'Livelli di pressione';
     if (/^temperature/.test(v) || /dew_point/.test(v) || /apparent_temperature/.test(v) || /wet_bulb/.test(v) || /surface_temperature/.test(v) || /soil_temperature/.test(v)) return 'Temperatura';
     if (/relative_humidity|soil_moisture/.test(v)) return 'Umidita';
@@ -31392,6 +31444,8 @@ function fmPopulateTimes(times) {
     if (s) { s.min = 0; s.max = Math.max(0, times.length - 1); s.value = fmIdx; }
     fmPaintTimelineTrack();
     fmUpdateTimelineRunLabel();
+    // 1.3.2.18 - modalita' Giorni "Piogge previste": i tempi nuovi aggiornano chip e settori.
+    if (typeof snowDailyOnTimes === 'function') snowDailyOnTimes();
 }
 function fmSyncSlider() { var s = fmEl('fm-slider'); if (s) s.value = fmIdx; fmUpdateTimelineRunLabel(); }
 function fmUpdateTimeDisplay(validIso) {
@@ -31399,10 +31453,22 @@ function fmUpdateTimeDisplay(validIso) {
     if (!el || !fmMeta) return;
     var times = fmDisplayValidTimes();
     var val = validIso || times[fmIdx];
-    el.textContent = (fmIdx + 1) + '/' + times.length + ' · ' + fmFmtTime(val);
+    if (fmVariable === FM_SYNTH_PRECIP_SNOW_DAILY) {
+        // 1.3.2.18 - in modalita' Giorni il token YYYY-MM-DDT00:00Z e' il giorno civile
+        // Europe/Rome: si mostra "giorno i/N - ven 1/1" (+ oggi/domani + parziale).
+        var dinfo = fmSnowDayLabel(val);
+        var dtxt = (fmIdx + 1) + '/' + times.length + ' · ' + (dinfo ? dinfo.text : fmFmtTime(val));
+        if (dinfo && dinfo.tag) dtxt += ' · ' + dinfo.tag;
+        var dday = fmSnowSectorDayInfo(dinfo ? dinfo.date : null);
+        if (dday && dday.partial) dtxt += ' · parziale';
+        el.textContent = dtxt;
+    } else {
+        el.textContent = (fmIdx + 1) + '/' + times.length + ' · ' + fmFmtTime(val);
+    }
     var tl = fmTimelineFramesActive();
     if (tl.length && tl[fmIdx]) fmUpdateRunDisplay(fmTimelineRunReference(tl[fmIdx]));
     fmUpdateTimelineRunLabel();
+    if (typeof snowDailyOnFrame === 'function') snowDailyOnFrame();
 }
 function fmOmUrlForIndexVar(idx, variableName, quiet) {
     if (!fmMeta || fmIsHistoricalRun()) return null;
@@ -31459,8 +31525,9 @@ function fmCurrentOmUrl() {
 function fmContourInterval(v) {
     var base = 2;
     // 1.3.1.15 - il composito "Piogge previste" ha le isolinee di quota neve
-    // (500 m) gia' cotte nel WebP; nessun overlay vettoriale dal client.
-    if (v === FM_SYNTH_PRECIP_SNOW) return 0;
+    // (1.3.2.18: ogni 100 m, maggiori ogni 500 m) gia' cotte nel WebP; nessun
+    // overlay vettoriale dal client.
+    if (v === FM_SYNTH_PRECIP_SNOW || v === FM_SYNTH_PRECIP_SNOW_DAILY) return 0;
     // 1.2.4.60 - ANOMALIE: NESSUNA ISOLINEA. Il renderer non le disegna (ANOMALY_VARS
     // non compare in CONTOUR_INTERVALS) e il client non deve chiederle: senza questa
     // uscita il match per prefisso restituirebbe 40 su Z500 e 5 su MSL, cioe' un
@@ -31688,6 +31755,8 @@ function fmWebpFrameUrl(idx) {
     return { url: url, bounds: runBounds, valid: valid, projection: fmRegionProjection(dom, selectedRun) };
 }
 function fmWarmWebpNext() {
+    // 1.3.2.18 - in modalita' Giorni i WebP sono on-demand al click sul giorno: nessun warm.
+    if (fmVariable === FM_SYNTH_PRECIP_SNOW_DAILY) return;
     // Preload del frame WebP successivo (solo se presente nella index).
     var times = fmDisplayValidTimes();
     if (!fmMeta || times.length < 2) return;
@@ -31768,11 +31837,14 @@ function fmRebuild() {
     // 1.3.1.15 - "Piogge previste": NIENTE fallback `.om`. Il raster .om di
     // precipitation non contiene la neve colorata ne' le isolinee di quota neve:
     // mostrarlo sarebbe una carta diversa da quella promessa. Si dichiara l'assenza.
-    if (fmVariable === FM_SYNTH_PRECIP_SNOW && !webp) {
+    // 1.3.2.18: vale anche per il composito giornaliero __precip_snow_daily.
+    if ((fmVariable === FM_SYNTH_PRECIP_SNOW || fmVariable === FM_SYNTH_PRECIP_SNOW_DAILY) && !webp) {
         fmRemoveLayers();
         fmLayerKey = null;
         fmPlaybackSetFramePending(false);
-        fmSetStatus('Piogge previste: WebP composito non disponibile per questa run. Arriver\u00e0 col prossimo ciclo ECMWF.');
+        fmSetStatus(fmVariable === FM_SYNTH_PRECIP_SNOW_DAILY
+            ? 'Piogge previste (giorno): WebP del giorno non disponibile per questa run. Arriver\u00e0 col prossimo ciclo ECMWF.'
+            : 'Piogge previste: WebP composito non disponibile per questa run. Arriver\u00e0 col prossimo ciclo ECMWF.');
         fmUpdateLegend();
         return;
     }
@@ -32092,7 +32164,9 @@ function fmWeatherCodeLegend(el, cs) {
 }
 // 1.3.1.15 - LEGENDA del composito "Piogge previste": barra pioggia (palette
 // precipitation, passo del modello 3 h/6 h), barra neve (palette snow_solid
-// viola/lavanda, mm acqua equivalente), nota isolinee quota neve FL-500 ogni 500 m.
+// viola/lavanda, mm acqua equivalente), nota isolinee quota neve FL-500.
+// 1.3.2.18: isolinee ogni 100 m (maggiori ogni 500 m, 0 m = neve al livello del mare);
+// per la modalita' Giorni la barra pioggia usa precipitation_24h (mm / 24 h).
 function fmPrecipSnowLegend(el) {
     var rgba = function (c) {
         var a = (c[3] === null || c[3] === undefined) ? 1 : c[3];
@@ -32112,6 +32186,17 @@ function fmPrecipSnowLegend(el) {
         return '<div class="fm-legend-bar">' + bands.join('') + '</div>'
             + '<div class="fm-legend-labels"><span>' + fmFmtNum(bp[0]) + '</span><span>' + unit + '</span><span>' + fmFmtNum(bp[bp.length - 1]) + '</span></div>';
     };
+    if (fmVariable === FM_SYNTH_PRECIP_SNOW_DAILY) {
+        el.innerHTML = '<div class="fm-legend-cat">Pioggia accumulata 24 h</div>'
+            + barHtml(FM_PRECIP24H_BREAKPOINTS, FM_PRECIP24H_COLORS, 'mm / 24 h')
+            + '<div class="fm-legend-overlay">Neve accumulata 24 h (acqua equivalente) \u00b7 mm \u00b7 viola/lavanda (mm SWE \u2248 cm neve)</div>'
+            + barHtml(FM_SNOWSOLID_BREAKPOINTS, FM_SNOWSOLID_COLORS, 'mm')
+            + '<div class="fm-legend-overlay">Neve colorata dove snow_fraction \u2265 0,5 (SWE &gt; 0)</div>'
+            + '<div class="fm-legend-overlay">Isolinee bianche: quota neve minima del giorno (m) = zero termico \u2212 500 m \u00b7 ogni 100 m (maggiori ogni 500 m)</div>'
+            + '<div class="fm-legend-note" title="' + FM_PRECIP_SNOW_NOTE + '">' + FM_PRECIP_SNOW_NOTE + '</div>'
+            + '<div class="fm-legend-note">Fonte: ECMWF IFS 0.025 via Open-Meteo (CC BY 4.0)</div>';
+        return;
+    }
     var stepH = fmValidTimeStepHours();
     var stepTxt = stepH ? fmFmtStepHours(stepH) : '';
     var rainUnit = 'mm' + (stepTxt ? (' \u00b7 ' + stepTxt) : '');
@@ -32120,7 +32205,7 @@ function fmPrecipSnowLegend(el) {
         + '<div class="fm-legend-overlay">Neve (acqua equivalente) \u00b7 mm \u00b7 viola/lavanda</div>'
         + barHtml(FM_SNOWSOLID_BREAKPOINTS, FM_SNOWSOLID_COLORS, 'mm')
         + '<div class="fm-legend-overlay">Neve colorata dove snow_fraction \u2265 0,5 (SWE &gt; 0)</div>'
-        + '<div class="fm-legend-overlay">Isolinee bianche: quota neve (m) = zero termico \u2212 500 m \u00b7 ogni 500 m</div>'
+        + '<div class="fm-legend-overlay">Isolinee bianche: quota neve (m) = zero termico \u2212 500 m \u00b7 ogni 100 m (maggiori ogni 500 m)</div>'
         + '<div class="fm-legend-note" title="' + FM_PRECIP_SNOW_NOTE + '">' + FM_PRECIP_SNOW_NOTE + '</div>'
         + '<div class="fm-legend-note">Fonte: ECMWF IFS 0.025 via Open-Meteo (CC BY 4.0)</div>';
 }
@@ -32128,7 +32213,10 @@ function fmUpdateLegend() {
     var el = fmEl('fm-legend');
     if (!el) return;
     // 1.3.1.15 - composito "Piogge previste": legenda dedicata (pioggia + neve + quota neve).
-    if (typeof FM_SYNTH_PRECIP_SNOW !== 'undefined' && fmVariable === FM_SYNTH_PRECIP_SNOW) {
+    // 1.3.2.18: due legende coerenti con la modalita' (Giorni = accumulo 24 h precipitation_24h,
+    // Orario = passo del modello precipitation + isolinee 100 m).
+    if (typeof FM_SYNTH_PRECIP_SNOW !== 'undefined' &&
+        (fmVariable === FM_SYNTH_PRECIP_SNOW || fmVariable === FM_SYNTH_PRECIP_SNOW_DAILY)) {
         fmPrecipSnowLegend(el);
         return;
     }
@@ -32357,7 +32445,7 @@ function fmLoadDomain(dom) {
             // 1.3.1.15: il composito "Piogge previste" non e' nel manifest .om; esiste se
             // il dominio ha il raster precipitation (la pubblicazione vera la decide
             // l'index.json/timeline della regione italia).
-            || (fmVariable === FM_SYNTH_PRECIP_SNOW && vars.indexOf(FM_SYNTH_PRECIP_SNOW_RASTER) >= 0)
+            || ((fmVariable === FM_SYNTH_PRECIP_SNOW || fmVariable === FM_SYNTH_PRECIP_SNOW_DAILY) && vars.indexOf(FM_SYNTH_PRECIP_SNOW_RASTER) >= 0)
             // 1.2.4.60: le anomalie non sono nel manifest `.om`; la disponibilita' vera
             // la decide fmAnomalyFallbackForView sull'index.json (qui non si azzera).
             || FM_ANOMALY_VARS.indexOf(fmVariable) >= 0;
@@ -32410,6 +32498,7 @@ function fmNextFrame() { var n = fmDisplayValidTimes().length; if (!fmMeta || !n
 function fmSetSpeed(val) { fmSpeed = parseInt(val, 10) || 800; if (fmIsPlaying) { fmStopPlay(); fmStartPlay(); } }
 function fmTogglePlay() { if (fmIsPlaying) fmStopPlay(); else fmStartPlay(); }
 function fmStartPlay() {
+    if (fmVariable === FM_SYNTH_PRECIP_SNOW_DAILY) return; // 1.3.2.18: nessuna animazione in modalita' Giorni
     if (!fmMeta || !fmDisplayValidTimes().length || fmIsPlaying) return;
         fmStopPreload();
     fmIsPlaying = true;
@@ -32492,6 +32581,10 @@ function fmResetPlayerForModelChange(reason) {
     //    nessun frame della run corrente -> TUTTI i frame (comportamento precedente).
     // PURA: testata da scripts/tests/test_fm_preload_13120.mjs.
     function fmPreloadQueue(frames, currentRunId, startIdx, totalFrames) {
+        // 1.3.2.18 - il composito giornaliero __precip_snow_daily NON entra mai nel preload:
+        // le immagini dei giorni si caricano on-demand al click sul giorno. Il 5o argomento
+        // opzionale (arguments[4], senza cambiare la firma storica) porta il nome variabile.
+        if (arguments.length > 4 && arguments[4] === '__precip_snow_daily') return [];
         var hasTl = !!(frames && frames.length);
         var n = hasTl ? frames.length : Math.max(0, Math.floor(Number(totalFrames) || 0));
         if (!n) return [];
@@ -32583,6 +32676,8 @@ function fmResetPlayerForModelChange(reason) {
     }
 
     function fmStartPreload() {
+        // 1.3.2.18 - modalita' Giorni: nessun preload (ne' della variabile giornaliera ne' di altro).
+        if (fmVariable === FM_SYNTH_PRECIP_SNOW_DAILY) return;
         var times = fmDisplayValidTimes();
         if (!fmMeta || !times.length || !fmAdapter || typeof map === 'undefined' || !map) return;
         fmStopPlay();
@@ -33141,23 +33236,381 @@ function selectLiveFromProductButton() {
 }
 // 1.3.1.15 - stato della modalita' raster "Piogge previste" (voce #metric-select
 // precip_snow): il pannello #forecast-maps-panel viene usato in modalita' PRESET
-// (dominio ECMWF IFS 0.025, variabile composita __precip_snowlevel, regione Italia,
-// selettori dominio/variabile/area nascosti). snowMapActive fa uscire subito
+// (dominio ECMWF IFS 0.025, variabile composita, regione Italia, selettori
+// dominio/variabile/area nascosti). snowMapActive fa uscire subito
 // updateMapColors/renderLegend (niente poligoni/legenda dei rischi).
+// 1.3.2.18 - DUE MODALITA' nel prodotto "Piogge previste":
+//   - Giorni (default): accumulo 24 h del composito __precip_snow_daily (12 giorni,
+//     nessuna animazione, nessun play, nessun preload: WebP del giorno on-demand al
+//     click sul chip) + tabella settori da sectors.json (quota neve piu' bassa per
+//     macro-area, avviso quota che scende con precipitazioni intense).
+//   - Orario: composito __precip_snowlevel con player/slider esistenti.
 var snowMapActive = false;
 var snowMapInternalClose = false;
 var snowMapPrevPreset = null;
+var snowMode = 'daily'; // 'daily' | 'hourly'
+var snowSectorsState = { key: null, status: 'idle', data: null, error: null };
+var snowSectorsGen = 0;
+var FM_SNOW_DOW = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+function fmSnowNum(v) {
+    if (v === null || v === undefined || v === '') return null;
+    var n = Number(v);
+    return isFinite(n) ? n : null;
+}
+function fmSnowFmtNum(v, dec) {
+    var n = fmSnowNum(v);
+    if (n === null) return '';
+    var s = (dec === undefined || dec === null) ? String(Math.round(n)) : n.toFixed(dec);
+    return s.replace('.', ',');
+}
+function fmSnowEsc(s) {
+    return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function fmSnowDateKey(validIso) {
+    if (typeof validIso !== 'string') return null;
+    var m = /^(\d{4}-\d{2}-\d{2})/.exec(validIso);
+    return m ? m[1] : null;
+}
+function fmSnowTodayKey(now) {
+    try {
+        var d = new Date(now === undefined ? Date.now() : now);
+        var fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' });
+        var s = fmt.format(d);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    } catch (e) { }
+    try { return new Date(now === undefined ? Date.now() : now).toISOString().slice(0, 10); } catch (e2) { return null; }
+}
+function fmSnowTomorrowKey(todayKey) {
+    if (!todayKey) return null;
+    var t = Date.parse(todayKey + 'T00:00:00Z');
+    if (!isFinite(t)) return null;
+    return new Date(t + 86400000).toISOString().slice(0, 10);
+}
+// Token YYYY-MM-DDT00:00Z = giorno civile Europe/Rome (etichetta, non inizio finestra):
+// l'etichetta si ricava dalla DATA del token senza conversione di fuso del browser.
+function fmSnowDayLabel(validIso, todayKey) {
+    var key = fmSnowDateKey(validIso);
+    if (!key) return null;
+    var p = key.split('-');
+    var y = parseInt(p[0], 10), m = parseInt(p[1], 10), d = parseInt(p[2], 10);
+    var dow = FM_SNOW_DOW[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    var today = todayKey || fmSnowTodayKey();
+    var tomorrow = fmSnowTomorrowKey(today);
+    var tag = (today && key === today) ? 'oggi' : ((tomorrow && key === tomorrow) ? 'domani' : '');
+    return { date: key, dow: dow, day: d, month: m, text: dow + ' ' + d + '/' + m, tag: tag };
+}
+function fmSnowSectorsPayloadValid(j) {
+    return !!(j && typeof j === 'object' && j.schema === 'meteorisk.precip_snow_daily/1' &&
+        Array.isArray(j.rows) && Array.isArray(j.sectors) && j.sectors.length > 0 &&
+        Array.isArray(j.days));
+}
+function fmSnowSectorsUrl(region, runId) {
+    // Percorso del contratto docs/PRECIP_SNOW_DAILY.md (sezione 3): stessa struttura
+    // delle altre variabili sotto il branch fm2-rendered. Cache-busting ?v=<run_id>:
+    // il file e' per-run, cosi' il Service Worker/HTTP non serve la copia di una run vecchia.
+    return FM_RENDERED_BASE + encodeURIComponent(region) + '/' + FM_SYNTH_PRECIP_SNOW_DOMAIN +
+        '/runs/' + encodeURIComponent(runId) + '/' + FM_SYNTH_PRECIP_SNOW_DAILY +
+        '/sectors.json?v=' + encodeURIComponent(runId);
+}
+function fmSnowSectorAlert(row) {
+    // Avviso quota che scende con forti precipitazioni: Delta = SL@cella - altitudine
+    // >= 200 m E intensita' massima oraria >= 2 mm/h. E' il campo snow_fraction del
+    // modello (neve dove snow_fraction >= 0,5), non una previsione fisica validata.
+    if (!row || !(fmSnowNum(row.snow_cells) > 0)) return null;
+    var alt = fmSnowNum(row.snow_min_altitude_m);
+    var sl = fmSnowNum(row.sl_min_at_lowest_snow_cell_m);
+    var delta = fmSnowNum(row.lowest_snow_cell_dz_sl_minus_alt);
+    if (delta === null && alt !== null && sl !== null) delta = sl - alt;
+    var rate = fmSnowNum(row.max_rate_mm_h);
+    if (delta !== null && rate !== null && delta >= 200 && rate >= 2) {
+        return { delta: delta, rate: rate, alt: alt, sl: sl };
+    }
+    return null;
+}
+function fmSnowSectorRowHtml(row) {
+    var sec = fmSnowEsc(row && row.sector);
+    var dateAttr = fmSnowEsc(row && row.date);
+    var cells = fmSnowNum(row && row.cells);
+    var snowCells = fmSnowNum(row && row.snow_cells);
+    if (snowCells === null) snowCells = 0;
+    var cellsTxt = cells === null ? '?' : fmSnowFmtNum(cells, 0);
+    if (!(snowCells > 0)) {
+        return '<div class="fm-snow-sec no-snow" data-sector="' + sec + '" data-date="' + dateAttr + '">' +
+            '<div class="fm-snow-sec-head"><span class="fm-snow-sec-name">' + sec + '</span>' +
+            '<span class="fm-snow-sec-meta">n.d. \u00b7 nessuna neve nel modello (' + fmSnowFmtNum(snowCells, 0) + '/' + cellsTxt + ' celle con neve)</span></div></div>';
+    }
+    var alt = fmSnowNum(row.snow_min_altitude_m);
+    var sl = fmSnowNum(row.sl_min_at_lowest_snow_cell_m);
+    var delta = fmSnowNum(row.lowest_snow_cell_dz_sl_minus_alt);
+    if (delta === null && alt !== null && sl !== null) delta = sl - alt;
+    var maxSnow = fmSnowNum(row.max_snow_mm);
+    var rate = fmSnowNum(row.max_rate_mm_h);
+    var meta = [fmSnowFmtNum(snowCells, 0) + '/' + cellsTxt + ' celle'];
+    if (maxSnow !== null) meta.push('max ' + fmSnowFmtNum(maxSnow, 1) + ' mm SWE (\u2248 ' + fmSnowFmtNum(maxSnow, 0) + ' cm neve)');
+    if (rate !== null) meta.push('max ' + fmSnowFmtNum(rate, 1) + ' mm/h');
+    var detail = [];
+    if (alt !== null) detail.push('neve nel modello fino a <b>' + fmSnowFmtNum(alt, 0) + ' m</b>');
+    else detail.push('quota neve pi\u00f9 bassa n.d.');
+    if (sl !== null) {
+        var slTxt = 'quota FL\u2212500 l\u00ec: <b>' + fmSnowFmtNum(sl, 0) + ' m</b>';
+        if (delta !== null) slTxt += ' (\u0394 ' + (delta > 0 ? '+' : '') + fmSnowFmtNum(delta, 0) + ' m)';
+        detail.push(slTxt);
+    }
+    var alert = fmSnowSectorAlert(row);
+    var warn = '';
+    if (alert) {
+        warn = '<div class="fm-snow-sec-warn" data-warn="1">\u26a0\ufe0f Con precipitazioni intense (' + fmSnowFmtNum(alert.rate, 1) +
+            ' mm/h) la neve nel modello arriva ' + fmSnowFmtNum(alert.delta, 0) +
+            ' m pi\u00f9 in basso della quota FL\u2212500 (' + (alert.sl === null ? 'n.d.' : fmSnowFmtNum(alert.sl, 0) + ' m') + ').</div>';
+    }
+    return '<div class="fm-snow-sec has-snow" data-sector="' + sec + '" data-date="' + dateAttr + '">' +
+        '<div class="fm-snow-sec-head"><span class="fm-snow-sec-name">' + sec + '</span>' +
+        '<span class="fm-snow-sec-meta">' + meta.join(' \u00b7 ') + '</span></div>' +
+        '<div class="fm-snow-sec-detail">' + detail.join(' \u00b7 ') + '</div>' + warn + '</div>';
+}
+function fmSnowSectorDayInfo(dateKey) {
+    if (!dateKey || !snowSectorsState || snowSectorsState.status !== 'ok' || !snowSectorsState.data) return null;
+    var days = snowSectorsState.data.days;
+    if (!Array.isArray(days)) return null;
+    for (var i = 0; i < days.length; i++) if (days[i] && days[i].date === dateKey) return days[i];
+    return null;
+}
+function fmSnowSectorRowsFor(dateKey) {
+    if (!dateKey || !snowSectorsState || snowSectorsState.status !== 'ok' || !snowSectorsState.data) return null;
+    var j = snowSectorsState.data;
+    var rows = Array.isArray(j.rows) ? j.rows.filter(function (r) { return r && r.date === dateKey; }) : [];
+    if (!rows.length) return null;
+    var order = Array.isArray(j.sectors) ? j.sectors : [];
+    var by = {};
+    for (var i = 0; i < rows.length; i++) if (rows[i].sector) by[rows[i].sector] = rows[i];
+    var out = [];
+    for (var k = 0; k < order.length; k++) if (by[order[k]]) out.push(by[order[k]]);
+    for (var s in by) if (Object.prototype.hasOwnProperty.call(by, s) && order.indexOf(s) < 0) out.push(by[s]);
+    return out;
+}
+function fmSnowSectorsBodyHtml(dateKey) {
+    var rows = fmSnowSectorRowsFor(dateKey);
+    if (!rows) return null;
+    var dayInfo = fmSnowSectorDayInfo(dateKey);
+    var label = fmSnowDayLabel(dateKey + 'T00:00Z');
+    var title = 'Quota neve per settore \u00b7 <b>' + fmSnowEsc(label ? label.text : dateKey) + '</b>';
+    if (dayInfo && dayInfo.partial) {
+        title += ' <span class="fm-snow-partial">parziale';
+        var hc = fmSnowNum(dayInfo.hours_covered), he = fmSnowNum(dayInfo.expected_hours);
+        if (hc !== null && he !== null) title += ' \u00b7 ' + fmSnowFmtNum(hc, 0) + '/' + fmSnowFmtNum(he, 0) + ' h';
+        title += '</span>';
+    }
+    var body = rows.map(fmSnowSectorRowHtml).join('');
+    var notes = '<div class="fm-snow-notes">' +
+        'Quota FL\u2212500 \u00b1300 m; etichette isolinee ogni 100 m (maggiori 500 m). ' +
+        'L\u2019avviso di quota pi\u00f9 bassa con precipitazioni intense deriva dal campo snow_fraction del modello (neve dove snow_fraction \u2265 0,5): non \u00e8 una previsione fisica validata. ' +
+        'ARPAV, ARPA Piemonte e MeteoSwiss documentano che con precipitazioni intense la quota neve pu\u00f2 scendere di qualche centinaio di metri. ' +
+        'Stima: non sostituisce i bollettini ufficiali.</div>';
+    return '<div class="fm-snow-sectors-title">' + title + '</div><div class="fm-snow-sectors-list">' + body + '</div>' + notes;
+}
+function fmSnowDailyTimesReady() {
+    if (fmVariable !== FM_SYNTH_PRECIP_SNOW_DAILY) return false;
+    if (fmTimelineFramesActive().length) return true;
+    var run = (typeof fmSelectedRun === 'function') ? fmSelectedRun() : null;
+    var ve = run && run.variables && run.variables[FM_SYNTH_PRECIP_SNOW_DAILY];
+    var th = ve && ve.themes && ve.themes[fmWebpTheme()];
+    return !!(th && Array.isArray(th.valid_times) && th.valid_times.length);
+}
+function fmSnowDailyRunId() {
+    var frames = fmTimelineFramesActive();
+    if (frames.length) {
+        var e = frames[Math.max(0, Math.min(fmIdx, frames.length - 1))] || frames[0];
+        if (e && e.run_id) return e.run_id;
+    }
+    var run = (typeof fmSelectedRun === 'function') ? fmSelectedRun() : null;
+    return (run && run.id) || (typeof fmSelectedRunId !== 'undefined' && fmSelectedRunId) || null;
+}
+function snowDailyRenderDays() {
+    var wrap = fmEl('fm-snow-days');
+    if (!wrap) return;
+    if (!(typeof snowMapActive !== 'undefined' && snowMapActive) || snowMode !== 'daily' || fmVariable !== FM_SYNTH_PRECIP_SNOW_DAILY) {
+        wrap.innerHTML = '';
+        return;
+    }
+    var times = (typeof fmDisplayValidTimes === 'function') ? fmDisplayValidTimes() : [];
+    if (!times.length || !fmSnowDailyTimesReady()) {
+        wrap.innerHTML = '<span class="fm-snow-days-msg">Carico i giorni\u2026</span>';
+        return;
+    }
+    var today = fmSnowTodayKey();
+    var html = [];
+    for (var i = 0; i < times.length; i++) {
+        var info = fmSnowDayLabel(times[i], today);
+        if (!info) continue;
+        var dday = fmSnowSectorDayInfo(info.date);
+        var cls = 'fm-snow-day' + (i === fmIdx ? ' active' : '') +
+            (info.tag === 'oggi' ? ' is-today' : (info.tag === 'domani' ? ' is-tomorrow' : '')) +
+            ((dday && dday.partial) ? ' is-partial' : '');
+        var tags = '';
+        if (info.tag) tags += '<span class="fm-snow-day-tag">' + info.tag + '</span>';
+        if (dday && dday.partial) tags += '<span class="fm-snow-day-tag fm-snow-day-tag-partial">parziale</span>';
+        html.push('<button type="button" class="' + cls + '" data-day-idx="' + i + '" data-date="' + info.date +
+            '" aria-pressed="' + (i === fmIdx ? 'true' : 'false') + '" onclick="snowDaySelect(' + i + ')" title="Accumulo 24 h del ' +
+            info.date + (dday && dday.partial ? ' (giorno parziale)' : '') + '">' + info.text + tags + '</button>');
+    }
+    wrap.innerHTML = html.join('');
+}
+function snowDailyRenderSectors() {
+    var box = fmEl('fm-snow-sectors');
+    if (!box) return;
+    if (!(typeof snowMapActive !== 'undefined' && snowMapActive) || snowMode !== 'daily' || fmVariable !== FM_SYNTH_PRECIP_SNOW_DAILY) {
+        box.innerHTML = '';
+        return;
+    }
+    if (snowSectorsState.status === 'loading' || snowSectorsState.status === 'idle') {
+        box.innerHTML = '<div class="fm-snow-sectors-msg">Carico la tabella settori\u2026</div>';
+        return;
+    }
+    if (snowSectorsState.status !== 'ok' || !snowSectorsState.data) {
+        box.innerHTML = '<div class="fm-snow-sectors-msg" data-state="error">Tabella settori non disponibile</div>';
+        return;
+    }
+    var times = (typeof fmDisplayValidTimes === 'function') ? fmDisplayValidTimes() : [];
+    var token = times[fmIdx];
+    var dateKey = token ? String(token).slice(0, 10) : '';
+    var html = fmSnowSectorsBodyHtml(dateKey);
+    if (!html) {
+        box.innerHTML = '<div class="fm-snow-sectors-msg" data-state="error">Tabella settori non disponibile</div>';
+        return;
+    }
+    box.innerHTML = html;
+}
+function fmSnowDailyEnsureSectors() {
+    if (!(typeof snowMapActive !== 'undefined' && snowMapActive)) return;
+    if (fmVariable !== FM_SYNTH_PRECIP_SNOW_DAILY) return;
+    if (!fmSnowDailyTimesReady()) return;
+    var runId = fmSnowDailyRunId();
+    var region = (typeof fmWebpIndexRegion !== 'undefined' && fmWebpIndexRegion) || fmRenderRegionId();
+    if (!runId || !region) { snowDailyRenderSectors(); return; }
+    var key = region + '|' + runId;
+    if (snowSectorsState.key === key && snowSectorsState.status !== 'idle') {
+        snowDailyRenderSectors();
+        return;
+    }
+    var gen = ++snowSectorsGen;
+    snowSectorsState = { key: key, status: 'loading', data: null, error: null };
+    snowDailyRenderSectors();
+    var url = fmSnowSectorsUrl(region, runId);
+    try {
+        fetch(url, { cache: 'no-store' }).then(function (r) {
+            if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : '?'));
+            return r.json();
+        }).then(function (j) {
+            if (gen !== snowSectorsGen) return;
+            if (!fmSnowSectorsPayloadValid(j)) throw new Error('schema non valido');
+            snowSectorsState = { key: key, status: 'ok', data: j, error: null };
+            snowDailyRenderDays();
+            snowDailyRenderSectors();
+            if (typeof fmUpdateTimeDisplay === 'function') fmUpdateTimeDisplay();
+        })['catch'](function (e) {
+            if (gen !== snowSectorsGen) return;
+            snowSectorsState = { key: key, status: 'error', data: null, error: (e && e.message) ? e.message : 'errore' };
+            snowDailyRenderDays();
+            snowDailyRenderSectors();
+        });
+    } catch (e) {
+        snowSectorsState = { key: key, status: 'error', data: null, error: (e && e.message) ? e.message : 'errore' };
+        snowDailyRenderSectors();
+    }
+}
+function snowDailyOnTimes() {
+    if (!(typeof snowMapActive !== 'undefined' && snowMapActive)) return;
+    if (snowMode !== 'daily' || fmVariable !== FM_SYNTH_PRECIP_SNOW_DAILY) return;
+    snowDailyRenderDays();
+    fmSnowDailyEnsureSectors();
+}
+function snowDailyOnFrame() {
+    if (!(typeof snowMapActive !== 'undefined' && snowMapActive)) return;
+    if (snowMode !== 'daily' || fmVariable !== FM_SYNTH_PRECIP_SNOW_DAILY) return;
+    snowDailyRenderDays();
+    snowDailyRenderSectors();
+    fmSnowDailyEnsureSectors();
+}
+function snowSyncUI() {
+    var active = !!(typeof snowMapActive !== 'undefined' && snowMapActive);
+    var panel = document.getElementById('forecast-maps-panel');
+    if (panel) panel.classList.toggle('fm-snow-daily', active && snowMode === 'daily');
+    var modes = document.getElementById('fm-snow-modes');
+    if (modes) modes.hidden = !active;
+    var bD = document.getElementById('fm-snow-mode-daily');
+    var bH = document.getElementById('fm-snow-mode-hourly');
+    if (bD) { bD.classList.toggle('active', snowMode === 'daily'); bD.setAttribute('aria-pressed', snowMode === 'daily' ? 'true' : 'false'); }
+    if (bH) { bH.classList.toggle('active', snowMode === 'hourly'); bH.setAttribute('aria-pressed', snowMode === 'hourly' ? 'true' : 'false'); }
+    var days = document.getElementById('fm-snow-days');
+    if (days) days.hidden = !(active && snowMode === 'daily');
+    var sec = document.getElementById('fm-snow-sectors');
+    if (sec) sec.hidden = !(active && snowMode === 'daily');
+    if (active && snowMode === 'daily') {
+        snowDailyRenderDays();
+        snowDailyRenderSectors();
+    } else {
+        if (days) days.innerHTML = '';
+        if (sec) sec.innerHTML = '';
+    }
+}
+function snowModeSet(mode) {
+    if (!snowMapActive) return;
+    var want = (mode === 'hourly') ? 'hourly' : 'daily';
+    if (snowMode === want) { snowSyncUI(); return; }
+    snowMode = want;
+    fmStopPlay();
+    fmStopPreload();
+    fmStopWarm();
+    fmUserMovedFrame = false;
+    fmVariable = (want === 'hourly') ? FM_SYNTH_PRECIP_SNOW : FM_SYNTH_PRECIP_SNOW_DAILY;
+    fmOverlayVariable = null;
+    fmLayerKey = null;
+    fmIdx = (typeof fmStartFrameIndex === 'function') ? fmStartFrameIndex() : 0;
+    if (typeof fmPopulateTimes === 'function') fmPopulateTimes((typeof fmDisplayValidTimes === 'function') ? fmDisplayValidTimes() : []);
+    if (typeof fmSyncSlider === 'function') fmSyncSlider();
+    snowMapApplyPresetUI();
+    if (typeof fmUpdateTimeDisplay === 'function') fmUpdateTimeDisplay();
+    if (typeof fmUpdateLegend === 'function') fmUpdateLegend();
+    if (typeof fmRebuild === 'function') fmRebuild();
+    if (want === 'daily') fmSnowDailyEnsureSectors();
+}
+function snowDaySelect(idx) {
+    if (!snowMapActive || snowMode !== 'daily' || fmVariable !== FM_SYNTH_PRECIP_SNOW_DAILY) return;
+    var times = (typeof fmDisplayValidTimes === 'function') ? fmDisplayValidTimes() : [];
+    if (!times.length) return;
+    idx = parseInt(idx, 10);
+    if (!isFinite(idx) || idx < 0) idx = 0;
+    if (idx > times.length - 1) idx = times.length - 1;
+    fmStopPlay();
+    if (typeof fmMarkUserMovedFrame === 'function') fmMarkUserMovedFrame();
+    fmIdx = idx;
+    fmFrameSkipAttempts = 0;
+    var s = fmEl('fm-slider'); if (s) s.value = fmIdx;
+    if (typeof fmUpdateTimelineRunLabel === 'function') fmUpdateTimelineRunLabel();
+    fmLayerKey = null;
+    snowDailyRenderDays();
+    snowDailyRenderSectors();
+    if (typeof fmUpdateTimeDisplay === 'function') fmUpdateTimeDisplay();
+    if (typeof fmRebuild === 'function') fmRebuild();
+}
 function snowMapApplyPresetUI() {
     var panel = document.getElementById('forecast-maps-panel');
     if (panel) panel.classList.add('fm-snow-preset');
     var ttl = document.getElementById('fm-panel-title');
-    if (ttl) ttl.textContent = '🌧️❄️ Piogge previste \u00b7 ECMWF IFS 0.025';
+    if (ttl) ttl.textContent = snowMode === 'daily'
+        ? '🌧️❄️ Piogge previste \u00b7 Giorni (accumulo 24 h) \u00b7 ECMWF IFS 0.025'
+        : '🌧️❄️ Piogge previste \u00b7 Orario \u00b7 ECMWF IFS 0.025';
+    snowSyncUI();
 }
 function snowMapClearPresetUI() {
     var panel = document.getElementById('forecast-maps-panel');
-    if (panel) panel.classList.remove('fm-snow-preset');
+    if (panel) { panel.classList.remove('fm-snow-preset'); panel.classList.remove('fm-snow-daily'); }
     var ttl = document.getElementById('fm-panel-title');
     if (ttl) ttl.textContent = '🗺️ Mappe previsionali';
+    var modes = document.getElementById('fm-snow-modes'); if (modes) modes.hidden = true;
+    var days = document.getElementById('fm-snow-days'); if (days) { days.hidden = true; days.innerHTML = ''; }
+    var sec = document.getElementById('fm-snow-sectors'); if (sec) { sec.hidden = true; sec.innerHTML = ''; }
 }
 function snowMapActivate() {
     if (typeof isFeatureEnabled === 'function' && !isFeatureEnabled('forecastMaps')) return;
@@ -33172,6 +33625,11 @@ function snowMapActivate() {
         runManual: !!fmRunManual
     };
     snowMapActive = true;
+    snowMode = 'daily'; // 1.3.2.18: default "Giorni (accumulo 24 h)"
+    snowSectorsGen++;
+    snowSectorsState = { key: null, status: 'idle', data: null, error: null };
+    fmStopPlay();
+    fmStopPreload();
     // 1.3.1.15 - le ZONE DPC (layer del prodotto rischi, pane dpcZonePane) non sono
     // in fmRiskOverlayCandidates: vanno nascoste qui, altrimenti restano sotto il
     // raster e si vedono nei pixel trasparenti del composito. updateMapColors le
@@ -33181,11 +33639,12 @@ function snowMapActivate() {
     var hsw = document.getElementById('hour-slider-wrap'); if (hsw) hsw.style.display = 'none';
     var lg = document.getElementById('legend-container'); if (lg) lg.style.display = 'none';
     fmDomain = FM_SYNTH_PRECIP_SNOW_DOMAIN;
-    fmVariable = FM_SYNTH_PRECIP_SNOW;
+    fmVariable = FM_SYNTH_PRECIP_SNOW_DAILY;
     fmRegion = FM_SYNTH_PRECIP_SNOW_REGION;
     fmRegionUserChosen = true;
     fmRunManual = false;
     fmSelectedRunId = null;
+    fmUserMovedFrame = false;
     fmOverlayVariable = null;
     fmLayerKey = null;
     snowMapApplyPresetUI();
@@ -33210,6 +33669,9 @@ function snowMapDeactivate(opts) {
         try { toggleForecastMaps(); } finally { snowMapInternalClose = false; }
     }
     snowMapActive = false;
+    snowSectorsGen++;
+    snowSectorsState = { key: null, status: 'idle', data: null, error: null };
+    snowMode = 'daily';
     snowMapClearPresetUI();
     var prev = snowMapPrevPreset;
     snowMapPrevPreset = null;
@@ -52098,6 +52560,7 @@ initMap();
         footer.id = 'app-footer';
         footer.style.cssText = 'max-width:1200px;margin:16px auto 0 auto;text-align:center;font-size:10px;color:#475569;padding:8px;';
         footer.innerHTML = 'MeteoRisk Italia – Light <strong id="footer-version" style="color:#64748b;">v' + APP_VERSION + '</strong> · Educational / Non-Commercial Public Edition · ' + APP_RELEASE_DATE + ' <span id="easter-egg" onclick="crackEgg()" title="·">🥚</span>' +
+            ' · <a href="mare/" title="Mare: onde, mareggiate e livello del mare (MeteoRisk)" style="color:#38bdf8;text-decoration:none;">🌊 Mare</a>' +
             '<label class="dev-switch" title="Mostra/nascondi funzionalità sperimentali (Sviluppo)">' +
                 '<input type="checkbox" id="sviluppo-switch" onchange="toggleSviluppo(this.checked)">' +
                 '<span class="dev-track"></span>' +
