@@ -424,6 +424,12 @@ gh workflow run marine-map.yml --ref main   # oppure POST /actions/workflows/mar
   (121 s), head `960bfd7f82`; branch `mare-map` `8cc95c66db2a…` (0 parent, 265 WebP);
   commit dati su main `c621deab09`; deploy Pages `52540688475` `success`. Verifica live:
   manifest/points/summary/3 WebP campione HTTP 200 (dettaglio §2).
+- Secondo run reale `marine-map.yml` **52541645975** (`success`, 14:29:48Z→14:30:15Z =
+  **27 s**): passo layer **NO-OP** in 3 s (input_hash invariato, nessun download),
+  branch `mare-map` **non riscritto** (ref ancora `8cc95c66db2a…`), `marine_points.json`
+  ribuildato (84.718 B raw) e committato su main (`71830b5f19`), deploy Pages
+  `52541765152` `success`; verifica live ripetuta OK (manifest 36.054 B, 42/42 eventi con
+  `lat`/`lon`, 3 WebP campione 200 con byte = manifest).
 - Test locali: 69 passed su `test_marine_layers.py` + `test_marine_points.py` +
   `test_marine_builder.py` + `test_marine_data_contract.py` (29/12/2026); suite Python
   completa in copia locale: 2653 passed, 21 failed in moduli NON mare (synoptic,
