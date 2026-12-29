@@ -52,17 +52,20 @@ permissions:
 jobs:
   radar-engine:
     runs-on: ubuntu-latest
-    # 2026-11-12: 20 -> 15 minuti. Durata MISURATA dei run reali: 41-135 s
-    # (job completo). 15 minuti e' ~7x il massimo misurato: un tetto che non
-    # taglia un run sano ma ferma un blocco (fetch che non risponde).
+    # 2026-11-12: 20 -> 15 minuti. Il valore 41-135 s era PRE-split nowcast
+    # (storico, superato): dopo lo split, riferimento MISURATO il 2026-12-19
+    # (TODO/run reali) 244-317 s (mediana 256 s). 15 minuti resta ~3x il
+    # massimo di riferimento: un tetto che non taglia un run sano ma ferma un
+    # blocco (fetch che non risponde).
     timeout-minutes: 15
     # Serializza le 2 cron del motore tra loro (archivio radar-history:
     # niente fetch/push concorrenti sulla stessa finestra rolling).
     # cancel-in-progress: false -> la run in coda prosegue, non viene
     # cancellata. Gruppo PROPRIO: non entra in coda con i deploy del meteo.
-    # 2026-11-12: la serializzazione PRIMARIA e' ora quella a livello di
-    # workflow (group "radar-engine-${{ github.ref }}", sopra): questa a
-    # livello di job resta come seconda difesa, invariata.
+    # 2026-11-12: la serializzazione primaria era a livello di workflow
+    # (group "radar-engine-${{ github.ref }}"); quel blocco e' stato rimosso
+    # (vedi sopra), quindi questo group di JOB resta l'unica serializzazione
+    # delle run del motore.
     concurrency:
       group: radar-history
       cancel-in-progress: false
@@ -94,12 +97,12 @@ jobs:
           echo "[INFO] timings: $RUNNER_TEMP/timings/marks.tsv (t0=$(cat "$RUNNER_TEMP/timings/t0_iso.txt"))"
 
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.13"
 
@@ -110,7 +113,7 @@ jobs:
       # di pip. Misura sul runner: 2 run reali dopo il push; se lo step non
       # scende, si torna a `python -m pip install` (rollback di 3 righe).
       - name: Setup uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           enable-cache: true
           cache-dependency-glob: "scripts/radar_engine/requirements*.txt"
@@ -305,8 +308,8 @@ jobs:
               print("[WARN] marks non leggibili (%s): timings_ms non pubblicato" % exc)
               sys.exit(0)
 
-          ORDER = ["install_deps", "unit_tests", "restore_history", "engine",
-                   "accumulation"]
+          ORDER = ["install_deps", "unit_tests", "restore_history", "restore_3d",
+                   "engine", "accumulation", "snow_estimate"]
 
           def span(name):
               b = marks.get("begin:" + name)
@@ -590,7 +593,7 @@ jobs:
       # Nei run degradati senza file l'artifact e' vuota e il job 3d esce 0.
       - name: Upload blob volume 3D (per job radar-3d)
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: volume-3d
           path: data/radar/3d/volume.json
@@ -927,7 +930,7 @@ jobs:
 
       - name: Upload Pages artifact
         if: success()
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: _site
 
@@ -956,20 +959,24 @@ jobs:
           except (OSError, ValueError):
               marks = {}
 
-          ORDER = ["install_deps", "unit_tests", "restore_history",
-                   "engine", "write_timings", "commit_push_main",
-                   "push_history", "push_predictions_archive",
-                   "build_site"]
+          ORDER = ["install_deps", "unit_tests", "restore_history", "restore_3d",
+                   "engine", "accumulation", "snow_estimate", "write_timings",
+                   "commit_push_main", "push_history", "push_predictions_archive",
+                   "push_srt1_provinces", "build_site"]
           LABEL = {
               "checkout_and_toolchain": "init + checkout + setup-python + setup-uv (+cache)",
               "install_deps": "install dipendenze (uv)",
               "unit_tests": "unit test radar_engine",
               "restore_history": "restore archivio rolling",
+              "restore_3d": "ripristino blob volume 3D (branch radar-3d)",
               "engine": "motore radar (fetch+preprocess+detect+tracking+storm+structure+phase2+write; --no-nowcast)",
+              "accumulation": "accumulo SRT1 + triangolazione centraline",
+              "snow_estimate": "neve stimata radar + temperatura (SRI + TEMP)",
               "write_timings": "scrittura timings_ms in latest.json",
               "commit_push_main": "commit + push su main",
               "push_history": "push branch radar-history",
               "push_predictions_archive": "push archivio predizioni (365 gg)",
+              "push_srt1_provinces": "push archivio SRT1 per provincia (srt1-province-archive)",
               "build_site": "build _site",
           }
 
@@ -1032,7 +1039,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
 
@@ -1041,7 +1048,7 @@ jobs:
           git fetch --depth 1 origin "+radar-3d:refs/heads/radar-3d-base" 2>/dev/null || true
 
       - name: Scarica blob volume 3D
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: volume-3d
           path: data/radar/3d
@@ -1139,4 +1146,4 @@ jobs:
         if: success()
         id: deployment
         timeout-minutes: 5
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

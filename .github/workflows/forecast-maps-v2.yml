@@ -225,7 +225,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # Codice da `main`; i DATI arrivano dal branch `fm2-cache` nello step dopo.
           ref: main
@@ -249,7 +249,7 @@ jobs:
           git checkout FETCH_HEAD -- "data/fm2/${{ matrix.domain }}" || echo "nessun dato precedente per data/fm2/${{ matrix.domain }}"
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
@@ -267,7 +267,7 @@ jobs:
       # riusa i frame gia' presenti (verifica Content-Length via HEAD) e scarica
       # SOLO i nuovi, riducendo l'egress S3.
       - name: Cache frame Open-Meteo (.om)
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .cache_fm2_frames
           key: fm2-frames-${{ matrix.domain }}-${{ github.run_number }}
@@ -306,15 +306,17 @@ jobs:
 
       - name: Upload artifact fm2-${{ matrix.domain }}
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: fm2-${{ matrix.domain }}
           path: data/fm2/${{ matrix.domain }}
           if-no-files-found: warn
           retention-days: 1
+          compression-level: 0
 
       - name: Commit cache aggiornata su fm2-cache (only if changed)
         if: success()
+        shell: bash
         run: |
           # I DATI non vanno piu' su `main`: il commit nasce IN CIMA al tip di
           # `fm2-cache` (branch usa-e-getta, la cui storia viene poi ridotta a UN
@@ -345,8 +347,7 @@ jobs:
               BASE="$(git hash-object -t tree /dev/null)"
               PARENT=""
             fi
-            IDX="$(mktemp -u)"
-            rm -f "$IDX"
+            IDX="$(mktemp)"
             # (1) base = tree del branch dati (NON l'indice di `main`)
             GIT_INDEX_FILE="$IDX" git read-tree "$BASE"
             # (2) ALLOWLIST: esce dall'indice isolato tutto cio' che non e'
@@ -419,7 +420,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
           fetch-depth: 1
@@ -433,7 +434,7 @@ jobs:
           sparse-checkout-cone-mode: true
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
@@ -444,7 +445,7 @@ jobs:
           python -m pip install -r scripts/forecast_v2/requirements.txt
 
       - name: Download artifact engine fm2-${{ matrix.domain }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           # Nome ESATTO (non pattern): se l'engine del dominio e' fallito questo
           # step fallisce e lo shard viene escluso (intenzionale).
@@ -490,7 +491,7 @@ jobs:
 
       - name: Upload artifact fm2r-${{ matrix.domain }}
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           # Prefisso fm2r- (NON fm2-): il download engine `fm2-*` del merge non
           # deve agganciare gli artifact degli shard. Solo le directory dominio:
@@ -503,6 +504,7 @@ jobs:
             data/fm2-rendered/domain/${{ matrix.domain }}
           if-no-files-found: warn
           retention-days: 1
+          compression-level: 0
 
   render-merge:
     # SINGLE-WRITER (hotfix 1.2.4.8.1): riscarica gli artifact engine + tutti gli
@@ -536,7 +538,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # Il codice vive su `main`; i dati WebP/indice sono presi da `fm2-cache` (NON da main).
           ref: main
@@ -584,7 +586,7 @@ jobs:
           fi
 
       - name: Download fm2 artifacts (engine)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           # ⚠️ CORRETTEZZA VERIFICATA (minimatch, vedi sotto). `actions/download-artifact@v4`
           # fa `new Minimatch(inputs.pattern)` su UNA SOLA stringa: NON esiste alcuna
@@ -607,7 +609,7 @@ jobs:
           for d in /tmp/fm2arts/fm2-*/; do dom="${d%/}"; dom="${dom##*fm2-}"; mkdir -p "data/fm2/$dom"; cp -a "$d." "data/fm2/$dom/"; done
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
@@ -618,7 +620,7 @@ jobs:
           python -m pip install -r scripts/forecast_v2/requirements.txt
 
       - name: Download render shard artifacts (fm2r-*)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           # Stesso pattern negato dell'engine (minimatch su UNA stringa): tutti gli
           # shard `fm2r-*` TRANNE `fm2r-dwd_icon`, che appartiene al workflow dedicato.
@@ -741,6 +743,7 @@ jobs:
 
       - name: Commit WebP pre-renderizzati su fm2-cache (push incrementale, only if changed)
         if: success()
+        shell: bash
         run: |
           git config user.name "meteorisk-bot"
           git config user.email "actions@users.noreply.github.com"
@@ -850,7 +853,7 @@ jobs:
             # ---- (1) costruisci il TREE TARGET su un indice isolato ----
             # Identico a prima del FIX 1.2.4.14: parte da BASE, applica
             # l'ALLOWLIST (`data/fm2*/`), poi porta lo stato del working tree.
-            IDXT="$(mktemp -u)"; rm -f "$IDXT"
+            IDXT="$(mktemp)"
             GIT_INDEX_FILE="$IDXT" git read-tree "$BASE"
             GIT_INDEX_FILE="$IDXT" git ls-files -s -- . \
               ':(exclude)data/fm2/**' ':(exclude)data/fm2-rendered/**' \
@@ -942,7 +945,7 @@ jobs:
             NGROUPS="$gidx"
             echo "[push] path cambiati: $(wc -l < /tmp/fm2_sizes.txt) A/M + $(wc -l < /tmp/fm2_dels.txt) D = $NGROUPS gruppi (soglia $THRESHOLD B)"
             # ---- (4) indice evolutivo: parte da BASE RIPULITO (allowlist) ----
-            IDX="$(mktemp -u)"; rm -f "$IDX"
+            IDX="$(mktemp)"
             GIT_INDEX_FILE="$IDX" git read-tree "$BASE"
             GIT_INDEX_FILE="$IDX" git ls-files -s -- . \
               ':(exclude)data/fm2/**' ':(exclude)data/fm2-rendered/**' \

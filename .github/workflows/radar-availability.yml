@@ -61,12 +61,12 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.13"
 
@@ -120,6 +120,7 @@ jobs:
             exit 1
           fi
           echo "material_change=$changed"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
           if [ "$changed" = "1" ]; then
             mv data/radar/radar_availability.json.new data/radar/radar_availability.json
             echo "[INFO] cambio materiale: artefatto aggiornato."
@@ -132,6 +133,7 @@ jobs:
       # coerenti con n_sites. Se lo script cambia contratto, il run FALLISCE
       # (meglio nessun aggiornamento che un JSON fuori schema su main).
       - name: Valida l'artefatto (13 campi, 5 stati, counts coerenti)
+        if: steps.measure.outputs.changed == '1'
         run: |
           python - <<'PY'
           import json

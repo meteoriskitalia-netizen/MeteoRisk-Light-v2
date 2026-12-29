@@ -38,12 +38,12 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
       - name: Dipendenze
         run: |
@@ -80,7 +80,7 @@ jobs:
           python -c "import json,os; p='data/radar/collimation.json'; d=json.load(open(p,encoding='utf-8')) if os.path.exists(p) else None; print('collimation:', {k:d.get(k) for k in ('generated_at','n_frames','n_pairs')}) if d else None"
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: radar-opera-report
           path: |
@@ -93,12 +93,24 @@ jobs:
         if: ${{ inputs.commit }}
         run: |
           git config user.name "meteorisk-bot"
-          git config user.email "meteorisk-bot@users.noreply.github.com"
+          git config user.email "actions@users.noreply.github.com"
           git add data/radar/doppler_coverage_harness.geojson data/radar/collimation.json
           if git diff --cached --quiet; then
             echo "nessuna modifica da committare"
             exit 0
           fi
           git commit -m "chore(radar): copertura Doppler e collimazione OPERA"
-          git pull --rebase --autostash origin main
-          git push origin HEAD:main
+          ok=0
+          for i in 1 2 3 4 5; do
+            git rebase --abort 2>/dev/null || true
+            if git pull --rebase --autostash origin main && git push origin HEAD:main; then
+              ok=1
+              break
+            fi
+            echo "[retry] push main tentativo $i/5 fallito: riprovo."
+            sleep $((i * 5))
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::push main non riuscito dopo 5 tentativi"
+            exit 1
+          fi

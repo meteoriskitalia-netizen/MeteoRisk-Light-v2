@@ -92,7 +92,7 @@ jobs:
       reason: ${{ steps.check.outputs.reason }}
     steps:
       - name: Checkout (solo scripts/forecast_v2)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
           fetch-depth: 1
@@ -130,7 +130,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
           fetch-depth: 1
@@ -142,6 +142,7 @@ jobs:
           sparse-checkout-cone-mode: true
 
       - name: Recupera i dati da fm2-dwdicon
+        shell: bash
         run: |
           set -e
           git fetch --no-tags --depth=1 origin fm2-dwdicon || { echo "fm2-dwdicon non esiste ancora: prima esecuzione"; exit 0; }
@@ -158,7 +159,7 @@ jobs:
           git checkout FETCH_HEAD -- "data/fm2/${{ matrix.domain }}" || echo "nessun dato precedente per data/fm2/${{ matrix.domain }}"
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
@@ -169,7 +170,7 @@ jobs:
           python -m pip install -r scripts/forecast_v2/requirements.txt
 
       - name: Cache frame Open-Meteo (.om)
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .cache_fm2_frames
           key: fm2-frames-${{ matrix.domain }}-${{ github.run_number }}
@@ -520,7 +521,7 @@ jobs:
                 absent)  echo "::notice::[HEAL] WebP del run $HEAL_RUN_ID assenti su fm2-rendered: riprocesso invece del NO-OP." ;;
                 *)       echo "::notice::[HEAL] WebP del run $HEAL_RUN_ID incompleti su fm2-rendered: riprocesso invece del NO-OP." ;;
               esac
-              # Ri-render dallo shard .om GIA' presente (restaurato da fm2-dwd):
+              # Ri-render dallo shard .om GIA' presente (restaurato da fm2-dwdicon):
               # senza `--watch-manifest`, che in NO-OP esce subito senza scrivere
               # nulla e lascerebbe l'artifact vuoto.
               python -u scripts/forecast_v2/render_fm_webp.py \
@@ -574,7 +575,7 @@ jobs:
 
       - name: Upload render shard fm2r-${{ matrix.domain }}
         if: success() && steps.run_engine.outputs.changed == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: fm2r-${{ matrix.domain }}
           path: |
@@ -584,8 +585,10 @@ jobs:
             data/fm2-rendered/domain/${{ matrix.domain }}
           if-no-files-found: warn
           retention-days: 1
+          compression-level: 0
       - name: Commit cache aggiornata su fm2-dwdicon (only if changed)
         if: success()
+        shell: bash
         run: |
           git config user.name "meteorisk-bot"
           git config user.email "actions@users.noreply.github.com"
@@ -604,8 +607,7 @@ jobs:
               BASE="$(git hash-object -t tree /dev/null)"
               PARENT=""
             fi
-            IDX="$(mktemp -u)"
-            rm -f "$IDX"
+            IDX="$(mktemp)"
             # (1) base = tree del branch dati (NON l'indice di `main`)
             GIT_INDEX_FILE="$IDX" git read-tree "$BASE"
             # (2) METODO MINIMALE (verificato su git reale): NON si usa l'allowlist
@@ -711,7 +713,7 @@ jobs:
     #     cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
           fetch-depth: 1
@@ -723,6 +725,7 @@ jobs:
           sparse-checkout-cone-mode: true
 
       - name: Recupera lo stato di fm2-rendered (SENZA materializzare i WebP)
+        shell: bash
         run: |
           set -e
           git fetch --no-tags --depth=1 origin fm2-rendered || { echo "fm2-rendered non esiste ancora: prima esecuzione"; exit 0; }
@@ -748,7 +751,7 @@ jobs:
           fi
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
@@ -759,7 +762,7 @@ jobs:
           python -m pip install -r scripts/forecast_v2/requirements.txt
 
       - name: Download render shard artifact (fm2r-*)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: 'fm2r-*'
           path: /tmp/fm2r
@@ -826,6 +829,7 @@ jobs:
       - name: Commit WebP dwdicon su fm2-rendered (push incrementale, only if changed)
         id: commit_webp
         if: success() && steps.shards.outputs.domains != ''
+        shell: bash
         run: |
           git config user.name "meteorisk-bot"
           git config user.email "actions@users.noreply.github.com"
@@ -930,8 +934,7 @@ jobs:
           #     delle run conservate (non presenti in un partial clone).
           # ================================================================
           T_PREP0="$(now_ms)"
-          PREP_IDX="$(mktemp -u)"
-          rm -f "$PREP_IDX"
+          PREP_IDX="$(mktemp)"
           GIT_INDEX_FILE="$PREP_IDX" git read-tree --empty
           OWN_DIRS=""
           for region in $REGIONS; do
@@ -998,8 +1001,7 @@ jobs:
               PARENT=""
             fi
             T_LOCAL0="$(now_ms)"
-            IDXT="$(mktemp -u)"
-            rm -f "$IDXT"
+            IDXT="$(mktemp)"
             GIT_INDEX_FILE="$IDXT" git read-tree "$BASE"
             # ---- (2b) innesto di OWN_TREE: rimozione in UN processo, innesto in
             #      UN processo (index-info). Nessun `git add`, nessun prune.
@@ -1066,8 +1068,7 @@ jobs:
             echo "[push] path cambiati: $(wc -l < /tmp/fm2_sizes.txt) A/M + $(wc -l < /tmp/fm2_dels.txt) D = $NGROUPS gruppi (soglia $THRESHOLD B)"
             T_PREP_ATT_MS=$(( $(now_ms) - T_LOCAL0 ))
             # ---- (2f) push gruppo per gruppo ----
-            IDXG="$(mktemp -u)"
-            rm -f "$IDXG"
+            IDXG="$(mktemp)"
             GIT_INDEX_FILE="$IDXG" git read-tree "$BASE"
             RUN_PARENT="$PARENT"
             pushed_groups=0

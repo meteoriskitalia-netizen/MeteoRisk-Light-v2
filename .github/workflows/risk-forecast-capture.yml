@@ -16,7 +16,8 @@ name: Risk Forecast Capture (mappa rischi - livelli previsti, delta)
 # branch risk-forecast non esisteva (verification falliva 10/20). Nessun job
 # cron-job.org dedicato esiste sul servizio (GET /jobs 2026-12-20), quindi i
 # trigger sono ora: workflow_run sul completamento di update-weather-data
-# (pubblicazione dataset, ogni ~ora), schedule nativo */30 come fallback
+# (pubblicazione dataset, cron-job.org 8626680 ogni 20 min -> fino a ~72
+# eventi/giorno), schedule nativo */30 come fallback
 # (gli schedule nativi di questo repo sono ritardati: misurati ~4 tick/24h)
 # e workflow_dispatch / repository_dispatch manuali.
 on:
@@ -44,12 +45,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.13"
 
