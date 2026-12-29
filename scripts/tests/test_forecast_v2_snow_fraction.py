@@ -117,30 +117,31 @@ def test_variables_present_only_for_allowed_domains():
         assert not (set(ENGINE.VARS_SWE) & set(read)), d
 
 
-def test_ncep_gfs025_var_list_is_byte_identical_to_before():
-    """INVARIANTE: `ncep_gfs025` non riceve nulla -> `var_order` non cambia.
+def test_ncep_gfs025_var_list_is_the_22_measured_allowlist():
+    """INVARIANTE (2026-12-29, opzione C): `ncep_gfs025` pubblica 22 voci.
 
-    Il confronto non e' "una lista qualsiasi": e' la lista STORICA (31 voci,
-    ordine compreso) + le 6 voci 10 hPa, cioe' ESATTAMENTE il `var_order`
-    pubblicato da `main` prima di questa modifica.
+    La sorgente Open-Meteo `ncep_gfs025` e' upper-air-only: le 15 voci di
+    superficie/assenti non sono piu' richieste. Le 22 sono esattamente quelle
+    misurate nel run reale 2026-12-29T12Z (branch `fm2-ncep`), nello stesso
+    ordine di `V2_RISK_VARS`; le 6 voci 10 hPa restano (in coda).
     """
-    historical = (
-        "temperature_2m", "dew_point_2m", "temperature_850hPa",
-        "temperature_500hPa", "relative_humidity_2m", "relative_humidity_850hPa",
-        "relative_humidity_700hPa", "pressure_msl",
+    expected = [
+        "temperature_850hPa", "temperature_500hPa",
+        "relative_humidity_850hPa", "relative_humidity_700hPa",
+        "pressure_msl",
         "geopotential_height_500hPa", "geopotential_height_850hPa",
-        "geopotential_height_1000hPa", "surface_pressure",
-        "wind_speed_10m", "wind_direction_10m", "wind_speed_850hPa",
-        "wind_direction_850hPa", "wind_speed_300hPa", "wind_direction_300hPa",
-        "wind_gusts_10m", "cloud_cover", "cloud_cover_low", "cloud_cover_mid",
-        "cloud_cover_high", "cape", "snow_depth", "precipitation",
-        "precipitation_cum", "rain", "showers", "weather_code",
+        "geopotential_height_1000hPa",
+        "wind_speed_850hPa", "wind_direction_850hPa",
+        "wind_speed_300hPa", "wind_direction_300hPa",
+        "wind_gusts_10m", "cape", "precipitation_cum",
         "freezing_level_height",
-    )
-    expected = list(historical) + list(ENGINE.VARS_10HPA)
+        "temperature_10hPa", "geopotential_height_10hPa",
+        "wind_u_component_10hPa", "wind_v_component_10hPa",
+        "wind_speed_10hPa", "wind_direction_10hPa",
+    ]
     got = [rv["name"] for rv in ENGINE.risk_vars_for("ncep_gfs025")]
     assert got == expected, got
-    assert len(got) == 37
+    assert len(got) == 22
 
 
 def test_variable_steps_for_snow():

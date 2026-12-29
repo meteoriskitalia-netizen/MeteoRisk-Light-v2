@@ -107,7 +107,8 @@ def _install_frames(monkeypatch, present, written=None):
     by_name = {ENGINE.valid_time_to_filename(v): v for v in VALID}
 
     def fake_load_frame(url, domain, vname, cache_dir, frames_cache, risk_vars,
-                        grid, lats, lons, idx, dl, allow_range=True):
+                        grid, lats, lons, idx, dl, allow_range=True,
+                        expected_absent=frozenset()):
         if by_name.get(vname) not in present:
             return None
         return {"crs_frame": WKT, "arrays": {}, "meta": {}, "warnings": [],

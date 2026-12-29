@@ -410,11 +410,13 @@ def test_non_allowed_domains_keep_historical_var_set():
 
     Dal 2026-10-25 le allowlist sono DUE (10 hPa e fase neve): il blocco 10 hPa
     sta in coda alla lista storica, il blocco neve in coda al blocco 10 hPa.
-    Quindi `ncep_gfs025` (10 hPa si', neve no) ha ESATTAMENTE la lista che
-    pubblicava prima di questa modifica; gli altri 5 hanno la storica + le 2
-    voci neve; `ecmwf_ifs025` la storica + 6 + 2.
+    Dal 2026-12-29 (opzione C, decisione utente) i due domini GFS hanno in piu'
+    un'allowlist ESATTA (`DOMAIN_PUBLISHED_VARS`/`DOMAIN_INPUT_VARS`):
+    `ncep_gfs025` 22 voci, `ncep_gfs013` 17 voci, con input ridotti. Gli altri
+    5 domini restano esattamente come prima (storica + blocchi).
     """
     historical = list(HISTORICAL_RISK_VARS)
+    exact_domains = ("ncep_gfs013", "ncep_gfs025")
 
     def _expected(d, base, inputs=()):
         out = list(base)
@@ -429,21 +431,23 @@ def test_non_allowed_domains_keep_historical_var_set():
         return out
 
     for d in NOT_ALLOWED_10HPA:
+        if d in exact_domains:
+            continue
         got = [rv["name"] for rv in ENGINE.risk_vars_for(d)]
         assert got == _expected(d, historical), d
         got_read = [rv["name"] for rv in ENGINE.read_vars_for(d)]
         assert got_read == _expected(d, historical, HISTORICAL_INPUT_VARS), d
     for d in ALLOWED_10HPA:
+        if d in exact_domains:
+            continue
         got = [rv["name"] for rv in ENGINE.risk_vars_for(d)]
         assert got == _expected(d, historical), d
         got_read = [rv["name"] for rv in ENGINE.read_vars_for(d)]
         assert got_read == _expected(d, historical, HISTORICAL_INPUT_VARS), d
-    # INVARIANTE FORTE: `ncep_gfs025` e' l'unico dominio che non guadagna nulla
-    # da questa modifica -> lista ESATTAMENTE quella storica + le 6 voci 10 hPa.
-    assert [rv["name"] for rv in ENGINE.risk_vars_for("ncep_gfs025")] == (
-        historical + list(ENGINE.VARS_10HPA))
-    assert [rv["name"] for rv in ENGINE.read_vars_for("ncep_gfs025")] == (
-        historical + list(ENGINE.VARS_10HPA) + list(HISTORICAL_INPUT_VARS))
+    # I due domini GFS hanno l'allowlist esatta (dettaglio in
+    # test_forecast_v2_gfs_allowlist.py).
+    assert len(ENGINE.risk_vars_for("ncep_gfs025")) == 22
+    assert len(ENGINE.risk_vars_for("ncep_gfs013")) == 17
 
 
 def test_derive_per_frame_computes_10hpa_for_allowed_domain():

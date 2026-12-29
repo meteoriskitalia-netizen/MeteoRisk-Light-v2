@@ -50,15 +50,17 @@ Disegno (V2 del motore, scelte DICHIARATE):
   - ORIZZONTE INTERO: si pubblicano TUTTI i valid_times del manifest del dominio
     (nessuna troncatura a un numero fisso di frame). --valid-frames 0/negativo
     (default) = intero orizzonte; N > 0 = primi N.
-  - VARIABILI: lista `V2_RISK_VARS` (41: 28 dirette + 13 derivate). TRE gruppi
-    hanno un'ALLOWLIST PER DOMINIO esplicita nel codice (mai "se il file ce
-    l'ha"): il livello `10 hPa` (6 voci, `VARS_10HPA`/`VAR_10HPA_DOMAINS`:
+  - VARIABILI: lista `V2_RISK_VARS` (41: 28 dirette + 13 derivate). QUATTRO
+    gruppi hanno un'ALLOWLIST PER DOMINIO esplicita nel codice (mai "se il file
+    ce l'ha"): il livello `10 hPa` (6 voci, `VARS_10HPA`/`VAR_10HPA_DOMAINS`:
     ecmwf_ifs025, ncep_gfs025), la FASE NEVE (2 voci, `VARS_SWE`/
-    `VAR_SWE_DOMAINS`) e la FINESTRA 6 ORE (2 voci, `VARS_WINDOW6H`, stessa
+    `VAR_SWE_DOMAINS`), la FINESTRA 6 ORE (2 voci, `VARS_WINDOW6H`, stessa
     allowlist della neve: 6 domini su 7, tutti tranne `ncep_gfs025`, che non ha
-    alcuna variabile di superficie). Per i domini fuori allowlist le voci sono
-    FILTRATE VIA prima della lettura (non si leggono e non compaiono nel
-    manifest).
+    alcuna variabile di superficie) e l'ALLOWLIST ESATTA dei due domini GFS
+    (`DOMAIN_PUBLISHED_VARS`/`DOMAIN_INPUT_VARS`, decisione utente
+    2026-12-29, opzione C: `ncep_gfs025` 22 variabili pubblicate,
+    `ncep_gfs013` 17). Le voci fuori allowlist sono FILTRATE VIA prima della
+    lettura (non si leggono e non compaiono nel manifest/`var_order`).
     Per il resto la presenza reale e' decisa FILE-PER-FILE dai child del `.om`:
     le variabili assenti nella sorgente sono OMESSE con warning (es.
     `surface_pressure`, spesso non disponibile). Le DERIVATE (dew_point_2m,
@@ -542,14 +544,147 @@ def _filter_10hpa(var_defs, domain):
     return [v for v in var_defs if v["name"] not in VARS_10HPA_SET]
 
 
+# ---------------------------------------------------------------------------
+# ALLOWLIST ESATTA PER DOMINIO — GFS 0.25 e GFS 0.13 (decisione utente 2026-12-29)
+# ---------------------------------------------------------------------------
+# Opzione C (cosmesi/chiarezza, NESSUN dato nuovo e nessuna composizione fra i
+# due file): i due domini GFS pubblicano SOLO le variabili che la loro sorgente
+# Open-Meteo espone davvero. MISURATO sui manifest reali del branch `fm2-ncep`
+# (run 2026-12-29T12Z, 209 frame; diagnosi in
+# work_audit_20261220/gfs_fix/REPORT_gfs_fix.md):
+#
+#   ncep_gfs025 (data_spatial/ncep_gfs025, SOLO upper-air: 316 variabili
+#     sorgente, zero campi di superficie): presenti 22 fra le 37 richieste.
+#     Assenti (strutturalmente) 15: temperature_2m, dew_point_2m,
+#     relative_humidity_2m, surface_pressure, wind_speed_10m,
+#     wind_direction_10m, cloud_cover, cloud_cover_low, cloud_cover_mid,
+#     cloud_cover_high, snow_depth, precipitation, rain, showers,
+#     weather_code. `precipitation_cum` resta nell'allowlist (22) perche'
+#     pubblicata su tutti i frame come prima (valore 0, senza `precipitation`);
+#     il client la nasconde gia' via `FM_DOMAIN_HIDDEN_VARS`.
+#   ncep_gfs013 (data_spatial/ncep_gfs013, superfici globali 0.117°): presenti
+#     17 fra le 35 richieste. Assenti (strutturalmente) 18: temperature_850hPa,
+#     temperature_500hPa, relative_humidity_850hPa, relative_humidity_700hPa,
+#     pressure_msl, geopotential_height_500hPa, geopotential_height_850hPa,
+#     geopotential_height_1000hPa, surface_pressure, wind_speed_850hPa,
+#     wind_direction_850hPa, wind_speed_300hPa, wind_direction_300hPa,
+#     wind_gusts_10m, cape, rain, weather_code, freezing_level_height.
+#
+# Le variabili di superficie "gia' presenti sull'altro modello" restano la'
+# (GFS 0.013 e' globale e le pubblica: nessuna composizione gfs025+gfs013).
+# L'ordine e' quello di `V2_RISK_VARS` (filtro = sottrazione che preserva
+# l'ordine), quindi il `.om` pubblicato ha gli stessi child, gli stessi valori
+# e la stessa dimensione di prima: cambia solo `var_order` (37->22, 35->17) e
+# spariscono i falsi warning per variabili mai esistite nella sorgente.
+#
+# INPUT: si leggono solo le componenti u/v che servono alle derivate rimaste
+# nell'allowlist (gfs025: 850 e 300 hPa; gfs013: 10 m). Le 4 componenti 10 m
+# per gfs025 e le 4 a 850/300 hPa per gfs013 non vengono piu' chieste.
+DOMAIN_PUBLISHED_VARS = {
+    "ncep_gfs025": frozenset({
+        "temperature_850hPa", "temperature_500hPa",
+        "relative_humidity_850hPa", "relative_humidity_700hPa",
+        "pressure_msl",
+        "geopotential_height_500hPa", "geopotential_height_850hPa",
+        "geopotential_height_1000hPa",
+        "wind_speed_850hPa", "wind_direction_850hPa",
+        "wind_speed_300hPa", "wind_direction_300hPa",
+        "wind_gusts_10m", "cape", "precipitation_cum",
+        "freezing_level_height",
+        "temperature_10hPa", "geopotential_height_10hPa",
+        "wind_u_component_10hPa", "wind_v_component_10hPa",
+        "wind_speed_10hPa", "wind_direction_10hPa",
+    }),
+    "ncep_gfs013": frozenset({
+        "temperature_2m", "dew_point_2m", "relative_humidity_2m",
+        "wind_speed_10m", "wind_direction_10m",
+        "cloud_cover", "cloud_cover_low", "cloud_cover_mid",
+        "cloud_cover_high", "snow_depth", "precipitation",
+        "precipitation_cum", "showers",
+        "snowfall_water_equivalent", "snow_fraction",
+        "precipitation_6h", "snow_fraction_6h",
+    }),
+}
+DOMAIN_INPUT_VARS = {
+    "ncep_gfs025": frozenset({
+        "wind_u_component_850hPa", "wind_v_component_850hPa",
+        "wind_u_component_300hPa", "wind_v_component_300hPa",
+    }),
+    "ncep_gfs013": frozenset({
+        "wind_u_component_10m", "wind_v_component_10m",
+    }),
+}
+
+# Variabili attese ASSENTI nel SOLO frame T+0 (valid_time == reference_time),
+# ma regolarmente presenti da T+1h in poi: MISURATO su `ncep_gfs013` (run
+# 2026-12-29T12Z): il frame T+0 ha 16 child array, T+1h ne ha 29; fra le 17
+# variabili dell'allowlist mancano a T+0 i 4 cloud_cover, precipitation,
+# showers, snowfall_water_equivalent e (derivata dalle due sorgenti)
+# `snow_fraction`. Sono assenze ATTESE della sorgente al tempo di analisi, non
+# guasti: per i domini con allowlist esatta non producono warning (i valori
+# restano omessi su quel frame, come prima).
+DOMAIN_T0_DEFERRED_VARS = {
+    "ncep_gfs013": frozenset({
+        "cloud_cover", "cloud_cover_low", "cloud_cover_mid",
+        "cloud_cover_high", "precipitation", "showers",
+        "snowfall_water_equivalent", "snow_fraction",
+    }),
+}
+
+
+def domain_published_allowlist(domain):
+    """Allowlist ESATTA delle variabili pubblicate per `domain` (o None)."""
+    return DOMAIN_PUBLISHED_VARS.get(domain)
+
+
+def domain_input_allowlist(domain):
+    """Allowlist ESATTA delle variabili di INPUT per `domain` (o None)."""
+    return DOMAIN_INPUT_VARS.get(domain)
+
+
+def domain_has_exact_allowlist(domain):
+    """True se `domain` ha l'allowlist esatta delle variabili pubblicate."""
+    return domain in DOMAIN_PUBLISHED_VARS
+
+
+def _filter_domain_allowlist(var_defs, allow):
+    """Filtra `var_defs` sull'allowlist esatta (None = dominio non elencato).
+
+    Preserva l'ordine di `var_defs`: filtro = sottrazione, stesso contratto di
+    `_filter_10hpa`/`_filter_swe`.
+    """
+    if allow is None:
+        return list(var_defs)
+    return [v for v in var_defs if v["name"] in allow]
+
+
+def expected_t0_absent(domain, valid_time, reference_time):
+    """Variabili attese assenti nel frame T+0 di `domain` (set vuoto altrove).
+
+    T+0 = `valid_time` uguale a `reference_time` (confronto su datetime
+    normalizzato, cosi' `...T12:00Z` e `...T12:00:00Z` coincidono).
+    """
+    names = DOMAIN_T0_DEFERRED_VARS.get(domain)
+    if not names:
+        return frozenset()
+    try:
+        if parse_iso(valid_time) != parse_iso(reference_time):
+            return frozenset()
+    except Exception:  # noqa: BLE001 - timestamp illeggibile = nessuna esenzione
+        return frozenset()
+    return names
+
+
 def risk_vars_for(domain):
-    """Variabili PUBBLICATE ammesse per `domain` (allowlist 10 hPa e neve)."""
-    return _filter_swe(_filter_10hpa(V2_RISK_VARS, domain), domain)
+    """Variabili PUBBLICATE ammesse per `domain` (allowlist 10 hPa, neve, GFS)."""
+    filtered = _filter_swe(_filter_10hpa(V2_RISK_VARS, domain), domain)
+    return _filter_domain_allowlist(filtered, domain_published_allowlist(domain))
 
 
 def input_vars_for(domain):
-    """Variabili di INPUT ammesse per `domain` (allowlist 10 hPa e neve)."""
-    return _filter_swe(_filter_10hpa(V2_INPUT_VARS, domain), domain)
+    """Variabili di INPUT ammesse per `domain` (allowlist 10 hPa, neve, GFS)."""
+    filtered = _filter_swe(_filter_10hpa(V2_INPUT_VARS, domain), domain)
+    return _filter_domain_allowlist(filtered, domain_input_allowlist(domain))
 
 
 def read_vars_for(domain):
@@ -1690,13 +1825,15 @@ DERIVED_VARS = {
 }
 
 
-def derive_per_frame(arrays, meta, domain):
+def derive_per_frame(arrays, meta, domain, expected_absent=frozenset()):
     """Applica le derivazioni STATELESS e aggiorna `arrays`/`meta` (in place).
 
     Unica implementazione condivisa dai due percorsi di lettura (locale/reader e
     range): NON duplicata nei due punti. Ritorna i warning per le derivate non
     calcolabili (una sorgente assente). Le derivate stateful (precipitation_cum)
     sono escluse: le accumula `process_domain`.
+    `expected_absent` = nomi la cui assenza e' ATTESA in questo frame (es. le
+    variabili differite a T+0 di `ncep_gfs013`): non producono warning.
     """
     warnings = []
     for name, spec in DERIVED_VARS.items():
@@ -1717,9 +1854,16 @@ def derive_per_frame(arrays, meta, domain):
             # deve essere pubblicata e non deve produrre warning (stessa
             # seconda barriera del 10 hPa).
             continue
+        allow = domain_published_allowlist(domain)
+        if allow is not None and name not in allow:
+            # ALLOWLIST ESATTA DEL DOMINIO (GFS): derivata non richiesta ->
+            # niente calcolo e niente warning (seconda barriera, come 10 hPa).
+            continue
         srcs = spec["sources"]
         missing = [s for s in srcs if s not in arrays]
         if missing:
+            if name in expected_absent:
+                continue
             warnings.append(
                 "variabile derivata '%s' non calcolabile nel dominio '%s': "
                 "manca %s" % (name, domain, ",".join(missing)))
@@ -1730,16 +1874,20 @@ def derive_per_frame(arrays, meta, domain):
     return warnings
 
 
-def missing_published_warnings(risk_vars, arrays, domain):
+def missing_published_warnings(risk_vars, arrays, domain,
+                               expected_absent=frozenset()):
     """Warning per le variabili PUBBLICATE DIRETTE non risolte (file-per-file).
 
     Esclude gli INPUT (letti ma non pubblicati) e le derivate (gestite da
-    `derive_per_frame` / dall'accumulo stateful).
+    `derive_per_frame` / dall'accumulo stateful). `expected_absent` = nomi la
+    cui assenza in questo frame e' attesa (T+0 di `ncep_gfs013`): niente warning.
     """
     warns = []
     for rv in risk_vars:
         name = rv["name"]
         if name in V2_INPUT_VAR_NAMES or name in DERIVED_VARS:
+            continue
+        if name in expected_absent:
             continue
         if name not in arrays:
             warns.append("variabile '%s' assente nel dominio '%s' (%s): omessa"
@@ -1747,7 +1895,8 @@ def missing_published_warnings(risk_vars, arrays, domain):
     return warns
 
 
-def resolve_domain_frame(reader, grid, risk_vars, tgt_lats, tgt_lons, idx, domain):
+def resolve_domain_frame(reader, grid, risk_vars, tgt_lats, tgt_lons, idx, domain,
+                         expected_absent=frozenset()):
     """Costruisce gli array di output del frame del dominio + metadati.
 
     Ritorna (arrays, variables_meta, warnings). `arrays` e' dict
@@ -1774,10 +1923,12 @@ def resolve_domain_frame(reader, grid, risk_vars, tgt_lats, tgt_lons, idx, domai
                                 "derived": False}
 
     # 2) derivazione per-frame (stateless), condivisa coi due percorsi di lettura
-    warnings.extend(derive_per_frame(arrays, meta, domain))
+    warnings.extend(derive_per_frame(arrays, meta, domain,
+                                     expected_absent=expected_absent))
 
     # 3) variabili PUBBLICATE dirette richieste ma irrisolte -> warning
-    warnings.extend(missing_published_warnings(risk_vars, arrays, domain))
+    warnings.extend(missing_published_warnings(risk_vars, arrays, domain,
+                                               expected_absent=expected_absent))
 
     return arrays, meta, warnings
 
@@ -1906,7 +2057,7 @@ async def _selective_shape_async(url):
 
 
 async def _selective_arrays_async(url, domain, risk_vars, grid, tgt_lats,
-                                  tgt_lons):
+                                  tgt_lons, expected_absent=frozenset()):
     """Legge dal frame remoto SOLO le variabili di `risk_vars` presenti.
 
     Risoluzione nomi, finestra di crop e conversione sono IDENTICHE al percorso
@@ -2057,8 +2208,10 @@ async def _selective_arrays_async(url, domain, risk_vars, grid, tgt_lats,
                               "derived": False}
         # derivazione per-frame (stateless) + warning delle PUBBLICATE irrisolte:
         # STESSA logica del percorso locale (`resolve_domain_frame`).
-        warnings.extend(derive_per_frame(arrays, meta, domain))
-        warnings.extend(missing_published_warnings(risk_vars, arrays, domain))
+        warnings.extend(derive_per_frame(arrays, meta, domain,
+                                         expected_absent=expected_absent))
+        warnings.extend(missing_published_warnings(risk_vars, arrays, domain,
+                                                   expected_absent=expected_absent))
         return {"shape": shape, "crs_frame": crs_frame, "arrays": arrays,
                 "meta": meta, "warnings": warnings, "ref_unix": ref_unix}
     finally:
@@ -2082,7 +2235,7 @@ def probe_frame_shape_range(url, retries=3):
 
 
 def read_frame_selective(url, domain, risk_vars, grid, tgt_lats, tgt_lons,
-                         retries=3):
+                         retries=3, expected_absent=frozenset()):
     """Legge SOLO le variabili pubblicate via range GET.
 
     Ritorna (dict|None, RangeStats, errore). Un numero LIMITATO di tentativi
@@ -2094,7 +2247,8 @@ def read_frame_selective(url, domain, risk_vars, grid, tgt_lats, tgt_lons,
     for attempt in range(1, retries + 1):
         try:
             res = _selective_run(_selective_arrays_async(
-                url, domain, risk_vars, grid, tgt_lats, tgt_lons), stats)
+                url, domain, risk_vars, grid, tgt_lats, tgt_lons,
+                expected_absent=expected_absent), stats)
             return res, stats, None
         except Exception as exc:  # noqa: BLE001
             last = exc
@@ -2120,7 +2274,8 @@ def _ref_unix_from_scalar(child):
         return None
 
 
-def _read_local_frame(path, domain, risk_vars, grid, tgt_lats, tgt_lons, idx):
+def _read_local_frame(path, domain, risk_vars, grid, tgt_lats, tgt_lons, idx,
+                      expected_absent=frozenset()):
     """Legge il frame da un file LOCALE (percorso sync invariato). Ritorna dict."""
     reader = OmFileReader.from_path(path)
     try:
@@ -2139,7 +2294,8 @@ def _read_local_frame(path, domain, risk_vars, grid, tgt_lats, tgt_lons, idx):
         except Exception:  # noqa: BLE001
             ref_unix = None
         arrays, meta, warnings = resolve_domain_frame(
-            reader, grid, risk_vars, tgt_lats, tgt_lons, idx, domain)
+            reader, grid, risk_vars, tgt_lats, tgt_lons, idx, domain,
+            expected_absent=expected_absent)
         return {"shape": shape, "crs_frame": crs_frame, "arrays": arrays,
                 "meta": meta, "warnings": warnings, "ref_unix": ref_unix}
     finally:
@@ -2218,7 +2374,8 @@ def probe_frame_shape(url, domain, valid_name, cache_dir, frames_cache, dl,
 
 
 def load_frame(url, domain, valid_name, cache_dir, frames_cache, risk_vars,
-               grid, tgt_lats, tgt_lons, idx, dl, allow_range=True):
+               grid, tgt_lats, tgt_lons, idx, dl, allow_range=True,
+               expected_absent=frozenset()):
     """Ottiene un frame sorgente con i dati pubblicati.
 
     Ordine: (1) frame locale in frames-cache (gratis), (2) lettura selettiva a
@@ -2229,12 +2386,13 @@ def load_frame(url, domain, valid_name, cache_dir, frames_cache, risk_vars,
     if path is not None:
         dl["cache_frames"] += 1
         d = _read_local_frame(path, domain, risk_vars, grid, tgt_lats, tgt_lons,
-                              idx)
+                              idx, expected_absent=expected_absent)
         d["mode"] = "cache"
         return d
     if allow_range and range_supported():
         d, stats, err = read_frame_selective(url, domain, risk_vars, grid,
-                                             tgt_lats, tgt_lons)
+                                             tgt_lats, tgt_lons,
+                                             expected_absent=expected_absent)
         dl["range_requests"] += stats.requests
         dl["range_bytes"] += stats.bytes
         if err is None:
@@ -2253,12 +2411,14 @@ def load_frame(url, domain, valid_name, cache_dir, frames_cache, risk_vars,
         return None
     dl["download_frames"] += 1
     dl["download_bytes"] += os.path.getsize(fpath)
-    d = _read_local_frame(fpath, domain, risk_vars, grid, tgt_lats, tgt_lons, idx)
+    d = _read_local_frame(fpath, domain, risk_vars, grid, tgt_lats, tgt_lons,
+                          idx, expected_absent=expected_absent)
     d["mode"] = "download"
     return d
 
 
-def _read_native_local_frame(path, domain, plan, read_vars, out_grid):
+def _read_native_local_frame(path, domain, plan, read_vars, out_grid,
+                             expected_absent=frozenset()):
     """Legge un frame nativo Open-Meteo gia' LOCALE e lo mappa sulla griglia
     di output (nearest + maschera D2). Stesso contratto di
     ``_read_local_frame``: applica ``derive_per_frame`` e
@@ -2268,8 +2428,10 @@ def _read_native_local_frame(path, domain, plan, read_vars, out_grid):
         input_names=V2_INPUT_VAR_NAMES)
     arrays = d.pop("arrays")
     meta = d.pop("meta")
-    warnings = derive_per_frame(arrays, meta, domain)
-    warnings.extend(missing_published_warnings(read_vars, arrays, domain))
+    warnings = derive_per_frame(arrays, meta, domain,
+                                expected_absent=expected_absent)
+    warnings.extend(missing_published_warnings(read_vars, arrays, domain,
+                                               expected_absent=expected_absent))
     d["arrays"] = arrays
     d["meta"] = meta
     d["warnings"] = warnings
@@ -2278,7 +2440,7 @@ def _read_native_local_frame(path, domain, plan, read_vars, out_grid):
 
 
 def load_native_frame(url, domain, valid_name, cache_dir, frames_cache, read_vars,
-                      plan, dl, out_grid):
+                      plan, dl, out_grid, expected_absent=frozenset()):
     """Frame nativo (download del file INTERO in cache + lettura locale).
 
     Non usa la lettura a intervalli: sul layout nativo ``(1, N)`` con chunk
@@ -2289,7 +2451,8 @@ def load_native_frame(url, domain, valid_name, cache_dir, frames_cache, read_var
     path = _cached_path(url, domain, valid_name, frames_cache)
     if path is not None:
         dl["cache_frames"] += 1
-        d = _read_native_local_frame(path, domain, plan, read_vars, out_grid)
+        d = _read_native_local_frame(path, domain, plan, read_vars, out_grid,
+                                     expected_absent=expected_absent)
         d["mode"] = "cache"
         return d
     fpath, _reused = fetch_frame(url, domain, valid_name, cache_dir, frames_cache,
@@ -2298,7 +2461,8 @@ def load_native_frame(url, domain, valid_name, cache_dir, frames_cache, read_var
         return None
     dl["download_frames"] += 1
     dl["download_bytes"] += os.path.getsize(fpath)
-    d = _read_native_local_frame(fpath, domain, plan, read_vars, out_grid)
+    d = _read_native_local_frame(fpath, domain, plan, read_vars, out_grid,
+                                 expected_absent=expected_absent)
     d["mode"] = "download"
     return d
 
@@ -2891,6 +3055,7 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
     window6h = []
     window6h_null = {name: 0 for name in VARS_WINDOW6H}
     window6h_reasons = {name: {} for name in VARS_WINDOW6H}
+    window6h_null_events = {name: [] for name in VARS_WINDOW6H}
     run_ref_unix = int(parse_iso(ref_time).timestamp())
     anchor_dts = [parse_iso(a) for a in anchors]
 
@@ -2979,14 +3144,18 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
 
     def load_frame_for(vname_arg, anchor_arg):
         """Ottiene il frame (nativo se dominio DWD ICON, altrimenti storico)."""
+        # Assenze ATTESE a T+0 (es. `ncep_gfs013`): il frame di analisi non ha
+        # accumulati/cloud/snow, presenti da T+1h. Non producono warning.
+        exp_abs = expected_t0_absent(domain, anchor_arg, ref_time)
         if native:
             return load_native_frame(
                 s3_url(domain, ref_time, anchor_arg), domain, vname_arg,
-                cache_dir, frames_cache, read_vars, native_plan, dl, out_grid)
+                cache_dir, frames_cache, read_vars, native_plan, dl, out_grid,
+                expected_absent=exp_abs)
         return load_frame(
             s3_url(domain, ref_time, anchor_arg), domain, vname_arg,
             cache_dir, frames_cache, read_vars, grid, tgt_lats, tgt_lons, idx,
-            dl, allow_range=not args.no_range)
+            dl, allow_range=not args.no_range, expected_absent=exp_abs)
 
     def build_manifest(prefix, removed_list, is_final=True):
         """Manifest per il PREFISSO `prefix` (blocco o run finito).
@@ -3215,6 +3384,7 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
                     r = meta6["null_reason"]
                     window6h_reasons[name6][r] = (
                         window6h_reasons[name6].get(r, 0) + 1)
+                    window6h_null_events[name6].append((vi, r))
                 vmeta[name6] = meta6
 
         vt_dt = parse_iso(anchor)
@@ -3285,7 +3455,11 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         anchors = anchors[: len(frames)]
         res["anchors"] = anchors
 
-    if not precip_seen:
+    if not precip_seen and "precipitation" in ordered_names:
+        # Solo se `precipitation` era richiesta per questo dominio. Per
+        # `ncep_gfs025` la sorgente e' upper-air-only e l'allowlist ESATTA
+        # esclude `precipitation` per costruzione: l'assenza e' dichiarata, non
+        # un guasto (precipitation_cum resta 0 su tutti i frame come prima).
         all_warnings.append(
             "precipitation_cum: variabile 'precipitation' assente in TUTTI i "
             "frame del dominio '%s': la cumulata resta a 0" % domain)
@@ -3297,9 +3471,19 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
     if domain_supports_window6h(domain) and frames:
         # Sintesi dei null della finestra 6 h: i primi frame di una run NON
         # hanno 6 h di storia (a T+0 manca anche `precipitation`), quindi un
-        # certo numero di null e' ATTESO e non e' un guasto.
+        # certo numero di null e' ATTESO e non e' un guasto. Per i domini con
+        # allowlist ESATTA (GFS 0.13) i null dei primi WINDOW6H_MAX_FRAMES
+        # frame dovuti a `window_not_tileable` sono l'avvio fisiologico: non
+        # producono warning di sintesi (resta il warning se un null compare
+        # dopo, o per un motivo diverso).
         for name6 in VARS_WINDOW6H:
             if not window6h_null[name6]:
+                continue
+            events = window6h_null_events[name6]
+            if domain_has_exact_allowlist(domain) and all(
+                    idx_null < WINDOW6H_MAX_FRAMES
+                    and reason_null == "window_not_tileable"
+                    for idx_null, reason_null in events):
                 continue
             det = ", ".join("%s=%d" % kv
                             for kv in sorted(window6h_reasons[name6].items()))

@@ -367,10 +367,11 @@ def test_window6h_only_for_swe_domains():
         assert not (set(ENGINE.VARS_WINDOW6H) & set(names)), d
 
 
-def test_ncep_gfs025_unchanged_by_window6h():
-    """`ncep_gfs025` non ha superficie: la sua lista resta di 37 voci."""
+def test_ncep_gfs025_allowlist_22_and_no_window6h():
+    """`ncep_gfs025` non ha superficie: allowlist esatta di 22 voci, nessuna
+    variabile della finestra 6 h."""
     names = [rv["name"] for rv in ENGINE.risk_vars_for("ncep_gfs025")]
-    assert len(names) == 37, len(names)
+    assert len(names) == 22, len(names)
     assert not (set(ENGINE.VARS_WINDOW6H) & set(names))
 
 
