@@ -1,8 +1,17 @@
-VERSION=1.3.2.18
-BUILD=281
+VERSION=1.3.2.19
+BUILD=282
 DATE=2026-12-29
-APP_FILE=mri-light-1.3.2.18.html
-MeteoRisk Light - 1.3.2.18 - PIOGGE PREVISTE: GIORNI (ACCUMULO 24 H) E QUOTA NEVE PER SETTORE (snow_min_altitude_m per macro-area, avviso quota che scende con precipitazioni intense, isolinee quota neve 100 m, palette precipitation_24h, link Mare nel footer). (BUILD=281, release)
+APP_FILE=mri-light-1.3.2.19.html
+MeteoRisk Light - 1.3.2.19 - DOMINIO MARE NELLA MAPPA DEI RISCHI: optgroup Mare in #metric-select (Mareggiate, Bollettino coste, Mappa onde), marker e pannelli su #leaflet-map, overlay WebP senza WMS, legenda dedicata compatta, rimosso il link Mare dal footer. (BUILD=282, release)
+VERSION=1.3.2.19
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=282
+RELEASE_TYPE=release
+DATE=2026-12-29
+NOTE=Release 1.3.2.19 BUILD=282 (bump dalla 1.3.2.18 BUILD=281). DOMINIO MARE NELLA MAPPA DEI RISCHI: (A) select #metric-select, nuovo optgroup 'Mare' con tre sezioni-azione sempre disponibili (non dev): Mareggiate (mare_mareggiate), Bollettino coste (mare_coste), Mappa onde (mare_onde); selectMetric le attiva e, tornando a Rischio complessivo o altra metrica, ripristina fill, badge e legenda dei rischi. (B) Mareggiate: marine_summary.json lazy (~14 KB raw / 2,8 KB gzip; 42 eventi, 12 zone), 42 marker colorati per livello (mareggiata giallo, forte arancio, estremo rosso) + lista episodi (zona, livello, inizio/fine Europe/Rome, durata, picco Hs, classe Douglas); click riga/marker centra, apre popup con orari, picco, direzione/periodo, livello mare MSL e link al punto nel Bollettino coste. (C) Bollettino coste: marine_points.json lazy (~84,7 KB raw / ~20 KB gzip; 64 punti, 12 zone), 64 marker colorati per classe Douglas (Hs di now) + select punto per zona + tabella compatta (localita, zona, Hs, Douglas, periodo, direzione, swell, SST); click punto/riga apre popup e dettaglio con 8 metriche, picco 7 giorni, tabella daily 7 giorni e serie h72 (25 valori ogni 3 h) in details. (D) Mappa onde: marine_layers.json lazy (~36 KB raw / 4,6 KB gzip; ww3_hs 96 passi, ww3_t01 96, shyfem_ecmwf_wl 73 = 265 passi, 2.669.732 B WebP lossless) + un L.imageOverlay su #leaflet-map in pane dedicato mareLayerPane (z 430), bounds manifest; selettore layer, slider passi con etichette Europe/Rome + UTC, prev/next, passo iniziale piu' vicino a adesso; nessuna richiesta WMS dal client (solo manifest + un WebP per passo, debounce 120 ms sullo slider, nessun preload massivo); fallback dichiarato se manifest o immagine non rispondono; attribuzione MeteoHub / Agenzia ItaliaMeteo - CINECA (WW3 MEDITA, SHYFEM) CC BY 4.0 visibile con link e nota datum SHYFEM non dichiarato. (E) Legenda dedicata compatta in #legend-container (chip + details '?'): Mareggiate = 3 livelli episodio + 9 classi Douglas; Bollettino coste = 9 classi Douglas; Mappa onde = scala Hs Douglas / T01 6 classi / livello mare 7 classi, con note, limiti, disclaimer e attribuzione. (F) Mappa: con voce Mare attiva fill e bordi province, overlay continuo, DPCZ e badge di rischio sono nascosti; controlli temporali rischi nascosti (timestamp mare proprio); uscendo dal prodotto rischi la sezione Mare viene chiusa. (G) Footer: rimosso il link Mare dal footer Pro; resta il link 'Pagina Mare completa' (mare/) nel pannello. (H) Pesi/richieste: zero fetch mare al boot; solo il dataset della voce aperta; marine.json non richiesto; immagini layer una alla volta. File: mri-light-1.3.2.19.html (rimosso mri-light-1.3.2.18.html), VERSION BUILD=282, sw.js CACHE_NAME=mri-1.3.2.19; nuovo test scripts/tests/test_mare_rischi_13219.mjs; aggiornati test pinned, test_precip_snow_daily_13218 (footer), test_legenda_compatta_13216 e test metric-select/footer/legenda. Non toccati: mare/index.html, simple/, workflow, renderer, dati.
+APP_FILE=mri-light-1.3.2.19.html
 VERSION=1.3.2.18
 MAJOR=1
 MINOR=3

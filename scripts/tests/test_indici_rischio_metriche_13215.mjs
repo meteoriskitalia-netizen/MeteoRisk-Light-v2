@@ -86,7 +86,7 @@ function extractVar(s, name) {
 }
 
 // ======================= A) STATICI =========================================
-ok('A1: versione 1.3.2.18 (BUILD 281) attiva nel file pubblicato', APP_VER === '1.3.2.18', APP_VER);
+ok('A1: versione 1.3.2.19 (BUILD 282) attiva nel file pubblicato', APP_VER === '1.3.2.19', APP_VER);
 {
   const m = src.match(/<select id="metric-select"[\s\S]*?<\/select>/);
   failFast('#metric-select non trovata', !!m);
@@ -107,7 +107,8 @@ ok('A1: versione 1.3.2.18 (BUILD 281) attiva nel file pubblicato', APP_VER === '
   ok('A5: metriche meteo esistenti conservate (Temp. Max/Min, Umidita, Pressione, Vento, Rischio Termico) + dev fog/conv/hail',
     ['tempmax', 'tempmin', 'humidity', 'pressure', 'wind', 'thermalrisk', 'fog', 'conv', 'hail'].every((v) => values.includes(v)) &&
     /value="fog" data-metric-dev="1" hidden disabled/.test(body) && /value="hail" data-metric-dev="1" hidden disabled/.test(body));
-  ok('A6: nessun valore duplicato nel selettore (23 voci: 19 pubbliche + 4 dev)', new Set(values).size === values.length && values.length === 23, 'n=' + values.length);
+  ok('A6: nessun valore duplicato nel selettore (26 voci dal 1.3.2.19: 22 pubbliche - incluse le 3 sezioni Mare - + 4 dev)', new Set(values).size === values.length && values.length === 26 &&
+    ['mare_mareggiate', 'mare_coste', 'mare_onde'].every((v) => values.includes(v)), 'n=' + values.length);
 }
 ok('A7: wiring statico: updateRiskBadges filtra al pericolo, renderLegend ha legenda pericolo, toggleSviluppo spegne risk_supercell, selectMetric aggiorna mappa/badge',
   /if \(typeof riskFilterRisksForHazardMetric === 'function'\) zrisks = riskFilterRisksForHazardMetric\(zrisks, currentMetric\);/.test(src) &&

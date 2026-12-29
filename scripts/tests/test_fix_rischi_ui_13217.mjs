@@ -382,11 +382,12 @@ function badgeOf(res, id) { return ((res && res.badges) || []).find((b) => b.id 
   failFast('#metric-select non trovata', !!m);
   const body = m[0];
   const groups = [...body.matchAll(/<optgroup label="([^"]+)">/g)].map((x) => x[1]);
-  ok('D1: optgroup Panoramica / Pericoli / Meteo / Sviluppo in quest ordine',
-    eq(groups, ['Panoramica', 'Pericoli', 'Meteo', 'Sviluppo']), JSON.stringify(groups));
+  ok('D1: optgroup Panoramica / Mare / Pericoli / Meteo / Sviluppo in quest ordine (1.3.2.19)',
+    eq(groups, ['Panoramica', 'Mare', 'Pericoli', 'Meteo', 'Sviluppo']), JSON.stringify(groups));
   const opts = [...body.matchAll(/<option value="([^"]+)"([^>]*)>([^<]+)<\/option>/g)].map((x) => ({ value: x[1], attrs: x[2], label: x[3] }));
-  ok('D2: 23 opzioni, valori invariati e nessun duplicato; prime due risk + precip_snow',
-    opts.length === 23 && new Set(opts.map((o) => o.value)).size === 23 && opts[0].value === 'risk' && opts[1].value === 'precip_snow',
+  ok('D2: 26 opzioni (23 + 3 Mare), valori invariati e nessun duplicato; prime due risk + precip_snow; Mare = mare_mareggiate/mare_coste/mare_onde',
+    opts.length === 26 && new Set(opts.map((o) => o.value)).size === 26 && opts[0].value === 'risk' && opts[1].value === 'precip_snow' &&
+    ['mare_mareggiate', 'mare_coste', 'mare_onde'].every((v) => opts.some((o) => o.value === v)),
     'n=' + opts.length);
   const byVal = Object.fromEntries(opts.map((o) => [o.value, o]));
   const expected = {
@@ -535,11 +536,11 @@ function badgeOf(res, id) { return ((res && res.badges) || []).find((b) => b.id 
 // G. VERSIONE / RELEASE
 // ===========================================================================
 {
-  ok('G1: versione 1.3.2.18 BUILD 281 (APP_FILE, APP_VERSION, VERSION head)',
-    APP_VER === '1.3.2.18' && APP_FILE === 'mri-light-1.3.2.18.html' && src.includes("const APP_VERSION = '1.3.2.18';") &&
-    /^VERSION=1\.3\.2\.18\nBUILD=281\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.18\.html\n/.test(versionSrc));
-  ok('G2: sw.js CACHE_NAME = mri-1.3.2.18 e nessun mri-light-1.3.2.17.html residuo nel build',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.18';") && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.17.html')));
+  ok('G1: versione 1.3.2.19 BUILD 282 (APP_FILE, APP_VERSION, VERSION head)',
+    APP_VER === '1.3.2.19' && APP_FILE === 'mri-light-1.3.2.19.html' && src.includes("const APP_VERSION = '1.3.2.19';") &&
+    /^VERSION=1\.3\.2\.19\nBUILD=282\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.19\.html\n/.test(versionSrc));
+  ok('G2: sw.js CACHE_NAME = mri-1.3.2.19 e nessun mri-light-1.3.2.18.html residuo nel build',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.19';") && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.18.html')));
   ok('G3: changelog 1.3.2.17 presente con i punti A-F',
     /\{ version: '1\.3\.2\.17', date: '2026-12-29', changes: \[/.test(src) &&
     /NEVE POSSIBILE CON QUOTA/.test(src) && /GHIACCIO SU STRADA/.test(src) && /Centraline/.test(src) &&

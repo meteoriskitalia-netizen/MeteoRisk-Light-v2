@@ -2266,6 +2266,80 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         @media (max-width: 600px) {
             .hydro-panel { left: 6px; right: 6px; bottom: 6px; width: auto; max-width: none; font-size: 10.5px; }
         }
+        /* 1.3.2.19 - DOMINIO MARE NELLA MAPPA DEI RISCHI: pannello sotto la mappa
+           (stesso linguaggio visivo di .map-card/.hydro-panel), liste e tabelle
+           con scroll interno per non allargare mai la pagina (mobile 390 px). */
+        .mare-panel { margin-top: 8px; background: rgba(15,23,42,.95); border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; color: #e2e8f0; font-size: 12px; line-height: 1.4; min-width: 0; max-width: 100%; box-sizing: border-box; }
+        .mare-panel[hidden] { display: none; }
+        .mare-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; margin-bottom: 4px; }
+        .mare-title { font-size: 13px; font-weight: 700; color: #7dd3fc; }
+        .mare-head-actions { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; min-width: 0; }
+        .mare-btn { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; padding: 4px 8px; font-size: 11px; line-height: 1.2; cursor: pointer; }
+        .mare-btn:hover { border-color: #7dd3fc; }
+        .mare-btn:disabled { opacity: .45; cursor: default; }
+        .mare-btn:focus-visible, .mare-link:focus-visible, .mare-ev:focus-visible, .mare-linkish:focus-visible, .mare-panel select:focus-visible, .mare-panel input[type=range]:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+        .mare-link { color: #38bdf8; text-decoration: none; font-size: 11px; white-space: nowrap; }
+        .mare-link:hover { text-decoration: underline; }
+        .mare-meta { font-size: 11px; color: #94a3b8; margin: 0 0 4px 0; overflow-wrap: anywhere; }
+        .mare-status { font-size: 11.5px; margin: 2px 0 4px 0; color: #cbd5e1; overflow-wrap: anywhere; }
+        .mare-status:empty { display: none; }
+        .mare-status.err { color: #fca5a5; }
+        .mare-status.ok { color: #86efac; }
+        .mare-controls { margin: 4px 0 6px 0; }
+        .mare-controls-row { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; margin: 3px 0; min-width: 0; }
+        .mare-controls label { font-size: 11px; color: #94a3b8; white-space: nowrap; }
+        .mare-controls select { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; padding: 4px 6px; font-size: 11.5px; max-width: 100%; min-width: 0; }
+        .mare-controls input[type=range] { accent-color: #38bdf8; flex: 1 1 180px; min-width: 110px; max-width: 100%; }
+        .mare-time-label { font-size: 11.5px; font-weight: 700; color: #e2e8f0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .mare-list { display: flex; flex-direction: column; gap: 5px; max-height: 260px; overflow: auto; padding-right: 2px; margin-top: 4px; }
+        .mare-ev { display: block; width: 100%; text-align: left; background: #0f172a; border: 1px solid #334155; border-left: 3px solid #64748b; border-radius: 6px; padding: 6px 8px; color: #e2e8f0; cursor: pointer; font: inherit; }
+        .mare-ev:hover { border-color: #64748b; }
+        .mare-ev.active { box-shadow: 0 0 0 1px #38bdf8; }
+        .mare-ev-head { display: flex; flex-wrap: wrap; gap: 3px 6px; align-items: center; }
+        .mare-ev-point { font-weight: 700; }
+        .mare-ev-zone { color: #94a3b8; font-size: 11px; }
+        .mare-ev-line { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+        .mare-badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; line-height: 1.35; border: 1px solid transparent; white-space: nowrap; }
+        .mare-detail { margin-top: 8px; border-top: 1px solid #334155; padding-top: 8px; }
+        .mare-detail h4 { margin: 0 0 2px 0; font-size: 12.5px; color: #e2e8f0; }
+        .mare-detail-sub { font-size: 10.5px; color: #94a3b8; margin: 0 0 6px 0; overflow-wrap: anywhere; }
+        .mare-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px 6px; margin: 5px 0 7px 0; }
+        .mare-metric { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 5px 6px; min-width: 0; }
+        .mare-metric .k { font-size: 9.5px; text-transform: uppercase; letter-spacing: .3px; color: #94a3b8; }
+        .mare-metric .v { font-size: 12px; font-weight: 700; color: #e2e8f0; overflow-wrap: anywhere; }
+        .mare-metric .s { font-size: 10px; color: #94a3b8; overflow-wrap: anywhere; }
+        .mare-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; border: 1px solid rgba(15,23,42,.55); }
+        .mare-table-wrap { max-width: 100%; overflow: auto; border: 1px solid #334155; border-radius: 6px; max-height: 300px; margin-top: 4px; }
+        .mare-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        .mare-table caption { text-align: left; font-size: 10.5px; color: #94a3b8; padding: 5px 7px; caption-side: top; }
+        .mare-table th { position: sticky; top: 0; z-index: 1; background: #1e293b; color: #94a3b8; text-align: left; padding: 5px 6px; font-weight: 600; white-space: nowrap; }
+        .mare-table td { padding: 4px 6px; border-top: 1px solid #1e293b; white-space: nowrap; }
+        .mare-table td.num, .mare-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+        .mare-table td.z { color: #94a3b8; }
+        .mare-table tr[data-mare-point] { cursor: pointer; }
+        .mare-table tr[data-mare-point]:hover, .mare-table tr[data-mare-point].sel { background: rgba(56,189,248,.12); }
+        .mare-linkish { background: none; border: none; padding: 0; color: #7dd3fc; text-decoration: underline; font: inherit; cursor: pointer; text-align: left; }
+        .mare-h72 { margin-top: 7px; }
+        .mare-h72 > summary { cursor: pointer; font-size: 11px; font-weight: 600; color: #bfdbfe; padding: 3px 0; }
+        .mare-h72 > summary:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+        .mare-note { font-size: 10.5px; color: #fde68a; background: rgba(251,191,36,.08); border: 1px solid #92400e; border-radius: 6px; padding: 5px 7px; margin: 6px 0 0 0; line-height: 1.45; overflow-wrap: anywhere; }
+        .mare-summary-line { font-size: 11.5px; color: #cbd5e1; margin: 2px 0 4px 0; overflow-wrap: anywhere; }
+        .mare-foot { font-size: 10px; color: #94a3b8; margin-top: 8px; line-height: 1.45; overflow-wrap: anywhere; }
+        .mare-foot a { color: #7dd3fc; }
+        .mare-foot p { margin: 0 0 3px 0; }
+        .mare-empty { padding: 10px 12px; border: 1px dashed #475569; border-radius: 8px; color: #94a3b8; background: #0f172a; }
+        /* Popup Leaflet del dominio Mare: fondo scuro leggibile (il default Leaflet e' bianco). */
+        .mare-popup .leaflet-popup-content-wrapper { background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+        .mare-popup .leaflet-popup-tip { background: #0f172a; border: 1px solid #334155; }
+        .mare-popup .leaflet-popup-content { margin: 9px 11px; font-size: 12px; line-height: 1.45; }
+        .mare-popup .leaflet-popup-close-button { color: #94a3b8 !important; }
+        @media (max-width: 600px) {
+            .mare-panel { padding: 8px; }
+            .mare-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .mare-list { max-height: 220px; }
+            .mare-table-wrap { max-height: 240px; }
+            .mare-time-label { white-space: normal; }
+        }
     </style>
 <!-- ================================================================
      VERSION SYSTEM — AI INSTRUCTIONS (READ BEFORE MODIFYING)
@@ -3199,7 +3273,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
 </div>
 <div class="metric-tabs" id="metric-select-row" style="display:none; align-items:center;">
     <label for="metric-select" style="font-size:11px;color:#94a3b8;white-space:nowrap;">Metrica</label>
-    <select id="metric-select" class="fm-select" onchange="onMetricSelectChange(this.value)" title="Scegli la metrica da mostrare: rischio complessivo, pericoli (pioggia, vento, temporali, grandine, neve, gelicidio, ghiaccio, disgelo-rigelo, gelo, caldo, nebbia, convezione organizzata in Sviluppo), temperature, umidita, pressione, vento e altre" style="font-size:12px;">
+    <select id="metric-select" class="fm-select" onchange="onMetricSelectChange(this.value)" title="Scegli cosa mostrare sulla mappa: rischio complessivo, Piogge previste, sezioni Mare (mareggiate, bollettino coste, mappa onde), pericoli (pioggia, vento, temporali, grandine, neve, gelicidio, ghiaccio, disgelo-rigelo, gelo, caldo, nebbia, convezione organizzata in Sviluppo), temperature, umidita, pressione, vento" style="font-size:12px;">
         <optgroup label="Panoramica">
         <option value="risk">Rischio complessivo</option>
         <!-- 1.3.1.15 - "Piogge previste": raster composito ECMWF (pioggia +
@@ -3207,6 +3281,16 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
              pannello mappe previsionali; i poligoni tornano scegliendo un'altra
              metrica (o chiudendo il pannello). -->
         <option value="precip_snow">Piogge previste</option>
+        </optgroup>
+        <!-- 1.3.2.19 - DOMINIO MARE NELLA MAPPA DEI RISCHI: tre sezioni-azione
+             (non metriche di rischio) attivabili dal select e visibili su
+             #leaflet-map. Dati lazy: marine_summary.json (Mareggiate),
+             marine_points.json (Bollettino coste), marine_layers.json +
+             un WebP per passo (Mappa onde, nessuna richiesta WMS dal client). -->
+        <optgroup label="Mare">
+        <option value="mare_mareggiate">Mareggiate</option>
+        <option value="mare_coste">Bollettino coste</option>
+        <option value="mare_onde">Mappa onde</option>
         </optgroup>
         <!-- 1.3.2.15 - I PERICOLI COME METRICHE: colore e badge mostrano lo
              stesso livello del pericolo (L0-L4; L5 solo Sviluppo). Il livello
@@ -3351,6 +3435,24 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 <button type="button" id="fm-newrun" class="fm-newrun" hidden onclick="fmGoToPreferredFrame()" title="La timeline è stata aggiornata da una run più recente: vai al primo frame della run corrente">Nuova run disponibile · vai</button>
                 <div class="fm-attrib">Dati mappe: © Open-Meteo (Weather Map Layer, CC BY 4.0). Modelli DWD / ECMWF / NOAA / Météo-France.</div>
             </div>
+        </div>
+        <!-- 1.3.2.19 - DOMINIO MARE NELLA MAPPA DEI RISCHI: pannello unico
+             sotto #leaflet-map per le tre sezioni-azione del select metrica.
+             Contenuto e dati vengono creati solo quando si apre una voce Mare
+             (lazy): nessun fetch mare al boot. -->
+        <div id="mare-panel" class="mare-panel" hidden aria-label="Sezione Mare della Mappa dei rischi">
+            <div class="mare-head">
+                <div class="mare-title" id="mare-title">Mare</div>
+                <div class="mare-head-actions">
+                    <button type="button" id="mare-refresh-btn" class="mare-btn" onclick="mareReloadActive()" title="Ricarica i dati della sezione Mare corrente">↻ Aggiorna</button>
+                    <a class="mare-link" href="mare/" title="Apri la pagina Mare completa (mareggiate, bollettino coste, mappa onde)">Pagina Mare completa ↗</a>
+                </div>
+            </div>
+            <div id="mare-meta" class="mare-meta"></div>
+            <div id="mare-status" class="mare-status" role="status" aria-live="polite"></div>
+            <div id="mare-controls" class="mare-controls"></div>
+            <div id="mare-body" class="mare-body"></div>
+            <div id="mare-foot" class="mare-foot"></div>
         </div>
         <!-- Switch a coriandolo nell'angolo della mappa -->
         <div class="map-corner-switches">
@@ -5506,9 +5608,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.18';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.19';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-29';
     const APP_CHANGELOG = [
+{ version: '1.3.2.19', date: '2026-12-29', changes: [
+"DOMINIO MARE NELLA MAPPA DEI RISCHI (1.3.2.19, BUILD 282). (A) SELECT #metric-select: nuovo optgroup 'Mare' con tre sezioni-azione (Mareggiate = mare_mareggiate, Bollettino coste = mare_coste, Mappa onde = mare_onde), sempre disponibili (non dev), distinte dalle metriche di rischio; onMetricSelectChange/selectMetric le attivano e, tornando a Rischio complessivo o altra voce, ripristinano fill, badge e legenda dei rischi. (B) MAREGGIATE: marine_summary.json lazy (~14 KB raw / 2,8 KB gzip; 42 eventi, 12 zone), 42 marker colorati per livello (mareggiata giallo, forte arancio, estremo rosso) + lista episodi con zona, livello, inizio/fine Europe/Rome, durata, picco Hs e classe Douglas; click riga/marker centra, apre popup con orari, picco, direzione/periodo, livello mare MSL e link al Bollettino coste del punto. (C) BOLLETTINO COSTE: marine_points.json lazy (~84,7 KB raw / ~20 KB gzip; 64 punti, 12 zone), 64 marker colorati per classe Douglas (Hs di now) + select punto per zona + tabella compatta (localita, zona, Hs, Douglas, periodo, direzione, swell, SST); click punto/riga apre popup e dettaglio nel pannello con 8 metriche, picco 7 giorni, tabella daily 7 giorni e serie h72 (25 valori ogni 3 h) in details. (D) MAPPA ONDE: marine_layers.json lazy (~36 KB raw / 4,6 KB gzip; 3 layer: ww3_hs 96 passi, ww3_t01 96, shyfem_ecmwf_wl 73 = 265 passi, 2.669.732 B WebP lossless) + un solo L.imageOverlay su #leaflet-map in pane dedicato mareLayerPane (z 430, sopra tile e sotto controlli/marker) con bounds manifest; selettore layer, slider passi con etichette Europe/Rome + UTC, pulsanti prev/next, passo iniziale piu' vicino a adesso; NESSUNA richiesta WMS dal client (solo manifest + WebP del passo selezionato, debounce 120 ms sullo slider, nessun preload massivo); fallback dichiarato se manifest non carica o immagine in errore; attribuzione MeteoHub / Agenzia ItaliaMeteo - CINECA (WW3 MEDITA, SHYFEM) CC BY 4.0 visibile con link e nota datum SHYFEM non dichiarato. (E) LEGENDA DEDICATA COMPATTA in #legend-container (chip + details '?'): Mareggiate = 3 livelli episodio + 9 classi Douglas; Bollettino coste = 9 classi Douglas; Mappa onde = scala Hs Douglas / T01 6 classi / livello mare 7 classi, con note, limiti, disclaimer e attribuzione. (F) MAPPA: con voce Mare attiva fill e bordi province, overlay continuo, DPCZ e badge di rischio sono nascosti (updateMapColors/renderLegend/updateRiskBadges/restyleBorderOverlay), indipendenza da giorno/ora rischi con controlli temporali nascosti e timestamp mare proprio; uscendo dal prodotto rischi la sezione Mare viene chiusa. (G) FOOTER: rimosso il link 'Mare' (emoji onda) dal footer Pro; resta il link 'Pagina Mare completa' (mare/) dentro il pannello Mare. (H) PESI/REQUESTS: zero fetch mare al boot; solo il dataset della voce aperta; marine.json (555 KB raw / 108 KB gzip) non viene mai richiesto; immagini layer una alla volta. File: mri-light-1.3.2.19.html (rimosso mri-light-1.3.2.18.html), VERSION BUILD=282, sw.js CACHE_NAME=mri-1.3.2.19; nuovo test scripts/tests/test_mare_rischi_13219.mjs; aggiornati test pinned, test_precip_snow_daily_13218 (footer), test_legenda_compatta_13216 e test che toccano metric-select/footer/legenda. Non toccati: mare/index.html, simple/, workflow, renderer, dati."
+] },
 { version: '1.3.2.18', date: '2026-12-29', changes: [
 "PIOGGE PREVISTE - GIORNI (ACCUMULO 24 H) E QUOTA NEVE PER SETTORE (1.3.2.18, BUILD 281). (A) DUE MODALITA' nella voce #metric-select precip_snow: 'Giorni (accumulo 24 h)' di default e 'Orario' (toggle). Giorni usa il composito __precip_snow_daily del renderer (12 giorni: 29/12 23 h parziale, 30/12-08/01 pieni, 09/01 19 h parziale; token YYYY-MM-DDT0000 = giorno civile Europe/Rome): nessuna animazione, nessun play, nessun preload/warm (WebP del giorno on-demand al click sul chip), chip dei giorni con etichette 'mar 29/12' e evidenza oggi/domani/parziale, opacita' 0.74 sul pane mappe, preset ECMWF IFS 0.025 / Italia invariato. Orario resta __precip_snowlevel con player/slider esistenti. (B) TABELLA SETTORI dal sectors.json della run (6 macro-aree: Nord, Centro Tirreno, Centro Adriatico, Sud, Sicilia, Sardegna): per il giorno selezionato mostra neve nel modello fino a snow_min_altitude_m (es. 1/1 Nord 160 m), quota FL-500 li' sl_min_at_lowest_snow_cell_m (680 m) con Delta (520 m), max_snow_mm (mm SWE ~ cm neve), max_rate_mm_h, celle; 'n.d.' per i settori senza neve; avviso 'Con precipitazioni intense (X mm/h) la neve nel modello arriva Y m piu' in basso della quota FL-500 (Z m)' quando Delta >= 200 m e max_rate_mm_h >= 2 (dichiarato campo snow_fraction del modello, non previsione fisica validata; nota con ARPAV/ARPA Piemonte/MeteoSwiss) e nota 'Quota FL-500 +-300 m; etichette isolinee ogni 100 m (maggiori ogni 500 m)'. Fallback 404/malformato: solo 'Tabella settori non disponibile', nessun valore inventato. (C) LEGENDA: Giorni con precipitation_24h (18 bande 0..200 mm/24 h, copia sincronizzata di color_scales.json) + snow_solid (mm SWE) + isolinee quota neve minima del giorno; Orario con precipitation (passo del modello) + snow_solid + isolinee quota neve ogni 100 m (maggiori ogni 500 m; 0 m = neve al livello del mare); disclaimer 'Quota neve stimata da ECMWF FL-500 (+-300 m) - stima' mantenuto. (D) LINK MARE nel footer della Pro (<a href='mare/'>Mare</a>, /mare/ live HTTP 200). Nuovo test scripts/tests/test_precip_snow_daily_13218.mjs; aggiornati test_precip_snow_map.mjs, test_fm_webp_palette_sync.mjs (precipitation_24h) e i test pinned di versione. File: mri-light-1.3.2.18.html (rimosso mri-light-1.3.2.17.html), VERSION BUILD=281, sw.js CACHE_NAME=mri-1.3.2.18."
 ] },
@@ -9943,6 +10048,7 @@ function enabledLightningSourceIds() {
     let currentHour = 'all';
     let selectedIndex = 0;
     let currentMetric = 'risk';
+    var mareMetricActive = null;   // 1.3.2.19 - voce Mare attiva ('mare_mareggiate' | 'mare_coste' | 'mare_onde') o null
     let isCustomCity = false;
     let selectedZoneIndex = null;  // 1.3.1.2 - zona selezionata (null = provincia)
     // ================= FORECAST MODE =================
@@ -32987,7 +33093,13 @@ function productDefs() {
             // "Piogge previste" (pannello preset + layer di rischio ripristinati):
             // senza, passando a "Mappe previsionali" il pannello verrebbe creduto
             // gia' attivo e i selettori resterebbero nascosti.
-            off: function () { if (typeof snowMapDeactivate === 'function') snowMapDeactivate(); if (typeof syncProductUI === 'function') syncProductUI(); },
+            off: function () {
+                if (typeof snowMapDeactivate === 'function') snowMapDeactivate();
+                // 1.3.2.19 - uscendo dal prodotto «Mappa dei rischi» si chiude anche
+                // l'eventuale sezione Mare (marker/overlay/legenda dedicata).
+                if (typeof mareMetricDeactivate === 'function' && typeof mareMetricActive !== 'undefined' && mareMetricActive) mareMetricDeactivate();
+                if (typeof syncProductUI === 'function') syncProductUI();
+            },
             dev: false, on: function () { return activeProductId === 'rischi'; }, label: 'Mappa dei rischi' },
         'radar':         { run: toggleRadar, off: toggleRadar, dev: false,
             on: function () { return isRadarActive; }, label: 'Radar Timeline' },
@@ -36256,6 +36368,8 @@ function toggleForecastMaps() {
         clearRiskBadges();
         // 1.3.0.54 - badge di rischio = prodotto «rischi»: fuori da li' nessun badge.
         if (!isRiskProductActive()) return;
+        // 1.3.2.19 - con una voce Mare attiva nessun badge di rischio sulla mappa.
+        if (typeof mareMetricActive !== 'undefined' && mareMetricActive) return;
         // Con la metrica vento le freccette sono ancorate alle stesse coordinate:
         // niente badge, così le frecce restano leggibili senza sovrapposizioni.
         if (currentMetric === 'wind') return;
@@ -36384,6 +36498,11 @@ function toggleForecastMaps() {
     // Definito a livello di script (non dentro initMap) per essere visibile ovunque.
     function restyleBorderOverlay() {
         if (!borderOverlayLayer) return;
+        // 1.3.2.19 - voce Mare attiva: nessun bordo provincia sopra marker/overlay mare.
+        if (typeof mareMetricActive !== 'undefined' && mareMetricActive) {
+            borderOverlayLayer.eachLayer(function(layer) { layer.setStyle({ fill: false, weight: 0, opacity: 0 }); });
+            return;
+        }
         // 1.3.1.1 - con le ZONE DPC attive i confini delle province NON esistono:
         // in mappa resta una sola geometria (le zone colorate). Il fallback
         // province (dato zone assente) torna al comportamento di sempre, bordi
@@ -42851,6 +42970,949 @@ function renderContinuousOverlay() {
         }
     }
 
+    // ================= 1.3.2.19 - DOMINIO MARE NELLA MAPPA DEI RISCHI =================
+    // Tre sezioni-azione del select #metric-select (optgroup "Mare"):
+    //   mare_mareggiate -> marine_summary.json (42 eventi, marker + lista)
+    //   mare_coste      -> marine_points.json  (64 punti, marker + tabella + dettaglio 7 gg)
+    //   mare_onde       -> marine_layers.json  (3 layer WebP, overlay + slider; zero WMS)
+    // I dataset vengono caricati SOLO quando si apre la voce corrispondente (lazy):
+    // nessun fetch mare al boot. Le immagini dei layer sono richieste una alla volta
+    // al passo selezionato (nessun preload massivo).
+    var MARE_METRIC_VALUES = ['mare_mareggiate', 'mare_coste', 'mare_onde'];
+    var MARE_URLS = {
+        summary: 'data/latest/marine_summary.json',
+        points: 'data/latest/marine_points.json',
+        layers: 'data/latest/marine_layers.json'
+    };
+    var MARE_DOUGLAS = [
+        { name: 'calmo', max: 0.1, color: '#e0f2fe' },
+        { name: 'poco mosso', max: 0.5, color: '#7dd3fc' },
+        { name: 'mosso', max: 1.25, color: '#38bdf8' },
+        { name: 'molto mosso', max: 2.5, color: '#0ea5e9' },
+        { name: 'agitato', max: 4, color: '#facc15' },
+        { name: 'molto agitato', max: 6, color: '#fb923c' },
+        { name: 'grosso', max: 9, color: '#ef4444' },
+        { name: 'molto grosso', max: 14, color: '#b91c1c' },
+        { name: 'tempestoso', max: Infinity, color: '#a855f7' }
+    ];
+    var MARE_LEVELS = {
+        mareggiata: { label: 'Mareggiata', short: 'Mareggiata', color: '#facc15', bg: 'rgba(250,204,21,0.14)' },
+        forte: { label: 'Mareggiata forte', short: 'Forte', color: '#fb923c', bg: 'rgba(251,146,60,0.14)' },
+        estremo: { label: 'Evento estremo (stima)', short: 'Estremo (stima)', color: '#ef4444', bg: 'rgba(239,68,68,0.14)' }
+    };
+    var MARE_T01_BINS = [
+        { upTo: 3, label: '< 3 s', color: '#b9e3f3' },
+        { upTo: 5, label: '3 - 5 s', color: '#7bbbd6' },
+        { upTo: 7, label: '5 - 7 s', color: '#09de5b' },
+        { upTo: 9, label: '7 - 9 s', color: '#ffff00' },
+        { upTo: 11, label: '9 - 11 s', color: '#ffa500' },
+        { upTo: Infinity, label: '> 11 s', color: '#ff0000' }
+    ];
+    var MARE_WL_BINS = [
+        { label: '< -0,4 m', color: '#e5f5e0' },
+        { label: '-0,4 ... -0,1 m', color: '#c7e9c0' },
+        { label: '-0,1 ... 0,2 m', color: '#a1d99b' },
+        { label: '0,2 ... 0,5 m', color: '#74c476' },
+        { label: '0,5 ... 0,8 m', color: '#41ab5d' },
+        { label: '0,8 ... 1,1 m', color: '#238b45' },
+        { label: '> 1,1 m', color: '#005a32' }
+    ];
+    var MARE_CARDINALS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
+    var MARE_DISCLAIMER = 'Stime da modello marino a fini informativi: non \u00e8 un bollettino di allerta. Per la navigazione e l\'emergenza rivolgersi alle autorit\u00e0 (Guardia Costiera, Protezione Civile).';
+    var MARE_LAYER_FALLBACK = 'MeteoHub / Agenzia ItaliaMeteo - CINECA (WW3 MEDITA, SHYFEM) - CC BY 4.0';
+    var mareState = {
+        summary: null, points: null, layers: null,
+        summaryPromise: null, pointsPromise: null, layersPromise: null,
+        layerId: 'ww3_hs', stepIdx: 0, stepByLayer: {}, stepTimer: null,
+        overlay: null, overlayUrl: null, markerLayer: null,
+        eventMarkers: [], pointMarkers: {}, selectedEvent: null, selectedPointId: null,
+        pendingPointId: null, loadSeq: 0
+    };
+
+    function isMareMetric(metric) {
+        return MARE_METRIC_VALUES.indexOf(metric) !== -1;
+    }
+    function mareIsNum(v) { return typeof v === 'number' && isFinite(v); }
+    function mareEsc(s) {
+        return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    function mareNum(v, dec) {
+        if (!mareIsNum(v)) return 'n.d.';
+        var d = (dec === null || dec === undefined) ? 1 : dec;
+        return v.toFixed(d).replace('.', ',');
+    }
+    function mareHs(v) { return mareIsNum(v) ? mareNum(v, 2) + ' m' : 'n.d.'; }
+    function mareDouglasIndex(hs) {
+        if (!mareIsNum(hs) || hs < 0) return null;
+        for (var i = 0; i < MARE_DOUGLAS.length; i++) {
+            if (hs < MARE_DOUGLAS[i].max) return i;
+        }
+        return MARE_DOUGLAS.length - 1;
+    }
+    function mareDouglasByIndex(idx) {
+        if (!mareIsNum(idx)) return null;
+        var i = Math.round(idx);
+        if (i < 0 || i >= MARE_DOUGLAS.length) return null;
+        return MARE_DOUGLAS[i];
+    }
+    function mareDouglasName(hs) {
+        var i = mareDouglasIndex(hs);
+        return i === null ? 'n.d.' : MARE_DOUGLAS[i].name;
+    }
+    function mareDouglasColor(hs) {
+        var i = mareDouglasIndex(hs);
+        return i === null ? '#64748b' : MARE_DOUGLAS[i].color;
+    }
+    function mareCompass(deg) {
+        if (!mareIsNum(deg)) return 'n.d.';
+        var d = ((deg % 360) + 360) % 360;
+        return MARE_CARDINALS[Math.round(d / 22.5) % 16];
+    }
+    function mareDir(deg) {
+        return mareIsNum(deg) ? Math.round(deg) + '\u00b0 ' + mareCompass(deg) : 'n.d.';
+    }
+    function mareParseMs(iso) {
+        var t = Date.parse(iso);
+        return isFinite(t) ? t : null;
+    }
+    function mareTzFormat(ms, opts) {
+        if (!mareIsNum(ms)) return 'n.d.';
+        try {
+            var o = { timeZone: 'Europe/Rome' };
+            for (var k in opts) { if (Object.prototype.hasOwnProperty.call(opts, k)) o[k] = opts[k]; }
+            return new Intl.DateTimeFormat('it-IT', o).format(new Date(ms));
+        } catch (e) {
+            var d = new Date(ms);
+            return d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+        }
+    }
+    function mareFmtDay(ms) { return mareTzFormat(ms, { day: '2-digit', month: '2-digit' }); }
+    function mareFmtTime(ms) { return mareTzFormat(ms, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); }
+    function mareFmtDateTime(ms) { return mareTzFormat(ms, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).replace(/\s*,\s*/g, ' '); }
+    function mareFmtWeekdayDay(ms) { return mareTzFormat(ms, { weekday: 'short', day: 'numeric', month: 'short' }); }
+    function mareFmtFull(ms) { return mareTzFormat(ms, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).replace(/\s*,\s*/g, ' '); }
+    function mareFmtUtcHour(ms) {
+        if (!mareIsNum(ms)) return 'n.d.';
+        var d = new Date(ms);
+        var p = function(n) { return (n < 10 ? '0' : '') + n; };
+        return p(d.getUTCHours()) + ':00Z';
+    }
+    function mareFmtDayLabel(ymd) {
+        var p = String(ymd || '').split('-');
+        return p.length === 3 ? p[2] + '/' + p[1] : String(ymd || 'n.d.');
+    }
+    function mareHourMs(timeStart, h) {
+        var base = mareParseMs(timeStart);
+        return (base === null || !mareIsNum(h)) ? null : base + h * 3600000;
+    }
+    function mareLevelInfo(level) {
+        return MARE_LEVELS[level] || { label: level || 'evento', short: level || 'evento', color: '#64748b', bg: 'rgba(148,163,184,0.12)' };
+    }
+    function mareEventOngoing(ev, timeStart, nowMs) {
+        var base = mareParseMs(timeStart);
+        if (base === null || !mareIsNum(nowMs) || !ev) return false;
+        var idx = Math.floor((nowMs - base) / 3600000);
+        return idx >= ev.start_h && idx <= ev.end_h;
+    }
+    function mareSortedEvents(summary) {
+        var evs = (summary && summary.events) || [];
+        return evs.slice().sort(function(a, b) {
+            return (a.start_h - b.start_h) || (b.peak_hs - a.peak_hs) || (a.point_id - b.point_id);
+        });
+    }
+    function mareEventCounts(summary, nowMs) {
+        var evs = (summary && summary.events) || [];
+        var c = { total: evs.length, mareggiata: 0, forte: 0, estremo: 0, in_corso: 0 };
+        evs.forEach(function(e) {
+            if (c[e.level] !== undefined && e.level !== 'total' && e.level !== 'in_corso') c[e.level]++;
+            if (mareEventOngoing(e, summary.time_start, nowMs)) c.in_corso++;
+        });
+        return c;
+    }
+    function mareSummaryCountsText(summary, nowMs) {
+        var c = mareEventCounts(summary, nowMs);
+        return c.total + ' episodi \u2265 2,5 m nei prossimi 7 giorni: ' + c.mareggiata + ' mareggiate \u00b7 ' + c.forte + ' forti \u00b7 ' + c.estremo + ' estremi' + (c.in_corso ? ' \u00b7 ' + c.in_corso + ' in corso' : '');
+    }
+    function mareZoneName(data, zoneId) {
+        var zs = (data && data.zones) || [];
+        for (var i = 0; i < zs.length; i++) {
+            if (zs[i].id === zoneId) return zs[i].name || zoneId;
+        }
+        return zoneId || 'n.d.';
+    }
+    function mareFindPoint(data, id) {
+        var pts = (data && data.points) || [];
+        var want = String(id);
+        for (var i = 0; i < pts.length; i++) {
+            if (String(pts[i].id) === want) return pts[i];
+        }
+        return null;
+    }
+    function marePointClassIndex(p) {
+        var now = (p && p.now) || {};
+        var idx = mareDouglasIndex(now.hs);
+        if (idx === null && mareIsNum(now.cls)) idx = Math.max(0, Math.min(MARE_DOUGLAS.length - 1, Math.round(now.cls)));
+        return idx;
+    }
+    function mareEventRowHtml(ev, i, summary, nowMs) {
+        var lv = mareLevelInfo(ev.level);
+        var on = mareEventOngoing(ev, summary.time_start, nowMs);
+        var t0 = mareHourMs(summary.time_start, ev.start_h);
+        var t1 = mareHourMs(summary.time_start, ev.end_h);
+        var zone = ev.zone_name || mareZoneName(summary, ev.zone);
+        var active = (mareState.selectedEvent === i);
+        var aria = lv.label + ': ' + ev.point + ', ' + zone + ', picco ' + mareHs(ev.peak_hs) + ', durata ' + ev.hours + ' ore';
+        return '<button type="button" class="mare-ev' + (active ? ' active' : '') + '" role="listitem" data-mare-event="' + i + '" data-level="' + mareEsc(ev.level) + '" aria-pressed="' + (active ? 'true' : 'false') + '" style="border-left-color:' + lv.color + ';" onclick="mareFocusEvent(' + i + ')" title="' + mareEsc(aria) + '" aria-label="' + mareEsc(aria) + '">' +
+            '<span class="mare-ev-head">' +
+            '<span class="mare-badge" style="color:' + lv.color + ';border-color:' + lv.color + ';background:' + lv.bg + ';">' + mareEsc(lv.label) + '</span>' +
+            (on ? '<span class="mare-badge" style="color:#86efac;border-color:#15803d;background:#052e16;">in corso</span>' : '') +
+            '<span class="mare-ev-point">' + mareEsc(ev.point) + '</span>' +
+            '<span class="mare-ev-zone">' + mareEsc(zone) + '</span>' +
+            '</span>' +
+            '<span class="mare-ev-line">' + mareEsc(mareFmtDateTime(t0)) + ' &rarr; ' + mareEsc(mareFmtDateTime(t1)) + ' Europe/Rome &middot; ' + mareEsc(String(ev.hours)) + ' h &middot; picco <b>' + mareEsc(mareHs(ev.peak_hs)) + '</b> (' + mareEsc(mareDouglasName(ev.peak_hs)) + ')</span>' +
+            '</button>';
+    }
+    function mareEventPopupHtml(ev, summary, nowMs) {
+        var lv = mareLevelInfo(ev.level);
+        var on = mareEventOngoing(ev, summary.time_start, nowMs);
+        var t0 = mareHourMs(summary.time_start, ev.start_h);
+        var t1 = mareHourMs(summary.time_start, ev.end_h);
+        var tp = mareHourMs(summary.time_start, ev.peak_time_h);
+        var pid = parseInt(ev.point_id, 10);
+        var zone = ev.zone_name || mareZoneName(summary, ev.zone);
+        return '<div data-mare-popup="event">' +
+            '<div style="font-weight:700;font-size:13px;color:#e2e8f0;">' + mareEsc(ev.point) + '</div>' +
+            '<div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">' + mareEsc(zone) + '</div>' +
+            '<div style="margin-bottom:5px;"><span class="mare-badge" style="color:' + lv.color + ';border-color:' + lv.color + ';background:' + lv.bg + ';">' + mareEsc(lv.label) + '</span>' + (on ? ' <span class="mare-badge" style="color:#86efac;border-color:#15803d;background:#052e16;">in corso</span>' : '') + '</div>' +
+            '<div style="font-size:11.5px;line-height:1.55;color:#cbd5e1;">' +
+            'Inizio: <b>' + mareEsc(mareFmtDateTime(t0)) + '</b> Europe/Rome<br>' +
+            'Fine: <b>' + mareEsc(mareFmtDateTime(t1)) + '</b> Europe/Rome<br>' +
+            'Durata: <b>' + mareEsc(String(ev.hours)) + ' h</b><br>' +
+            'Picco Hs: <b>' + mareEsc(mareHs(ev.peak_hs)) + '</b> (' + mareEsc(mareDouglasName(ev.peak_hs)) + ')<br>' +
+            'Ora del picco: <b>' + mareEsc(mareFmtDateTime(tp)) + '</b> Europe/Rome<br>' +
+            'Direzione / periodo: <b>' + mareEsc(mareDir(ev.peak_dir_deg)) + ' / ' + mareEsc(mareNum(ev.peak_period_s, 1)) + ' s</b><br>' +
+            'Livello mare al picco: <b>' + (mareIsNum(ev.peak_sl_m) ? mareEsc(mareNum(ev.peak_sl_m, 2) + ' m') : 'n.d.') + '</b> <span style="color:#94a3b8;">(MSL globale, informativo)</span>' +
+            '</div>' +
+            (pid >= 0 ? '<div style="margin-top:6px;"><button type="button" class="mare-linkish" onclick="mareOpenPointFromEvent(' + pid + ')" title="Apri il punto nel Bollettino coste con la serie di 7 giorni">Vedi serie 7 giorni (Bollettino coste) &rarr;</button></div>' : '') +
+            '</div>';
+    }
+    function marePointMetricsHtml(p, data) {
+        var now = (p && p.now) || {};
+        var ci = marePointClassIndex(p);
+        var cinfo = mareDouglasByIndex(ci);
+        var cname = cinfo ? cinfo.name : 'n.d.';
+        var ccolor = cinfo ? cinfo.color : '#64748b';
+        var h = '';
+        h += '<div class="mare-metric"><div class="k">Hs ora</div><div class="v">' + mareEsc(mareHs(now.hs)) + '</div><div class="s"><i class="mare-dot" style="background:' + ccolor + ';"></i>' + mareEsc(cname) + '</div></div>';
+        h += '<div class="mare-metric"><div class="k">Periodo</div><div class="v">' + mareEsc(mareNum(now.hp, 1) + ' s') + '</div><div class="s">onda media</div></div>';
+        h += '<div class="mare-metric"><div class="k">Direzione</div><div class="v">' + mareEsc(mareDir(now.hdir)) + '</div><div class="s">da cui arrivano le onde</div></div>';
+        h += '<div class="mare-metric"><div class="k">Swell</div><div class="v">' + mareEsc(mareHs(now.swh)) + '</div><div class="s">' + mareEsc(mareDir(now.swdir)) + ' &middot; ' + mareEsc(mareNum(now.swp, 1)) + ' s</div></div>';
+        h += '<div class="mare-metric"><div class="k">Onda di vento</div><div class="v">' + mareEsc(mareHs(now.wwh)) + '</div><div class="s">' + mareEsc(mareDir(now.wwdir)) + ' &middot; ' + mareEsc(mareNum(now.wwp, 1)) + ' s</div></div>';
+        h += '<div class="mare-metric"><div class="k">SST</div><div class="v">' + mareEsc(mareNum(now.sst, 1) + ' \u00b0C') + '</div><div class="s">temperatura superficie mare</div></div>';
+        h += '<div class="mare-metric"><div class="k">Livello mare</div><div class="v">' + mareEsc(mareNum(now.sl, 2) + ' m') + '</div><div class="s">MSL globale, informativo</div></div>';
+        h += '<div class="mare-metric"><div class="k">Ora riferimento</div><div class="v">' + mareEsc(mareFmtDateTime(mareParseMs(data && data.now_time))) + '</div><div class="s">Europe/Rome</div></div>';
+        return h;
+    }
+    function marePointPopupHtml(p, data) {
+        var now = (p && p.now) || {};
+        var ci = marePointClassIndex(p);
+        var cinfo = mareDouglasByIndex(ci);
+        var cname = cinfo ? cinfo.name : 'n.d.';
+        var ccolor = cinfo ? cinfo.color : '#64748b';
+        return '<div data-mare-popup="point">' +
+            '<div style="font-weight:700;font-size:13px;color:#e2e8f0;">' + mareEsc(p.name) + '</div>' +
+            '<div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">' + mareEsc(mareZoneName(data, p.zone)) + '</div>' +
+            '<div style="font-size:11.5px;line-height:1.55;color:#cbd5e1;">' +
+            'Hs ora: <b>' + mareEsc(mareHs(now.hs)) + '</b><br>' +
+            'Classe Douglas: <b><i class="mare-dot" style="background:' + ccolor + ';"></i>' + mareEsc(cname) + '</b><br>' +
+            'Periodo: <b>' + mareEsc(mareNum(now.hp, 1)) + ' s</b><br>' +
+            'Direzione: <b>' + mareEsc(mareDir(now.hdir)) + '</b><br>' +
+            'Swell: <b>' + mareEsc(mareHs(now.swh)) + '</b> (' + mareEsc(mareDir(now.swdir)) + ', ' + mareEsc(mareNum(now.swp, 1)) + ' s)<br>' +
+            'SST: <b>' + mareEsc(mareNum(now.sst, 1) + ' \u00b0C') + '</b>' +
+            '</div>' +
+            '<div style="font-size:10.5px;color:#94a3b8;margin-top:5px;">Ora di riferimento: ' + mareEsc(mareFmtFull(mareParseMs(data && data.now_time))) + ' Europe/Rome. Clicca un punto o una riga per il dettaglio 7 giorni nel pannello sotto la mappa.</div>' +
+            '</div>';
+    }
+    function mareDailyTableHtml(p, data) {
+        var rows = (p && p.daily) || [];
+        if (!rows.length) return '<p class="mare-empty">Serie giornaliera non disponibile.</p>';
+        var h = '<div class="mare-table-wrap"><table class="mare-table" id="mare-daily-table" aria-label="Serie giornaliera 7 giorni di ' + mareEsc(p.name) + '">' +
+            '<caption>Serie giornaliera 7 giorni (Europe/Rome) &middot; ' + mareEsc(p.name) + '</caption>' +
+            '<thead><tr><th>Giorno</th><th class="num">Hs max</th><th>Ora picco</th><th>Douglas</th><th class="num">Periodo</th><th>Direzione</th><th class="num">Swell max</th><th class="num">SST media</th><th>Livello</th></tr></thead><tbody>';
+        rows.forEach(function(r) {
+            var hsMax = r[1], hsH = r[2], dir = r[3], per = r[4], sw = r[5], sst = r[6], cls = r[7], lvl = r[8];
+            var di = mareIsNum(cls) ? Math.round(cls) : mareDouglasIndex(hsMax);
+            var info = mareDouglasByIndex(di);
+            var lv = lvl ? mareLevelInfo(lvl) : null;
+            var tPeak = mareHourMs(data.time_start, hsH);
+            h += '<tr data-day="' + mareEsc(r[0]) + '">' +
+                '<td>' + mareEsc(mareFmtDayLabel(r[0])) + '</td>' +
+                '<td class="num"><b>' + mareEsc(mareHs(hsMax)) + '</b></td>' +
+                '<td>' + mareEsc(tPeak === null || tPeak === undefined ? 'n.d.' : mareFmtDateTime(tPeak)) + '</td>' +
+                '<td><i class="mare-dot" style="background:' + (info ? info.color : '#64748b') + ';"></i>' + mareEsc(info ? info.name : 'n.d.') + '</td>' +
+                '<td class="num">' + mareEsc(mareNum(per, 1) + ' s') + '</td>' +
+                '<td>' + mareEsc(mareDir(dir)) + '</td>' +
+                '<td class="num">' + mareEsc(mareHs(sw)) + '</td>' +
+                '<td class="num">' + mareEsc(mareNum(sst, 1) + ' \u00b0C') + '</td>' +
+                '<td>' + (lv ? '<span class="mare-badge" style="color:' + lv.color + ';border-color:' + lv.color + ';background:' + lv.bg + ';">' + mareEsc(lv.label) + '</span>' : '<span style="color:#64748b;">-</span>') + '</td>' +
+                '</tr>';
+        });
+        return h + '</tbody></table></div>';
+    }
+    function mareH72TableHtml(p, data) {
+        var h72 = (p && p.h72) || {};
+        var inds = (data && data.h72 && data.h72.indices) || [];
+        if (!inds.length || !h72.hs || !h72.hs.length) return '';
+        var h = '<details class="mare-h72"><summary title="Apri o chiudi la serie a 3 ore per le prossime 72 ore">Prossime 72 h (ogni 3 h, ' + inds.length + ' valori)</summary>' +
+            '<div class="mare-table-wrap"><table class="mare-table" id="mare-h72-table" aria-label="Serie 72 ore ogni 3 ore di ' + mareEsc(p.name) + '">' +
+            '<thead><tr><th>Ora (Europe/Rome)</th><th class="num">Hs</th><th>Douglas</th><th class="num">Periodo</th><th>Direzione</th><th class="num">Swell</th><th class="num">SST</th></tr></thead><tbody>';
+        for (var i = 0; i < inds.length; i++) {
+            var ms = mareHourMs(data.time_start, inds[i]);
+            var hs = (h72.hs || [])[i];
+            var di = mareDouglasIndex(hs);
+            var info = mareDouglasByIndex(di);
+            h += '<tr>' +
+                '<td>' + mareEsc(ms === null ? 'n.d.' : mareFmtDateTime(ms)) + '</td>' +
+                '<td class="num">' + mareEsc(mareHs(hs)) + '</td>' +
+                '<td><i class="mare-dot" style="background:' + (info ? info.color : '#64748b') + ';"></i>' + mareEsc(info ? info.name : 'n.d.') + '</td>' +
+                '<td class="num">' + mareEsc(mareNum((h72.hp || [])[i], 1) + ' s') + '</td>' +
+                '<td>' + mareEsc(mareDir((h72.hdir || [])[i])) + '</td>' +
+                '<td class="num">' + mareEsc(mareHs((h72.swh || [])[i])) + '</td>' +
+                '<td class="num">' + mareEsc(mareNum((h72.sst || [])[i], 1) + ' \u00b0C') + '</td>' +
+                '</tr>';
+        }
+        return h + '</tbody></table></div></details>';
+    }
+    function marePointSevenDayPeak(p) {
+        var rows = (p && p.daily) || [];
+        var best = null;
+        rows.forEach(function(r) {
+            if (mareIsNum(r[1]) && (!best || r[1] > best.hs)) best = { hs: r[1], day: r[0], h: r[2] };
+        });
+        return best;
+    }
+    function marePointDetailHtml(p, data) {
+        var best = marePointSevenDayPeak(p);
+        var peakTxt = '';
+        if (best) {
+            var ms = mareHourMs(data.time_start, best.h);
+            peakTxt = '<div class="mare-summary-line">Picco 7 giorni: <b>' + mareEsc(mareHs(best.hs)) + '</b> (' + mareEsc(mareDouglasName(best.hs)) + ') il ' + mareEsc(mareFmtDayLabel(best.day)) + (ms === null ? '' : ' alle ' + mareEsc(mareFmtTime(ms))) + ' Europe/Rome.</div>';
+        }
+        return '<h4>' + mareEsc(p.name) + '</h4>' +
+            '<div class="mare-detail-sub">' + mareEsc(mareZoneName(data, p.zone)) + ' &middot; punto offshore ' + mareEsc(mareNum(p.lat, 2)) + '\u00b0N ' + mareEsc(mareNum(p.lon, 2)) + '\u00b0E &middot; cella modello ' + mareEsc(mareNum(p.grid_lat, 3)) + '\u00b0, ' + mareEsc(mareNum(p.grid_lon, 3)) + '\u00b0 (offset ' + mareEsc(mareNum(p.offset_km, 1)) + ' km)</div>' +
+            '<div class="mare-metrics">' + marePointMetricsHtml(p, data) + '</div>' +
+            peakTxt + mareDailyTableHtml(p, data) + mareH72TableHtml(p, data);
+    }
+    function marePointRowHtml(p, data) {
+        var now = (p && p.now) || {};
+        var ci = marePointClassIndex(p);
+        var info = mareDouglasByIndex(ci);
+        var cname = info ? info.name : 'n.d.';
+        var ccolor = info ? info.color : '#64748b';
+        var pid = parseInt(p.id, 10);
+        return '<tr data-mare-point="' + mareEsc(p.id) + '" onclick="mareSelectPoint(' + pid + ', true)">' +
+            '<td><button type="button" class="mare-linkish" onclick="event.stopPropagation();mareSelectPoint(' + pid + ', true)" title="Apri il dettaglio 7 giorni di ' + mareEsc(p.name) + '">' + mareEsc(p.name) + '</button></td>' +
+            '<td class="z">' + mareEsc(mareZoneName(data, p.zone)) + '</td>' +
+            '<td class="num"><b>' + mareEsc(mareHs(now.hs)) + '</b></td>' +
+            '<td><i class="mare-dot" style="background:' + ccolor + ';"></i>' + mareEsc(cname) + '</td>' +
+            '<td class="num">' + mareEsc(mareNum(now.hp, 1)) + ' s</td>' +
+            '<td class="num">' + mareEsc(mareDir(now.hdir)) + '</td>' +
+            '<td class="num">' + mareEsc(mareHs(now.swh)) + '</td>' +
+            '<td class="num">' + mareEsc(mareNum(now.sst, 1)) + ' &deg;C</td>' +
+            '</tr>';
+    }
+    function marePointOptionsHtml(data) {
+        var byZone = {}, order = [];
+        (data.zones || []).forEach(function(z) { if (!byZone[z.id]) { byZone[z.id] = []; order.push(z.id); } });
+        (data.points || []).forEach(function(p) {
+            if (!byZone[p.zone]) { byZone[p.zone] = []; order.push(p.zone); }
+            byZone[p.zone].push(p);
+        });
+        var html = '<option value="">Scegli un punto...</option>';
+        order.forEach(function(zid) {
+            var pts = byZone[zid] || [];
+            if (!pts.length) return;
+            html += '<optgroup label="' + mareEsc(mareZoneName(data, zid)) + '">';
+            pts.forEach(function(p) {
+                html += '<option value="' + mareEsc(p.id) + '">' + mareEsc(p.name) + '</option>';
+            });
+            html += '</optgroup>';
+        });
+        return html;
+    }
+    function mareDouglasLegendItems() {
+        var items = [];
+        var lo = 0;
+        MARE_DOUGLAS.forEach(function(d, i) {
+            var range;
+            if (i === 0) range = '< ' + mareNum(d.max, 2) + ' m';
+            else if (d.max === Infinity) range = '\u2265 ' + mareNum(lo, 2) + ' m';
+            else range = mareNum(lo, 2) + '-' + mareNum(d.max, 2) + ' m';
+            items.push([d.color, d.name + ' ' + range]);
+            lo = d.max;
+        });
+        return items;
+    }
+    function mareLevelLegendItems() {
+        return [['#facc15', 'Mareggiata'], ['#fb923c', 'Mareggiata forte'], ['#ef4444', 'Estremo (stima)']];
+    }
+    function mareT01LegendItems() {
+        return MARE_T01_BINS.map(function(b) { return [b.color, b.label]; });
+    }
+    function mareWlLegendItems() {
+        return MARE_WL_BINS.map(function(b) { return [b.color, b.label]; });
+    }
+    function mareLegendSpec(mode, layerId) {
+        var items = [];
+        var title = 'Mare';
+        var help = [];
+        help.push('<p><b>' + mareEsc(MARE_DISCLAIMER) + '</b></p>');
+        if (mode === 'mare_mareggiate') {
+            title = 'Mare - Mareggiate (livello episodio e classi Douglas Hs)';
+            items = mareLevelLegendItems().concat(mareDouglasLegendItems());
+            help.push('<p>Regola dichiarata (stima da modello, non allerta ufficiale): <b>mareggiata</b> Hs &ge; 2,5 m per &ge; 6 h consecutive; <b>forte</b> Hs &ge; 4,0 m per &ge; 3 h; <b>estremo</b> Hs &ge; 6,0 m per &ge; 3 h. Un episodio piu\' corto di 6 h senza 3 h a 4 m non e\' evento.</p>');
+            help.push('<p>Marker = punto offshore che ha generato l\'episodio; colore del marker e della riga = livello dell\'episodio (mareggiata / forte / estremo), non la classe Douglas, che resta nel popup e nella riga. Dati punto: Open-Meteo Marine (CC BY 4.0); orari in Europe/Rome, dati in UTC.</p>');
+        } else if (mode === 'mare_coste') {
+            title = 'Mare - Bollettino coste (classi Douglas Hs)';
+            items = mareDouglasLegendItems();
+            help.push('<p>Scala Douglas/WMO (Hs in metri, 9 classi da calmo a tempestoso). Punti offshore del modello (~8 km di griglia), non la spiaggia ne\' un porto: una mareggiata puo\' arrivare a riva in modo diverso.</p>');
+            help.push('<p>Dati punto: Open-Meteo Marine API (best_match) - Weather data by Open-Meteo.com (CC BY 4.0); modelli Meteo-France MFWAM/SMOC via Copernicus Marine. Livello mare = MSL globale, informativo, non zero mareografico locale.</p>');
+        } else {
+            var lid = layerId || 'ww3_hs';
+            if (lid === 'ww3_t01') {
+                title = 'Mare - Mappa onde: Periodo T01 (s)';
+                items = mareT01LegendItems();
+            } else if (lid === 'shyfem_ecmwf_wl') {
+                title = 'Mare - Mappa onde: Livello del mare SHYFEM (m)';
+                items = mareWlLegendItems();
+            } else {
+                title = 'Mare - Mappa onde: Altezza significativa Hs (classi Douglas, m)';
+                items = mareDouglasLegendItems();
+            }
+            help.push('<p>Layer: MeteoHub / Agenzia ItaliaMeteo - CINECA (WW3 MEDITA, SHYFEM) - CC BY 4.0. I WebP sono PNG GetMap convertiti in WebP lossless (pixel identici, colori MeteoHub invariati). La legenda e\' nostra e non sostituisce quella ufficiale MeteoHub.</p>');
+            if (lid === 'ww3_t01') help.push('<p>Classi di periodo indicative nostre (secondi), non soglie ufficiali. Il WebP usa la palette MeteoHub.</p>');
+            else if (lid === 'shyfem_ecmwf_wl') help.push('<p>Livello del mare in metri (scala -0,7...+1,2 m come da legenda MeteoHub). Datum non dichiarato dal servizio: valore informativo, non confrontabile con lo zero mareografico locale. Forzante ECMWF.</p>');
+            else help.push('<p>Scala Douglas (nostra) in metri. Soglie evidenziate: 2,5 m (mareggiata), 4 m (forte), 6 m (estremo).</p>');
+            help.push('<p>Orizzonte ~2-4 giorni (passi pubblicati da MeteoHub), non 7. Nessuna direzione onda come layer; nessuna richiesta WMS dal client: solo manifest + WebP del passo scelto.</p>');
+        }
+        return { title: title, items: items, help: help };
+    }
+    function renderMareLegend() {
+        var el = document.getElementById('legend-container');
+        if (!el) return;
+        var mode = mareMetricActive || 'mare_coste';
+        var lid = mareState.layerId || 'ww3_hs';
+        var spec = mareLegendSpec(mode, lid);
+        el.style.display = '';
+        el.classList.add('legend-compact-mode');
+        el.setAttribute('role', 'region');
+        el.setAttribute('aria-label', 'Legenda: ' + spec.title);
+        el.setAttribute('aria-describedby', 'legend-desc');
+        var chips = spec.items.map(function(it) {
+            return '<span class="legend-chip" role="listitem"><span class="legend-color" style="background:' + it[0] + '" aria-hidden="true"></span>' + mareEsc(String(it[1])) + '</span>';
+        }).join('');
+        var helpHtml = spec.help.length ? '<details class="legend-help"><summary aria-label="Dettagli e soglie della legenda" title="Dettagli e soglie">?</summary><div class="legend-help-body">' + spec.help.join('') + '</div></details>' : '';
+        var srTxt = spec.title + ': ' + spec.items.map(function(it) { return it[1]; }).join(', ') + '. Apri ? per note e limiti.';
+        el.innerHTML = '<div class="legend-compact has-help" data-legend-kind="mare" data-legend-metric="' + mareEsc(mode) + '" data-legend-layer="' + mareEsc(mode === 'mare_onde' ? lid : '') + '"><div class="legend-scale" role="list" aria-label="Scala: ' + mareEsc(spec.title) + '">' + chips + '</div>' + helpHtml + '</div><span id="legend-desc" class="legend-sr">' + mareEsc(srTxt) + '</span>';
+    }
+    function marePanelTitle(mode) {
+        if (mode === 'mare_mareggiate') return 'Mare \u2014 Mareggiate';
+        if (mode === 'mare_coste') return 'Mare \u2014 Bollettino coste';
+        return 'Mare \u2014 Mappa onde';
+    }
+    function mareStaticFootHtml(mode) {
+        var src = 'Dati punto: Open-Meteo Marine (CC BY 4.0).';
+        if (mode === 'mare_onde') src = 'Layer: MeteoHub / Agenzia ItaliaMeteo - CINECA (WW3 MEDITA, SHYFEM) - CC BY 4.0.';
+        return '<p><b>' + mareEsc(MARE_DISCLAIMER) + '</b></p><p>' + mareEsc(src) + '</p>';
+    }
+    function mareDataFootHtml(data) {
+        var disc = (data && data.disclaimer) ? data.disclaimer : MARE_DISCLAIMER;
+        var attr = (data && data.attribution) ? data.attribution : 'Open-Meteo Marine (CC BY 4.0)';
+        return '<p><b>' + mareEsc(disc) + '</b></p><p>Dati punto: ' + mareEsc(attr) + '</p>';
+    }
+    function mareSetMeta(txt) { var el = document.getElementById('mare-meta'); if (el) el.textContent = txt || ''; }
+    function mareSetStatus(txt, cls) {
+        var el = document.getElementById('mare-status');
+        if (!el) return;
+        el.textContent = txt || '';
+        el.className = 'mare-status' + (cls ? ' ' + cls : '');
+    }
+    function mareSetFoot(html) { var el = document.getElementById('mare-foot'); if (el) el.innerHTML = html || ''; }
+    function mareFetchJson(url, key) {
+        if (typeof fetch !== 'function') return Promise.reject(new Error('fetch non disponibile'));
+        var p = mareState[key + 'Promise'];
+        if (p) return p;
+        p = fetch(url, { cache: 'no-cache' }).then(function(r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        }).then(function(j) {
+            mareState[key] = j;
+            mareState[key + 'Promise'] = null;
+            return j;
+        }).catch(function(err) {
+            mareState[key + 'Promise'] = null;
+            throw err;
+        });
+        mareState[key + 'Promise'] = p;
+        return p;
+    }
+    function mareLoadDataset(mode) {
+        var key, url;
+        if (mode === 'mare_mareggiate') { key = 'summary'; url = MARE_URLS.summary; }
+        else if (mode === 'mare_coste') { key = 'points'; url = MARE_URLS.points; }
+        else if (mode === 'mare_onde') { key = 'layers'; url = MARE_URLS.layers; }
+        else return Promise.reject(new Error('sezione Mare sconosciuta'));
+        if (mareState[key]) return Promise.resolve(mareState[key]);
+        return mareFetchJson(url, key);
+    }
+    function mareEnsurePanes() {
+        if (typeof map === 'undefined' || !map) return false;
+        try {
+            if (!map.getPane('mareLayerPane')) {
+                map.createPane('mareLayerPane');
+                map.getPane('mareLayerPane').style.zIndex = 430;
+                map.getPane('mareLayerPane').style.pointerEvents = 'none';
+            }
+            if (!map.getPane('mareMarkerPane')) {
+                map.createPane('mareMarkerPane');
+                map.getPane('mareMarkerPane').style.zIndex = 610;
+            }
+        } catch (e) { return false; }
+        return true;
+    }
+    function mareEnsureItalyView() {
+        if (typeof map === 'undefined' || !map || !map.setView) return;
+        try {
+            var z = (typeof window !== 'undefined' && window.innerWidth <= 950) ? 5 : 6;
+            map.setView([42.3, 12.6], z, { animate: false });
+        } catch (e) { }
+    }
+    function mareClearMapLayers() {
+        if (mareState.stepTimer) { clearTimeout(mareState.stepTimer); mareState.stepTimer = null; }
+        try {
+            if (typeof map !== 'undefined' && map) {
+                if (mareState.overlay) map.removeLayer(mareState.overlay);
+                if (mareState.markerLayer) map.removeLayer(mareState.markerLayer);
+                if (map.closePopup) map.closePopup();
+            }
+        } catch (e) { }
+        mareState.overlay = null;
+        mareState.overlayUrl = null;
+        mareState.markerLayer = null;
+        mareState.eventMarkers = [];
+        mareState.pointMarkers = {};
+        mareState.selectedEvent = null;
+    }
+    function mareFindLayer(man, layerId) {
+        var ls = (man && man.layers) || [];
+        for (var i = 0; i < ls.length; i++) { if (ls[i].id === layerId) return ls[i]; }
+        return null;
+    }
+    function mareLayerOptionLabel(l) {
+        return (l.label || l.id) + ' \u2014 ' + (l.model || '') + (l.forcing ? ' (' + l.forcing + ')' : '') + ' [' + (l.unit || '') + ']';
+    }
+    function mareLayerInfoText(l, man) {
+        var steps = (l && l.steps) || [];
+        var first = steps.length ? mareParseMs(steps[0].t) : mareParseMs(l && l.start);
+        var last = steps.length ? mareParseMs(steps[steps.length - 1].t) : mareParseMs(l && l.end);
+        var miss = (l && l.missing && l.missing.length) ? ' \u00b7 ' + l.missing.length + ' passi mancanti' : '';
+        return (l.label || l.id) + ' \u00b7 ' + (l.model || '') + (l.forcing ? ' (' + l.forcing + ')' : '') + ' \u00b7 ' + steps.length + ' passi orari \u00b7 dal ' + mareFmtFull(first) + ' al ' + mareFmtFull(last) + ' Europe/Rome \u00b7 orizzonte pubblicato da MeteoHub (~2-4 giorni, non 7)' + miss;
+    }
+    function mareLayerNoteText(layerId) {
+        if (layerId === 'ww3_t01') return 'Classi di periodo indicative nostre (secondi), non soglie ufficiali. Il WebP usa la palette MeteoHub, invariata.';
+        if (layerId === 'shyfem_ecmwf_wl') return 'Livello del mare in metri (scala -0,7...+1,2 m da legenda MeteoHub). Datum non dichiarato dal servizio: valore informativo, non confrontabile con lo zero mareografico locale. Forzante ECMWF.';
+        return 'Scala Douglas (legenda nostra, non ufficiale MeteoHub) in metri. Soglie evidenziate: 2,5 m (mareggiata), 4 m (forte), 6 m (estremo). Colori del WebP = palette MeteoHub, invariati.';
+    }
+    function marePickDefaultStep(steps, nowMs) {
+        if (!steps || !steps.length) return -1;
+        var best = 0, bestD = Infinity;
+        var now = mareIsNum(nowMs) ? nowMs : Date.now();
+        for (var i = 0; i < steps.length; i++) {
+            var t = mareParseMs(steps[i].t);
+            if (t === null) continue;
+            var d = Math.abs(t - now);
+            if (d < bestD) { bestD = d; best = i; }
+        }
+        return best;
+    }
+    function mareStepLabel(iso) {
+        var ms = mareParseMs(iso);
+        if (ms === null) return String(iso || '-');
+        return mareFmtWeekdayDay(ms) + ' \u00b7 ' + mareFmtTime(ms) + ' Europe/Rome (' + mareFmtUtcHour(ms) + ' UTC)';
+    }
+    function mareSetMetaOnde(man) {
+        var total = 0;
+        (man.layers || []).forEach(function(l) { total += ((l.steps && l.steps.length) || 0); });
+        return 'Manifest aggiornato ' + mareFmtFull(mareParseMs(man.generated_at)) + ' Europe/Rome \u00b7 ' + (man.layers || []).length + ' layer \u00b7 ' + total + ' passi totali \u00b7 WebP lossless \u00b7 nessuna richiesta WMS dal client';
+    }
+    function mareFootOndeHtml(man) {
+        var attr = (man && man.attribution) || MARE_LAYER_FALLBACK;
+        var lic = (man && man.license) || 'CC BY 4.0';
+        return '<p><b>' + mareEsc(MARE_DISCLAIMER) + '</b></p>' +
+            '<p>Mappa onde: <a href="https://meteohub.agenziaitaliameteo.it/" target="_blank" rel="noopener" title="Apri MeteoHub in una nuova scheda">' + mareEsc(attr) + '</a></p>' +
+            '<p>Licenza ' + mareEsc(lic) + ' \u00b7 PNG convertiti in WebP lossless (pixel identici), palette MeteoHub invariata \u00b7 orizzonte ~2-4 giorni \u00b7 nessuna richiesta WMS dal client.</p>';
+    }
+    function mareUpdateStepLabel() {
+        var man = mareState.layers;
+        var l = mareFindLayer(man, mareState.layerId);
+        var steps = (l && l.steps) || [];
+        var step = steps[mareState.stepIdx];
+        var lab = document.getElementById('mare-time-label');
+        if (lab) lab.textContent = step ? mareStepLabel(step.t) : '-';
+        var prev = document.getElementById('mare-prev-btn');
+        var next = document.getElementById('mare-next-btn');
+        if (prev) prev.disabled = !steps.length || mareState.stepIdx <= 0;
+        if (next) next.disabled = !steps.length || mareState.stepIdx >= steps.length - 1;
+    }
+    function mareUpdateOverlayStep() {
+        if (mareMetricActive !== 'mare_onde') return;
+        var man = mareState.layers;
+        var l = mareFindLayer(man, mareState.layerId);
+        var steps = (l && l.steps) || [];
+        var step = steps[mareState.stepIdx];
+        if (!man || !l || !step || !step.f) {
+            mareSetStatus('Manifest marine_layers.json senza passi disponibili per questo layer.', 'err');
+            return;
+        }
+        if (typeof map === 'undefined' || !map || typeof L === 'undefined') {
+            mareSetStatus('Mappa non disponibile: libreria Leaflet locale non caricata. Il manifest e la legenda restano visibili.', 'err');
+            return;
+        }
+        if (!mareEnsurePanes()) {
+            mareSetStatus('Mappa non disponibile: pane del layer mare non inizializzato.', 'err');
+            return;
+        }
+        var url = String(step.f) + '?v=' + String(man.input_hash || '').slice(0, 8);
+        var lb = man.leaflet_bounds || [[35.0, 6.0], [47.0, 19.5]];
+        function currentLabel() {
+            var cur = mareFindLayer(mareState.layers, mareState.layerId);
+            return (cur && (cur.label || cur.id)) || 'layer mare';
+        }
+        if (mareState.overlay) {
+            if (mareState.overlayUrl === url) {
+                mareSetStatus('Layer caricato: ' + currentLabel() + '.', 'ok');
+                return;
+            }
+            mareState.overlay.setUrl(url);
+            mareState.overlay.setBounds(lb);
+            mareState.overlayUrl = url;
+            mareSetStatus('', '');
+            return;
+        }
+        var ov = L.imageOverlay(url, lb, {
+            opacity: 0.72, interactive: false, pane: 'mareLayerPane', className: 'mare-overlay',
+            attribution: man.attribution || MARE_LAYER_FALLBACK
+        });
+        ov.on('load', function() {
+            if (mareMetricActive !== 'mare_onde') return;
+            mareSetStatus('Layer caricato: ' + currentLabel() + '.', 'ok');
+        });
+        ov.on('error', function() {
+            if (mareMetricActive !== 'mare_onde') return;
+            mareSetStatus('Immagine del layer non disponibile per questo passo (' + mareFmtDateTime(mareParseMs(step.t)) + ' Europe/Rome). Riprova o cambia passo: il resto della mappa resta utilizzabile.', 'err');
+        });
+        mareState.overlay = ov;
+        mareState.overlayUrl = url;
+        mareSetStatus('', '');
+        ov.addTo(map);
+    }
+    function mareApplyLayer(man, layerId, pickNearest) {
+        var l = mareFindLayer(man, layerId) || ((man && man.layers && man.layers[0]) || null);
+        if (!l) return;
+        mareState.layerId = l.id;
+        var sel = document.getElementById('mare-layer-select');
+        if (sel && sel.value !== l.id) sel.value = l.id;
+        var steps = l.steps || [];
+        var stored = Object.prototype.hasOwnProperty.call(mareState.stepByLayer, l.id) ? mareState.stepByLayer[l.id] : null;
+        var idx;
+        if (pickNearest || !mareIsNum(stored)) idx = marePickDefaultStep(steps, Date.now());
+        else idx = Math.max(0, Math.min(steps.length - 1, Math.round(stored)));
+        if (idx < 0) idx = 0;
+        mareState.stepIdx = idx;
+        if (steps.length) mareState.stepByLayer[l.id] = idx;
+        var slider = document.getElementById('mare-time-slider');
+        if (slider) {
+            slider.min = '0';
+            slider.max = String(Math.max(0, steps.length - 1));
+            slider.value = String(idx);
+            slider.disabled = steps.length < 2;
+        }
+        var info = document.getElementById('mare-layer-info');
+        if (info) info.textContent = mareLayerInfoText(l, man);
+        var note = document.getElementById('mare-layer-note');
+        if (note) note.textContent = mareLayerNoteText(l.id);
+        mareUpdateStepLabel();
+        if (typeof renderLegend === 'function') renderLegend();
+        if (!steps.length) {
+            mareSetStatus('Layer senza passi disponibili nel manifest marine_layers.json.', 'err');
+            return;
+        }
+        mareUpdateOverlayStep();
+    }
+    function mareLayerChanged(layerId) { mareApplyLayer(mareState.layers, layerId, true); }
+    function mareStepBy(delta) {
+        var l = mareFindLayer(mareState.layers, mareState.layerId);
+        var steps = (l && l.steps) || [];
+        if (!steps.length) return;
+        var idx = Math.max(0, Math.min(steps.length - 1, mareState.stepIdx + delta));
+        if (idx === mareState.stepIdx) return;
+        mareState.stepIdx = idx;
+        mareState.stepByLayer[l.id] = idx;
+        var slider = document.getElementById('mare-time-slider');
+        if (slider) slider.value = String(idx);
+        mareUpdateStepLabel();
+        mareUpdateOverlayStep();
+    }
+    function mareOnStepInput(v) {
+        var idx = parseInt(v, 10);
+        if (!isFinite(idx)) return;
+        mareState.stepIdx = idx;
+        var l = mareFindLayer(mareState.layers, mareState.layerId);
+        if (l) mareState.stepByLayer[l.id] = idx;
+        mareUpdateStepLabel();
+        if (mareState.stepTimer) clearTimeout(mareState.stepTimer);
+        mareState.stepTimer = setTimeout(function() {
+            mareState.stepTimer = null;
+            if (mareMetricActive === 'mare_onde') mareUpdateOverlayStep();
+        }, 120);
+    }
+    function mareRenderMareggiate(summary) {
+        var nowMs = Date.now();
+        var evs = mareSortedEvents(summary);
+        var counts = mareEventCounts(summary, nowMs);
+        mareState.selectedEvent = null;
+        mareSetMeta('Riferimento: ' + mareFmtFull(mareParseMs(summary.now_time)) + ' Europe/Rome \u00b7 ' + evs.length + ' episodi nei prossimi 7 giorni \u00b7 fonte marine_summary.json');
+        mareSetStatus('', '');
+        var controls = document.getElementById('mare-controls');
+        if (controls) controls.innerHTML = '';
+        var rows = evs.map(function(ev, i) { return mareEventRowHtml(ev, i, summary, nowMs); }).join('');
+        var body = document.getElementById('mare-body');
+        if (body) {
+            body.innerHTML = (evs.length ? '' : '<p class="mare-empty" role="status">Nessun episodio &ge; 2,5 m nei prossimi 7 giorni (stima da modello).</p>') +
+                (evs.length ? '<div class="mare-summary-line">' + mareEsc(mareSummaryCountsText(summary, nowMs)) + '. Clicca una riga o un marker per il dettaglio; il colore del marker e della riga e\' il livello dell\'episodio.</div><div class="mare-list" role="list" aria-label="Episodi mareggiata nei prossimi 7 giorni">' + rows + '</div>' : '') +
+                '<div class="mare-note">Soglie dichiarate (stima da modello, non allerta ufficiale): mareggiata Hs &ge; 2,5 m per &ge; 6 h; forte &ge; 4,0 m per &ge; 3 h; estremo &ge; 6,0 m per &ge; 3 h. Orari in Europe/Rome, dati in UTC.</div>';
+        }
+        mareSetFoot(mareDataFootHtml(summary));
+        mareClearMapLayers();
+        if (typeof map === 'undefined' || !map || typeof L === 'undefined') return;
+        mareEnsurePanes();
+        var grp = L.layerGroup();
+        evs.forEach(function(ev, i) {
+            if (!mareIsNum(ev.lat) || !mareIsNum(ev.lon)) return;
+            var lv = mareLevelInfo(ev.level);
+            var rad = 7 + Math.max(0, Math.min(2, (mareIsNum(ev.peak_hs) ? ev.peak_hs - 2.5 : 0) / 1.5));
+            var mk = L.circleMarker([ev.lat, ev.lon], {
+                pane: 'mareMarkerPane', radius: rad, weight: 2, color: '#f8fafc', fillColor: lv.color,
+                fillOpacity: 0.95, className: 'mare-marker mare-marker-event'
+            });
+            mk.bindPopup(mareEventPopupHtml(ev, summary, nowMs), { maxWidth: 320, className: 'mare-popup', autoPanPaddingTopLeft: [44, 80], autoPanPaddingBottomRight: [10, 20] });
+            mk.on('click', function() { mareState.selectedEvent = i; mareUpdateEventRowsActive(); });
+            mk.addTo(grp);
+            mareState.eventMarkers[i] = mk;
+        });
+        mareState.markerLayer = grp;
+        grp.addTo(map);
+    }
+    function mareUpdateEventRowsActive() {
+        var rows = document.querySelectorAll('#mare-body .mare-ev[data-mare-event]');
+        for (var i = 0; i < rows.length; i++) {
+            var on = String(rows[i].getAttribute('data-mare-event')) === String(mareState.selectedEvent);
+            rows[i].classList.toggle('active', on);
+            rows[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+    }
+    function mareFocusEvent(i) {
+        var mk = mareState.eventMarkers[i];
+        if (!mk) return;
+        mareState.selectedEvent = i;
+        mareUpdateEventRowsActive();
+        if (typeof map !== 'undefined' && map && map.setView) {
+            var z = Math.max(map.getZoom ? map.getZoom() : 6, 7);
+            map.setView(mk.getLatLng(), z);
+            if (mk.openPopup) mk.openPopup();
+        }
+    }
+    function mareDrawPointMarkers(data) {
+        if (typeof map === 'undefined' || !map || typeof L === 'undefined') return;
+        mareEnsurePanes();
+        var grp = L.layerGroup();
+        (data.points || []).forEach(function(p) {
+            if (!mareIsNum(p.lat) || !mareIsNum(p.lon)) return;
+            var ci = marePointClassIndex(p);
+            var info = mareDouglasByIndex(ci);
+            var color = info ? info.color : '#64748b';
+            var mk = L.circleMarker([p.lat, p.lon], {
+                pane: 'mareMarkerPane', radius: 6, weight: 1, color: '#0b1220', fillColor: color,
+                fillOpacity: 0.95, className: 'mare-marker mare-marker-point'
+            });
+            mk.bindPopup(marePointPopupHtml(p, data), { maxWidth: 310, className: 'mare-popup', autoPanPaddingTopLeft: [44, 80], autoPanPaddingBottomRight: [10, 20] });
+            mk.on('click', function() { mareSelectPoint(p.id, false); });
+            mk.addTo(grp);
+            mareState.pointMarkers[p.id] = mk;
+        });
+        mareState.markerLayer = grp;
+        grp.addTo(map);
+    }
+    function mareSelectPoint(id, focus) {
+        var data = mareState.points;
+        if (!data) return;
+        var p = mareFindPoint(data, id);
+        if (!p) return;
+        mareState.selectedPointId = p.id;
+        var sel = document.getElementById('mare-point-select');
+        if (sel && String(sel.value) !== String(p.id)) sel.value = String(p.id);
+        Object.keys(mareState.pointMarkers).forEach(function(k) {
+            var mk = mareState.pointMarkers[k];
+            if (!mk || !mk.setStyle) return;
+            var isSel = String(k) === String(p.id);
+            mk.setStyle({ radius: isSel ? 9 : 6, weight: isSel ? 3 : 1, color: isSel ? '#f8fafc' : '#0b1220' });
+        });
+        var rows = document.querySelectorAll('#mare-point-table tr[data-mare-point]');
+        for (var i = 0; i < rows.length; i++) {
+            rows[i].classList.toggle('sel', String(rows[i].getAttribute('data-mare-point')) === String(p.id));
+        }
+        var det = document.getElementById('mare-point-detail');
+        if (det) {
+            det.hidden = false;
+            det.innerHTML = marePointDetailHtml(p, data);
+        }
+        var mkSel = mareState.pointMarkers[p.id];
+        if (mkSel && focus && typeof map !== 'undefined' && map && map.setView) {
+            var z = Math.max(map.getZoom ? map.getZoom() : 6, 7);
+            map.setView(mkSel.getLatLng(), z);
+            if (mkSel.openPopup) mkSel.openPopup();
+        }
+    }
+    function marePointSelectChanged(v) {
+        var id = parseInt(v, 10);
+        if (isFinite(id)) mareSelectPoint(id, true);
+    }
+    function mareRenderCoste(data) {
+        var pts = (data && data.points) || [];
+        var zones = (data && data.zones) || [];
+        mareState.selectedPointId = null;
+        mareSetMeta(pts.length + ' punti offshore \u00b7 ' + zones.length + ' zone \u00b7 ora di riferimento ' + mareFmtFull(mareParseMs(data.now_time)) + ' Europe/Rome (generato ' + mareFmtFull(mareParseMs(data.generated_at)) + ')');
+        mareSetStatus('', '');
+        var controls = document.getElementById('mare-controls');
+        if (controls) {
+            controls.innerHTML = '<div class="mare-controls-row">' +
+                '<label for="mare-point-select">Punto offshore</label>' +
+                '<select id="mare-point-select" onchange="marePointSelectChanged(this.value)" title="Scegli un punto offshore per aprire il dettaglio 7 giorni" aria-label="Scegli un punto offshore">' + marePointOptionsHtml(data) + '</select>' +
+                '<span class="mare-meta" style="margin:0;">' + pts.length + ' punti \u00b7 ' + zones.length + ' zone</span>' +
+                '</div>';
+        }
+        var rows = pts.map(function(p) { return marePointRowHtml(p, data); }).join('');
+        var body = document.getElementById('mare-body');
+        if (body) {
+            body.innerHTML = '<div id="mare-point-detail" class="mare-detail" hidden></div>' +
+                '<div class="mare-table-wrap" aria-label="Tabella bollettino coste"><table class="mare-table" id="mare-point-table" aria-label="Bollettino coste: punti offshore, Hs, classe Douglas, periodo, direzione, swell e SST">' +
+                '<caption>Bollettino coste: ' + pts.length + ' punti offshore, ora di riferimento ' + mareEsc(mareFmtFull(mareParseMs(data.now_time))) + ' Europe/Rome. Clicca un punto o una riga per il dettaglio 7 giorni.</caption>' +
+                '<thead><tr><th>Localit&agrave;</th><th>Zona</th><th class="num">Hs ora</th><th>Douglas</th><th class="num">Periodo</th><th class="num">Direzione</th><th class="num">Swell</th><th class="num">SST</th></tr></thead>' +
+                '<tbody>' + rows + '</tbody></table></div>' +
+                '<div class="mare-note">Punti offshore del modello (~8 km di griglia), non la spiaggia ne\' un porto. Classi Douglas/WMO della Hs; livello del mare = MSL globale, informativo.</div>';
+        }
+        mareSetFoot(mareDataFootHtml(data));
+        mareClearMapLayers();
+        mareDrawPointMarkers(data);
+        if (mareState.pendingPointId !== null && mareState.pendingPointId !== undefined) {
+            var pid = mareState.pendingPointId;
+            mareState.pendingPointId = null;
+            mareSelectPoint(pid, true);
+        }
+    }
+    function mareRenderOnde(man) {
+        if (!man || !Array.isArray(man.layers) || !man.layers.length) throw new Error('manifest marine_layers.json senza layer');
+        var keep = mareFindLayer(man, mareState.layerId) ? mareState.layerId : man.layers[0].id;
+        mareSetMeta(mareSetMetaOnde(man));
+        mareSetStatus('', '');
+        var opts = man.layers.map(function(l) { return '<option value="' + mareEsc(l.id) + '">' + mareEsc(mareLayerOptionLabel(l)) + '</option>'; }).join('');
+        var controls = document.getElementById('mare-controls');
+        if (controls) {
+            controls.innerHTML = '<div class="mare-controls-row">' +
+                '<label for="mare-layer-select">Layer</label>' +
+                '<select id="mare-layer-select" onchange="mareLayerChanged(this.value)" title="Scegli il layer mare pre-renderizzato: Hs onde, periodo T01 o livello del mare SHYFEM" aria-label="Scegli il layer mare">' + opts + '</select>' +
+                '</div>' +
+                '<div class="mare-controls-row">' +
+                '<label for="mare-time-slider">Passo</label>' +
+                '<button type="button" id="mare-prev-btn" class="mare-btn" onclick="mareStepBy(-1)" title="Passo precedente" aria-label="Passo precedente">&#8249;</button>' +
+                '<input type="range" id="mare-time-slider" min="0" max="0" step="1" value="0" oninput="mareOnStepInput(this.value)" title="Scorri i passi orari del layer mare" aria-label="Scorri i passi del layer mare">' +
+                '<button type="button" id="mare-next-btn" class="mare-btn" onclick="mareStepBy(1)" title="Passo successivo" aria-label="Passo successivo">&#8250;</button>' +
+                '<span id="mare-time-label" class="mare-time-label" aria-live="polite">-</span>' +
+                '</div>';
+        }
+        var body = document.getElementById('mare-body');
+        if (body) body.innerHTML = '<div id="mare-layer-info" class="mare-meta"></div><div id="mare-layer-note" class="mare-note"></div>';
+        mareSetFoot(mareFootOndeHtml(man));
+        mareClearMapLayers();
+        mareApplyLayer(man, keep, true);
+    }
+    function mareRenderError(mode, err) {
+        var msg = (err && err.message) ? err.message : String(err || 'errore sconosciuto');
+        if (mode === 'mare_onde') mareSetStatus('Mappa onde non disponibile: manifest marine_layers.json non caricato (' + msg + '). Riprova con Aggiorna o apri la pagina Mare completa.', 'err');
+        else mareSetStatus('Dati mare non disponibili (' + msg + '). Riprova con Aggiorna o apri la pagina Mare completa.', 'err');
+        var controls = document.getElementById('mare-controls');
+        if (controls) controls.innerHTML = '';
+        var body = document.getElementById('mare-body');
+        if (body) body.innerHTML = '<div class="mare-empty" role="status">Sezione Mare non disponibile (' + mareEsc(msg) + '). Gli altri contenuti della Mappa dei rischi restano utilizzabili; riprova con Aggiorna o apri la <a class="mare-link" href="mare/" title="Apri la pagina Mare completa">pagina Mare completa</a>.</div>';
+        mareSetFoot(mareStaticFootHtml(mode));
+    }
+    function mareMetricActivate(mode) {
+        if (!isMareMetric(mode)) return;
+        var wasMare = !!mareMetricActive;
+        mareMetricActive = mode;
+        mareState.loadSeq++;
+        var seq = mareState.loadSeq;
+        mareClearMapLayers();
+        if (!wasMare) mareEnsureItalyView();
+        var panel = document.getElementById('mare-panel');
+        if (panel) panel.hidden = false;
+        var title = document.getElementById('mare-title');
+        if (title) title.textContent = marePanelTitle(mode);
+        mareSetMeta('Caricamento dati mare...');
+        mareSetStatus('', '');
+        var controls = document.getElementById('mare-controls');
+        if (controls) controls.innerHTML = '';
+        var body = document.getElementById('mare-body');
+        if (body) body.innerHTML = '';
+        mareSetFoot(mareStaticFootHtml(mode));
+        if (typeof renderLegend === 'function') renderLegend();
+        mareLoadDataset(mode).then(function(data) {
+            if (seq !== mareState.loadSeq || mareMetricActive !== mode) return;
+            if (mode === 'mare_mareggiate') mareRenderMareggiate(data);
+            else if (mode === 'mare_coste') mareRenderCoste(data);
+            else mareRenderOnde(data);
+        }).catch(function(err) {
+            if (seq !== mareState.loadSeq || mareMetricActive !== mode) return;
+            mareRenderError(mode, err);
+        });
+    }
+    function mareMetricDeactivate() {
+        mareMetricActive = null;
+        mareState.loadSeq++;
+        mareClearMapLayers();
+        mareState.selectedPointId = null;
+        mareState.pendingPointId = null;
+        var panel = document.getElementById('mare-panel');
+        if (panel) panel.hidden = true;
+    }
+    function mareOpenPointFromEvent(pointId) {
+        var id = parseInt(pointId, 10);
+        mareState.pendingPointId = isFinite(id) ? id : null;
+        var sel = document.getElementById('metric-select');
+        if (sel) sel.value = 'mare_coste';
+        selectMetric('mare_coste');
+    }
+    function mareReloadActive() {
+        if (!mareMetricActive) return;
+        var mode = mareMetricActive;
+        if (mode === 'mare_mareggiate') { mareState.summary = null; mareState.summaryPromise = null; }
+        else if (mode === 'mare_coste') { mareState.points = null; mareState.pointsPromise = null; }
+        else if (mode === 'mare_onde') { mareState.layers = null; mareState.layersPromise = null; }
+        mareMetricActivate(mode);
+    }
+
     function updateMapColors() {
         // 1.3.1.15 - modalita' "Piogge previste": il raster composito vive nel
         // pannello mappe previsionali, i poligoni delle province sono nascosti
@@ -42863,6 +43925,27 @@ function renderContinuousOverlay() {
             if (_lgSnow) _lgSnow.style.display = 'none';
             return;
         }
+        // 1.3.2.19 - voce Mare attiva: layer a se' (marker/overlay nel proprio pane).
+        // Niente fill ne' bordi delle province, niente badge di rischio, niente
+        // DPCZ/overlay continuo; la legenda e' quella dedicata mare (renderLegend).
+        // Al ritorno su Rischio complessivo o altra metrica questo ramo non entra
+        // e i fill/badge vengono ripristinati dal codice esistente.
+        if (typeof mareMetricActive !== 'undefined' && mareMetricActive) {
+            if (typeof hideContinuousOverlay === 'function') hideContinuousOverlay();
+            if (typeof clearRiskBadges === 'function') clearRiskBadges();
+            if (typeof DPCZ !== 'undefined' && DPCZ && typeof DPCZ.hide === 'function') DPCZ.hide();
+            if (provinceGeoJsonLayer) provinceGeoJsonLayer.setStyle({ fillColor: '#334155', fillOpacity: 0, opacity: 0, color: 'transparent', weight: 0 });
+            if (typeof restyleBorderOverlay === 'function') restyleBorderOverlay();
+            // 1.3.2.19 - gli switch di layer dei rischi (Rischi/Sfuma/Colori/DPC) non
+            // servono nel dominio mare: si nascondono per lasciare la mappa pulita
+            // (e non coprire i popup su mobile). Tornano uscendo dalla voce Mare.
+            var _mareSw = (typeof document.querySelector === 'function') ? document.querySelector('.map-corner-switches') : null;
+            if (_mareSw) _mareSw.style.display = 'none';
+            renderLegend();
+            return;
+        }
+        var _mareSwOff = (typeof document.querySelector === 'function') ? document.querySelector('.map-corner-switches') : null;
+        if (_mareSwOff && _mareSwOff.style.display === 'none') _mareSwOff.style.display = '';
         var _dpcZoneOn = false;
         try {
             _dpcZoneOn = !!(typeof DPCZ !== 'undefined' && DPCZ.isActive && DPCZ.isActive()) &&
@@ -42967,6 +44050,12 @@ function renderContinuousOverlay() {
             else if (!_legendForeign) _legendEl.style.display = 'none';
         }
         if (!isRiskProductActive()) return;
+        // 1.3.2.19 - voci Mare: legenda dedicata compatta (chip Douglas / livello
+        // episodio / scala layer onde + note chiuse nel <details> "?").
+        if (typeof mareMetricActive !== 'undefined' && mareMetricActive) {
+            if (typeof renderMareLegend === 'function') renderMareLegend();
+            return;
+        }
         var _isDev = (typeof isSviluppoActive !== 'undefined' && isSviluppoActive);
         const legends = {
             risk: (_isDev
@@ -43292,11 +44381,17 @@ function renderContinuousOverlay() {
         selectMetric(v);
     }
     function selectMetric(metric) {
+        var _isMare = (typeof isMareMetric === 'function' && isMareMetric(metric));
         // 1.3.1.15 - uscendo da "Piogge previste" (qualsiasi altra metrica) si chiude
         // il pannello preset, si ripristinano i layer di rischio e il preset FM; i
         // controlli temporali tornano visibili piu' sotto.
         if (metric !== 'precip_snow' && typeof snowMapActive !== 'undefined' && snowMapActive) {
             if (typeof snowMapDeactivate === 'function') snowMapDeactivate();
+        }
+        // 1.3.2.19 - uscendo da una voce Mare si rimuovono marker/overlay/pannello
+        // e si torna alla metrica scelta (il ramo Mare di updateMapColors non entra).
+        if (!_isMare && typeof mareMetricActive !== 'undefined' && mareMetricActive) {
+            if (typeof mareMetricDeactivate === 'function') mareMetricDeactivate();
         }
         currentMetric = metric;
         // 1.3.0.18 - la voce di metrica e' il punto di accesso agli indici:
@@ -43311,11 +44406,14 @@ function renderContinuousOverlay() {
         // Nessuna modalita' allerte DPC separata: rimossa con toggleDpcAlert().
         // Mostra lo SLIDER orario (sotto la mappa) per tutte le metriche tranne tempmax,
         // tempmin e "Piogge previste" (che ha il proprio player nel pannello).
+        // 1.3.2.19 - le sezioni Mare sono indipendenti dal giorno/ora dei rischi:
+        // i controlli temporali della mappa rischi si nascondono (il timestamp mare
+        // e' mostrato nel pannello e nella legenda).
         var hwrap = document.getElementById('hour-slider-wrap');
-        if (hwrap) hwrap.style.display = (metric === 'tempmax' || metric === 'tempmin' || metric === 'precip_snow') ? 'none' : '';
+        if (hwrap) hwrap.style.display = (metric === 'tempmax' || metric === 'tempmin' || metric === 'precip_snow' || _isMare) ? 'none' : '';
         // 1.3.1.15 - i controlli giorno/ora della mappa rischi si nascondono con "Piogge previste".
         var _timeControls = document.querySelector('.time-controls');
-        if (_timeControls) _timeControls.style.display = (metric === 'precip_snow') ? 'none' : '';
+        if (_timeControls) _timeControls.style.display = (metric === 'precip_snow' || _isMare) ? 'none' : '';
         syncHourSlider();
         // Mostra il selettore indice termico solo per thermalrisk
         var trSel = document.getElementById('thermalrisk-index-select');
@@ -43338,6 +44436,11 @@ function renderContinuousOverlay() {
         // impostato i controlli: updateMapColors usce subito con snowMapActive).
         if (metric === 'precip_snow') {
             if (typeof snowMapActivate === 'function') snowMapActivate();
+        }
+        // 1.3.2.19 - voce Mare: pannello + marker/overlay sul #leaflet-map e
+        // legenda dedicata; updateMapColors (sotto) nasconde fill e badge rischi.
+        if (_isMare) {
+            if (typeof mareMetricActivate === 'function') mareMetricActivate(metric);
         }
         syncMetricSelectEnabled();
         updateMapColors();
@@ -52559,8 +53662,9 @@ initMap();
         var footer = document.createElement('div');
         footer.id = 'app-footer';
         footer.style.cssText = 'max-width:1200px;margin:16px auto 0 auto;text-align:center;font-size:10px;color:#475569;padding:8px;';
+        // 1.3.2.19 - il link «Mare» NON sta piu' nel footer: il dominio mare e'
+        // una sezione della Mappa dei rischi (optgroup «Mare» di #metric-select).
         footer.innerHTML = 'MeteoRisk Italia – Light <strong id="footer-version" style="color:#64748b;">v' + APP_VERSION + '</strong> · Educational / Non-Commercial Public Edition · ' + APP_RELEASE_DATE + ' <span id="easter-egg" onclick="crackEgg()" title="·">🥚</span>' +
-            ' · <a href="mare/" title="Mare: onde, mareggiate e livello del mare (MeteoRisk)" style="color:#38bdf8;text-decoration:none;">🌊 Mare</a>' +
             '<label class="dev-switch" title="Mostra/nascondi funzionalità sperimentali (Sviluppo)">' +
                 '<input type="checkbox" id="sviluppo-switch" onchange="toggleSviluppo(this.checked)">' +
                 '<span class="dev-track"></span>' +
