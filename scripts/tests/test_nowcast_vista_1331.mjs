@@ -97,6 +97,7 @@ for (const [lead, n, p] of [[30, 0.5522, 0.4583], [60, 0.4228, 0.3435], [90, 0.3
 }
 const data = {
   available: true, leads: [], truncation: { max_lead_min: 90 },
+  source_slot: '2026-12-20T18:15:00Z',
   reliability_by_lead: reliability,
   ensemble: { applied: true, legend: [{ prob: 0, rgb: [10, 20, 30] }, { prob: 1, rgb: [200, 10, 20] }] },
 };
@@ -113,7 +114,9 @@ for (const n of ['function nowcastEffectiveView', 'function nowcastMarkView',
   'function nowcastUpdateViewLabel', 'function nowcastUpdateLegend',
   'function nowcastBuildProbLegend', 'function nowcastFlashViewLabel',
   'function ncProbThrKey', 'function ncProbThrText', 'function nowcastCsiTxt',
-  'function nowcastReliabilityForLead', 'function nowcastReliabilityText']) {
+  'function nowcastReliabilityForLead', 'function nowcastReliabilityText',
+  'function nowcastReanchorWindow', 'function nowcastUtcHHMM',
+  'function nowcastReanchorInfo']) {
   pure += '\n' + extractFn(n);
 }
 const ctx = {
@@ -136,10 +139,14 @@ for (let i = 0; i < LEADS.length; i++) {
   ctx.nowcastState.frame = i;
   ctx.nowcastApplyView(LEADS[i]);
   const lbl = els['nc-view-label'].textContent;
+  // 1.3.2.22 - B3: oltre +30 il frame e' ri-ancorato (ancora = source_slot 18:15 UTC)
+  const expPrefix = LEADS[i].lead <= 30
+    ? 'Intensità prevista · +' + LEADS[i].lead + ' min'
+    : 'Intensità · +' + LEADS[i].lead + ' min · ri-ancorato 18:15 UTC — aggiornamento sull\'ultima osservazione, non una previsione a 60/90 min';
   ok(`default lead +${LEADS[i].lead}: vista intensità, label coerente, nessuna immagine prob`,
     ctx.nowcastView === 'intensity' && ctx.nowcastViewMode === 'intensity' &&
     ctx.nowcastState.layer.opacity === 0.75 &&
-    lbl.indexOf('Intensità prevista · +' + LEADS[i].lead + ' min') === 0 &&
+    lbl.indexOf(expPrefix) === 0 &&
     !calls.some(c => c.indexOf('draw:') === 0), `${lbl} | calls=${calls.join(',')}`);
 }
 ok('default: controlli soglia nascosti finché la vista è intensità', els['ncprob-controls'].hidden === true);
@@ -179,9 +186,9 @@ for (const idx of [1, 2, 3, 4]) {
   ok(`+${lead} prob: controlli restano visibili e legenda ensemble attiva`,
     els['ncprob-controls'].hidden === false && els['nowcast-legend-prob'].style.display === 'block');
 }
-ok('legend title dinamico: «Frequenza ensemble (20 membri) >0,5 mm/h · +90 min · incertezza del moto, non probabilità fisica calibrata»',
+ok('legend title dinamico: «Frequenza ensemble (20 membri) >0,5 mm/h · +90 min · ri-ancorato 18:15 UTC · incertezza del moto, non probabilità fisica calibrata»',
   els['nc-prob-legend-title'].textContent ===
-  'Frequenza ensemble (20 membri) >0,5 mm/h · +90 min · incertezza del moto, non probabilità fisica calibrata',
+  'Frequenza ensemble (20 membri) >0,5 mm/h · +90 min · ri-ancorato 18:15 UTC · incertezza del moto, non probabilità fisica calibrata',
   els['nc-prob-legend-title'].textContent);
 
 // toggle compat legacy: da prob torna intensity, poi di nuovo prob
@@ -197,10 +204,12 @@ ok('nowcastSetView(\'auto\') non attiva la frequenza ensemble: resta intensity',
 
 // ---------- 5. AFFIDABILITÀ SOLO DOVE ESISTE (30/60/90) ----------
 ctx.nowcastSetView('intensity');
+const REANCH = ' · ri-ancorato 18:15 UTC — aggiornamento sull\'ultima osservazione, non una previsione a 60/90 min';
 for (const lead of [5, 45, 50]) {
   ctx.nowcastUpdateViewLabel({ lead }, 'intensity');
   ok(`intensità +${lead}: nessun dato di affidabilità -> nessuna etichetta`,
-    els['nc-view-label'].textContent === 'Intensità prevista · +' + lead + ' min' &&
+    els['nc-view-label'].textContent ===
+      (lead <= 30 ? 'Intensità prevista · +' + lead + ' min' : 'Intensità · +' + lead + ' min' + REANCH) &&
     !/affidabilità/.test(els['nc-view-label'].textContent),
     els['nc-view-label'].textContent);
 }
@@ -208,7 +217,8 @@ for (const [lead, csi, per] of [[30, '0,55', '0,46'], [60, '0,42', '0,34'], [90,
   ctx.nowcastUpdateViewLabel({ lead }, 'intensity');
   ok(`intensità +${lead}: «affidabilità misurata su casi storici: CSI ${csi} contro ${per} della persistenza»`,
     els['nc-view-label'].textContent ===
-    `Intensità prevista · +${lead} min · affidabilità misurata su casi storici: CSI ${csi} contro ${per} della persistenza`,
+    (lead <= 30 ? 'Intensità prevista · +' + lead + ' min' : 'Intensità · +' + lead + ' min' + REANCH) +
+    ` · affidabilità misurata su casi storici: CSI ${csi} contro ${per} della persistenza`,
     els['nc-view-label'].textContent);
 }
 ctx.nowcastUpdateViewLabel({ lead: 60 }, 'prob');

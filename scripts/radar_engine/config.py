@@ -1104,6 +1104,10 @@ CONFIG = {
         "t2m_path": "data/latest/meteorisk-points.json",
     },
     "nowcast_first_lead_observed": True,
+    # RESET A +30 (B3, 1.3.2.22): lead <= 30 = previsione del run corrente;
+    # oltre = aggiornamento ri-ancorato all'osservazione piu' recente
+    # disponibile (docs/NOWCAST_REANCHOR.md).
+    "nowcast_reanchor_window_min": 30,
     "nowcast_hf_restore": {
         "enabled": True,
         "sigma_px": 4.0,

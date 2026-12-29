@@ -1,8 +1,17 @@
-VERSION=1.3.2.21
-BUILD=284
+VERSION=1.3.2.22
+BUILD=285
 DATE=2026-12-29
-APP_FILE=mri-light-1.3.2.21.html
-MeteoRisk Light - 1.3.2.21 - FIX TEMPERATURE AREE E GELATE: estremi reali su tutti i punti dell'area, gelate per fascia mostrata, disclaimer e wk-scope, wkNum senza -0. (BUILD=284, release)
+APP_FILE=mri-light-1.3.2.22.html
+MeteoRisk Light - 1.3.2.22 - B3 RESET NOWCAST A +30: oltre +30 min il campo è un aggiornamento ri-ancorato all'ultima osservazione (non una previsione a 60/90 min), timeline piena, etichetta ri-ancorato HH:MM UTC, payload reanchor, refresh che conserva il valid_time. (BUILD=285, release)
+VERSION=1.3.2.22
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=285
+RELEASE_TYPE=release
+DATE=2026-12-29
+NOTE=Release 1.3.2.22 BUILD=285 (bump dalla 1.3.2.21 BUILD=284). B3 RESET DEL NOWCAST A +30 (decisione utente opzione (a), timeline piena + etichetta ri-ancorato HH:MM UTC): lead <= 30 = previsione del run corrente; lead > 30 = campo ri-ancorato all'osservazione piu' recente disponibile (<= valid_time - 30), ricalcolato a ogni slot SRI (5 min) con lead effettivo decrescente per lo stesso valid_time; misura (work_smallwins/REPORT_SMALLWINS.md, 20 ancore di cui 19 informative, sm20): CSI 0,5 mm/h a +45 0,4019 -> 0,6308 (+0,2289, IC90 [0,2057; 0,2585]), +60 0,3148 -> 0,4641 (+0,1493), +75 +0,1217, +90 +0,0911. Engine nowcast_field.py: blocco reanchor (window_min 30, standard_leads 5..30, reanchored_leads 35..90, measured, reference docs/NOWCAST_REANCHOR.md) + per lead >30 reanchored, anchored_at (source_slot), reset_anchor_at (valid_time - 30 min); config.py nowcast_reanchor_window_min 30; nuovo docs/NOWCAST_REANCHOR.md. Client: etichette ri-ancorato HH:MM UTC su frame, vista intensita' e frequenza ensemble, badge #nowcast-reanchor-badge, nota legenda #nowcast-reanchor-note con le misure, caption/option aggiornati, refresh che conserva il valid_time (non il lead), N1 e lead server rimappati etichettati con l'ancora del campo mostrato. File: mri-light-1.3.2.22.html (rimosso mri-light-1.3.2.21.html), VERSION BUILD=285, sw.js CACHE_NAME=mri-1.3.2.22; nuovo test scripts/tests/test_nowcast_reanchor_13222.mjs; aggiornati test_nowcast_field.py, test_nowcast_lead_steps, test_nowcast_client_1320/1321/1322, test_nowcast_vista_1331, test_nowcast_prob_auto e test pinned. Non toccati: nowcast_reliability, ensemble, workflow, simple/, mare/, dati.
+APP_FILE=mri-light-1.3.2.22.html
 VERSION=1.3.2.21
 MAJOR=1
 MINOR=3

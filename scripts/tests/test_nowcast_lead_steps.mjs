@@ -41,7 +41,8 @@ pure += '\nvar nowcastState = { data: null, frame: 0 };';
 for (const n of ['function nowcastLeadList', 'function nowcastLeads',
   'function nowcastFrameLabel', 'function nowcastLowReliability',
   'function nowcastCsiTxt', 'function nowcastReliabilityText',
-  'function nowcastUpdateReliabilityNote']) {
+  'function nowcastUpdateReliabilityNote', 'function nowcastReanchorWindow',
+  'function nowcastUtcHHMM', 'function nowcastReanchorInfo']) {
   pure += '\n' + extractFn(n);
 }
 const noteEl = { textContent: '' };
@@ -114,6 +115,17 @@ const label25 = ctx.nowcastFrameLabel(item25);
 ok('etichetta +25: «+25 min · HH:MM»', /^\+25 min · \d{2}:\d{2}$/.test(label25), label25);
 const item30 = ctx.nowcastLeadList(data).find(x => x.lead === 30);
 ok('+30 ufficiale resta marcato', /· ufficiale$/.test(ctx.nowcastFrameLabel(item30)));
+// 1.3.2.22 - B3: oltre +30 il frame e' ri-ancorato (ancora = source_slot 16:15 UTC)
+const item35 = ctx.nowcastLeadList(data).find(x => x.lead === 35);
+ok('+35: «+35 min · HH:MM · ri-ancorato 16:15 UTC» (lead > 30)',
+  /^\+35 min · \d{2}:\d{2} · ri-ancorato 16:15 UTC$/.test(ctx.nowcastFrameLabel(item35)),
+  ctx.nowcastFrameLabel(item35));
+ok('+30 NON e\' ri-ancorato', !/ri-ancorato/.test(ctx.nowcastFrameLabel(item30)));
+ok('+120..+180: ri-ancorato 16:15 UTC e affidabilita\' bassa in coda',
+  [120, 150, 180].every(l => {
+    const s = ctx.nowcastFrameLabel(ctx.nowcastLeadList(data).find(x => x.lead === l));
+    return / · ri-ancorato 16:15 UTC · affidabilità bassa$/.test(s);
+  }));
 const item90 = ctx.nowcastLeadList(data).find(x => x.lead === 90);
 ok('+90 NON è «affidabilità bassa» (soglia: oltre 90)',
   !/affidabilità bassa/.test(ctx.nowcastFrameLabel(item90)), ctx.nowcastFrameLabel(item90));

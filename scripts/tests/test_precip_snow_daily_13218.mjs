@@ -468,22 +468,22 @@ async function fallbackScenario(label, fetchImpl, expectCalls = 1) {
   await fallbackScenario('G4: JSON non valido', () => Promise.resolve({ ok: true, status: 200, json: () => Promise.reject(new SyntaxError('bad json')) }));
 }
 
-// ---------- H. RELEASE ATTIVA 1.3.2.21 (BUILD 284; lo storico 1.3.2.20 resta) ----------
+// ---------- H. RELEASE ATTIVA 1.3.2.22 (BUILD 285; lo storico 1.3.2.21 resta) ----------
 {
   const APP_VER = appVersion();
   const APP_FILE = appHtmlName();
-  ok('H1: versione attiva 1.3.2.21, file mri-light-1.3.2.21.html, VERSION head BUILD=284',
-    APP_VER === '1.3.2.21' && APP_FILE === 'mri-light-1.3.2.21.html' &&
-    src.includes("const APP_VERSION = '1.3.2.21';") &&
+  ok('H1: versione attiva 1.3.2.22, file mri-light-1.3.2.22.html, VERSION head BUILD=285',
+    APP_VER === '1.3.2.22' && APP_FILE === 'mri-light-1.3.2.22.html' &&
+    src.includes("const APP_VERSION = '1.3.2.22';") &&
     src.includes("const APP_RELEASE_DATE = '2026-12-29';") &&
-    /^VERSION=1\.3\.2\.21\nBUILD=284\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.21\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.21\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=284\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.21 BUILD=284/.test(versionSrc));
-  ok('H2: sw.js CACHE_NAME = mri-1.3.2.21; 1.3.2.20 rimosso; changelog 1.3.2.20 e 1.3.2.21 presenti',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.21';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.20.html')) &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.21.html')) &&
-    /\{ version: '1\.3\.2\.20', date: '2026-12-29', changes: \[/.test(src) &&
+    /^VERSION=1\.3\.2\.22\nBUILD=285\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.22\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.22\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=285\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.22 BUILD=285/.test(versionSrc));
+  ok('H2: sw.js CACHE_NAME = mri-1.3.2.22; 1.3.2.21 rimosso; changelog 1.3.2.21 e 1.3.2.22 presenti',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.22';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.21.html')) &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.22.html')) &&
     /\{ version: '1\.3\.2\.21', date: '2026-12-29', changes: \[/.test(src) &&
+    /\{ version: '1\.3\.2\.22', date: '2026-12-29', changes: \[/.test(src) &&
     /DOMINIO MARE NELLA MAPPA DEI RISCHI/.test(src) &&
     /AUDIT DELLA SINTESI PREVISIONALE/.test(src) &&
     /FIX TEMPERATURE AREE E GELATE/.test(src));

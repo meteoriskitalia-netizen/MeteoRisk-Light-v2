@@ -1419,6 +1419,8 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
         #nowcast-client-badge { display: none; align-items: center; padding: 1px 7px; border-radius: 999px; border: 1px solid #334155; background: #0b1220; color: #7dd3fc; font-size: 10px; white-space: nowrap; }
         #nowcast-client-badge[data-state="fallback"] { color: #cbd5e1; border-color: #475569; }
         #nowcast-client-badge[data-state="ready"], #nowcast-client-badge[data-state="computing"] { color: #94a3b8; }
+        /* 1.3.2.22 - B3 reset a +30: badge del regime ri-ancorato del frame corrente. */
+        #nowcast-reanchor-badge { display: none; align-items: center; padding: 1px 7px; border-radius: 999px; border: 1px solid #b45309; background: #1c1917; color: #fcd34d; font-size: 10px; white-space: nowrap; }
         #nowcast-refresh { padding: 2px 8px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 10px; cursor: pointer; }
         #nowcast-refresh:hover { background: #334155; }
         #nowcast-refresh:disabled { opacity: .6; cursor: default; }
@@ -1452,17 +1454,19 @@ satelliteEumetsat: true,         // WMS EUMETSAT / EUMETView (view.eumetsat.int)
             display: none;
             align-items: center;
             gap: 6px;
-            max-width: calc(100% - 32px);
+            max-width: min(760px, calc(100% - 32px));
             padding: 5px 12px;
-            border-radius: 999px;
+            border-radius: 12px;
             background: rgba(15, 23, 42, 0.94);
             border: 1px solid #38bdf8;
             color: #e0f2fe;
             font-size: 11px;
             font-weight: 600;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            /* 1.3.2.22 - B3: l'etichetta (ri-ancorato + affidabilita') va a capo
+               invece di troncarsi: la frase resta leggibile intera. */
+            white-space: normal;
+            text-align: center;
+            line-height: 1.25;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
             pointer-events: none;
         }
@@ -2678,7 +2682,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             <option value="">— nessuno —</option>
             <option value="forecast-maps">Mappe previsionali</option>
             <option value="radar-player">Radar Player</option>
-            <option value="nowcast" title="Nowcast pioggia: campo radar SRI trasportato ed evoluto, player a frame da 5 a 90 minuti (passo 5/15). Oltre +90 il prodotto è troncato: il rapporto d'aspetto delle strutture supera 1,5x l'osservato">Nowcast pioggia</option>
+            <option value="nowcast" title="Nowcast pioggia: campo radar SRI trasportato ed evoluto, player a frame da 5 a 90 minuti (passo 5). Oltre +30 min il campo è un aggiornamento ri-ancorato all'ultima osservazione (non una previsione a 60/90 min): a ogni nuovo slot SRI viene ricalcolato. Oltre +90 il prodotto è troncato: il rapporto d'aspetto delle strutture supera 1,5x l'osservato">Nowcast pioggia</option>
             <option value="rischi" selected>Mappa dei rischi</option>
             <option value="forecast">Previsioni</option>
             <option value="live">Pannello LIVE</option>
@@ -3579,11 +3583,12 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
              legenda in mm/h. Visibile SOLO con il prodotto "Nowcast pioggia" attivo. -->
         <div class="nowcast-panel" id="nowcast-panel" style="display:none;">
             <div class="nowcast-panel-head">
-                <div class="nowcast-panel-title">Nowcast pioggia (SRI DPC) — previsione per trasporto · player nella timeline sincronizzata</div>
+                <div class="nowcast-panel-title">Nowcast pioggia (SRI DPC) — previsione per trasporto · oltre +30 min ri-ancorato all'ultima osservazione · player nella timeline sincronizzata</div>
                 <!-- 1.3.0.80 - Freshness dello slot + aggiornamento manuale. -->
                 <div class="nowcast-slot-row">
                     <span id="nowcast-slot" title="Slot sorgente del nowcast e quanti minuti sono passati">slot -</span>
                     <span id="nowcast-client-badge" data-state="off" style="display:none;" title=""></span>
+                    <span id="nowcast-reanchor-badge" data-state="standard" style="display:none;" title=""></span>
                     <button type="button" id="nowcast-refresh" onclick="nowcastManualRefresh()" title="Rileggi ora data/radar/nowcast.json e aggiorna i frame del nowcast">Aggiorna</button>
                 </div>
             </div>
@@ -3606,6 +3611,8 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 </div>
                 <div class="legend-row" id="nowcast-legend-note" style="font-size:10px; color:#cbd5e1;">il nowcast si ferma a +90 minuti: oltre, il rapporto d'aspetto delle strutture supera 1,5x l'osservato (misurato 1,65x a +120)</div>
                 <div class="legend-row" id="nowcast-lead-note" style="font-size:10px; color:#94a3b8;">lead contati dallo slot del frame (valid_time), non dall'ora corrente; i buchi fra frame sono dichiarati nel payload (gap_minutes)</div>
+                <!-- 1.3.2.22 - B3 reset a +30 (ri-ancoraggio): testo aggiornato da nowcastUpdateReanchorNote con le misure del payload. -->
+                <div class="legend-row" id="nowcast-reanchor-note" style="font-size:10px; color:#fcd34d;">oltre +30 min il campo mostrato è un aggiornamento ri-ancorato all'ultima osservazione, non una previsione a 60/90 min: a ogni nuovo slot SRI (5 min) il nowcast viene ricalcolato e il lead effettivo per lo stesso orario scende. «ri-ancorato HH:MM UTC» indica l'osservazione a cui è ancorato il campo mostrato.</div>
                 <!-- 1.3.0.94 - COPERTURA: il tratteggio e' l'UNICO segno che dice
                      "qui il radar non vede". 1.3.0.95: i fori vengono dalla
                      maschera del DATO (PNG del motore), non piu' solo dai
@@ -5609,9 +5616,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.21';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.22';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-29';
     const APP_CHANGELOG = [
+{ version: '1.3.2.22', date: '2026-12-29', changes: [
+"B3 - RESET DEL NOWCAST A +30 MINUTI (1.3.2.22, BUILD 285). SEMANTICA: la timeline resta piena (18 lead, 5..90 min, passo 5); lead <= 30 = previsione del run corrente (ancora = source_slot), lead > 30 = campo ri-ancorato all'osservazione piu' recente disponibile (<= valid_time - 30): a ogni nuovo slot SRI (5 min) il nowcast viene ricalcolato e il lead effettivo per lo stesso valid_time scende (reset = refresh, non previsione a 60/90 min). MOTIVO (misura, work_smallwins/REPORT_SMALLWINS.md, protocollo 2026-12-12, 20 ancore di cui 19 informative, sm20): CSI 0,5 mm/h reset-continuous a +45 0,4019->0,6308 (+0,2289, IC90 [0,2057;0,2585], 19+/0-), +60 0,3148->0,4641 (+0,1493), +75 +0,1217, +90 +0,0911 (ci90 esclude 0 a +45 e +60). ENGINE: nowcast_field.py pubblica il blocco `reanchor` (window_min 30, policy latest_available_observation, anchor, standard_leads 5..30, reanchored_leads 35..90, measured con i numeri del report, reference docs/NOWCAST_REANCHOR.md) e per ogni lead > 30 `reanchored: true`, `anchored_at` (ancora del campo = source_slot), `reset_anchor_at` (= valid_time - 30 min, l'osservazione a cui l'orario sara' ri-ancorato quando disponibile); blocco presente anche in unavailable (applied false). config.py: nowcast_reanchor_window_min 30. Nuovo docs/NOWCAST_REANCHOR.md. CLIENT: etichetta frame `+N min · HH:MM · ri-ancorato HH:MM UTC` (ancora UTC del campo mostrato), vista intensita' `Intensita · +N min · ri-ancorato HH:MM UTC - aggiornamento sull'ultima osservazione, non una previsione a 60/90 min` e frequenza ensemble con la stessa dicitura prima di `incertezza del moto`; legenda titolo ensemble con ri-ancorato; badge `#nowcast-reanchor-badge` (regime del frame, visibile oltre +30); nota di legenda `#nowcast-reanchor-note` con regola e misure dal payload; caption e option #product-select aggiornati; il refresh del payload conserva il VALID_TIME del frame selezionato (non il lead: nowcastNearestIndexByUnix) cosi' lo stesso orario viene ri-ancorato con lead piu' corto; N1 browser: lead client 5..30 standard, 35..60 ri-ancorati allo slot client L, lead server rimappati (valid_time > L+60) ri-ancorati allo source_slot server. File: mri-light-1.3.2.22.html (rimosso mri-light-1.3.2.21.html), VERSION BUILD=285, sw.js CACHE_NAME=mri-1.3.2.22; nuovo test scripts/tests/test_nowcast_reanchor_13222.mjs; aggiornati test_nowcast_field.py (test reanchor), test_nowcast_lead_steps, test_nowcast_client_1320/1321/1322, test_nowcast_vista_1331, test_nowcast_prob_auto e i test pinned di versione. Non toccati: nowcast_reliability.json, nowcast_ensemble.py, nowcast_verify/ledger, workflow, simple/, mare/, dati."
+] },
 { version: '1.3.2.21', date: '2026-12-29', changes: [
 "FIX TEMPERATURE AREE E GELATE (1.3.2.21, BUILD 284). (A) BOLLETTINO AREE (buildItaliaSynthesis + italiaTempPhrase): massime e minime comprese tra ora sono gli ESTREMI REALI su tutti i punti dell'area (tmaxMin..tmax, tmin..tminMax) e non piu' i minimi/massimi delle sole fasce mostrate; aggiunti tminMax/tmaxMin/tminBand per provincia e area, fallback dichiarato agli estremi per fascia se i campi mancano. Esempio Centro Tirreno Oggi: 'Massime comprese tra 6 e 15 °C, minime comprese tra −3 e 10 °C' (prima 9-15 / −3...−1). (B) GELATE (italiaGelatePhrase): 'Gelate ovunque.' sostituito da 'Gelate in pianura, collina e montagna.'; subzeroBands calcolato solo sulle fasce mostrate (bandShown, n>=3 province). (C) CONTESTO: disclaimer statico e runtime piu' title aggiornati (gli estremi sono su tutti i punti dell'area, non del punto selezionato nella scheda 7 giorni); #wk-scope dichiara 'punto selezionato: <Provincia> (piu' convettivo, best_match)'. (D) wkNum: normalizza -0/-0,0/-0,00 in 0 (niente piu' '-0°' in 7 giorni). File: mri-light-1.3.2.21.html (rimosso mri-light-1.3.2.20.html), VERSION BUILD=284, sw.js CACHE_NAME=mri-1.3.2.21; nuovo test scripts/tests/test_fc_temp_area_13221.mjs; aggiornati test_fc_logic_1332.mjs, test_fc_logic_p1_1333.mjs, test_forecast_details_13119.mjs, test_fc_summary_audit_13220.mjs e i test pinned di versione. Non toccati: header #fc-summary-text, JSON, workflow, engine, simple/, mare/."
 ] },
@@ -11277,7 +11287,14 @@ const DAILY_PARAMS = "weathercode,temperature_2m_max,temperature_2m_min,precipit
             syncTimeline.push({
                 unix: Math.floor(ms / 1000), iso: leads[i].valid, label: label, ms: ms,
                 lead: leads[i].lead, image: leads[i].image, official: leads[i].official,
-                valid: leads[i].valid, nowcast: true
+                valid: leads[i].valid, nowcast: true,
+                // 1.3.2.22 - B3: il frame della timeline conserva il regime
+                // ri-ancorato e l'ancora del campo mostrato (N1 o server).
+                reanchored: leads[i].reanchored === true,
+                anchored_at: leads[i].anchored_at || null,
+                reset_anchor_at: leads[i].reset_anchor_at || null,
+                client: leads[i].client === true,
+                serverLead: (leads[i].serverLead !== undefined ? leads[i].serverLead : null)
             });
         }
         var slider = document.getElementById('sync-slider');
@@ -11375,7 +11392,7 @@ cleanupAllSatLayers();
             var nl = nowcastLeads();
             cap.innerText = 'Nowcast pioggia \u00b7 SRI DPC \u00b7 ' +
                 (nl.length ? ('+' + nl[0].lead + '\u2026+' + nl[nl.length - 1].lead + ' min') : 'nessun frame') +
-                ' (passo 5 min)';
+                ' (passo 5 min) \u00b7 oltre +' + (typeof nowcastReanchorWindow === 'function' ? nowcastReanchorWindow(nowcastState.data) : 30) + ' min ri-ancorato all\'ultima osservazione';
             return;
         }
         var parts = [];
@@ -34280,14 +34297,19 @@ function toggleForecastMaps() {
         var el = document.getElementById('nc-view-label');
         if (!el) return;
         if (!item || !nowcastState.on) { el.style.display = 'none'; return; }
+        // 1.3.2.22 - B3: oltre +30 min il frame e' ri-ancorato all'ultima
+        // osservazione; l'etichetta lo dichiara (intensita' e frequenza).
+        var ri = (typeof nowcastReanchorInfo === 'function') ? nowcastReanchorInfo(item) : null;
+        var rtxt = ri ? (' · ' + ri.label +
+            ' — aggiornamento sull\'ultima osservazione, non una previsione a 60/90 min') : '';
         var txt;
         if (view === 'prob') {
             var r = (typeof ncProbResolve === 'function') ? ncProbResolve(item.lead) : null;
             var thr = r ? r.thr : ncProbThr;
             txt = 'Frequenza ensemble (20 membri) >' + ncProbThrText(thr) + ' mm/h · +' +
-                item.lead + ' min · incertezza del moto, non probabilità fisica calibrata';
+                item.lead + ' min' + rtxt + ' · incertezza del moto, non probabilità fisica calibrata';
         } else {
-            txt = 'Intensità prevista · +' + item.lead + ' min';
+            txt = (ri ? 'Intensità' : 'Intensità prevista') + ' · +' + item.lead + ' min' + rtxt;
             var rel = (typeof nowcastReliabilityForLead === 'function')
                 ? nowcastReliabilityForLead(item.lead) : null;
             if (rel && typeof nowcastCsiTxt === 'function' &&
@@ -34300,6 +34322,75 @@ function toggleForecastMaps() {
         el.textContent = txt;
         el.classList.toggle('nc-view-prob', view === 'prob');
         el.style.display = 'inline-flex';
+        if (typeof nowcastUpdateReanchorBadge === 'function') nowcastUpdateReanchorBadge(item);
+    }
+    // 1.3.2.22 - Badge del regime del frame corrente: visibile solo oltre +30 min.
+    function nowcastUpdateReanchorBadge(item) {
+        var el = document.getElementById('nowcast-reanchor-badge');
+        if (!el) return;
+        var ri = (typeof nowcastReanchorInfo === 'function') ? nowcastReanchorInfo(item) : null;
+        if (!ri) {
+            el.style.display = 'none'; el.textContent = ''; el.title = '';
+            el.setAttribute('data-state', 'standard');
+            return;
+        }
+        el.textContent = ri.label + ' · oltre +' + ri.window + ' min';
+        el.setAttribute('data-state', 'reanchored');
+        el.title = 'Oltre +' + ri.window + ' min il campo mostrato è l\'aggiornamento dell\'osservazione più recente disponibile' +
+            (ri.anchorHHMM ? ' (ancorata alle ' + ri.anchorHHMM + ' UTC)' : '') +
+            ': non è una previsione a 60/90 min lasciata invecchiare. A ogni nuovo slot SRI (5 min) il nowcast viene ricalcolato e il lead effettivo per lo stesso orario scende.' +
+            (ri.resetHHMM ? ' Quando l\'osservazione delle ' + ri.resetHHMM + ' UTC sarà disponibile, questo orario sarà un +' + ri.window + ' da quell\'ancora.' : '');
+        el.style.display = 'inline-flex';
+    }
+    // 1.3.2.22 - Testo di legenda (misure dal payload `reanchor.measured`).
+    function nowcastReanchorText(d) {
+        d = d || nowcastState.data || {};
+        var r = d.reanchor || null;
+        var win = nowcastReanchorWindow(d);
+        var txt = 'Oltre +' + win + ' min il campo mostrato è un aggiornamento ri-ancorato all\'ultima osservazione, non una previsione a 60/90 min: a ogni nuovo slot SRI (5 min) il nowcast viene ricalcolato e il lead effettivo per lo stesso orario scende. «ri-ancorato HH:MM UTC» indica l\'osservazione a cui è ancorato il campo mostrato.';
+        var m = r && r.measured && r.measured.targets;
+        if (m) {
+            function n2(v, signed) {
+                if (typeof v !== 'number' || !isFinite(v)) return null;
+                var s = v.toFixed(2).replace('.', ',');
+                return (signed && v > 0 ? '+' : '') + s;
+            }
+            var parts = [];
+            if (m['45'] && n2(m['45'].continuous) && n2(m['45'].reset)) {
+                parts.push('a +45 da ' + n2(m['45'].continuous) + ' a ' + n2(m['45'].reset));
+            }
+            if (m['60'] && n2(m['60'].continuous) && n2(m['60'].reset)) {
+                parts.push('a +60 da ' + n2(m['60'].continuous) + ' a ' + n2(m['60'].reset));
+            }
+            if (m['75'] && n2(m['75'].delta, true)) parts.push('a +75 ' + n2(m['75'].delta, true));
+            if (m['90'] && n2(m['90'].delta, true)) parts.push('a +90 ' + n2(m['90'].delta, true));
+            if (parts.length) {
+                txt += ' Misura su ' + (r.measured.informative || '?') + ' ancore informative su ' +
+                    (r.measured.anchors || '?') + ' (' + (r.measured.config || 'sm20') +
+                    '), CSI 0,5 mm/h: ' + parts.join(', ') + '.';
+            }
+        }
+        return txt;
+    }
+    function nowcastUpdateReanchorNote(d) {
+        var el = document.getElementById('nowcast-reanchor-note');
+        if (!el) return;
+        el.textContent = nowcastReanchorText(d || nowcastState.data);
+    }
+    // 1.3.2.22 - B3: al refresh del payload il frame selezionato si conserva per
+    // VALID_TIME (non per lead): lo stesso orario viene ri-ancorato alla nuova
+    // osservazione con lead piu' corto (reset = refresh, non previsione).
+    function nowcastNearestIndexByUnix(leads, unix) {
+        if (!leads || !leads.length || !isFinite(Number(unix))) return -1;
+        var targetMs = Number(unix) * 1000;   // syncTimeline.unix e' in secondi
+        var best = 0, bd = Infinity;
+        for (var i = 0; i < leads.length; i++) {
+            var v = (leads[i] && leads[i].valid) ? Date.parse(leads[i].valid) : NaN;
+            if (!isFinite(v)) continue;
+            var dd = Math.abs(v - targetMs);
+            if (dd < bd) { bd = dd; best = i; }
+        }
+        return best;
     }
     // La legenda cambia con la vista: mm/h per l'intensita', frequenza 0-100%
     // dell'ensemble per la vista manuale. La rampa viene dal PAYLOAD (`ensemble.legend`).
@@ -34316,8 +34407,10 @@ function toggleForecastMaps() {
         if (title && item) {
             var r = (typeof ncProbResolve === 'function') ? ncProbResolve(item.lead) : null;
             var thr = r ? r.thr : ncProbThr;
+            var riL = (typeof nowcastReanchorInfo === 'function') ? nowcastReanchorInfo(item) : null;
+            var riTxt = (riL && riL.anchorHHMM) ? (' · ' + riL.label) : '';
             title.textContent = 'Frequenza ensemble (20 membri) >' + ncProbThrText(thr) +
-                ' mm/h · +' + item.lead + ' min · incertezza del moto, non probabilità fisica calibrata';
+                ' mm/h · +' + item.lead + ' min' + riTxt + ' · incertezza del moto, non probabilità fisica calibrata';
         }
     }
     function nowcastBuildProbLegend() {
@@ -34381,19 +34474,65 @@ function toggleForecastMaps() {
             nowcastUpdateSlot();
         });
     }
+    // 1.3.2.22 - B3 RESET A +30: oltre la finestra (default 30 min, valore dal
+    // payload `reanchor.window_min`) il campo mostrato e' l'aggiornamento
+    // dell'osservazione piu' recente disponibile (ri-ancorato). La finestra e'
+    // letta dal payload; senza payload resta 30 (contratto del prodotto).
+    function nowcastReanchorWindow(d) {
+        var w = 30;
+        if (d && d.reanchor && isFinite(parseInt(d.reanchor.window_min, 10))) {
+            var v = parseInt(d.reanchor.window_min, 10);
+            if (v > 0) w = v;
+        }
+        return w;
+    }
+    // HH:MM UTC (stringa ISO -> 'HH:MM'), null se non interpretabile.
+    function nowcastUtcHHMM(iso) {
+        if (!iso) return null;
+        var ms = Date.parse(iso);
+        if (!isFinite(ms)) return null;
+        try { return new Date(ms).toISOString().slice(11, 16); } catch (e) { return null; }
+    }
+    // Info di ri-ancoraggio per un frame: null se lead <= finestra (previsione),
+    // altrimenti { window, anchorIso, anchorHHMM, resetIso, resetHHMM, label }.
+    // `label` = «ri-ancorato HH:MM UTC» (ancora del campo mostrato).
+    function nowcastReanchorInfo(item) {
+        if (!item) return null;
+        var d = nowcastState.data || null;
+        var win = nowcastReanchorWindow(d);
+        var lead = Number(item.lead);
+        var re = (item.reanchored === true) || (isFinite(lead) && lead > win);
+        if (!re) return null;
+        var iso = item.anchored_at || item.anchor || (d && d.source_slot) || null;
+        var hhmm = nowcastUtcHHMM(iso);
+        var resetIso = item.reset_anchor_at || null;
+        var resetHHMM = nowcastUtcHHMM(resetIso);
+        return { window: win, anchorIso: iso, anchorHHMM: hhmm,
+                 resetIso: resetIso, resetHHMM: resetHHMM,
+                 label: hhmm ? ('ri-ancorato ' + hhmm + ' UTC') : 'ri-ancorato' };
+    }
     // Lista frame NORMALIZZATA dal JSON: ordina per lead_min e tiene solo i lead
     // con un'immagine. PURA: testabile con 3 o 12 lead, nessun numero hardcodato.
     function nowcastLeadList(d) {
         var out = [];
         if (!d || !d.leads || !d.leads.length) return out;
+        var win = 30;
+        if (d.reanchor && isFinite(parseInt(d.reanchor.window_min, 10)) &&
+            parseInt(d.reanchor.window_min, 10) > 0) {
+            win = parseInt(d.reanchor.window_min, 10);
+        }
         for (var i = 0; i < d.leads.length; i++) {
             var l = d.leads[i];
             if (!l || !l.image) continue;
             var m = parseInt(l.lead_min, 10);
             if (!isFinite(m)) continue;
+            var re = (l.reanchored === true) || (m > win);
             out.push({ lead: m, image: String(l.image), valid: l.valid_time || null,
                        official: (l.official === true || l.is_official === true ||
-                                  [15, 30, 60].indexOf(m) !== -1) });
+                                  [15, 30, 60].indexOf(m) !== -1),
+                       reanchored: re,
+                       anchored_at: re ? (l.anchored_at || d.source_slot || null) : null,
+                       reset_anchor_at: re ? (l.reset_anchor_at || null) : null });
         }
         out.sort(function (a, b) { return a.lead - b.lead; });
         return out;
@@ -34481,6 +34620,7 @@ function toggleForecastMaps() {
         nowcastState.data = d;
         nowcastState.slot = d.source_slot || null;
         nowcastUpdateSlot();
+        if (typeof nowcastUpdateReanchorNote === 'function') nowcastUpdateReanchorNote(d);
         nowcastSyncProductOption();
         nowcastCloudsRefresh();
         if (typeof nowcastBgNoteSync === 'function') nowcastBgNoteSync(d);
@@ -34494,21 +34634,20 @@ function toggleForecastMaps() {
             nowcastApplyView(nowcastLeads()[nowcastState.frame] || null);
         }
         if (!changed) return false;
-        var keepLead = null;
+        // 1.3.2.22 - B3: conserva il VALID_TIME del frame selezionato (non il
+        // lead): al refresh lo stesso orario viene ri-ancorato alla nuova
+        // osservazione con un lead piu' corto (reset = refresh).
+        var keepUnix = null;
         if (syncTimelineSource === 'nowcast' && syncTimeline.length && syncTimeline[syncIndex]) {
-            keepLead = syncTimeline[syncIndex].lead;
+            keepUnix = syncTimeline[syncIndex].unix;
         }
         nowcastRefreshImages(function () {
             if (!nowcastState.timelineActive) return;
             buildSyncTimeline();
-            if (keepLead !== null) {
-                var t = nowcastLeads(), idx = -1, best = 0, bd = Infinity;
-                for (var i = 0; i < t.length; i++) {
-                    if (t[i].lead === keepLead) { idx = i; break; }
-                    var dd = Math.abs(t[i].lead - keepLead);
-                    if (dd < bd) { bd = dd; best = i; }
-                }
-                if (idx < 0) idx = best;
+            if (keepUnix !== null) {
+                var t = nowcastLeads();
+                var idx = (typeof nowcastNearestIndexByUnix === 'function')
+                    ? nowcastNearestIndexByUnix(t, keepUnix) : 0;
                 if (idx >= 0) applySyncFrame(idx);
             } else {
                 applySyncFrame(0);
@@ -34568,6 +34707,10 @@ function toggleForecastMaps() {
                 if (t) txt += ' \u00b7 ' + t;
             } catch (e) { }
         }
+        // 1.3.2.22 - B3: oltre +30 min il frame e' ri-ancorato all'ultima
+        // osservazione (etichetta «ri-ancorato HH:MM UTC»).
+        var ri = (typeof nowcastReanchorInfo === 'function') ? nowcastReanchorInfo(item) : null;
+        if (ri) txt += ' \u00b7 ' + ri.label;
         if (item.official) txt += ' \u00b7 ufficiale';
         else if (item.client) txt += ' \u00b7 N1 browser';
         // Oltre 90 minuti il frame e' dichiarato a BASSA affidabilita' (la
@@ -35132,6 +35275,7 @@ function toggleForecastMaps() {
         ramp.innerHTML = r;
         ticks.innerHTML = t;
         nowcastUpdateReliabilityNote();
+        if (typeof nowcastUpdateReanchorNote === 'function') nowcastUpdateReanchorNote();
     }
     function nowcastApplyFrame() {
         var leads = nowcastLeads();
@@ -35205,6 +35349,7 @@ function toggleForecastMaps() {
             nowcastMarkView();
             var lblOff = document.getElementById('nc-view-label');
             if (lblOff) lblOff.style.display = 'none';
+            if (typeof nowcastUpdateReanchorBadge === 'function') nowcastUpdateReanchorBadge(null);
             nowcastUpdateLegend('intensity');
             if (nowcastState.layer) {
                 try { map.removeLayer(nowcastState.layer); } catch (e) { }
@@ -35542,12 +35687,24 @@ function toggleForecastMaps() {
         var L = res.slotMs;
         var srv = nowcastClientServerSlotMs();
         if (srv !== null && L + 600000 < srv) return baseLeads;   // client troppo vecchio
+        // 1.3.2.22 - B3: oltre +30 min ri-ancorato all'ancora dell'immagine
+        // (slot client per i frame N1, source_slot server per i rimappati).
+        var srvIso = (nowcastState.data && nowcastState.data.source_slot) || null;
+        var win = 30;
+        if (nowcastState.data && nowcastState.data.reanchor &&
+            isFinite(parseInt(nowcastState.data.reanchor.window_min, 10)) &&
+            parseInt(nowcastState.data.reanchor.window_min, 10) > 0) {
+            win = parseInt(nowcastState.data.reanchor.window_min, 10);
+        }
         var out = [], seen = {};
         for (var i = 0; i < NOWCAST_CLIENT_LEADS.length; i++) {
             var lead = NOWCAST_CLIENT_LEADS[i];
             if (!res.urls[String(lead)]) continue;
             out.push({ lead: lead, image: 'client:' + lead, valid: nowcastClientSlotIso(L + lead * 60000),
-                       official: false, client: true });
+                       official: false, client: true,
+                       reanchored: lead > win,
+                       anchored_at: lead > win ? (res.slotIso || nowcastClientSlotIso(L)) : null,
+                       reset_anchor_at: lead > win ? nowcastClientSlotIso(L + lead * 60000 - win * 60000) : null });
             seen[lead] = true;
         }
         for (var j = 0; j < baseLeads.length; j++) {
@@ -35559,11 +35716,16 @@ function toggleForecastMaps() {
                 if (rel > 60 && rel <= 240 && !seen[rel]) {
                     out.push({ lead: rel, image: b.image, valid: b.valid,
                                official: !!(b.official || [15, 30, 60].indexOf(rel) !== -1),
-                               serverLead: b.lead });
+                               serverLead: b.lead, reanchored: true,
+                               anchored_at: srvIso || nowcastClientSlotIso(L),
+                               reset_anchor_at: nowcastClientSlotIso(v - win * 60000) });
                     seen[rel] = true;
                 }
             } else if (b.lead > 60 && (srv === null || srv === L) && !seen[b.lead]) {
-                out.push({ lead: b.lead, image: b.image, valid: b.valid, official: b.official, serverLead: b.lead });
+                out.push({ lead: b.lead, image: b.image, valid: b.valid, official: b.official, serverLead: b.lead,
+                           reanchored: true,
+                           anchored_at: srvIso || nowcastClientSlotIso(L),
+                           reset_anchor_at: null });
                 seen[b.lead] = true;
             }
         }

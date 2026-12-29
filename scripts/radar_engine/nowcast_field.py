@@ -132,6 +132,36 @@ OFFICIAL_LEADS = (15, 30, 60)
 # Oltre questo orizzonte il frame e' etichettato "affidabilita' bassa" nel
 # client: la misura dell'affidabilita' per lead e' in reliability_by_lead.
 LOW_RELIABILITY_OVER_MIN = 90
+# RESET A +30 (B3, 1.3.2.22): la finestra di "previsione" del run corrente e'
+# +30 min. Oltre, il campo mostrato e' l'aggiornamento dell'osservazione piu'
+# recente disponibile (<= valid_time - 30): a ogni nuovo slot SRI il nowcast
+# viene ricalcolato e il lead effettivo per lo stesso valid_time scende.
+# Misura: work_smallwins/REPORT_SMALLWINS.md (protocollo 2026-12-12, punto 2),
+# riassunta in docs/NOWCAST_REANCHOR.md.
+REANCHOR_WINDOW_MIN = 30
+REANCHOR_POLICY = "latest_available_observation"
+REANCHOR_REFERENCE = "docs/NOWCAST_REANCHOR.md"
+REANCHOR_MEASURED = {
+    "protocol": "work_smallwins/PROTOCOL.md (2026-12-12)",
+    "anchors": 20,
+    "informative": 19,
+    "config": "sm20 produzione 1.3.1.7",
+    "metric": "CSI 0.5 mm/h",
+    "targets": {
+        "45": {"continuous": 0.4019, "reset": 0.6308, "delta": 0.2289,
+               "ci90": [0.2057, 0.2585]},
+        "60": {"continuous": 0.3148, "reset": 0.4641, "delta": 0.1493,
+               "ci90": [0.1317, 0.1678]},
+        "75": {"continuous": 0.2531, "reset": 0.3748, "delta": 0.1217,
+               "ci90": [0.1019, 0.1470]},
+        "90": {"continuous": 0.2509, "reset": 0.3420, "delta": 0.0911,
+               "ci90": [0.0741, 0.1149]},
+    },
+    "note": ("reset = nowcast ricalcolato a T-30 sui 6 frame fino a T-30, "
+             "campo al lead 15/30/45/60 per i target +45/+60/+75/+90; "
+             "verita' = SRI DPC; 19/20 ancore informative (2026-05-22 senza "
+             "pioggia osservata)"),
+}
 FLOW_PAIRS = 3                  # coppie VALIDE usate per il flusso
 # INTERVALLI REALI (2026-11-27): la cadenza nominale e' 5 min, ma il codice
 # NON deve assumerla. Il moto e' normalizzato all'intervallo di riferimento
@@ -319,6 +349,40 @@ LIMITS = (
 # ---------------------------------------------------------------------------
 # utilita' di base
 # ---------------------------------------------------------------------------
+def reanchor_window_min(config):
+    """Finestra (min) entro cui il frame e' una previsione del run corrente."""
+    raw = (config or {}).get("nowcast_reanchor_window_min")
+    try:
+        val = int(raw)
+    except (TypeError, ValueError):
+        return REANCHOR_WINDOW_MIN
+    return val if val > 0 else REANCHOR_WINDOW_MIN
+
+
+def reanchor_payload(leads, anchor_ms, window_min):
+    """Blocco `reanchor` del payload: regola + misure dichiarate."""
+    seq = [int(l) for l in (leads or [])]
+    return {
+        "window_min": int(window_min),
+        "applied": True,
+        "policy": REANCHOR_POLICY,
+        "anchor": _iso(anchor_ms) if anchor_ms is not None else None,
+        "standard_leads": [l for l in seq if l <= window_min],
+        "reanchored_leads": [l for l in seq if l > window_min],
+        "rule": (
+            "lead <= window_min: previsione dal run corrente (ancora = "
+            "source_slot). lead > window_min: il campo mostrato e' "
+            "l'aggiornamento dell'osservazione piu' recente disponibile "
+            "(<= valid_time - window_min); a ogni nuovo slot SRI (5 min) il "
+            "nowcast viene ricalcolato e il lead effettivo per lo stesso "
+            "valid_time scende. anchored_at = ancora del campo mostrato; "
+            "reset_anchor_at = valid_time - window_min (l'osservazione a cui "
+            "l'orario sara' ri-ancorato quando sara' disponibile)."),
+        "measured": dict(REANCHOR_MEASURED),
+        "reference": REANCHOR_REFERENCE,
+    }
+
+
 def _iso(ms):
     if ms is None:
         return None
@@ -1356,6 +1420,19 @@ def _unavailable(reason, clock, extra=None):
         "beats_persistence": None,
         "reliability_by_lead": None,
         "low_reliability_over_min": LOW_RELIABILITY_OVER_MIN,
+        # B3 (1.3.2.22): il blocco esiste anche senza nowcast (applied False).
+        "reanchor": {
+            "window_min": REANCHOR_WINDOW_MIN,
+            "applied": False,
+            "null_reason": reason,
+            "policy": REANCHOR_POLICY,
+            "anchor": None,
+            "standard_leads": [],
+            "reanchored_leads": [],
+            "rule": "nowcast_unavailable",
+            "measured": dict(REANCHOR_MEASURED),
+            "reference": REANCHOR_REFERENCE,
+        },
         "verification": {"status": "not_evaluated",
                          "beats_persistence": None,
                          "null_reason": "nowcast_unavailable"},
@@ -2172,6 +2249,7 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
     config; True/False lo forzano (usato dall'A/B di `nowcast_verify`).
     """
     leads = leads_min(config)
+    reanchor_min = reanchor_window_min(config)
     frames, origin = collect_frames(bundle, config, clock, warnings)
     if not frames:
         return _unavailable("sri_unavailable", clock,
@@ -2883,6 +2961,12 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
         "domain_mask": _domain_mask_unavailable("mask_not_written"),
         "leads_total": len(leads),
         "official_leads": list(OFFICIAL_LEADS),
+        # B3 (1.3.2.22) - RESET A +30: regola, lead standard/ri-ancorati e
+        # misure dichiarate. Per ogni lead > window: reanchored=true,
+        # anchored_at = ancora del campo mostrato (source_slot),
+        # reset_anchor_at = valid_time - window (l'osservazione a cui
+        # l'orario sara' ri-ancorato quando disponibile).
+        "reanchor": reanchor_payload(leads, latest_ts, reanchor_min),
         "leads": [
             {
                 "lead_min": lead,
@@ -2899,6 +2983,14 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                 # ufficiale = entra nella verifica contro la persistenza;
                 # gli altri frame sono per il player (dichiarato).
                 "official": lead in OFFICIAL_LEADS,
+                # B3 (1.3.2.22): oltre +30 min il frame e' un aggiornamento
+                # ri-ancorato all'osservazione piu' recente disponibile.
+                "reanchored": bool(lead > reanchor_min),
+                "anchored_at": (_iso(latest_ts) if lead > reanchor_min
+                                else None),
+                "reset_anchor_at": (
+                    _iso(latest_ts + (lead - reanchor_min) * 60000)
+                    if lead > reanchor_min else None),
                 # affidabilita' MISURATA per orizzonte (null se non misurato)
                 "reliability": _reliability_entry(lead, reliability),
                 "hf_restore": hf_lead_info.get(lead),

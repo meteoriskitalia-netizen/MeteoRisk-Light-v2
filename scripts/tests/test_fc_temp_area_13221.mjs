@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.21 (BUILD 284) - FIX TEMPERATURE AREE E GELATE.
+// TEST 1.3.2.22 (BUILD 285) - FIX TEMPERATURE AREE E GELATE.
 // Verifica con fixture dichiarate le funzioni reali estratte dall'html attivo:
 //  A) buildItaliaSynthesis calcola gli estremi REALI su tutti i punti dell'area
 //     (tmin..tminMax, tmaxMin..tmax) oltre ai minimi/massimi di banda;
@@ -161,7 +161,7 @@ console.log('\nB. FALLBACK SENZA NUOVI CAMPI (fixture/payload vecchi)');
     subzeroBands: [{ band: 'pianura', tmin: -3.3 }, { band: 'collina', tmin: -1.0 }, { band: 'montagna', tmin: -2.1 }],
   };
   const sFb = F.italiaTempPhrase(stFb, {});
-  ok('B1: senza tmin/tminMax/tmaxMin/tmax usa gli estremi per fascia mostrata (comportamento 1.3.2.20)',
+  ok('B1: senza tmin/tminMax/tmaxMin/tmax usa gli estremi per fascia mostrata (comportamento 1.3.2.21)',
     sFb === 'Massime comprese tra 9 e 15 °C, minime comprese tra \u22123 e \u22121 °C.', sFb);
   const stFb2 = {
     bandShown: ['pianura', 'collina'],
@@ -239,26 +239,26 @@ console.log('\nE. CONTESTO VISIBILE (disclaimer / title / wk-scope)');
     !/Gelate ovunque/.test(ACTIVE));
 }
 
-// ============ F. Release 1.3.2.21 (BUILD 284) ============
-console.log('\nF. RELEASE 1.3.2.21 (BUILD 284)');
+// ============ F. Release 1.3.2.22 (BUILD 285) ============
+console.log('\nF. RELEASE 1.3.2.22 (BUILD 285)');
 {
   const APP_VER = appVersion();
   const APP_FILE = appHtmlName();
   const versionSrc = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8');
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  ok('F1: versione attiva 1.3.2.21 BUILD 284 (APP_VERSION, APP_FILE, VERSION head, changelog)',
-    APP_VER === '1.3.2.21' && APP_FILE === 'mri-light-1.3.2.21.html' &&
-    src.includes("const APP_VERSION = '1.3.2.21';") &&
-    /^VERSION=1\.3\.2\.21\nBUILD=284\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.21\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.21\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=284\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.21 BUILD=284/.test(versionSrc) &&
-    /\{ version: '1\.3\.2\.21', date: '2026-12-29', changes: \[/.test(src) &&
-    /FIX TEMPERATURE AREE E GELATE/.test(src));
-  ok('F2: sw.js CACHE_NAME = mri-1.3.2.21; mri-light-1.3.2.20.html rimosso; 1.3.2.21 presente; storico 1.3.2.20 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.21';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.20.html')) &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.21.html')) &&
-    /VERSION=1\.3\.2\.20\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=283/.test(versionSrc) &&
-    /\{ version: '1\.3\.2\.20', date: '2026-12-29', changes: \[/.test(src));
+  ok('F1: versione attiva 1.3.2.22 BUILD 285 (APP_VERSION, APP_FILE, VERSION head, changelog)',
+    APP_VER === '1.3.2.22' && APP_FILE === 'mri-light-1.3.2.22.html' &&
+    src.includes("const APP_VERSION = '1.3.2.22';") &&
+    /^VERSION=1\.3\.2\.22\nBUILD=285\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.22\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.22\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=285\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.22 BUILD=285/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.22', date: '2026-12-29', changes: \[/.test(src) &&
+    /B3 - RESET DEL NOWCAST A \+30 MINUTI/.test(src));
+  ok('F2: sw.js CACHE_NAME = mri-1.3.2.22; mri-light-1.3.2.21.html rimosso; 1.3.2.22 presente; storico 1.3.2.21 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.22';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.21.html')) &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.22.html')) &&
+    /VERSION=1\.3\.2\.21\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=284/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.21', date: '2026-12-29', changes: \[/.test(src));
 }
 
 console.log(`\nRESULT: ${failures === 0 ? 'PASS' : 'FAIL'} (${checks - failures}/${checks} controlli)`);

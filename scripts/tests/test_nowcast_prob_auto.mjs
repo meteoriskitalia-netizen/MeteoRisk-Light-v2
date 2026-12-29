@@ -56,7 +56,8 @@ pure += '\nvar nowcastViewMode = ' + (/var nowcastViewMode = '[a-z]+';/.exec(src
 for (const n of ['function nowcastEffectiveView', 'function ncProbThrKey',
   'function ncProbThrText', 'function ncProbResolve',
   'function nowcastCsiTxt', 'function nowcastReliabilityForLead',
-  'function nowcastUpdateViewLabel']) {
+  'function nowcastUpdateViewLabel', 'function nowcastReanchorWindow',
+  'function nowcastUtcHHMM', 'function nowcastReanchorInfo']) {
   pure += '\n' + extractFn(n);
 }
 const labelEl = { textContent: '', style: {}, classList: { toggle() {} } };
@@ -82,32 +83,39 @@ ok('scelta manuale prob: +5…+90 TUTTI frequenza ensemble',
 ctx.nowcastViewMode = 'intensity';
 
 // ---------- 2. etichetta sopra la mappa ----------
-const item15 = { lead: 15 }, item30 = { lead: 30 }, item45 = { lead: 45 },
-      item50 = { lead: 50 }, item60 = { lead: 60 }, item75 = { lead: 75 }, item90 = { lead: 90 };
+const ANCH = '2026-12-20T18:00:00Z';
+const item15 = { lead: 15 }, item30 = { lead: 30 },
+      item45 = { lead: 45, anchored_at: ANCH }, item50 = { lead: 50, anchored_at: ANCH },
+      item60 = { lead: 60, anchored_at: ANCH }, item75 = { lead: 75, anchored_at: ANCH },
+      item90 = { lead: 90, anchored_at: ANCH };
+// 1.3.2.22 - B3: oltre +30 il frame e' ri-ancorato (ancora 18:00 UTC)
+const RQ = ' · ri-ancorato 18:00 UTC — aggiornamento sull\'ultima osservazione, non una previsione a 60/90 min';
 ctx.nowcastUpdateViewLabel(item15, 'intensity');
 ok('etichetta +15: «Intensità prevista · +15 min»',
   labelEl.textContent === 'Intensità prevista · +15 min', labelEl.textContent);
 ctx.nowcastUpdateViewLabel(item45, 'intensity');
-ok('etichetta +45: intensità',
-  labelEl.textContent === 'Intensità prevista · +45 min', labelEl.textContent);
+ok('etichetta +45: ri-ancorata (non più «prevista»)',
+  labelEl.textContent === 'Intensità · +45 min' + RQ, labelEl.textContent);
 ctx.nowcastUpdateViewLabel(item50, 'intensity');
-ok('etichetta +50: intensità (non piu\' probabilità automatica)',
-  labelEl.textContent === 'Intensità prevista · +50 min', labelEl.textContent);
+ok('etichetta +50: ri-ancorata (non piu\' probabilità automatica)',
+  labelEl.textContent === 'Intensità · +50 min' + RQ, labelEl.textContent);
 ctx.nowcastUpdateViewLabel(item90, 'intensity');
-ok('etichetta +90: intensità (nessuna affidabilità senza dato)',
-  labelEl.textContent === 'Intensità prevista · +90 min', labelEl.textContent);
+ok('etichetta +90: ri-ancorata (nessuna affidabilità senza dato)',
+  labelEl.textContent === 'Intensità · +90 min' + RQ, labelEl.textContent);
 ctx.nowcastUpdateViewLabel(item60, 'prob');
-ok('etichetta +60 prob: «Frequenza ensemble (20 membri) >0,5 mm/h · +60 min · incertezza del moto, non probabilità fisica calibrata»',
+ok('etichetta +60 prob: ri-ancorata + incertezza del moto',
   labelEl.textContent ===
-  'Frequenza ensemble (20 membri) >0,5 mm/h · +60 min · incertezza del moto, non probabilità fisica calibrata',
+  'Frequenza ensemble (20 membri) >0,5 mm/h · +60 min' + RQ + ' · incertezza del moto, non probabilità fisica calibrata',
   labelEl.textContent);
 ctx.nowcastUpdateViewLabel(item75, 'prob');
-ok('etichetta +75 prob: virgola decimale e frase onesta',
-  /^Frequenza ensemble \(20 membri\) >0,5 mm\/h · \+75 min · incertezza del moto, non probabilità fisica calibrata$/
-    .test(labelEl.textContent), labelEl.textContent);
+ok('etichetta +75 prob: virgola decimale, ri-ancorata e frase onesta',
+  labelEl.textContent ===
+  'Frequenza ensemble (20 membri) >0,5 mm/h · +75 min' + RQ + ' · incertezza del moto, non probabilità fisica calibrata',
+  labelEl.textContent);
 ctx.nowcastUpdateViewLabel(item90, 'prob');
-ok('etichetta +90 prob: nessuna «affidabilità misurata»',
-  /^Frequenza ensemble \(20 membri\) >0,5 mm\/h · \+90 min · incertezza del moto/.test(labelEl.textContent) &&
+ok('etichetta +90 prob: ri-ancorata, nessuna «affidabilità misurata»',
+  labelEl.textContent ===
+  'Frequenza ensemble (20 membri) >0,5 mm/h · +90 min' + RQ + ' · incertezza del moto, non probabilità fisica calibrata' &&
   !/affidabilità/.test(labelEl.textContent), labelEl.textContent);
 
 // affidabilità SOLO dove esiste (lead 30/60/90 del payload) e SOLO in intensità
@@ -124,8 +132,8 @@ ctx.nowcastUpdateViewLabel(item15, 'intensity');
 ok('+15 (senza dato): nessuna affidabilità',
   labelEl.textContent === 'Intensità prevista · +15 min', labelEl.textContent);
 ctx.nowcastUpdateViewLabel(item50, 'intensity');
-ok('+50 (senza dato): nessuna affidabilità',
-  labelEl.textContent === 'Intensità prevista · +50 min', labelEl.textContent);
+ok('+50 (senza dato, ri-ancorata): nessuna affidabilità',
+  labelEl.textContent === 'Intensità · +50 min' + RQ, labelEl.textContent);
 ctx.nowcastUpdateViewLabel(item30, 'intensity');
 ok('+30 (dato presente): «affidabilità misurata su casi storici: CSI 0,55 contro 0,46 della persistenza»',
   labelEl.textContent ===

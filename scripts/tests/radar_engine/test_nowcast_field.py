@@ -1611,3 +1611,65 @@ def test_spectral_evolution_block_is_reported(tmp_path):
         b = sp["per_lead"][str(lead)]
         assert len(b["bands"]) == 6
         assert all(x["sigma"] <= 1.2 for x in b["bands"])
+
+
+# ---------------------------------------------------------------------------
+# B3 (1.3.2.22) - RESET A +30: blocco `reanchor` e campi per lead
+# ---------------------------------------------------------------------------
+def test_reanchor_window_and_per_lead_fields(tmp_path):
+    rasters, _ = _moving_frames(tmp_path, n=3, dx=1)
+    bundle = _Bundle(rasters)
+    out = tmp_path / "out_reanchor"
+    payload = nf.run(bundle, _config(tmp_path), str(out),
+                     clock=clock_mod.Clock.at_ms(T0 + 2 * STEP_MS))
+    assert payload["available"] is True
+    anchor = payload["source_slot"]
+    anchor_ms = int(rasters[-1].time_ms)
+    ra = payload["reanchor"]
+    assert ra["window_min"] == 30
+    assert ra["applied"] is True
+    assert ra["policy"] == "latest_available_observation"
+    assert ra["anchor"] == anchor
+    assert ra["standard_leads"] == [5, 10, 15, 20, 25, 30]
+    assert ra["reanchored_leads"] == [
+        35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90]
+    assert ra["reference"] == "docs/NOWCAST_REANCHOR.md"
+    m = ra["measured"]
+    assert m["anchors"] == 20 and m["informative"] == 19
+    assert m["targets"]["45"]["delta"] == 0.2289
+    assert m["targets"]["60"]["reset"] == 0.4641
+    for lead in payload["leads"]:
+        L = lead["lead_min"]
+        if L <= 30:
+            assert lead["reanchored"] is False
+            assert lead["anchored_at"] is None
+            assert lead["reset_anchor_at"] is None
+        else:
+            assert lead["reanchored"] is True
+            assert lead["anchored_at"] == anchor
+            exp = _dt.datetime.fromtimestamp(
+                (anchor_ms + (L - 30) * 60000) / 1000.0, _dt.timezone.utc
+            ).strftime("%Y-%m-%dT%H:%M:%SZ")
+            assert lead["reset_anchor_at"] == exp
+            # reset_anchor_at = valid_time - 30 min (stessa convenzione UTC)
+            vt = _dt.datetime.strptime(lead["valid_time"],
+                                       "%Y-%m-%dT%H:%M:%SZ").replace(
+                tzinfo=_dt.timezone.utc)
+            rt = _dt.datetime.strptime(lead["reset_anchor_at"],
+                                       "%Y-%m-%dT%H:%M:%SZ").replace(
+                tzinfo=_dt.timezone.utc)
+            assert (vt - rt).total_seconds() == 30 * 60
+    # la finestra e' configurabile (default 30; valori invalidi -> 30)
+    assert nf.reanchor_window_min({}) == 30
+    assert nf.reanchor_window_min({"nowcast_reanchor_window_min": 45}) == 45
+    assert nf.reanchor_window_min(
+        {"nowcast_reanchor_window_min": "x"}) == 30
+    assert nf.reanchor_window_min(
+        {"nowcast_reanchor_window_min": 0}) == 30
+    # unavailable: il blocco esiste dichiarato non applicato
+    u = nf._unavailable("sri_unavailable",
+                        clock_mod.Clock.at_ms(T0 + 2 * STEP_MS))
+    assert u["reanchor"]["applied"] is False
+    assert u["reanchor"]["window_min"] == 30
+    assert u["reanchor"]["null_reason"] == "sri_unavailable"
+    assert u["reanchor"]["measured"]["targets"]["45"]["reset"] == 0.6308
