@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import urllib.parse
+from datetime import datetime, timezone
 
 import pytest
 from PIL import Image
@@ -242,7 +243,8 @@ def test_main_primary_layer_missing_returns_2(tmp_path, monkeypatch):
     xml = _caps_xml({"ww3_t01-t01": ["2026-12-29T12:00:00.000Z"]})
     monkeypatch.setattr(BL, "http_get", lambda url, timeout=60, accept="*/*": xml)
     man = tmp_path / "marine_layers.json"
-    rc = BL.main(["--out-dir", str(tmp_path / "mare"), "--manifest-out", str(man)])
+    rc = BL.main(["--out-dir", str(tmp_path / "mare"), "--manifest-out", str(man),
+                  "--now", "2026-12-29T11:30:00Z"])
     assert rc == 2 and not man.exists()
 
 
@@ -269,10 +271,141 @@ def test_main_noop_does_not_download(tmp_path, monkeypatch):
     monkeypatch.setattr(BL, "http_get", http_get)
     st = tmp_path / "status.json"
     rc = BL.main(["--out-dir", str(tmp_path / "mare"), "--manifest-out", str(man),
-                  "--existing-manifest", str(man), "--layers", "ww3_hs", "--status-out", str(st)])
+                  "--existing-manifest", str(man), "--layers", "ww3_hs", "--status-out", str(st),
+                  "--now", "2026-12-29T11:30:00Z"])
     assert rc == 0
     assert len(calls) == 1
     assert json.loads(st.read_text(encoding="utf-8"))["noop"] is True
     assert not (tmp_path / "mare").exists()
     # il manifest esistente non e' stato riscritto
     assert json.loads(man.read_text(encoding="utf-8"))["input_hash"] == ih
+
+
+# --------------------------------------------------------------------------- filtro temporale
+def _fake_http_factory(caps_xml, png_bytes):
+    def fake(url, timeout=60, accept="*/*"):
+        if "GetCapabilities" in url:
+            return caps_xml
+        if "/api/" in url:
+            return json.dumps({"ingestion": {"status": "ready", "lastRun": "2026122900",
+                                              "lastUpdate": "2026-12-29T14:33:11"}}).encode("utf-8")
+        if "REQUEST=GetMap" in url:
+            return png_bytes
+        raise AssertionError("URL inatteso: %s" % url)
+    return fake
+
+
+def test_filter_plan_by_time_keeps_cutoff_and_future():
+    now = datetime(2026, 12, 29, 20, 30, tzinfo=timezone.utc)
+    times = ["2026-12-29T17:00:00.000Z", "2026-12-29T18:00:00.000Z", "2026-12-29T19:00:00.000Z",
+             "2026-12-29T19:30:00.000Z", "2026-12-29T20:00:00.000Z", "2026-12-29T21:00:00.000Z",
+             "2026-12-29T22:00:00.000Z"]
+    plan = BL.plan_layers({"ww3_hs-hs": {"times": times}})
+    plan = [(d, ts) for d, ts in plan if d["id"] == "ww3_hs"]
+    filt, ranges = BL.filter_plan_by_time(plan, now, 60)
+    assert filt[0][1] == ["2026-12-29T19:30:00.000Z", "2026-12-29T20:00:00.000Z",
+                          "2026-12-29T21:00:00.000Z", "2026-12-29T22:00:00.000Z"]
+    assert ranges["ww3_hs"] == {
+        "raw_count": 7, "raw_start": times[0], "raw_end": times[-1],
+        "kept_count": 4, "kept_start": "2026-12-29T19:30:00.000Z", "kept_end": times[-1],
+        "dropped_past": 3,
+    }
+    # l'hash cambia col filtro (il NO-OP considera i passi filtrati)
+    assert BL.compute_input_hash(plan, BL.BBOX_GEO, 1024, 1212) != \
+        BL.compute_input_hash(filt, BL.BBOX_GEO, 1024, 1212)
+    # keep_past_minutes=0 -> solo passi >= now (20:30): 21:00 e 22:00
+    filt0, _ = BL.filter_plan_by_time(plan, now, 0)
+    assert filt0[0][1] == times[5:]
+
+
+def test_main_filters_past_steps_and_updates_manifest(tmp_path, monkeypatch):
+    w, h = BL.size_for_bbox(BL.BBOX_GEO, 32)
+    png, _ = _png_rgba(w, h)
+    times = ["2026-12-29T17:00:00.000Z", "2026-12-29T18:00:00.000Z", "2026-12-29T19:00:00.000Z",
+             "2026-12-29T20:00:00.000Z", "2026-12-29T21:00:00.000Z"]
+    xml = _caps_xml({"ww3_hs-hs": times, "ww3_t01-t01": times})
+    monkeypatch.setattr(BL, "http_get", _fake_http_factory(xml, png))
+    out = tmp_path / "mare"
+    man = tmp_path / "marine_layers.json"
+    st = tmp_path / "status.json"
+    rc = BL.main(["--out-dir", str(out), "--manifest-out", str(man),
+                  "--layers", "ww3_hs,ww3_t01", "--width", "32", "--workers", "2",
+                  "--now", "2026-12-29T20:30:00Z", "--status-out", str(st)])
+    assert rc == 0 and man.exists()
+    m = json.loads(man.read_text(encoding="utf-8"))
+    assert m["generated_at"] == "2026-12-29T20:30:00Z"
+    assert m["total_steps"] == 4
+    kept = ["2026-12-29T20:00:00.000Z", "2026-12-29T21:00:00.000Z"]
+    for l in m["layers"]:
+        assert l["id"] in ("ww3_hs", "ww3_t01")
+        assert l["times"] == kept
+        assert l["count"] == 2 and l["expected_count"] == 2 and l["complete"] is True
+        assert l["start"] == kept[0] and l["end"] == kept[1] and l["missing"] == []
+        for t in l["times"]:
+            assert (out / "layers" / l["id"] / (BL.step_token(t) + ".webp")).exists()
+        for old in ("20261229T1700Z", "20261229T1800Z", "20261229T1900Z"):
+            assert not (out / "layers" / l["id"] / (old + ".webp")).exists()
+    assert m["status"]["filter"] == {
+        "keep_past_minutes": 60.0, "cutoff": "2026-12-29T19:30:00Z",
+        "rule": "t >= now - keep_past_minutes",
+    }
+    sr = m["status"]["source_ranges"]["ww3_hs"]
+    assert sr["raw_count"] == 5 and sr["raw_start"] == times[0] and sr["raw_end"] == times[-1]
+    assert sr["kept_count"] == 2 and sr["kept_start"] == kept[0] and sr["kept_end"] == kept[1]
+    assert sr["dropped_past"] == 3
+    assert "keep_past_minutes" in m["note"]
+    # l'hash e' quello dei soli passi filtrati, diverso da quello dei passi grezzi
+    raw_plan = BL.plan_layers({"ww3_hs-hs": {"times": times}, "ww3_t01-t01": {"times": times}},
+                              only=["ww3_hs", "ww3_t01"])
+    now = datetime(2026, 12, 29, 20, 30, tzinfo=timezone.utc)
+    filt_plan, _ = BL.filter_plan_by_time(raw_plan, now, 60)
+    assert m["input_hash"] == BL.compute_input_hash(filt_plan, BL.BBOX_GEO, 32, h)
+    assert m["input_hash"] != BL.compute_input_hash(raw_plan, BL.BBOX_GEO, 32, h)
+    assert json.loads(st.read_text(encoding="utf-8"))["total_steps"] == 4
+
+
+def test_main_noop_hash_uses_filtered_steps(tmp_path, monkeypatch):
+    w, h = BL.size_for_bbox(BL.BBOX_GEO, 32)
+    png, _ = _png_rgba(w, h)
+    times = ["2026-12-29T20:00:00.000Z", "2026-12-29T21:00:00.000Z"]
+    xml = _caps_xml({"ww3_hs-hs": times})
+    monkeypatch.setattr(BL, "http_get", _fake_http_factory(xml, png))
+    out = tmp_path / "mare"
+    man = tmp_path / "marine_layers.json"
+    base_args = ["--out-dir", str(out), "--manifest-out", str(man), "--layers", "ww3_hs",
+                 "--width", "32", "--workers", "1"]
+    assert BL.main(base_args + ["--now", "2026-12-29T20:30:00Z"]) == 0
+    m1 = json.loads(man.read_text(encoding="utf-8"))
+    assert m1["layers"][0]["count"] == 2
+    # 1 ora dopo, stesso elenco capability: il passo 20:00 esce dal filtro ->
+    # input_hash diverso -> rebuild (NON NO-OP) e manifest aggiornato
+    st = tmp_path / "status.json"
+    assert BL.main(base_args + ["--existing-manifest", str(man), "--status-out", str(st),
+                                "--now", "2026-12-29T21:30:00Z"]) == 0
+    s2 = json.loads(st.read_text(encoding="utf-8"))
+    assert s2["noop"] is False
+    m2 = json.loads(man.read_text(encoding="utf-8"))
+    assert m2["input_hash"] != m1["input_hash"]
+    assert m2["layers"][0]["times"] == ["2026-12-29T21:00:00.000Z"]
+    assert m2["layers"][0]["count"] == 1 and m2["layers"][0]["start"] == "2026-12-29T21:00:00.000Z"
+    # stesso istante -> NO-OP senza download
+    assert BL.main(base_args + ["--existing-manifest", str(man), "--status-out", str(st),
+                                "--now", "2026-12-29T21:30:00Z"]) == 0
+    assert json.loads(st.read_text(encoding="utf-8"))["noop"] is True
+
+
+def test_main_layer_empty_after_filter_returns_2(tmp_path, monkeypatch):
+    # layer facoltativo con soli passi passati -> errore dichiarato, niente manifest
+    xml = _caps_xml({"ww3_hs-hs": ["2026-12-29T20:00:00.000Z"],
+                     "ww3_t01-t01": ["2026-12-29T17:00:00.000Z", "2026-12-29T18:00:00.000Z"]})
+    monkeypatch.setattr(BL, "http_get", lambda url, timeout=60, accept="*/*": xml)
+    man = tmp_path / "marine_layers.json"
+    rc = BL.main(["--out-dir", str(tmp_path / "mare"), "--manifest-out", str(man),
+                  "--layers", "ww3_hs,ww3_t01", "--now", "2026-12-29T20:30:00Z"])
+    assert rc == 2 and not man.exists()
+    # anche il layer primario tutto passato -> 2, nessun file scritto
+    xml2 = _caps_xml({"ww3_hs-hs": ["2026-12-29T17:00:00.000Z"]})
+    monkeypatch.setattr(BL, "http_get", lambda url, timeout=60, accept="*/*": xml2)
+    rc2 = BL.main(["--out-dir", str(tmp_path / "mare"), "--manifest-out", str(man),
+                   "--layers", "ww3_hs", "--now", "2026-12-29T20:30:00Z"])
+    assert rc2 == 2 and not man.exists()

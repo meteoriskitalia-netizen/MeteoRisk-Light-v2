@@ -191,10 +191,15 @@ def test_marine_layers_manifest_contract():
     assert "lossless" in mp["license_note"].lower()
     ids = [l["id"] for l in mp["layers"]]
     assert ids[0] == "ww3_hs" and "ww3_t01" in ids
+    # filtro temporale: il primo passo non e' piu' vecchio di generated_at - keep_past_minutes
+    gen_epoch = ML.parse_iso_utc(mp["generated_at"])
+    keep_past = (mp.get("status", {}).get("filter") or {}).get("keep_past_minutes", 60)
+    cutoff_epoch = gen_epoch - int(round(float(keep_past) * 60))
     total = 0
     for l in mp["layers"]:
         steps = l["steps"]
         assert l["count"] == len(steps) >= 24, l["id"]
+        assert ML.parse_iso_utc(l["times"][0]) >= cutoff_epoch, (l["id"], l["times"][0], mp["generated_at"])
         assert l["times"] == [s["t"] for s in steps]
         assert l["times"] == sorted(set(l["times"]))
         epochs = [ML.parse_iso_utc(t) for t in l["times"]]

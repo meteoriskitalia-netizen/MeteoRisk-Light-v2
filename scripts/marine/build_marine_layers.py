@@ -44,7 +44,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from PIL import Image
 
@@ -69,6 +69,11 @@ WIDTH = 1024
 MAX_WORKERS = 4
 TIMEOUT_S = 60
 RETRIES = 2
+# Filtro temporale del manifest: tieni solo i passi con t >= now - keep_past_minutes.
+# La GetCapabilities MeteoHub elenca anche giorni di passato (es. WW3 27/12 01Z
+# con now 29/12): senza filtro lo slider della Mappa dei rischi parte dal passo
+# piu' vecchio. 60 min lascia un margine per l'ora in corso (fusorario/clock).
+DEFAULT_KEEP_PAST_MINUTES = 60
 
 # Layer pre-renderizzati (3): Hs e T01 di WW3 MEDITA, livello del mare SHYFEM
 # con forzante ECMWF (scelta dichiarata: ECMWF e' il modello globale usato
@@ -200,6 +205,39 @@ def plan_layers(caps, layer_defs=None, only=None):
     return out
 
 
+def filter_plan_by_time(plan, now, keep_past_minutes=DEFAULT_KEEP_PAST_MINUTES):
+    """Tiene solo i passi con t >= now - keep_past_minutes.
+
+    Ritorna (plan_filtrato, source_ranges): plan_filtrato ha la stessa forma di
+    plan_layers (ordine dei layer invariato, times filtrati); source_ranges
+    conserva per ogni layer il range grezzo della sorgente, il range tenuto e
+    quanti passi passati sono stati esclusi (va in manifest.status).
+    """
+    cutoff = now - timedelta(minutes=float(keep_past_minutes))
+    out = []
+    ranges = {}
+    for d, times in plan:
+        kept = []
+        for t in times:
+            try:
+                dt = parse_time_utc(t)
+            except (TypeError, ValueError):
+                continue
+            if dt >= cutoff:
+                kept.append(t)
+        out.append((d, kept))
+        ranges[d["id"]] = {
+            "raw_count": len(times),
+            "raw_start": times[0] if times else None,
+            "raw_end": times[-1] if times else None,
+            "kept_count": len(kept),
+            "kept_start": kept[0] if kept else None,
+            "kept_end": kept[-1] if kept else None,
+            "dropped_past": len(times) - len(kept),
+        }
+    return out, ranges
+
+
 def compute_input_hash(plan, bbox_geo, width, height):
     """Hash delle SOLE condizioni d'ingresso (layer, elenchi TIME, bbox, size).
 
@@ -300,8 +338,11 @@ def build_manifest(generated_at, input_hash, bbox_geo, width, height, layers_out
                  "Orizzonte = passi pubblicati dal servizio (~2-4 giorni, non 7); la direzione "
                  "dell'onda non e' un layer WMS MeteoHub; il datum del livello mare SHYFEM non "
                  "e' dichiarato (valore informativo, non confrontabile con lo zero mareografico "
-                 "locale). Esiste anche data/latest/marine_map.json (manifest WMS per la "
-                 "pagina /mare/, tile 1024x1024 su /wms/cache): non usato da questa mappa."),
+                 "locale). Filtro temporale: tenuti SOLO i passi con t >= now - keep_past_minutes "
+                 "(default 60 min; cutoff e range grezzo della sorgente in status.filter e "
+                 "status.source_ranges), quindi start e' al massimo ~1 h nel passato. Esiste "
+                 "anche data/latest/marine_map.json (manifest WMS per la pagina /mare/, tile "
+                 "1024x1024 su /wms/cache): non usato da questa mappa."),
     }
 
 
@@ -341,6 +382,8 @@ def main(argv=None):
     ap.add_argument("--timeout", type=int, default=TIMEOUT_S)
     ap.add_argument("--retries", type=int, default=RETRIES)
     ap.add_argument("--now", default=None)
+    ap.add_argument("--keep-past-minutes", type=float, default=DEFAULT_KEEP_PAST_MINUTES,
+                    help="tieni solo i passi con t >= now - keep_past_minutes (default 60)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
@@ -372,10 +415,32 @@ def main(argv=None):
         return 2
     caps_s = round(time.time() - t0, 2)
 
-    plan = plan_layers(caps, only=only)
-    for d, times in plan:
+    if args.keep_past_minutes < 0:
+        print("[ERRORE] --keep-past-minutes non puo' essere negativo", file=sys.stderr)
+        return 2
+    plan_raw = plan_layers(caps, only=only)
+    for d, times in plan_raw:
         print("[PLAN] %-16s %-18s %3d passi  %s -> %s" % (
             d["id"], d["name"], len(times), times[0] if times else "-", times[-1] if times else "-"))
+    cutoff = now - timedelta(minutes=float(args.keep_past_minutes))
+    cutoff_iso = cutoff.strftime("%Y-%m-%dT%H:%M:%SZ")
+    plan, source_ranges = filter_plan_by_time(plan_raw, now, args.keep_past_minutes)
+    for d, times in plan:
+        sr = source_ranges[d["id"]]
+        print("[FILTER] %-14s tieni %3d/%3d passi  %s -> %s  (cutoff %s, keep_past_minutes=%s)" % (
+            d["id"], len(times), sr["raw_count"],
+            times[0] if times else "-", times[-1] if times else "-",
+            cutoff_iso, args.keep_past_minutes))
+    # Un layer che aveva passi in capability ma resta vuoto dopo il filtro e'
+    # un errore dichiarato (esce 2 senza scrivere), mai un manifest senza quel layer.
+    empty_after_filter = [(d, source_ranges[d["id"]]) for d, times in plan
+                          if not times and source_ranges[d["id"]]["raw_count"] > 0]
+    if empty_after_filter:
+        for d, sr in empty_after_filter:
+            print("[ERRORE] layer %s senza passi dopo il filtro temporale "
+                  "(cutoff %s, keep_past_minutes=%s; ultimo passo sorgente %s)" % (
+                      d["id"], cutoff_iso, args.keep_past_minutes, sr["raw_end"]), file=sys.stderr)
+        return 2
     required = [d for d in (LAYER_DEFS if not only else [x for x in LAYER_DEFS if x["id"] in only]) if d.get("required")]
     if required and not any(d["id"] == required[0]["id"] and times for d, times in plan):
         print("[ERRORE] layer primario %s assente o senza passi nella capability" % required[0]["name"],
@@ -472,6 +537,12 @@ def main(argv=None):
         "omitted_layers": omitted,
         "png_source": "GetMap WMS 1.3.0 EPSG:3857 PNG trasparente",
     }
+    statuses["filter"] = {
+        "keep_past_minutes": float(args.keep_past_minutes),
+        "cutoff": cutoff_iso,
+        "rule": "t >= now - keep_past_minutes",
+    }
+    statuses["source_ranges"] = source_ranges
     manifest = build_manifest(generated_at, input_hash, bbox_geo, width, height, layers_out,
                               statuses, build_stats)
     text_len = len((json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8"))
