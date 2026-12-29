@@ -105,7 +105,7 @@ const MAIN_FUNCS = [
   'orgClassOf', 'orgPhrase', 'orgShortOf', 'orgFromAgg', 'orgImpactNote', 'thunderOrgRisk', 'riskComponentLabel',
   'zoneRiskRank', 'zoneRiskImportance', 'zoneRiskCompare', 'zoneRiskComponents', 'mergeComponentLists',
   'computeZoneRiskSummary',
-  'riskLevelRainValue', 'riskLevelWindValue', 'riskLevelRainBadge', 'riskLevelWindBadge', 'riskLevelR2',
+  'riskLevelRainValue', 'riskLevelRain12hValue', 'riskRain12hAt', 'riskRain12hForStore', 'riskLevelRainForAgg', 'riskRainReasonForAgg', 'riskLevelWindValue', 'riskLevelRainBadge', 'riskLevelWindBadge', 'riskLevelR2',
   'riskThresholds', 'riskElevBandName', 'riskWindBandOf', 'riskWindThresholdsFor', 'riskAggElevation',
   'riskFogThresholdText', 'riskSnowThresholdText', 'heatPersistenceLevel',
   'riskRainReason', 'riskWindReason', 'riskR2Reason', 'riskValidTimeParts', 'riskDayWindow', 'riskWindowText',
@@ -536,11 +536,11 @@ function badgeOf(res, id) { return ((res && res.badges) || []).find((b) => b.id 
 // G. VERSIONE / RELEASE
 // ===========================================================================
 {
-  ok('G1: versione 1.3.2.23 BUILD 286 (APP_FILE, APP_VERSION, VERSION head)',
-    APP_VER === '1.3.2.23' && APP_FILE === 'mri-light-1.3.2.23.html' && src.includes("const APP_VERSION = '1.3.2.23';") &&
-    /^VERSION=1\.3\.2\.23\nBUILD=286\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.23\.html\n/.test(versionSrc));
-  ok('G2: sw.js CACHE_NAME = mri-1.3.2.23 e nessun mri-light-1.3.2.22.html residuo nel build',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.23';") && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.22.html')));
+  ok('G1: versione 1.3.2.24 BUILD 287 (APP_FILE, APP_VERSION, VERSION head)',
+    APP_VER === '1.3.2.24' && APP_FILE === 'mri-light-1.3.2.24.html' && src.includes("const APP_VERSION = '1.3.2.24';") &&
+    /^VERSION=1\.3\.2\.24\nBUILD=287\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.24\.html\n/.test(versionSrc));
+  ok('G2: sw.js CACHE_NAME = mri-1.3.2.24 e nessun mri-light-1.3.2.23.html residuo nel build',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.24';") && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.23.html')));
   ok('G3: changelog 1.3.2.17 presente con i punti A-F',
     /\{ version: '1\.3\.2\.17', date: '2026-12-29', changes: \[/.test(src) &&
     /NEVE POSSIBILE CON QUOTA/.test(src) && /GHIACCIO SU STRADA/.test(src) && /Centraline/.test(src) &&

@@ -256,9 +256,9 @@ const CM = 0; // placeholder per evitare variabili non usate
 {
   const ctx = {
     ITALIA_DAY_NAMES_FALLBACK: ['Oggi', 'Domani', 'Dopodomani'],
-    ITALIA_RISK_FALLBACK: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60], windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] } },
+    ITALIA_RISK_FALLBACK: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 50], rain12h: [20, 45, 80, 110], windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] } },
     ITALIA_AREA_RULES: { wetMm: 1, trendStableC: 1.5 },
-    RISK_LEVEL_THRESHOLDS: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60], windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] } },
+    RISK_LEVEL_THRESHOLDS: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 50], rain12h: [20, 45, 80, 110], windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] } },
     riskThresholds: function () { return ctx.RISK_LEVEL_THRESHOLDS; },
   };
   vm.runInNewContext(pureBlock('//#pure# BEGIN dayMapping', '//#pure# END dayMapping') + '\n' +
@@ -339,7 +339,7 @@ const CM = 0; // placeholder per evitare variabili non usate
   }
   const activeSrc = _ls.slice(0, _cs).concat(_ls.slice(_ce + 1)).join('\n');
   ok('A15 (1.3.2.23): markup Aree dichiara macro-aree amministrative non pesate + title con estremi su tutti i punti dell\'area; #italia-synth-disclaimer rimosso (markup/runtime/CSS); zero "soglia Lieve/Moderato/Forte/Estremo" (codice attivo) e zero riferimento morto #italia-synth-sentence',
-    !/italia-synth-disclaimer/.test(activeSrc) && !/is-disclaimer/.test(activeSrc) && !/nonWeightedNote/.test(activeSrc) &&
+    !/italia-synth-disclaimer/.test(activeSrc) && !/is-disclaimer/.test(activeSrc) && !/nonWeightedNote/.test(activeSrc) && !/non meteo-climatiche e non pesate/.test(activeSrc) &&
     /macro-aree amministrative \(non pesate\)/.test(activeSrc) &&
     /badge\.textContent = '6 macro-aree amministrative \(non pesate\)/.test(activeSrc) &&
     /RISK_LEVEL_THRESHOLDS/.test(activeSrc) && /Soglie uniche condivise con la mappa rischi/.test(activeSrc) &&

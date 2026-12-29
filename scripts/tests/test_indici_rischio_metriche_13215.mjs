@@ -86,7 +86,7 @@ function extractVar(s, name) {
 }
 
 // ======================= A) STATICI =========================================
-ok('A1: versione 1.3.2.23 (BUILD 286) attiva nel file pubblicato', APP_VER === '1.3.2.23', APP_VER);
+ok('A1: versione 1.3.2.24 (BUILD 287) attiva nel file pubblicato', APP_VER === '1.3.2.24', APP_VER);
 {
   const m = src.match(/<select id="metric-select"[\s\S]*?<\/select>/);
   failFast('#metric-select non trovata', !!m);
@@ -164,7 +164,7 @@ const MAIN_FUNCS = [
   'computeRisksForDualAgg', 'mergeOrgClass', 'mergeRiskLists', 'riskLevelLineTemp', 'riskTempDetail', 'riskLevelLine', 'riskLevelImpact', 'riskDriverLine',
   'orgClassOf', 'orgPhrase', 'orgShortOf', 'orgFromAgg', 'orgImpactNote', 'thunderOrgRisk', 'riskComponentLabel',
   'zoneRiskRank', 'zoneRiskImportance', 'zoneRiskCompare', 'zoneRiskComponents', 'mergeComponentLists', 'computeZoneRiskSummary',
-  'riskLevelRainValue', 'riskLevelWindValue', 'riskLevelRainBadge', 'riskLevelWindBadge', 'riskLevelR2', 'riskThresholds', 'riskElevBandName',
+  'riskLevelRainValue', 'riskLevelRain12hValue', 'riskRain12hAt', 'riskRain12hForStore', 'riskLevelRainForAgg', 'riskRainReasonForAgg', 'riskLevelWindValue', 'riskLevelRainBadge', 'riskLevelWindBadge', 'riskLevelR2', 'riskThresholds', 'riskElevBandName',
   'riskWindBandOf', 'riskWindThresholdsFor', 'riskAggElevation', 'riskFogThresholdText', 'riskSnowThresholdText', 'heatPersistenceLevel',
   'riskRainReason', 'riskWindReason', 'riskR2Reason', 'riskValidTimeParts', 'riskDayWindow', 'riskWindowText', 'r2HourlyInput', 'computeR2ForStore',
   'getHourOrDailyData', 'computeSnowLevelM', 'snowLevelForAgg', 'snowLevelImpactText', 'buildSnowIcePayload', 'computeAggregateForStore',

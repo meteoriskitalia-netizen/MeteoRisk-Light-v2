@@ -142,7 +142,7 @@ function extractFunc(name) {
   const code = [
     extractFunc('isThunderstormCode'),
     'var RISK_LEVEL_THRESHOLDS = ' + JSON.stringify({
-      rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60],
+      rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 50], rain12h: [20, 45, 80, 110],
       windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] },
       fogVisM: [1000, 200, 50, 20]
     }) + ';',
@@ -151,7 +151,8 @@ function extractFunc(name) {
     extractFunc('riskWindBandOf'),
     extractFunc('riskWindThresholdsFor'),
     extractFunc('riskAggElevation'),
-    extractFunc('riskLevelRainValue'),
+    extractFunc('riskLevelRainValue'), extractFunc('riskLevelRain12hValue'),
+    extractFunc('riskLevelRainForAgg'), extractFunc('riskRainReasonForAgg'),
     extractFunc('riskLevelWindValue'),
     extractFunc('riskLevelRainBadge'),
     extractFunc('riskLevelWindBadge'),
@@ -166,8 +167,8 @@ function extractFunc(name) {
   const rv = [[19.99, 0], [20, 0], [20.01, 1], [50, 1], [50.01, 2], [90, 2], [90.01, 3], [130, 3], [130.01, 4]];
   ok('soglie pioggia 24h badge/fill = >20/50/90/130 mm',
     rv.every(([v, e]) => ctx.riskLevelRainValue(v) === e));
-  const rvh = [[9.99, 0], [10, 0], [10.01, 1], [25, 1], [25.01, 2], [40, 2], [40.01, 3], [60, 3], [60.01, 4]];
-  ok('soglie pioggia 1h = >10/25/40/60 mm/h (finestra separata)',
+  const rvh = [[9.99, 0], [10, 0], [10.01, 1], [25, 1], [25.01, 2], [40, 2], [40.01, 3], [50, 3], [50.01, 4]];
+  ok('soglie pioggia 1h = >10/25/40/50 mm/h (finestra separata, L4 50)',
     rvh.every(([v, e]) => ctx.riskLevelRainValue(v, true) === e));
   const wv = [[40, 0], [40.01, 1], [60, 1], [60.01, 2], [80, 2], [80.01, 3], [100, 3], [100.01, 4]];
   ok('soglie raffiche pianura (<300 m, quota null) = >40/60/80/100',
@@ -195,13 +196,15 @@ function extractFunc(name) {
     ctx.riskLevelR2({ gusts: 61 }, false, 500) === 2 && ctx.riskLevelR2({ gusts: 61 }, false, 1500) === 2 &&
     ctx.riskLevelR2({ gusts: 101 }, false, 500) === 4 && ctx.riskLevelR2({ gusts: 101 }, false, 1500) === 4 &&
     ctx.riskLevelR2({ gusts: 117 }, false, 2295) === 4 && ctx.riskLevelR2({ gusts: 97.2 }, false, 2295) === 3);
-  ok('reason pioggia usa le stesse soglie (24h >130/>90/>50/>20 mm; 1h >60/>40/>25/>10 mm/h)',
+  ok('reason pioggia usa le stesse soglie (24h >130/>90/>50/>20 mm; 12h >110/>80/>45/>20 mm; 1h >50/>40/>25/>10 mm/h)',
     ctx.riskR2Reason({ rain: 131 }) === 'pioggia oltre 130 mm/24h' &&
     ctx.riskR2Reason({ rain: 91 }) === 'pioggia oltre 90 mm/24h' &&
     ctx.riskR2Reason({ rain: 51 }) === 'pioggia oltre 50 mm/24h' &&
     ctx.riskR2Reason({ rain: 21 }) === 'pioggia oltre 20 mm/24h' &&
-    ctx.riskR2Reason({ rain: 61 }, true) === 'pioggia oltre 60 mm/h' &&
-    ctx.riskR2Reason({ rain: 41 }, true) === 'pioggia oltre 40 mm/h');
+    ctx.riskR2Reason({ rain: 51 }, true) === 'pioggia oltre 50 mm/h' &&
+    ctx.riskR2Reason({ rain: 41 }, true) === 'pioggia oltre 40 mm/h' &&
+    ctx.riskR2Reason({ rain12h: 111 }) === 'pioggia oltre 110 mm/12h' &&
+    ctx.riskR2Reason({ rain12h: 46 }) === 'pioggia oltre 45 mm/12h');
   ok('reason raffiche: soglie uniformi senza fascia (101->oltre 100, 81->oltre 80, 61->oltre 60, 41->oltre 40; 85 a 1500 m -> oltre 80; 121 a 500 m -> oltre 100)',
     ctx.riskR2Reason({ gusts: 101 }) === 'raffiche oltre 100 km/h' &&
     ctx.riskR2Reason({ gusts: 81 }) === 'raffiche oltre 80 km/h' &&

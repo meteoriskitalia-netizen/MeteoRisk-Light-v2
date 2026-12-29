@@ -45,7 +45,7 @@ function extractFunc(name, s = src) {
 
 // Funzioni reali estratte dall'HTML
 const ctx = { console,
-  RISK_LEVEL_THRESHOLDS: { snowByBand: { low: [2, 5, 15, 30], high: [5, 15, 30, 50] }, fogVisM: [1000, 200, 50, 20],
+  RISK_LEVEL_THRESHOLDS: { snowByBand: { low: [2, 5, 15, 30], high: [5, 15, 30, 50], veryhigh: [10, 30, 50, 70] }, fogVisM: [1000, 200, 50, 20],
     coldByBand: { low: [0, -8, -12, -20], high: [-5, -12, -20, -25] } } };
 vm.createContext(ctx);
 vm.runInContext([

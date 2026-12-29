@@ -183,8 +183,8 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
     r2.primary && r2.primary.level === 1 && r5.primary && r5.primary.level === 2 &&
     r15.primary && r15.primary.level === 3 && r30.primary && r30.primary.level === 4,
     [r2, r5, r15, r30].map((r) => r.primary && r.primary.level).join('/'));
-  const r2m = SnowIceBadge.computeZoneBadge(zone({ temperature_2m: arr24(-1), precipitation: (() => { const p = arr24(0); p[5] = 2; return p; })(), snowfall_water_equivalent: (() => { const q = arr24(0); q[5] = 2; return q; })(), temperature_2m_max: -0.5, temperature_2m_min: -2, elevation_m: 1500 }), {});
-  const r5m = SnowIceBadge.computeZoneBadge(zone({ temperature_2m: arr24(-1), precipitation: (() => { const p = arr24(0); p[5] = 5; return p; })(), snowfall_water_equivalent: (() => { const q = arr24(0); q[5] = 5; return q; })(), temperature_2m_max: -0.5, temperature_2m_min: -2, elevation_m: 1500 }), {});
+  const r2m = SnowIceBadge.computeZoneBadge(zone({ temperature_2m: arr24(-1), precipitation: (() => { const p = arr24(0); p[5] = 2; return p; })(), snowfall_water_equivalent: (() => { const q = arr24(0); q[5] = 2; return q; })(), temperature_2m_max: -0.5, temperature_2m_min: -2, elevation_m: 1000 }), {});
+  const r5m = SnowIceBadge.computeZoneBadge(zone({ temperature_2m: arr24(-1), precipitation: (() => { const p = arr24(0); p[5] = 5; return p; })(), snowfall_water_equivalent: (() => { const q = arr24(0); q[5] = 5; return q; })(), temperature_2m_max: -0.5, temperature_2m_min: -2, elevation_m: 1000 }), {});
   ok('neve montagna >800 m: 2 cm nessun badge, 5 cm L1 (soglie 5/15/30/50)',
     !badgeOf(r2m, 'snow') && badgeOf(r5m, 'snow') && badgeOf(r5m, 'snow').level === 1 && r5m.metrics.snowBand === 'high',
     JSON.stringify([r2m.skipped.snow, r5m.metrics.snowBand]));
@@ -348,7 +348,7 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
 
   // C3) computeRisksForAgg: hook zona + regole soglie (tabella unica 1.3.2.9) + coerenza con riskLevelR2
   const RLT = {
-    rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60],
+    rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 50], rain12h: [20, 45, 80, 110],
     windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] },
     fogVisM: [1000, 200, 50, 20],
     heatC: [35, 38, 39, 40], heatPersistThresholds: [37, 38, 39],
@@ -372,7 +372,7 @@ function badgeOf(res, id) { return (res.badges || []).find((b) => b.id === id) |
   const block = [
     extractFunc('riskThresholds'), extractFunc('riskElevBandName'), extractFunc('riskWindBandOf'),
     extractFunc('riskWindThresholdsFor'), extractFunc('riskAggElevation'),
-    extractFunc('riskLevelRainValue'), extractFunc('riskLevelWindValue'),
+    extractFunc('riskLevelRainValue'), extractFunc('riskLevelRain12hValue'), extractFunc('riskLevelRainForAgg'), extractFunc('riskRainReasonForAgg'), extractFunc('riskLevelWindValue'),
     extractFunc('riskLevelRainBadge'), extractFunc('riskLevelWindBadge'), extractFunc('riskLevelR2'),
     extractFunc('mergeZoneRiskLists'), extractFunc('computeRisksForAgg')
   ].join('\n');

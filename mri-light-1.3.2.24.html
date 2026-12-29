@@ -2493,6 +2493,25 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
     .intro-title { padding-right: 44px; }
 }
 </style>
+<style id="ui-fix-1-3-2-24">
+/* 1.3.2.24 - #product-select fermo al cambio prodotto: riga prodotto sempre prima
+   riga a piena larghezza; controlli contestuali e controlli radar sotto, su righe proprie. */
+.toolbar { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; flex-wrap: nowrap; }
+#product-select-row { order: 0; flex: 0 0 auto; width: 100%; max-width: 1200px; margin: 0 auto 10px auto; justify-content: flex-start; flex-wrap: wrap; overflow-x: visible; }
+#product-select-row > label, #product-select { flex: 0 0 auto; }
+#standalone-toggles-row { order: 10; width: 100%; max-width: 1200px; margin: 0 auto 10px auto; justify-content: flex-start; overflow-x: auto; }
+.toolbar > .map-toolbar-scroll { order: 20; width: 100%; max-width: 1200px; margin: 0 auto 10px auto; }
+@media (min-width: 768px) {
+  #product-status { flex: 0 1 auto; order: 5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+}
+@media (max-width: 767px) {
+  #product-status { flex: 1 0 100%; order: 99; white-space: normal; }
+}
+/* 1.3.2.24 - P-F riga fasce sotto la frase di sintesi (fuori dal cap 200 dell'header). */
+.forecast-details > summary { flex-wrap: wrap; row-gap: 2px; }
+.fc-summary-bands { display: block; flex: 1 0 100%; padding-left: 14px; font-size: 10px; color: #94a3b8; line-height: 1.35; overflow-wrap: anywhere; }
+.fc-summary-bands:empty { display: none; }
+</style>
 </head>
 <body class="radar-product-off">
 <script>
@@ -4137,6 +4156,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             <summary title="Apri o chiudi la previsione dettagliata della località selezionata">
                 <span class="fc-summary-label">Previsione</span>
                 <span class="fc-summary-text" id="fc-summary-text">— seleziona una località</span>
+                <span class="fc-summary-bands" id="fc-summary-bands"></span>
             </summary>
             <div class="fc-body">
                 <div class="fc-tabs" role="tablist" aria-label="Vista della previsione">
@@ -4159,7 +4179,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                     </div>
                 </div>
                 <div class="fc-pane" id="fc-pane-aree" role="tabpanel" aria-labelledby="fc-tab-aree" hidden>
-                    <div class="italia-synth" id="italia-synth" title="Sintesi dei punti provincia del dataset, non di un campo continuo. Aree amministrative (regioni), non meteo-climatiche e non pesate: una provincia conta 1. Soglie uniche condivise con la mappa rischi (RISK_LEVEL_THRESHOLDS): pioggia 24 h oltre 20/50/90/130 mm; raffiche 40/60/80/100 km/h per tutte le quote (soglie uniformi). Temperature per fascia altimetrica: pianura &lt;300 m, collina 300-800 m, montagna &gt;800 m; le fasce con meno di tre province sono omesse; una provincia può contribuire a più fasce. Fasce orarie 0-6, 6-12, 12-18, 18-24; mm eq. = equivalente acqua. Cielo derivato dal weathercode (0/1/2/3): cloud_cover non è presente nel dataset; neve solo con equivalente acqua &gt; 0 nelle 24 h; raffiche p50-p90, punte oltre 100 km/h solo se p99 &ge; 100; nessun toponimo nel testo, i nomi restano nei tooltip. Classi pioggia 24 h del bollettino (scelta ingegneristica, non calibrata): debole &le;10 mm, moderata 10&ndash;30 mm, abbondante 30&ndash;70 mm, molto abbondante &gt;70 mm; rovesci e temporali se convettivi (codice temporalesco 95-99, oppure maggioranza dei punti bagnati con un&rsquo;ora 80-82/95-96/99 e almeno 10 mm nell&rsquo;area); probabilit&agrave; oraria massima dell&rsquo;area: possibile 30&ndash;70%, probabile &gt;70%. quota neve = freezing level &minus; 500 m, &plusmn;300 m. Regola pratica ARPAV: quota di precipitazione ~90% solida in quota. Inversioni e wet-bulb possono spostarla di centinaia di metri; non e' quota di accumulo al suolo. Temperature e gelate: massime e minime del bollettino sono gli estremi su tutti i punti dell&rsquo;area (non del punto selezionato nella scheda 7 giorni); gelate indicate solo per le fasce mostrate con minima &le; 0 &deg;C (pianura, collina, montagna); quota neve dalle sole ore con neve, distinta per zona quando la forbice supera 400 m, altrimenti una quota &laquo;circa&raquo;.">
+                    <div class="italia-synth" id="italia-synth" title="Sintesi dei punti provincia del dataset, non di un campo continuo. 6 macro-aree amministrative (non pesate): una provincia conta 1. Soglie uniche condivise con la mappa rischi (RISK_LEVEL_THRESHOLDS): pioggia 24 h oltre 20/50/90/130 mm, 12 h oltre 20/45/80/110 mm, 1 h oltre 10/25/40/50 mm/h; raffiche 40/60/80/100 km/h per tutte le quote (soglie uniformi). Temperature per fascia altimetrica: pianura &lt;300 m, collina 300-800 m, montagna &gt;800 m; le fasce con meno di tre province sono omesse; una provincia può contribuire a più fasce. Fasce orarie 0-6, 6-12, 12-18, 18-24; mm eq. = equivalente acqua. Cielo derivato dal weathercode (0/1/2/3): cloud_cover non è presente nel dataset; neve solo con equivalente acqua &gt; 0 nelle 24 h; raffiche p50-p90, punte oltre 100 km/h solo se p99 &ge; 100; nessun toponimo nel testo, i nomi restano nei tooltip. Classi pioggia 24 h del bollettino (scelta ingegneristica, non calibrata): debole &le;10 mm, moderata 10&ndash;30 mm, abbondante 30&ndash;70 mm, molto abbondante &gt;70 mm; rovesci e temporali se convettivi (codice temporalesco 95-99, oppure maggioranza dei punti bagnati con un&rsquo;ora 80-82/95-96/99 e almeno 10 mm nell&rsquo;area); probabilit&agrave; oraria massima dell&rsquo;area: possibile 30&ndash;70%, probabile &gt;70%. quota neve = freezing level &minus; 500 m, &plusmn;300 m. Regola pratica ARPAV: quota di precipitazione ~90% solida in quota. Inversioni e wet-bulb possono spostarla di centinaia di metri; non e' quota di accumulo al suolo. Temperature e gelate: massime e minime del bollettino sono gli estremi su tutti i punti dell&rsquo;area (non del punto selezionato nella scheda 7 giorni); gelate indicate solo per le fasce mostrate con minima &le; 0 &deg;C (pianura, collina, montagna); quota neve dalle sole ore con neve, distinta per zona quando la forbice supera 400 m, altrimenti una quota &laquo;circa&raquo;.">
                         <div class="is-head">
                             <span class="is-badge" id="italia-synth-badge">in attesa del dataset…</span>
                         </div>
@@ -4372,12 +4392,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
    *    pannello, legenda e testi leggono questa tabella. Il modulo la
    *    espone come globale RISK_LEVEL_THRESHOLDS (root.RISK_LEVEL_THRESHOLDS)
    *    cosi' il resto dell'app usa la STESSA tabella.
-   *    - Pioggia: 24 h >20/>50/>90/>130 mm; 1 h >10/>25/>40/>60 mm/h.
+   *    - Pioggia: 24 h >20/>50/>90/>130 mm; 12 h >20/>45/>80/>110 mm; 1 h >10/>25/>40/>50 mm/h.
    *    - Vento (raffiche): soglie UNIFORMI per tutte le quote 40/60/80/100 km/h
    *      (1.3.2.16; prima differenziate per fascia, troppo permissive in quota).
    *    - Nebbia (visibilita'): <1000 m (L1 solo badge), <500, <50, <20 m.
    *    - Neve 24 h per quota: pianura/collina <=800 m 2/5/15/30 cm;
-   *      montagna >800 m 5/15/30/50 cm.
+   *      montagna 800-1200 m 5/15/30/50 cm; alta montagna >1200 m 10/30/50/70 cm.
    *    - Gelo (asciutto) per quota: pianura/collina 0 / -8 / -12 / -20 C;
    *      montagna -5 / -12 / -20 / -25 C (L1<=, poi <). In aggiunta il ramo
    *      ER sulla media (Tmed): <=800 m <0/< -3/< -8 C; >800 m < -3/< -8/< -10 C
@@ -4392,7 +4412,8 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
    * ------------------------------------------------------------------ */
   var RISK_THRESHOLDS = {
     rainDaily: [20, 50, 90, 130],
-    rainHourly: [10, 25, 40, 60],
+    rainHourly: [10, 25, 40, 50],
+    rain12h: [20, 45, 80, 110],
     windByBand: {
       pianura: [40, 60, 80, 100],
       collina: [40, 60, 80, 100],
@@ -4402,9 +4423,11 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     fogVisM: [1000, 500, 50, 20],
     snowByBand: {
       low: [2, 5, 15, 30],
-      high: [5, 15, 30, 50]
+      high: [5, 15, 30, 50],
+      veryhigh: [10, 30, 50, 70]
     },
     snowBandSplitM: 800,
+    snowBandSplitHighM: 1200,
     coldByBand: {
       low: [0, -8, -12, -20],
       high: [-5, -12, -20, -25]
@@ -4444,9 +4467,11 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     snow: {
       levelsCm24hLow: RISK_THRESHOLDS.snowByBand.low,
       levelsCm24hHigh: RISK_THRESHOLDS.snowByBand.high,
+      levelsCm24hVeryHigh: RISK_THRESHOLDS.snowByBand.veryhigh,
       bandSplitM: RISK_THRESHOLDS.snowBandSplitM,
+      bandSplitHighM: RISK_THRESHOLDS.snowBandSplitHighM,
       minLevel: 1,
-      source: 'Soglie UNICHE 24 h per fascia altimetrica (SCELTA INGEGNERISTICA, riferimento ER 24 h): 2/5/15/30 cm/24 h in pianura e collina (<=800 m), 5/15/30/50 cm/24 h in montagna (>800 m). 1 mm SWE ~ 1 cm (10:1). Gate termico per ora: SWE>0 in ore con T<=0; L1 solo con accumulo >= soglia; sotto soglia nessun badge; senza SWE la sola fase neve nella stessa ora con T<=0 fornisce L1 (dichiarato). Quota del punto mancante -> fascia pianura/collina (prudente).',
+      source: 'Soglie UNICHE 24 h per fascia altimetrica (SCELTA INGEGNERISTICA, riferimento ER 24 h): 2/5/15/30 cm/24 h in pianura e collina (<=800 m), 5/15/30/50 cm/24 h in montagna (800-1200 m), 10/30/50/70 cm/24 h in alta montagna (>1200 m). 1 mm SWE ~ 1 cm (10:1). Gate termico per ora: SWE>0 in ore con T<=0; L1 solo con accumulo >= soglia; sotto soglia nessun badge; senza SWE la sola fase neve nella stessa ora con T<=0 fornisce L1 (dichiarato). Quota del punto mancante -> fascia pianura/collina (prudente).',
       kind: 'engineering'
     },
     snow_possible: {
@@ -5029,7 +5054,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
   }
 
   function snowBandOfElev(elevM) {
-    return (elevM !== null && elevM !== undefined && isFinite(elevM) && Number(elevM) > RISK_THRESHOLDS.snowBandSplitM) ? 'high' : 'low';
+    if (elevM !== null && elevM !== undefined && isFinite(elevM)) {
+      var e = Number(elevM);
+      if (e > (RISK_THRESHOLDS.snowBandSplitHighM || 1200)) return 'veryhigh';
+      if (e > RISK_THRESHOLDS.snowBandSplitM) return 'high';
+    }
+    return 'low';
   }
   function snowLevel24h(cm24, elevM) {
     if (cm24 === null || cm24 === undefined || !isFinite(cm24)) return 0;
@@ -5220,7 +5250,8 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
 
     if (snowSignal) {
       var snowLevelsArr = RISK_THRESHOLDS.snowByBand[snowBand];
-      var snowLevelsText = snowLevelsArr.join('/') + ' cm/24 h (' + (snowBand === 'high' ? 'montagna >800 m' : 'pianura-collina <=800 m') + ')';
+      var snowBandLabel = snowBand === 'veryhigh' ? 'alta montagna >1200 m' : (snowBand === 'high' ? 'montagna 800-1200 m' : 'pianura-collina <=800 m');
+      var snowLevelsText = snowLevelsArr.join('/') + ' cm/24 h (' + snowBandLabel + ')';
       var snowBadge = badge(
         'snow', snowLevel, swe24h, 'mm SWE/24 h',
         snowLevelsText,
@@ -5418,6 +5449,7 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
         coldBand: coldBand,
         snowThresholdsCm24hLow: RISK_THRESHOLDS.snowByBand.low,
         snowThresholdsCm24hHigh: RISK_THRESHOLDS.snowByBand.high,
+        snowThresholdsCm24hVeryHigh: RISK_THRESHOLDS.snowByBand.veryhigh,
         snowThresholdsCm6h: RISK_THRESHOLDS.snowByBand.low,
         coldThresholdsC: RISK_THRESHOLDS.coldByBand.low,
         coldThresholdsCMontagna: RISK_THRESHOLDS.coldByBand.high,
@@ -5625,9 +5657,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.23';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.24';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-29';
     const APP_CHANGELOG = [
+{ version: '1.3.2.24', date: '2026-12-29', changes: [
+"CLIENT (1.3.2.24, BUILD 287): QUATTRO INTERVENTI. (1) #PRODUCT-SELECT FERMO AL CAMBIO PRODOTTO: .toolbar in colonna (flex-direction:column; align-items:stretch); #product-select-row order:0, width:100%, max-width:1200px, justify-content:flex-start, label/select flex:0 0 auto; #standalone-toggles-row order:10 width:100%; .toolbar > .map-toolbar-scroll order:20 width:100% (scroll interno preservato, niente piu' shift di #radar-provider-select quando compare #dpc-product-select); #product-status desktop flex:0 1 auto order:5 con ellipsis e title (mobile resta flex:1 0 100% order:99); setProductStatus imposta anche s.title. (2) RIMOSSO div#italia-synth-disclaimer (markup, CSS .is-disclaimer, popolamento runtime, nonWeightedNote e stringa Aree amministrative (regioni), non meteo-climatiche): la sintesi Aree resta integra (badge 6 macro-aree, title metodologico, colonne #italia-synth-cols). (3) C2 SOGLIE P2: pioggia 1h L4 da 60 a 50 mm/h (rainHourly 10/25/40/50); nuova finestra 12h rain12h 20/45/80/110 mm (massimo scorrevole di 12 ore consecutive dentro il giorno nella vista giornaliera, 12 ore terminanti all'ora scelta nella vista oraria; dato incompleto -> null) combinata col massimo fra 24h/1h e 12h in badge, R2, fill e reason; neve terza fascia altimetrica >1200 m veryhigh 10/30/50/70 cm/24h (snowBandSplitHighM 1200; 800-1200 m resta high 5/15/30/50); grandine esclusa da Rischio complessivo e fill (badge/lista e metrica risk_hail restano); legenda con nota Verde != nessuna allerta ufficiale (dentro il details ?), soglie 12h e neve >1200 m aggiornate. (4) P-F FASCE ORARIE NAZIONALI NELLA SINTESI AREE: riga separata #fc-summary-bands sotto la frase header (cap 200 invariato su #fc-summary-text) con mattina 06-12, pomeriggio 12-18, sera 18-24, notte 00-06; per fascia le aree con somma oraria >= 1 mm ordinate per somma decrescente (scelta ingegneristica dichiarata), pioggia ovunque / asciutto / n.d. se mancano i dati orari; derivata dalle somme orarie gia' accumulate in st.bands (nessun nuovo accumulo). File: mri-light-1.3.2.24.html (rimosso mri-light-1.3.2.23.html), VERSION BUILD=287, sw.js CACHE_NAME=mri-1.3.2.24; nuovo test scripts/tests/test_13224_interventi.mjs; aggiornati test_soglie_rischi_1329, test_legenda_compatta_13216, test_fc_logic_p1_1333, test_fc_temp_area_13221, test_fc_summary_audit_13220, test_rischi_p0_13111, test_rischi_p1_13121, test_province_p1_13123, test_neve_possible_13124 e pinned di versione. Non toccati: engine, workflow, dati, simple/, mare/."
+] },
 { version: '1.3.2.23', date: '2026-12-29', changes: [
 "FIX CLIENT (1.3.2.23, BUILD 286): TRE CORREZIONI. (1) RADAR PLAYER -> ALTRO PRODOTTO: in productDefs() gli off di radar, satellite e radar-player sono ora guardati (prima off === toggle, non idempotente) e selectProduct() spegne prima activeProductId e poi rivaluta defs[id].on() per ciascun altro def: dopo Radar Player -> Mappa dei rischi / Piogge previste / Mappe previsionali / Teleconnessioni / Pannello LIVE non restano piu' satellite e radar accesi e il player sincronizzato non anima piu' satellite+radar al posto delle piogge; difesa in profondita' in snowMapActivate() (ferma toggleSyncPlay e spegne radar/satellite se attivi). (2) SOTTO-SELETTORI METRIC-SPECIFIC: #thermalrisk-index-select, #conv-shear-select e #hail-level-select spostati da .map-toolbar-scroll dentro #metric-select-row subito dopo #metric-select (stessi id, opzioni, onchange, title); CSS #metric-select-row > select.tool-btn { min-width:0; max-width:100% } e su <=767px flex-wrap con row-gap 6px e overflow-x visible (stessa riga su desktop, a capo nella riga metrica su mobile); nuova syncMetricSubcontrols() chiamata da selectMetric, syncDevRiskControls e toggleSviluppo: ognuno visibile SOLO per la sua metrica (Heat Index non sempre; rimosso il quirk Sviluppo che mostrava conv/hail anche fuori metrica). (3) SLIDER MARE: nuovo mareFirstUsefulStep(steps, now) = primo indice con t >= now - 5 min (se nessuno, ultimo); mareApplyLayer imposta slider.min = minIdx e clampa idx >= minIdx; clamp anche in mareStepBy e mareOnStepInput; pulsante prev disabilitato a stepIdx <= minIdx; mareLayerInfoText parte da steps[minIdx] (non da steps[0]); il passo iniziale resta il piu' vicino a adesso (mai < minIdx); protegge anche da manifest vecchi rimasti in cache. ADDENDUM STESSA RELEASE (1.3.2.23 BUILD 286): rimosso l'elemento #italia-synth-disclaimer (markup, popolamento runtime, CSS .is-disclaimer e ITALIA_AREA_RULES.nonWeightedNote non piu' usata) perche' non utile; la sintesi Aree (header, bollettino, colonne giorni) resta invariata. File: mri-light-1.3.2.23.html (rimosso mri-light-1.3.2.22.html), VERSION BUILD=286, sw.js CACHE_NAME=mri-1.3.2.23; nuovi test scripts/tests/test_radarplayer_reset_13223.mjs e scripts/tests/test_metric_subcontrols_13223.mjs; aggiornato test_mare_rischi_13219.mjs (min/clamp/prev/info + dati filtrati dal workflow) e test pinned di versione. Non toccati: simple/, mare/, engine, dati."
 ] },
@@ -9402,12 +9437,16 @@ function enabledLightningSourceIds() {
         // sola probabilità non sale oltre il livello 2.
         // 1.3.1.11 - stessa funzione di soglie usata dal fill (R2): >1/15/45/90.
         // 1.3.2.9 - PIOGGIA: soglie separate 24 h (20/50/90/130 mm) e 1 h (10/25/40/60 mm/h).
-        var rainLevel = riskLevelRainValue(agg.rain, _isHourlyView);
+        var _rainBaseLevel = riskLevelRainValue(agg.rain, _isHourlyView);
+        var _rain12Level = riskLevelRain12hValue(agg.rain12h);
+        var rainLevel = Math.max(_rainBaseLevel, _rain12Level);
         if (isThunder && rainLevel <= 1) rainLevel = 0;
         if (rainLevel) {
+            var _rainBy12 = _rain12Level > _rainBaseLevel;
             risks.push({ id: 'rain', level: rainLevel, conv: conv, heat: heatShower,
-                         value: agg.rain, unit: (_isHourlyView ? 'mm/h' : 'mm/24h'),
-                         threshold: riskThresholds()[_isHourlyView ? 'rainHourly' : 'rainDaily'][rainLevel - 1] });
+                         value: _rainBy12 ? agg.rain12h : agg.rain,
+                         unit: _rainBy12 ? 'mm/12h' : (_isHourlyView ? 'mm/h' : 'mm/24h'),
+                         threshold: (_rainBy12 ? riskThresholds().rain12h : riskThresholds()[_isHourlyView ? 'rainHourly' : 'rainDaily'])[rainLevel - 1] });
         } else if (!isThunder && (agg.prob > 60 || conv || agg.prob >= 10 || agg.rain > 0.1)) {
             // 1.3.2.9 - prob>60%, rovesci convettivi e pioggerella sotto soglia:
             // badge INFORMATIVO grigio (info:true), NON L1 e NON fill.
@@ -33171,7 +33210,7 @@ function productDefs() {
     };
 }
 function isDevProduct(id) { return id === 'newindices' || id === 'indici'; }
-function setProductStatus(txt) { var s = document.getElementById('product-status'); if (s) s.textContent = txt || ''; }
+function setProductStatus(txt) { var s = document.getElementById('product-status'); if (s) { s.textContent = txt || ''; s.title = txt || ''; } }
 // FIX 1.3.0.4 - i tre toggle "standalone" NON sono piu' sempre visibili:
 // Radar Timeline + Satellite compaiono solo con «Radar Player» attivo,
 // Evidenzia Zone a Rischio solo con «Mappa dei rischi» attiva.
@@ -38251,6 +38290,7 @@ function toggleForecastMaps() {
         // massimo dei livelli. I campi qui sotto restano per DISPLAY (valori mostrati).
         var merged = {
             rain: pick(aggA.rain, aggB.rain, 'rain'),
+            rain12h: pick(aggA.rain12h, aggB.rain12h, 'rain'),
             wind: pick(aggA.wind, aggB.wind, 'wind'),
             gusts: pick(aggA.gusts, aggB.gusts, 'gusts'),
             prob: pick(aggA.prob, aggB.prob, 'prob'),
@@ -39993,6 +40033,53 @@ function toggleForecastMaps() {
         if (r > levels[0]) return 1;
         return 0;
     }
+    function riskLevelRain12hValue(rain12) {
+        var levels = riskThresholds().rain12h;
+        var r = (rain12 == null || !isFinite(rain12)) ? 0 : Number(rain12);
+        if (r > levels[3]) return 4;
+        if (r > levels[2]) return 3;
+        if (r > levels[1]) return 2;
+        if (r > levels[0]) return 1;
+        return 0;
+    }
+    // 1.3.2.24 - finestra 12 h: massimo scorrevole di 12 ore consecutive con dato
+    // completo (vista giorno: dentro il giorno 00-24; vista oraria: 12 h terminanti
+    // all'ora selezionata). Dato incompleto -> null (nessun livello inventato).
+    function riskRain12hAt(store, ix) {
+        var p = store && store.hourly && store.hourly.precipitation;
+        if (!Array.isArray(p) || ix == null || !isFinite(ix)) return null;
+        var end = Math.floor(Number(ix));
+        if (end < 11 || end >= p.length) return null;
+        var sum = 0;
+        for (var k = end - 11; k <= end; k++) {
+            var v = p[k];
+            if (v === null || v === undefined || !isFinite(v)) return null;
+            sum += Number(v);
+        }
+        return sum;
+    }
+    function riskRain12hForStore(store, dayIdx, hour) {
+        var p = store && store.hourly && store.hourly.precipitation;
+        if (!Array.isArray(p)) return null;
+        var d = (dayIdx == null) ? (typeof currentDay !== 'undefined' ? currentDay : 0) : dayIdx;
+        if (hour === 'all' || hour == null || hour === '') {
+            var best = null;
+            for (var h = 11; h < 24; h++) {
+                var v = riskRain12hAt(store, d * 24 + h);
+                if (v !== null && (best === null || v > best)) best = v;
+            }
+            return best;
+        }
+        var hs = parseInt(hour, 10);
+        if (!isFinite(hs) || hs < 0 || hs > 23) return null;
+        return riskRain12hAt(store, d * 24 + hs);
+    }
+    function riskLevelRainForAgg(o, hourly) {
+        o = o || {};
+        var base = riskLevelRainValue(o.rain, hourly);
+        var l12 = riskLevelRain12hValue(o.rain12h);
+        return Math.max(base, l12);
+    }
     function riskLevelWindValue(gusts, elev) {
         var levels = riskWindThresholdsFor(elev);
         var g = (gusts == null || !isFinite(gusts)) ? 0 : Number(gusts);
@@ -40006,8 +40093,7 @@ function toggleForecastMaps() {
     // prob>60% e rovesci senza accumulo sono INFORMATIVI (info:true), non L1.
     function riskLevelRainBadge(o, hourly) {
         o = o || {};
-        var rain = (o.rain == null || !isFinite(o.rain)) ? 0 : o.rain;
-        return riskLevelRainValue(rain, hourly);
+        return riskLevelRainForAgg(o, hourly);
     }
     function riskLevelWindBadge(o, elev) {
         o = o || {};
@@ -40027,6 +40113,14 @@ function toggleForecastMaps() {
         if (lvl === 1) return 'pioggia oltre ' + levels[0] + ' ' + unit;
         return 'nessun rischio rilevante';
     }
+    function riskRainReasonForAgg(o, lvl, hourly) {
+        o = o || {};
+        if (!lvl) return 'nessun rischio rilevante';
+        var base = riskLevelRainValue(o.rain, hourly);
+        var l12 = riskLevelRain12hValue(o.rain12h);
+        if (l12 > base) return 'pioggia oltre ' + riskThresholds().rain12h[l12 - 1] + ' mm/12h';
+        return riskRainReason(o, lvl, hourly);
+    }
     function riskWindReason(lvl, elev) {
         // 1.3.2.16 - soglie uniformi: il motivo non cita piu' la fascia altimetrica.
         var levels = riskWindThresholdsFor(elev);
@@ -40040,7 +40134,7 @@ function toggleForecastMaps() {
         o = o || {};
         var rl = riskLevelRainBadge(o, hourly);
         var wl = riskLevelWindBadge(o, elev);
-        if (rl >= wl && rl > 0) return riskRainReason(o, rl, hourly);
+        if (rl >= wl && rl > 0) return riskRainReasonForAgg(o, rl, hourly);
         if (wl > 0) return riskWindReason(wl, elev);
         return 'nessun rischio rilevante';
     }
@@ -40052,7 +40146,7 @@ function toggleForecastMaps() {
     function riskSnowThresholdText(level) {
         var s = riskThresholds().snowByBand;
         var i = Math.max(0, Math.min(3, (level || 1) - 1));
-        return '\u2265 ' + s.low[i] + ' cm/24 h pianura/collina (<=800 m), \u2265 ' + s.high[i] + ' cm/24 h montagna (>800 m)';
+        return '\u2265 ' + s.low[i] + ' cm/24 h pianura/collina (<=800 m), \u2265 ' + s.high[i] + ' cm/24 h montagna (800-1200 m), \u2265 ' + (s.veryhigh || [])[i] + ' cm/24 h alta montagna (>1200 m)';
     }
     function heatPersistenceLevel(store) {
         var R = riskThresholds();
@@ -40097,6 +40191,7 @@ function toggleForecastMaps() {
         return {
             code: h.weathercode ? (h.weathercode[ix] ?? null) : null,
             rain: h.precipitation ? (h.precipitation[ix] ?? null) : null,
+            rain12h: riskRain12hAt(store, ix),
             cape: h.cape ? (h.cape[ix] ?? null) : null,
             gusts: h.windgusts_10m ? (h.windgusts_10m[ix] ?? null) : null,
             prob: h.precipitation_probability ? (h.precipitation_probability[ix] ?? null) : null,
@@ -40139,7 +40234,8 @@ function toggleForecastMaps() {
         var rain = win.active ? (rainN ? rainSum : null)
             : ((daily.precipitation_sum && daily.precipitation_sum[d] != null) ? daily.precipitation_sum[d] : (rainN ? rainSum : null));
         var gusts = (gustMax !== null) ? gustMax : windMax;
-        var r2in = { rain: rain, gusts: gusts, prob: probMax, code: thunderDay ? 95 : null, showers: showersN ? showersSum : null };
+        var rain12h = win.active ? null : riskRain12hForStore(store, currentDay, 'all');
+        var r2in = { rain: rain, rain12h: rain12h, gusts: gusts, prob: probMax, code: thunderDay ? 95 : null, showers: showersN ? showersSum : null };
         var elev = (store && store.elevation != null && isFinite(store.elevation)) ? Number(store.elevation) : null;
         return { level: riskLevelR2(r2in, false, elev), reason: riskR2Reason(r2in, false, elev), hour: -1,
                  cutFromHour: win.active ? win.fromHour : -1,
@@ -40319,6 +40415,9 @@ function toggleForecastMaps() {
             if (r.id === 'vorticosi') continue;
             // 1.3.2.9 - snow_possible (euristica non validata) solo badge.
             if (r.id === 'snow_possible') continue;
+            // 1.3.2.24 - grandine: indicatore NWP non validato in Italia, FUORI dal
+            // Rischio complessivo e dal fill (resta badge/lista e metrica risk_hail).
+            if (r.id === 'hail') continue;
             // 1.3.2.9 - supercell con Sviluppo OFF: fuori fill (coerente col badge nascosto).
             if (r.id === 'supercell' && !isSviluppoActive) continue;
             out.push({ id: r.id, level: r.level, potential: !!r.potential,
@@ -41483,11 +41582,11 @@ function toggleForecastMaps() {
         var T = R.thunderstorm || {};
         function j(a) { return (a || []).join('/'); }
         switch (metric) {
-            case 'risk_rain': return 'Soglie (L1\u2192L4): pioggia 24 h >' + j(R.rainDaily) + ' mm; 1 h >' + j(R.rainHourly) + ' mm/h.';
+            case 'risk_rain': return 'Soglie (L1\u2192L4): pioggia 24 h >' + j(R.rainDaily) + ' mm; 12 h >' + j(R.rain12h) + ' mm; 1 h >' + j(R.rainHourly) + ' mm/h.';
             case 'risk_wind': return 'Soglie raffiche (L1\u2192L4, uniformi per ogni quota): ' + j(R.windByBand.pianura) + ' km/h.';
             case 'risk_thunderstorm': return 'Temporali: L2 codice 95-99 o regola indici convettivi; L3 solo ambiente organizzato (WMS\u2265' + T.organizedWms + ' o SRH\u2265' + T.organizedSrh + ' con CAPE\u2265' + T.organizedCape + ' o SCP\u2265' + T.organizedScp + '); nessun L4 pubblico.';
             case 'risk_hail': return 'Grandine: indicatore NWP non validato, senza soglia pubblica validata.';
-            case 'risk_snow': return 'Soglie neve 24 h (L1\u2192L4): pianura/collina \u2264800 m ' + j(R.snowByBand.low) + ' cm; montagna >800 m ' + j(R.snowByBand.high) + ' cm.';
+            case 'risk_snow': return 'Soglie neve 24 h (L1\u2192L4): pianura/collina \u2264800 m ' + j(R.snowByBand.low) + ' cm; montagna 800-1200 m ' + j(R.snowByBand.high) + ' cm; alta montagna >1200 m ' + j(R.snowByBand.veryhigh) + ' cm.';
             case 'risk_freezing_rain': return 'Soglie gelicidio (L1\u2192L4): ' + j(R.freezingRainMmH) + ' mm/h di precipitazione liquida con T\u22640 nella stessa ora.';
             case 'risk_ice': return 'Soglie ghiaccio su strada (L1\u2192L4): ' + j(R.iceMm24h) + ' mm/24 h di precipitazione liquida accumulata nelle ore con T\u22640.';
             case 'risk_freeze_thaw': return 'Soglie disgelo-rigelo (L1\u2192L4): ' + j(R.freezeThawH) + ' h.';
@@ -42235,6 +42334,7 @@ function toggleForecastMaps() {
         var _wStart = _winAgg.active ? _winAgg.fromHour : 0;
         var _hAgg = store.hourly || {};
         var _wRain = null, _wGust = null, _wWindMax = null, _wProb = null, _wShow = null, _wCode = null, _wTMax = null, _wTMin = null;
+        var _rain12hAgg = riskRain12hForStore(store, currentDay, (currentHour === 'all') ? 'all' : currentHour);
         var _wRainN = 0, _wShowN = 0;
         if (currentHour === 'all' && _winAgg.active) {
             var _rSum = 0, _sSum = 0;
@@ -42317,6 +42417,7 @@ function toggleForecastMaps() {
             var r2o = {
                 code: store.hourly.weathercode ? (store.hourly.weathercode[r2ix] ?? null) : null,
                 rain: store.hourly.precipitation ? (store.hourly.precipitation[r2ix] ?? null) : null,
+                rain12h: _rain12hAgg,
                 cape: store.hourly.cape ? (store.hourly.cape[r2ix] ?? null) : null,
                 gusts: hourData.gusts, prob: hourData.prob,
                 showers: hourData.showers
@@ -42494,6 +42595,7 @@ function toggleForecastMaps() {
             heatPersistLevel: (currentHour === 'all') ? heatPersistenceLevel(store) : 0,
             prob: (currentHour === 'all' && _winAgg.active) ? _wProb : (hourData.prob != null ? hourData.prob : null),
             rain: (currentHour === 'all') ? (_winAgg.active ? _wRain : _rainDaySum) : (hourData.precip != null ? hourData.precip : null),
+            rain12h: _rain12hAgg,
             showers: (currentHour === 'all') ? (_winAgg.active ? _wShow : _showDaySum) : (hourData.showers != null ? hourData.showers : null),
             wind: aggWind,
             gusts: aggGusts,
@@ -44364,10 +44466,10 @@ function renderContinuousOverlay() {
         var _helpParas = [];
         if (currentMetric === 'risk') {
             _legendTitle = 'Rischio complessivo';
-            _helpParas.push('<p>' + ('Il colore della mappa \u00e8 il rischio PI\u00d9 ALTO fra i pericoli (massimo, non somma) con livello \u22652; il livello L1 (Attenzione) resta solo nel badge/lista e non colora la mappa. Il colore non \u00e8 un\u0027allerta ufficiale: \u00e8 un indicatore sintetico MeteoRisk.') + '</p>');
+            _helpParas.push('<p>' + ('Il colore della mappa \u00e8 il rischio PI\u00d9 ALTO fra i pericoli (massimo, non somma) con livello \u22652; il livello L1 (Attenzione) resta solo nel badge/lista e non colora la mappa. Il colore non \u00e8 un\u0027allerta ufficiale: \u00e8 un indicatore sintetico MeteoRisk. Verde \u2260 nessuna allerta ufficiale: il verde indica solo assenza di livello \u22652 nel modello MeteoRisk.') + '</p>');
             var _RTl = riskThresholds();
-            _helpParas.push('<p>' + ('Soglie (tabella unica): pioggia 24 h &gt;' + _RTl.rainDaily.join('/') + ' mm, 1 h &gt;' + _RTl.rainHourly.join('/') + ' mm/h \u00b7 nebbia &lt;' + _RTl.fogVisM.join('/') + ' m (L1 solo badge) \u00b7 neve 24 h ' + _RTl.snowByBand.low.join('/') + ' cm (pianura/collina \u2264800 m) e ' + _RTl.snowByBand.high.join('/') + ' cm (montagna &gt;800 m) \u00b7 gelo pianura/collina ' + _RTl.coldByBand.low.join('/') + ' \u00b0C, montagna ' + _RTl.coldByBand.high.join('/') + ' \u00b0C \u00b7 caldo ' + _RTl.heatC.join('/') + ' \u00b0C + persistenza 2 giorni \u00b7 disgelo-rigelo ' + _RTl.freezeThawH.join('/') + ' h \u00b7 ghiaccio su strada ' + _RTl.iceMm24h.join('/') + ' mm/24 h (liquida a T\u22640) \u00b7 gelicidio ' + _RTl.freezingRainMmH.join('/') + ' mm/h (T\u22640 stessa ora) \u00b7 gelo' + (_RTl.coldTmedByBand ? (' media Tmed ' + _RTl.coldTmedByBand.low.join('/') + ' \u00b0C (\u2264800 m) / ' + _RTl.coldTmedByBand.high.join('/') + ' \u00b0C (>800 m, L2\u2192L4)') : '') + '.') + '</p>');
-            _helpParas.push('<p>' + ('Vento (raffiche), soglie valide per ogni quota: ' + _RTl.windByBand.pianura.join('/') + ' km/h (L1\u2192L4, soglie strette &gt;). Temporali: L2 codice 95-99, L3 solo ambiente organizzato (WMS\u2265800 o SRH\u226580+CAPE\u2265150 o SCP\u22651), nessun L4 pubblico. Grandine e convezione organizzata restano indicatori NWP non validati.') + '</p>');
+            _helpParas.push('<p>' + ('Soglie (tabella unica): pioggia 24 h &gt;' + _RTl.rainDaily.join('/') + ' mm, 12 h &gt;' + _RTl.rain12h.join('/') + ' mm, 1 h &gt;' + _RTl.rainHourly.join('/') + ' mm/h \u00b7 nebbia &lt;' + _RTl.fogVisM.join('/') + ' m (L1 solo badge) \u00b7 neve 24 h ' + _RTl.snowByBand.low.join('/') + ' cm (pianura/collina \u2264800 m), ' + _RTl.snowByBand.high.join('/') + ' cm (montagna 800-1200 m) e ' + _RTl.snowByBand.veryhigh.join('/') + ' cm (alta montagna &gt;1200 m) \u00b7 gelo pianura/collina ' + _RTl.coldByBand.low.join('/') + ' \u00b0C, montagna ' + _RTl.coldByBand.high.join('/') + ' \u00b0C \u00b7 caldo ' + _RTl.heatC.join('/') + ' \u00b0C + persistenza 2 giorni \u00b7 disgelo-rigelo ' + _RTl.freezeThawH.join('/') + ' h \u00b7 ghiaccio su strada ' + _RTl.iceMm24h.join('/') + ' mm/24 h (liquida a T\u22640) \u00b7 gelicidio ' + _RTl.freezingRainMmH.join('/') + ' mm/h (T\u22640 stessa ora) \u00b7 gelo' + (_RTl.coldTmedByBand ? (' media Tmed ' + _RTl.coldTmedByBand.low.join('/') + ' \u00b0C (\u2264800 m) / ' + _RTl.coldTmedByBand.high.join('/') + ' \u00b0C (>800 m, L2\u2192L4)') : '') + '.') + '</p>');
+            _helpParas.push('<p>' + ('Vento (raffiche), soglie valide per ogni quota: ' + _RTl.windByBand.pianura.join('/') + ' km/h (L1\u2192L4, soglie strette &gt;). Temporali: L2 codice 95-99, L3 solo ambiente organizzato (WMS\u2265800 o SRH\u226580+CAPE\u2265150 o SCP\u22651), nessun L4 pubblico. Grandine e convezione organizzata restano indicatori NWP non validati; la grandine resta badge/indicatore (e metrica dedicata) ma non entra nel Rischio complessivo.') + '</p>');
             _helpParas.push('<p>' + ('Temporali possibili L2 (1.3.2.15, indici convettivi sperimentali, anche con Sviluppo OFF): rovescio convettivo + almeno 2 fra K-index &ge;30, Total Totals &ge;50, SWEAT &ge;250 + umidit&agrave; (PWAT &ge;25 mm o theta-e 850 &ge;330 K) + lapse (850-700 &ge;5,5 o 700-500 &ge;6,0 &deg;C/km); CIN |&gt;150 inibisce. BRN resta descrittore. Soglie ingegneristiche non validate sul Mediterraneo.') + '</p>');
             if (_isDev) _helpParas.push('<p>In Sviluppo \u00e8 attivo anche L5 Mesociclone (solo convezione organizzata).</p>');
         } else if (_hazard) {
@@ -48430,10 +48532,12 @@ function renderContinuousOverlay() {
     function fcUpdateSummary() {
         var el = document.getElementById('fc-summary-text');
         if (!el) return;
+        var bandsEl = document.getElementById('fc-summary-bands');
         var days = (typeof italiaSynthesis !== 'undefined' && italiaSynthesis && italiaSynthesis.days) ? italiaSynthesis.days : [];
         if (!days.length) {
             el.title = '';
             el.innerHTML = '\u2014 sintesi non ancora calcolata';
+            if (bandsEl && bandsEl !== el) { bandsEl.textContent = ''; bandsEl.title = ''; }
             return;
         }
         // 1.3.2.11 - il summary segue il giorno CLICCATO nella scheda 3 giorni
@@ -48450,6 +48554,11 @@ function renderContinuousOverlay() {
         var labelTxt = 'Sintesi' + (dayTxt ? ' ' + dayTxt : '') + (ddmm ? ' ' + ddmm : '');
         el.title = 'Sintesi nazionale del giorno selezionato nella scheda 3 giorni' + (dayTxt ? ' (' + dayTxt + ')' : '');
         el.innerHTML = '<b>' + labelTxt + '</b> \u2014 ' + italiaSynthesisSentence(dd, true);
+        if (bandsEl && bandsEl !== el) {
+            var bandsTxt = (typeof italiaSynthesisBandsText === 'function') ? italiaSynthesisBandsText(dd) : '';
+            bandsEl.textContent = bandsTxt;
+            bandsEl.title = bandsTxt ? 'Fasce orarie nazionali 06-12, 12-18, 18-24, 00-06: aree con pioggia nella fascia (somma oraria >= 1 mm); n.d. = dati orari mancanti' : '';
+        }
     }
 
     if (typeof document !== 'undefined') {
@@ -52276,7 +52385,8 @@ syncSelect('lightning-source-select', [
     // non e' caricato (non avviene nell'app).
     var ITALIA_RISK_FALLBACK = {
         rainDaily: [20, 50, 90, 130],
-        rainHourly: [10, 25, 40, 60],
+        rainHourly: [10, 25, 40, 50],
+        rain12h: [20, 45, 80, 110],
         windByBand: {
             pianura: [40, 60, 80, 100],
             collina: [40, 60, 80, 100],
@@ -52285,7 +52395,8 @@ syncSelect('lightning-source-select', [
     };
     var ITALIA_AREA_RULES = {
         wetMm: 1,           // descrittivo: "province bagnate" = pioggia > 1 mm (non e' una soglia di rischio)
-        trendStableC: 1.5   // trend termico: stazionario se |delta| < 1.5 C
+        trendStableC: 1.5,  // trend termico: stazionario se |delta| < 1.5 C
+        bandRainMm: 1       // 1.3.2.24 - riga fasce: pioggia nell'area se somma oraria della fascia >= 1 mm (scelta ingegneristica)
     };
     function italiaRiskThresholds() {
         try {
@@ -52670,7 +52781,7 @@ syncSelect('lightning-source-select', [
                     snowQuotaMin: null, snowQuotaMax: null,
                     snowAmountP25: null, snowAmountP75: null, snowMax: null, snowProvIdx: null,
                     windU: 0, windV: 0, windW: 0,
-                    hourly: null, bands: [0, 0, 0, 0], peakHour: null, peakVal: null,
+                    hourly: null, hasHourly: false, bands: [0, 0, 0, 0], peakHour: null, peakVal: null,
                     tempBands: {
                         pianura: { n: 0, tmin: null, tmax: null },
                         collina: { n: 0, tmin: null, tmax: null },
@@ -52871,6 +52982,7 @@ syncSelect('lightning-source-select', [
                     if (st.p75Wet === null || st.maxP === null || st.maxP < st.p75Wet * 2) st.sector = '';
                 }
                 if (areaHour) {
+                    st.hasHourly = true;
                     for (var q = 0; q < 24; q++) {
                         var band = Math.floor(q / 6);
                         st.bands[band] += areaHour[q];
@@ -53225,6 +53337,50 @@ syncSelect('lightning-source-select', [
         for (var i = 0; i < names.length; i++) out.push(compact ? italiaAreaShortName(names[i]) : names[i]);
         if (out.length <= 1) return out.join('');
         return out.slice(0, -1).join(', ') + ' e ' + out[out.length - 1];
+    }
+    // 1.3.2.24 - P-F: riga fasce orarie nazionali (mattina 6-12, pomeriggio 12-18,
+    // sera 18-24, notte 00-06) derivata dalle somme orarie gia' accumulate in
+    // st.bands da buildItaliaSynthesis (nessun nuovo accumulo). Un'area compare
+    // nella fascia se la somma oraria della fascia >= 1 mm (ITALIA_AREA_RULES.bandRainMm,
+    // scelta ingegneristica dichiarata); aree ordinate per somma decrescente; se
+    // nessuna area ha dati orari -> n.d. dichiarato.
+    var ITALIA_BAND_DEFS = [
+        { idx: 1, label: 'mattina 06\u201312' },
+        { idx: 2, label: 'pomeriggio 12\u201318' },
+        { idx: 3, label: 'sera 18\u201324' },
+        { idx: 0, label: 'notte 00\u201306' }
+    ];
+    function italiaSynthesisBandAreas(dd, bandIdx) {
+        var areas = (dd && dd.areas) ? dd.areas : [];
+        var known = 0, wet = [];
+        var thr = (typeof ITALIA_AREA_RULES !== 'undefined' && ITALIA_AREA_RULES && isFinite(ITALIA_AREA_RULES.bandRainMm)) ? Number(ITALIA_AREA_RULES.bandRainMm) : 1;
+        for (var i = 0; i < areas.length; i++) {
+            var a = areas[i];
+            if (!a || !a.hasHourly) continue;
+            known++;
+            var v = (a.bands && a.bands[bandIdx] !== null && a.bands[bandIdx] !== undefined && isFinite(a.bands[bandIdx])) ? Number(a.bands[bandIdx]) : 0;
+            if (v >= thr) wet.push({ name: a.name, v: v, ord: i });
+        }
+        if (!known) return { status: 'missing', names: [] };
+        if (!wet.length) return { status: 'dry', names: [] };
+        wet.sort(function (x, y) { return (y.v - x.v) || (x.ord - y.ord); });
+        return { status: 'wet', names: wet.map(function (x) { return x.name; }) };
+    }
+    function italiaSynthesisBandsText(dd) {
+        if (!dd || !dd.areas || !dd.areas.length) return '';
+        var segs = [];
+        for (var i = 0; i < ITALIA_BAND_DEFS.length; i++) {
+            var def = ITALIA_BAND_DEFS[i];
+            var r = italiaSynthesisBandAreas(dd, def.idx);
+            var seg;
+            if (r.status === 'missing') seg = 'n.d.';
+            else if (r.status === 'dry') seg = 'asciutto';
+            else if (r.names.length === dd.areas.length) seg = 'pioggia ovunque';
+            else seg = 'pioggia su ' + italiaAreaList(r.names.map(function (n) { return italiaAreaShortName(n); }), true);
+            segs.push(def.label + ' ' + seg);
+        }
+        var bandOut = 'Fasce: ' + segs.join(' \u00b7 ');
+        return /\.$/.test(bandOut) ? bandOut : (bandOut + '.');
     }
     function italiaHeaderClass(ar) {
         var convShare = ar.nWet ? (ar.nConvWet || 0) / ar.nWet : 0;

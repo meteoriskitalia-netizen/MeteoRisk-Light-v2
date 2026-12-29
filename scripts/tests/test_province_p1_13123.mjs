@@ -381,7 +381,7 @@ function makeProvinceCtx(fixture) {
   const mergeCtx = newCtx({
     currentHour: 'all', currentDay: 0,
     isSviluppoActive: false, isNewIndicesActive: false,
-    RISK_LEVEL_THRESHOLDS: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60],
+    RISK_LEVEL_THRESHOLDS: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 50], rain12h: [20, 45, 80, 110],
       windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] },
       fogVisM: [1000, 200, 50, 20], fillMinLevel: 2,
       thunderstorm: { organizedWms: 800, organizedSrh: 80, organizedCape: 150, organizedScp: 1, publicCap: 3 } },
@@ -396,7 +396,7 @@ function makeProvinceCtx(fixture) {
   const block = [
     extractFunc('riskThresholds'), extractFunc('riskElevBandName'), extractFunc('riskWindBandOf'),
     extractFunc('riskWindThresholdsFor'), extractFunc('riskAggElevation'),
-    extractFunc('riskLevelRainValue'), extractFunc('riskLevelWindValue'),
+    extractFunc('riskLevelRainValue'), extractFunc('riskLevelRain12hValue'), extractFunc('riskLevelRainForAgg'), extractFunc('riskRainReasonForAgg'), extractFunc('riskLevelWindValue'),
     extractFunc('riskLevelRainBadge'), extractFunc('riskLevelWindBadge'), extractFunc('riskLevelR2'),
     extractFunc('mergeZoneRiskLists'), extractFunc('computeRisksForAgg')
   ].join('\n');
@@ -453,7 +453,7 @@ function makeProvinceCtx(fixture) {
     swSrc.indexOf("var CACHE_NAME = 'mri-" + appVersion() + "';") >= 0);
   ok('D4: SnowIceBadge 3.2.0 con tabella unica (neve 24h per fascia 2/5/15/30 e 5/15/30/50, snowFractionMin 0.5)',
     /levelsCm24hLow: RISK_THRESHOLDS\.snowByBand\.low/.test(src) && /levelsCm24hHigh: RISK_THRESHOLDS\.snowByBand\.high/.test(src) &&
-    /snowByBand: \{\s*low: \[2, 5, 15, 30\],\s*high: \[5, 15, 30, 50\]\s*\}/.test(src) && /snowFractionMin:\s*0\.5/.test(src));
+    /snowByBand: \{\s*low: \[2, 5, 15, 30\],\s*high: \[5, 15, 30, 50\],\s*veryhigh: \[10, 30, 50, 70\]\s*\}/.test(src) && /snowFractionMin:\s*0\.5/.test(src));
   ok('D5: changelog 1.3.1.23 presente con la misura 13/13 e BL/PN/UD/VB/VI',
     /\{ version: '1\.3\.1\.23', date: '2026-12-18', changes: \[/.test(src) &&
     /13\/13 visibili/.test(src) && /BL, PN, UD, VB, VI/.test(src));

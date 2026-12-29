@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.22 (BUILD 285) - AUDIT DELLA SINTESI PREVISIONALE (P-A, P-B, P-C, P-D).
+// TEST 1.3.2.23 (BUILD 286) - AUDIT DELLA SINTESI PREVISIONALE (P-A, P-B, P-C, P-D).
 // Verifica le funzioni reali estratte dall'html attivo con fixture dichiarate:
 //  P-A header Aree: etichetta compatta, classi 1-10/10-50/>50 o convettivo, vento >=40,
 //      neve se presente, all-dry/all-wet con contenuto, cap 200 caratteri senza taglio a meta' parola;
@@ -160,7 +160,7 @@ console.log('\nB. P-B BOLLETTINO AREE');
 {
   const ctxB = {
     RISK_LEVEL_THRESHOLDS: {
-      rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60],
+      rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 50], rain12h: [20, 45, 80, 110],
       windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] },
     },
     ITALIA_AREA_RULES: { wetMm: 1 },
@@ -228,7 +228,7 @@ console.log('\nB. P-B BOLLETTINO AREE');
     !/soglia Lieve|soglia Moderato|soglia Forte|soglia Estremo/.test(ACTIVE) &&
     !/id="italia-synth-sentence"/.test(ACTIVE) && !/getElementById\('italia-synth-sentence'\)/.test(ACTIVE) &&
     !/function renderItaliaSentence/.test(ACTIVE));
-  ok('B5c (1.3.2.23): #italia-synth-disclaimer rimosso (nessun testo runtime) e il vocabolario del bollettino resta nel codice attivo (classi ingegneristiche, Probabili, pavimento convettivo)',
+  ok('B5c (1.3.2.24): #italia-synth-disclaimer rimosso (nessun testo runtime) e il vocabolario del bollettino resta nel codice attivo (classi ingegneristiche, Probabili, pavimento convettivo)',
     !/italia-synth-disclaimer/.test(ACTIVE) && !/Classi descrittive del bollettino/.test(ACTIVE) &&
     /Piogge molto abbondanti/.test(ACTIVE) && /Probabili /.test(ACTIVE) &&
     /convShare >= 0\.5 && st\.maxP > 10/.test(ACTIVE));
@@ -311,7 +311,7 @@ console.log('\nD. P-D 7 GIORNI');
     WK_DOW_LONG: ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'],
     ITALIA_AREA_RULES: { wetMm: 1, trendStableC: 1.5 },
     RISK_LEVEL_THRESHOLDS: {
-      rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60],
+      rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 50], rain12h: [20, 45, 80, 110],
       windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] },
     },
     ITALIA_AREAS: [{ name: 'Nord', regions: { 'Lombardia': 1, 'Piemonte': 1, 'Liguria': 1 } }],
@@ -376,24 +376,24 @@ console.log('\nD. P-D 7 GIORNI');
 }
 
 // ============ E. Release ============
-console.log('\nE. RELEASE ATTIVA 1.3.2.23 (BUILD 286; storico 1.3.2.22)');
+console.log('\nE. RELEASE ATTIVA 1.3.2.24 (BUILD 287; storico 1.3.2.23)');
 {
   const APP_VER = appVersion();
   const APP_FILE = appHtmlName();
   const versionSrc = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8');
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  ok('E1: versione attiva 1.3.2.23 BUILD 286 (APP_VERSION, APP_FILE, VERSION head, changelog)',
-    APP_VER === '1.3.2.23' && APP_FILE === 'mri-light-1.3.2.23.html' &&
-    src.includes("const APP_VERSION = '1.3.2.23';") &&
-    /^VERSION=1\.3\.2\.23\nBUILD=286\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.23\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.23\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=286\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.23 BUILD=286/.test(versionSrc) &&
-    /\{ version: '1\.3\.2\.23', date: '2026-12-29', changes: \[/.test(src) && /FIX CLIENT \(1\.3\.2\.23, BUILD 286\): TRE CORREZIONI/.test(src));
-  ok('E2: sw.js CACHE_NAME = mri-1.3.2.23; mri-light-1.3.2.22.html rimosso; 1.3.2.23 presente; storico 1.3.2.22 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.23';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.22.html')) &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.23.html')) &&
-    /VERSION=1\.3\.2\.22\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=285/.test(versionSrc) &&
-    /\{ version: '1\.3\.2\.22', date: '2026-12-29', changes: \[/.test(src));
+  ok('E1: versione attiva 1.3.2.24 BUILD 287 (APP_VERSION, APP_FILE, VERSION head, changelog)',
+    APP_VER === '1.3.2.24' && APP_FILE === 'mri-light-1.3.2.24.html' &&
+    src.includes("const APP_VERSION = '1.3.2.24';") &&
+    /^VERSION=1\.3\.2\.24\nBUILD=287\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.24\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.24\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=287\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.24 BUILD=287/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.24', date: '2026-12-29', changes: \[/.test(src) && /CLIENT \(1\.3\.2\.24, BUILD 287\): QUATTRO INTERVENTI/.test(src));
+  ok('E2: sw.js CACHE_NAME = mri-1.3.2.24; mri-light-1.3.2.23.html rimosso; 1.3.2.24 presente; storico 1.3.2.23 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.24';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.23.html')) &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.24.html')) &&
+    /VERSION=1\.3\.2\.23\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=286/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.23', date: '2026-12-29', changes: \[/.test(src));
   const hdrCode = [grab('italiaSynthesisSentence'), grab('italiaSynthBody'), grab('italiaAreaSentenceBuild')].join('\n');
   ok('E3: P-E e P-F NON implementati (nessun avviso DPC/L2 in testa alla sintesi, nessuna riga fasce nazionali nel generatore)',
     !/Criticità DPC arancione/.test(src) && !/fasce orarie nazionali/i.test(hdrCode) && !/function .*NationalBand/i.test(src));

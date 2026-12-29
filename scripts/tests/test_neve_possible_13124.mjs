@@ -350,7 +350,7 @@ function coldWetZone(over) {
     /var refColor = \(id === 'snow_possible'\) \? \(d\.hatch \|\| d\.color\)/.test(src));
   ok('C11: gate neve 1.3.2.9 (snowSignal da SWE ore T<=0 o fase stessa ora; soglie 24h per fascia; snowFractionMin 0.5)',
     /var snowSignal = coldSnowPhaseSameHour \|\| \(swe24h !== null && swe24h > 0\);/.test(src) &&
-    /snowByBand: \{\s*low: \[2, 5, 15, 30\],\s*high: \[5, 15, 30, 50\]\s*\}/.test(src) && /snowFractionMin: 0\.5/.test(src) &&
+    /snowByBand: \{\s*low: \[2, 5, 15, 30\],\s*high: \[5, 15, 30, 50\],\s*veryhigh: \[10, 30, 50, 70\]\s*\}/.test(src) && /snowFractionMin: 0\.5/.test(src) &&
     /if \(!snowLevel\) snowSignal = false;/.test(src));
 }
 

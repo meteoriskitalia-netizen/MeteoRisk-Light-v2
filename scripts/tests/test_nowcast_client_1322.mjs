@@ -198,7 +198,7 @@ ok('HTML: fallback silenzioso, timeout 30 s e badge invariati',
   /var NOWCAST_CLIENT_TIMEOUT_MS = 30000;/.test(src) &&
   /txt = 'Server \(fallback\)';/.test(src) &&
   /framesUsed \|\| 0\) < 2/.test(src) && /framesSkipped \|\| 0\) > 0/.test(src) && /errors \|\| 0\) > 0/.test(src));
-// 1.3.2.22 - B3: i lead client 35..60 sono ri-ancorati allo slot client, non cambiano worker/core
+// 1.3.2.23 - B3: i lead client 35..60 sono ri-ancorati allo slot client, non cambiano worker/core
 ok('HTML: nowcastClientLeads marca i lead >30 ri-ancorati (ancora slot client / server)',
   /function nowcastClientLeads\(baseLeads\) \{[\s\S]*?reanchored: lead > win,[\s\S]*?anchored_at: lead > win \? \(res\.slotIso \|\| nowcastClientSlotIso\(L\)\) : null/.test(src) &&
   /serverLead: b\.lead, reanchored: true,\s*\n\s*anchored_at: srvIso \|\| nowcastClientSlotIso\(L\)/.test(src));

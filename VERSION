@@ -1,3 +1,17 @@
+VERSION=1.3.2.24
+BUILD=287
+DATE=2026-12-29
+APP_FILE=mri-light-1.3.2.24.html
+MeteoRisk Light - 1.3.2.24 - #product-select fermo; rimosso disclaimer Aree; C2 soglie P2 (pioggia 1h 50 e 12h, neve >1200 m, grandine fuori fill, nota legenda); P-F fasce orarie nazionali. (BUILD=287, release)
+VERSION=1.3.2.24
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=287
+RELEASE_TYPE=release
+DATE=2026-12-29
+NOTE=Release 1.3.2.24 BUILD=287 (bump dalla 1.3.2.23 BUILD=286): QUATTRO INTERVENTI CLIENT. (1) #product-select fermo: .toolbar colonna, #product-select-row order 0 width 100% left, #standalone-toggles-row order 10, .map-toolbar-scroll order 20 width 100% (risolve anche lo shift di #radar-provider-select), #product-status desktop flex 0 1 auto ellipsis + title, mobile riga propria; setProductStatus imposta title. (2) Rimosso div#italia-synth-disclaimer (markup, CSS, runtime, nonWeightedNote, stringa Aree amministrative non meteo-climatiche); sintesi Aree integra. (3) C2 soglie P2: pioggia 1h L4 50 mm/h (rainHourly 10/25/40/50); finestra 12h rain12h 20/45/80/110 mm (massimo scorrevole 12h consecutivi; vista giorno dentro il giorno, vista oraria 12h terminanti all'ora; dato incompleto null) combinata con 24h/1h in badge/R2/fill/reason; neve >1200 m veryhigh 10/30/50/70 cm/24h (800-1200 m high 5/15/30/50); grandine fuori da Rischio complessivo/fill (resta badge/lista e metrica risk_hail); legenda con Verde non equivale a nessuna allerta ufficiale, soglie 12h e neve >1200 m. (4) P-F riga fasce orarie nazionali sotto l'header Aree (#fc-summary-bands, cap 200 invariato su #fc-summary-text): mattina 06-12, pomeriggio 12-18, sera 18-24, notte 00-06; aree con somma oraria fascia >=1 mm ordinate per somma decrescente; pioggia ovunque/asciutto/n.d.; da st.bands gia' calcolato. File: mri-light-1.3.2.24.html (rimosso mri-light-1.3.2.23.html), VERSION BUILD=287, sw.js CACHE_NAME=mri-1.3.2.24; nuovo test test_13224_interventi.mjs; aggiornati test_soglie_rischi_1329, test_legenda_compatta_13216, test_fc_*, test_rischi_*, test_province_p1_13123, test_neve_possible_13124 e pinned. Non toccati: engine, workflow, dati, simple/, mare/.
+APP_FILE=mri-light-1.3.2.24.html
 VERSION=1.3.2.23
 BUILD=286
 DATE=2026-12-29

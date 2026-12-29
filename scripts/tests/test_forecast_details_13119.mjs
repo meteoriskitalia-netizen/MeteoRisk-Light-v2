@@ -221,7 +221,7 @@ function pureBlock(begin, end) {
     ITALIA_AREAS: [{ name: 'Nord', regions: { 'Lombardia': 1 } }],
     regionsData: [{ sigla: 'MI', region: 'Lombardia' }, { sigla: 'BG', region: 'Lombardia' }],
     ITALIA_AREA_RULES: { wetMm: 1, trendStableC: 1.5 },
-    RISK_LEVEL_THRESHOLDS: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 60],
+    RISK_LEVEL_THRESHOLDS: { rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 50], rain12h: [20, 45, 80, 110],
       windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] } },
     italiaPercentile(arr, p) {
       if (!arr || !arr.length) return null;
