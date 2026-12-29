@@ -126,7 +126,7 @@ const CM = 0; // placeholder per evitare variabili non usate
     'tdsRainBand', 'tdsBandText', 'tdsDayLabel', 'tdsPeriod', 'tdsBuildDay',
     'tdsPanelModel', 'provinceStoreForSlot', 'provincePointStoresFor', 'tdsStatSummary', 'provinceMultiPointDayStats',
     'tdsProvNLabel', 'tdsProvBadgeHtml', 'tdsProvExtremesText', 'tdsProvSnowText', 'tdsProvBlockHtml', 'tdsProvStatsFor',
-    'tdsRainText', 'tdsMetricHtml', 'tdsDayHtml', 'tdsPhrase',
+    'tdsRainText', 'tdsMetricHtml', 'tdsDayHtml', 'tdsProbWord', 'tdsPhrase',
   ].map(grab).join('\n') + '\nvar _tdsProvDayCache = { key: "", map: {} };\n';
   vm.runInNewContext(code, ctx);
   const s = ctx.tdsStatSummary([3, null, 1, 9, NaN, 5]);
@@ -154,11 +154,12 @@ const CM = 0; // placeholder per evitare variabili non usate
     ctx.provinceMultiPointDayStats(5, 0, 'best_match') !== ps && ctx.provinceMultiPointDayStats(5, 0, 'best_match').snow.max === 1.5);
   // blocco UI provincia
   const block = ctx.tdsProvBlockHtml(ps);
-  ok('M9: blocco provincia dichiara "Estremi su 4 punti (di cui 1 virtuali IDW)" e i valori',
-    /Estremi su 4 punti \(di cui 1 virtuali IDW\)/.test(block) && /Tmax 10,0–20,0 °C \(media 14,3\)/.test(block) &&
-    /Tmin 0,0–5,0 °C \(media 2,0\)/.test(block) && /pioggia 0,0–5,0 mm \(media 2,0\)/.test(block), block.slice(0, 420));
-  ok('M10: badge neve "Neve Moderato" + "neve su 4 punti ... max 1,5 mm eq. (2 punti con SWE>0)"',
-    /Neve Moderato/.test(block) && /neve su 4 punti \(di cui 1 virtuali IDW\): max 1,5 mm eq\. \(2 punti con SWE>0\)/.test(block) &&
+  ok('M9: blocco provincia dichiara "Estremi su 4 punti" (senza IDW in scheda) e i valori; IDW resta nella nota metodologica',
+    /Estremi su 4 punti:/.test(block) && !/IDW/.test(block) && /Tmax 10,0–20,0 °C \(media 14,3\)/.test(block) &&
+    /Tmin 0,0–5,0 °C \(media 2,0\)/.test(block) && /pioggia 0,0–5,0 mm \(media 2,0\)/.test(block) &&
+    /reali \+ virtuali IDW/.test(src), block.slice(0, 420));
+  ok('M10: badge neve "Neve Moderato" + "neve su 4 punti: max 1,5 mm eq. (2 punti con SWE>0)" senza IDW in scheda',
+    /Neve Moderato/.test(block) && /neve su 4 punti: max 1,5 mm eq\. \(2 punti con SWE>0\)/.test(block) && !/IDW/.test(block) &&
     /data-snow-positive="2"/.test(block) && /data-snow-level="2"/.test(block), block.slice(350, 800));
   // scheda giorno: punto selezionato (A) = 0 mm, ma la provincia ha neve altrove -> NON dice "Neve assente"
   const dayA = ctx.tdsBuildDay(hA, 0, '2026-12-28');
@@ -171,9 +172,10 @@ const CM = 0; // placeholder per evitare variabili non usate
   ok('M12: scheda 3g include blocco multi-punto con estremi e neve su 4 punti',
     /Estremi su 4 punti/.test(html) && /Neve \(tutti i punti\):/.test(html) && /Neve Moderato/.test(html));
   const phrase = ctx.tdsPhrase(dayA, 0);
-  ok('M13: frase dichiara estremi e neve su N punti ("In provincia su 4 punti", "Neve su 4 punti")',
-    /In provincia su 4 punti: Tmax 10,0–20,0 °C, Tmin 0,0–5,0 °C, pioggia max 5,0 mm\./.test(phrase) &&
-    /Neve su 4 punti: max 1,5 mm eq\. \(2 punti con SWE>0\)/.test(phrase), phrase.slice(-260));
+  ok('M13: frase dichiara "punto selezionato — massima", "In provincia (4 punti)", estremi e neve su N punti (senza IDW)',
+    /Oggi: punto selezionato — massima 20,0 °C alle 14:00, pioggia assente\./.test(phrase) &&
+    /In provincia \(4 punti\): Tmax 10,0–20,0 °C, Tmin 0,0–5,0 °C, pioggia max 5,0 mm\./.test(phrase) &&
+    /Neve su 4 punti: max 1,5 mm eq\. \(2 punti con SWE>0\)/.test(phrase) && !/IDW/.test(phrase), phrase.slice(-260));
   // provincia senza neve: la frase non aggiunge nulla di inventato
   ctx.provinceSamplePoints = [{ index: 10, provinceIdx: 5, is_virtual: false }];
   const psNoSnow = null; // nuova provincia 9 senza punti
@@ -293,17 +295,18 @@ const CM = 0; // placeholder per evitare variabili non usate
   // wkPunteMm / wkAreaPhrases usano la tabella condivisa (20/50/90/130, 60 km/h pianura)
   const ctx2 = Object.assign({
     wkDate(iso) { const t = Date.parse(String(iso) + 'T00:00:00Z'); return isFinite(t) ? new Date(t) : null; },
-    wkDow(iso, long) { const d = new Date(iso + 'T00:00:00Z'); return ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'][d.getUTCDay()]; },
+    wkDow(iso, long) { const d = new Date(iso + 'T00:00:00Z'); return (long ? ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'] : ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'])[d.getUTCDay()]; },
+    WK_DOW: ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'],
     ITALIA_AREAS: [{ name: 'Nord', regions: { 'Lombardia': 1 } }],
     regionsData: [{ sigla: 'MI', region: 'Lombardia' }],
     wkRecords(row) { return row[1]; },
     italiaPercentile(arr, p) { const a = arr.slice().sort((x, y) => x - y); const i = Math.min(a.length - 1, Math.max(0, Math.floor((a.length - 1) * p))); return a.length ? a[i] : null; },
-    italiaFmtRange(a, b, u, d) { return a === null ? 'n/d' : Number(a).toFixed(d) + '-' + Number(b).toFixed(d) + u; },
+    italiaFmtRange(a, b, u, d) { return a === null ? 'n/d' : Number(a).toFixed(d) + '–' + Number(b).toFixed(d) + u; },
   }, ctx);
-  vm.runInNewContext(grab('italiaRiskThresholds') + '\n' + grab('wkRunLabel') + '\n' + grab('wkPunteMm') + '\n' + grab('wkAreaPhrases'), ctx2);
-  ok('A11: wkPunteMm usa le soglie condivise 20/50/90/130 (>): 25->20, 55->50, 95->90, 140->130, 18->nessuna',
-    ctx2.wkPunteMm(25, 5) === 'punte oltre 20 mm' && ctx2.wkPunteMm(55, 10) === 'punte oltre 50 mm' &&
-    ctx2.wkPunteMm(95, 20) === 'punte oltre 90 mm' && ctx2.wkPunteMm(140, 30) === 'punte oltre 130 mm' &&
+  vm.runInNewContext(grab('italiaRiskThresholds') + '\n' + grab('wkRunLabel') + '\n' + grab('wkPunteMm') + '\n' + grab('wkAreaPhrases') + '\n' + grab('wkGustCoverageNote'), ctx2);
+  ok('A11: wkPunteMm usa le soglie condivise 20/50/90/130 (>) con etichetta "punte locali": 25->20, 55->50, 95->90, 140->130, 18->nessuna',
+    ctx2.wkPunteMm(25, 5) === 'punte locali oltre 20 mm' && ctx2.wkPunteMm(55, 10) === 'punte locali oltre 50 mm' &&
+    ctx2.wkPunteMm(95, 20) === 'punte locali oltre 90 mm' && ctx2.wkPunteMm(140, 30) === 'punte locali oltre 130 mm' &&
     ctx2.wkPunteMm(18, 2) === '', JSON.stringify([ctx2.wkPunteMm(25, 5), ctx2.wkPunteMm(140, 30)]));
   const recGust = (g) => ({ tmax: 10, tmin: 5, prcp: 0, pprob: 40, wind: 15, code: 3, gust: g });
   const mkRecs = (gusts) => gusts.map((g) => ({ tmax: 10, tmin: 5, prcp: 0, pprob: 40, wind: 15, code: 3, gust: g }));
@@ -313,14 +316,35 @@ const CM = 0; // placeholder per evitare variabili non usate
     !/Raffiche tese/.test(out55[0].text), out55[0].text.slice(0, 160));
   const out61 = ctx2.wkAreaPhrases({ days: ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'],
     provinces: [['MI', mkRecs([61, 61, 0, 0, 0, 0, 0])]] });
-  ok('A13: wkAreaPhrases: 61 km/h supera 60 -> "Raffiche tese" con copertura dichiarata', /Raffiche tese/.test(out61[0].text), out61[0].text.slice(0, 200));
+  ok('A13: wkAreaPhrases: 61 km/h supera 60 -> "Raffiche tese (≥60 km/h)" SENZA nota copertura per-area',
+    /Raffiche tese \(≥60 km\/h\)/.test(out61[0].text) && !/raffiche disponibili/.test(out61[0].text), out61[0].text.slice(0, 220));
+  const gnote = ctx2.wkGustCoverageNote({ days: ['2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03','2027-01-04'],
+    provinces: [['MI', [recGust(61), recGust(61), recGust(61), recGust(0), recGust(0), recGust(0), recGust(0)]]] });
+  // recGust(0) imposta gust=0 (numero finito): per il test copertura servono giorni SENZA gust
+  const mkGust = (g) => { const o = { tmax: 10, tmin: 5, prcp: 0, pprob: 40, wind: 15, code: 3 }; if (g !== undefined) o.gust = g; return o; };
+  const gnote2 = ctx2.wkGustCoverageNote({ days: ['2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03','2027-01-04'],
+    provinces: [['MI', [mkGust(61), mkGust(61), mkGust(61), mkGust(), mkGust(), mkGust(), mkGust()]]] });
+  ok('A13b: nota raffiche GLOBALE unica: "Raffiche disponibili solo mar–gio (giorni 4-7 senza dato)."',
+    gnote2 === 'Raffiche disponibili solo mar–gio (giorni 4-7 senza dato).' && gnote === '', JSON.stringify({ gnote, gnote2 }));
+  const recsPeak = [mkGust(50), mkGust(50), mkGust(50), mkGust(50), mkGust(50), mkGust(50), mkGust(50)].map((r, i) => Object.assign(r, { prcp: i === 0 ? 4 : (i === 1 ? 4 : 0), tmax: 10, code: i === 0 ? 95 : 3 }));
+  const outPeak = ctx2.wkAreaPhrases({ days: ['2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03','2027-01-04'], provinces: [['MI', recsPeak], ['MI', recsPeak]] });
+  ok('A13c: forma 7 giorni "Martedì rovesci e temporali: cumulati 4–4 mm" (en-dash, niente "Picco X: ... punte Y")',
+    /Martedì rovesci e temporali: cumulati 4–4 mm\./.test(outPeak[0].text) && !/Picco /.test(outPeak[0].text) && !/pausa /.test(outPeak[0].text), outPeak[0].text.slice(0, 220));
   ok('A14: costanti Aree vecchie rimosse (14.5/39.3/28.6/52.9/94.1 non piu\' globali separate)',
     !/ITALIA_RAIN_DIFFUSE_MM|ITALIA_RAIN_INTENSE_MM|ITALIA_RAIN_WET_MM|ITALIA_GUST_WEAK_KMH|ITALIA_GUST_MODERATE_KMH|ITALIA_GUST_STRONG_KMH/.test(src));
-  ok('A15: markup Aree dichiara macro-aree amministrative non pesate + disclaimer + soglie condivise',
-    /id="italia-synth-disclaimer"/.test(src) && /non meteo-climatiche e non pesate/.test(src) &&
-    /macro-aree amministrative \(non pesate\)/.test(src) &&
-    /badge\.textContent = '6 macro-aree amministrative \(non pesate\)/.test(src) &&
-    /RISK_LEVEL_THRESHOLDS/.test(src) && /soglia Lieve|soglia Forte|soglia Moderato/.test(src));
+  const _ls = src.split('\n'); let _cs = -1, _ce = -1;
+  for (let _i = 0; _i < _ls.length; _i++) {
+    if (_ls[_i].includes('const APP_CHANGELOG = [')) { _cs = _i; continue; }
+    if (_cs >= 0 && /^\s*\];\s*$/.test(_ls[_i])) { _ce = _i; break; }
+  }
+  const activeSrc = _ls.slice(0, _cs).concat(_ls.slice(_ce + 1)).join('\n');
+  ok('A15: markup Aree dichiara macro-aree amministrative non pesate + disclaimer + classi dichiarate; zero "soglia Lieve/Moderato/Forte/Estremo" (codice attivo) e zero riferimento morto #italia-synth-sentence',
+    /id="italia-synth-disclaimer"/.test(activeSrc) && /non meteo-climatiche e non pesate/.test(activeSrc) &&
+    /macro-aree amministrative \(non pesate\)/.test(activeSrc) &&
+    /badge\.textContent = '6 macro-aree amministrative \(non pesate\)/.test(activeSrc) &&
+    /RISK_LEVEL_THRESHOLDS/.test(activeSrc) && /Classi descrittive del bollettino \(scelta ingegneristica, non calibrata\)/.test(activeSrc) &&
+    !/soglia Lieve|soglia Moderato|soglia Forte|soglia Estremo/.test(activeSrc) &&
+    !/id="italia-synth-sentence"/.test(activeSrc) && !/getElementById\('italia-synth-sentence'\)/.test(activeSrc) && !/function renderItaliaSentence/.test(activeSrc));
   ok('A16: nessun residuo soglie Aree storiche nel titolo markup (14,5 / 39,3 / 28,6 / 52,9 / 94,1)',
     !/14,5|39,3|28,6|52,9|94,1/.test(src.slice(src.indexOf('<div class="italia-synth"'), src.indexOf('<div class="is-cols" id="italia-synth-cols">'))));
 }

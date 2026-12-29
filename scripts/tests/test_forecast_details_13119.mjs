@@ -236,7 +236,7 @@ function pureBlock(begin, end) {
   };
   vm.runInNewContext(
     grab('wkDate') + '\n' + grab('wkDow') + '\n' + grab('wkRecords') + '\n' + grab('wkRunLabel') +
-    '\n' + grab('italiaRiskThresholds') + '\n' + grab('wkPunteMm') + '\n' + grab('wkAreaPhrases'), ctx);
+    '\n' + grab('italiaRiskThresholds') + '\n' + grab('wkPunteMm') + '\n' + grab('wkAreaPhrases') + '\n' + grab('wkGustCoverageNote'), ctx);
   const days = ['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'];
   const rec = (tmax, prcp, gust) => {
     const o = { tmax, tmin: tmax - 5, prcp, pprob: 40, wind: 15, code: 3 };
@@ -252,9 +252,12 @@ function pureBlock(begin, end) {
   const out = ctx.wkAreaPhrases({ days, provinces: [['MI', recsMI], ['BG', recsBG]] });
   const txt = out[0].text;
   ok('A1: frase area generata per Nord', out.length === 1 && out[0].name === 'Nord' && txt.length > 10, txt.slice(0, 200));
-  ok('A2: raffiche tese riconosciute sui giorni con gust', /Raffiche tese/.test(txt));
-  ok('A3: dichiara che le raffiche sono disponibili solo per i giorni 1-3',
-    /raffiche disponibili solo venerdì, sabato, domenica/.test(txt) || /raffiche disponibili solo/.test(txt), txt);
+  ok('A2: raffiche tese riconosciute sui giorni con gust, con soglia esplicita (≥60 km/h)', /Raffiche tese \(≥60 km\/h\)/.test(txt));
+  ok('A3: la nota copertura raffiche NON e\' piu\' ripetuta nella frase d\'area (sta nella riga globale unica #wk-gust-note)',
+    !/raffiche disponibili solo/.test(txt) && /id="wk-gust-note"/.test(src) && /wkGustCoverageNote\(WK_STATE\.data\)/.test(src), txt);
+  const gnote = ctx.wkGustCoverageNote({ days, provinces: [['MI', recsMI], ['BG', recsBG]] });
+  ok('A3b: wkGustCoverageNote produce UNA nota globale con i giorni disponibili (ven–dom) e i giorni senza dato (4-7)',
+    /^Raffiche disponibili solo ven–dom \(giorni 4-7 senza dato\)\.$/.test(gnote), gnote);
   ok('A4: NON dice "per tutta la settimana" per le raffiche', !/Raffiche tese per tutta la settimana/.test(txt));
   // senza gust ovunque: nessuna frase raffiche inventata
   const recsNoG = [rec(10, 0), rec(10, 0), rec(10, 0), rec(10, 0), rec(10, 0), rec(10, 0), rec(10, 0)];

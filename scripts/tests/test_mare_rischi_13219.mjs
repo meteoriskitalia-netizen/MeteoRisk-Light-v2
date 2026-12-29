@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // TEST 1.3.2.19 (BUILD 282) - DOMINIO MARE NELLA MAPPA DEI RISCHI.
+// Release attiva verificata: 1.3.2.20 (BUILD 283); lo storico 1.3.2.19 resta.
 //
 // COSA COPRE:
 //   A) statico: optgroup "Mare" in #metric-select (3 sezioni-azione, non dev),
@@ -547,18 +548,19 @@ console.log('\nC. DATI REALI');
 }
 
 // --- D. Release ---
-console.log('\nD. RELEASE 1.3.2.19 (BUILD 282)');
+console.log('\nD. RELEASE ATTIVA 1.3.2.20 (BUILD 283; storico 1.3.2.19 verificato)');
 {
   const APP_VER = appVersion(), APP_FILE = appHtmlName();
-  ok('D1: versione attiva 1.3.2.19 BUILD 282 (APP_VERSION, APP_FILE, VERSION head, changelog)', APP_VER === '1.3.2.19' && APP_FILE === 'mri-light-1.3.2.19.html' &&
-    src.includes("const APP_VERSION = '1.3.2.19';") && src.includes("const APP_RELEASE_DATE = '2026-12-29';") &&
-    /^VERSION=1\.3\.2\.19\nBUILD=282\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.19\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.19\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=282\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.19 BUILD=282/.test(versionSrc) &&
+  ok('D1: versione attiva 1.3.2.20 BUILD 283 (APP_VERSION, APP_FILE, VERSION head, changelog); storico 1.3.2.19 conservato', APP_VER === '1.3.2.20' && APP_FILE === 'mri-light-1.3.2.20.html' &&
+    src.includes("const APP_VERSION = '1.3.2.20';") && src.includes("const APP_RELEASE_DATE = '2026-12-29';") &&
+    /^VERSION=1\.3\.2\.20\nBUILD=283\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.20\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.20\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=283\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.20 BUILD=283/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.20', date: '2026-12-29', changes: \[/.test(src) &&
     /\{ version: '1\.3\.2\.19', date: '2026-12-29', changes: \[/.test(src) && /DOMINIO MARE NELLA MAPPA DEI RISCHI/.test(src));
-  ok('D2: sw.js CACHE_NAME mri-1.3.2.19, html 1.3.2.19 presente, 1.3.2.18 rimosso, storico 1.3.2.18 conservato', swSrc.includes("var CACHE_NAME = 'mri-1.3.2.19';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.18.html')) && fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.19.html')) &&
-    /VERSION=1\.3\.2\.18\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=281/.test(versionSrc) &&
-    /\{ version: '1\.3\.2\.18', date: '2026-12-29', changes: \[/.test(src));
+  ok('D2: sw.js CACHE_NAME mri-1.3.2.20, html 1.3.2.20 presente, 1.3.2.19 rimosso, storico 1.3.2.19 conservato', swSrc.includes("var CACHE_NAME = 'mri-1.3.2.20';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.19.html')) && fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.20.html')) &&
+    /VERSION=1\.3\.2\.19\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=282/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.19', date: '2026-12-29', changes: \[/.test(src));
   ok('D3: mare/index.html e simple/index.html non modificati dalla release (nessun link mare/ introdotto in simple)', !/href="mare\/"/.test(fs.readFileSync(path.join(ROOT, 'simple', 'index.html'), 'utf8')));
 }
 

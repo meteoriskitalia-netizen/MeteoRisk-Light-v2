@@ -92,7 +92,7 @@ const zeros = (n, v = 0) => new Array(n).fill(v);
   };
   const code = [
     'tdsFinite', 'tdsFmtTemp', 'tdsHour', 'tdsClock', 'tdsStats', 'tdsExtreme', 'tdsSum', 'tdsMean',
-    'tdsRainBand', 'tdsBandText', 'tdsDayLabel', 'tdsPeriod', 'tdsBuildDay', 'tdsRainText', 'tdsMetricHtml', 'tdsDayHtml', 'tdsPhrase',
+    'tdsRainBand', 'tdsBandText', 'tdsDayLabel', 'tdsPeriod', 'tdsBuildDay', 'tdsRainText', 'tdsMetricHtml', 'tdsDayHtml', 'tdsProbWord', 'tdsPhrase',
   ].map(grab).join('\n');
   vm.runInNewContext(code, ctx);
   const mkArr = () => zeros(72);
@@ -162,6 +162,21 @@ const zeros = (n, v = 0) => new Array(n).fill(v);
   const phrase2 = ctx.tdsPhrase(day2, 0);
   ok('B7: frase 0 mm/prob alta dichiara "Prob. oraria max 73% alle 17:00" e "non del giorno"',
     /Prob\. oraria max 73% alle 17:00/.test(phrase2) && /non del giorno/.test(phrase2), phrase2.slice(0, 300));
+  ok('B7b: pioggia assente non aggiunge "0.0 mm"/"0,0 mm"', /pioggia assente/.test(phrase2) && !/0[.,]0 mm/.test(phrase2), phrase2.slice(0, 200));
+  // P-C: raffiche in riga solo da 40 km/h in su
+  const dayLow = JSON.parse(JSON.stringify(day));
+  dayLow.gust = { v: 20, hour: 20 };
+  const phLow = ctx.tdsPhrase(dayLow, 0);
+  const dayHigh = JSON.parse(JSON.stringify(day));
+  dayHigh.gust = { v: 44, hour: 17 };
+  const phHigh = ctx.tdsPhrase(dayHigh, 0);
+  ok('B8: raffica 20 km/h NON menzionata in riga (sotto soglia 40); 39,9 esclusa, 40 inclusa, 44 menzionata',
+    !/Raffiche/.test(phLow) && !/20 km\/h/.test(phLow) &&
+    !/Raffiche/.test(ctx.tdsPhrase(Object.assign({}, dayLow, { gust: { v: 39.9, hour: 12 } }), 0)) &&
+    /Raffiche fino a 40 km\/h/.test(ctx.tdsPhrase(Object.assign({}, dayLow, { gust: { v: 40, hour: 12 } }), 0)) &&
+    /Raffiche fino a 44 km\/h nel pomeriggio\./.test(phHigh), phHigh.slice(0, 220));
+  ok('B9: cornice punto selezionato in riga; la provincia e\' separata ("In provincia") e il vento medio resta fuori',
+    /^Oggi: punto selezionato — massima /.test(phHigh) && !/vento\b/i.test(phHigh));
 }
 
 // ============ 3. weeklyEnsureLoaded: rifetch su nuovo generated_at, no-store, retry ============
@@ -254,21 +269,22 @@ const zeros = (n, v = 0) => new Array(n).fill(v);
     tdsSelectedDay: 2,
     currentDay: 0,
     tdsDayName: (i) => ['Oggi', 'Domani', 'Dopodomani'][i] || '',
-    italiaSynthesis: { days: [{ d: 0 }, { d: 1 }, { d: 2 }] },
+    italiaSynthesis: { days: [{ d: 0, ddmm: '29/12' }, { d: 1, ddmm: '30/12' }, { d: 2, ddmm: '31/12' }] },
     italiaSynthesisSentence: (dd) => 'frase-giorno-' + dd.d,
     document: { getElementById: () => el },
   };
   vm.runInNewContext(grab('fcUpdateSummary'), ctx);
   ctx.fcUpdateSummary();
-  ok('S1: con tdsSelectedDay=2 (Dopodomani) e currentDay=0 la sintesi usa il giorno 2 e lo dichiara',
-    /Sintesi \(Dopodomani\):/.test(el.innerHTML) && /frase-giorno-2/.test(el.innerHTML) && !/frase-giorno-0/.test(el.innerHTML),
+  ok('S1: con tdsSelectedDay=2 (Dopodomani) e currentDay=0 la sintesi usa il giorno 2, etichetta compatta "Sintesi Dopodomani 31/12" senza doppione',
+    /<b>Sintesi Dopodomani 31\/12<\/b> —/.test(el.innerHTML) && /frase-giorno-2/.test(el.innerHTML) && !/frase-giorno-0/.test(el.innerHTML) &&
+    !/Sintesi \(Dopodomani\)/.test(el.innerHTML) && !/\): \(/.test(el.innerHTML),
     el.innerHTML);
   ok('S2: title dichiara che e\' la sintesi del giorno selezionato nella scheda 3 giorni',
     /giorno selezionato nella scheda 3 giorni/.test(el.title) && /Dopodomani/.test(el.title), el.title);
   ctx.tdsSelectedDay = 1;
   ctx.fcUpdateSummary();
-  ok('S3: cambiando il giorno cliccato la sintesi segue (frase-giorno-1)',
-    /Sintesi \(Domani\):/.test(el.innerHTML) && /frase-giorno-1/.test(el.innerHTML));
+  ok('S3: cambiando il giorno cliccato la sintesi segue (frase-giorno-1, etichetta "Sintesi Domani 30/12")',
+    /<b>Sintesi Domani 30\/12<\/b> —/.test(el.innerHTML) && /frase-giorno-1/.test(el.innerHTML));
   ok('S4: il sorgente usa tdsSelectedDay (non solo currentDay)',
     /tdsSelectedDay/.test(grab('fcUpdateSummary')) && !/var di = \(typeof currentDay === 'number' && currentDay >= 0 && currentDay < days\.length\) \? currentDay : 0;/.test(src));
   ok('S5: selectDay sincronizza tdsSelectedDay col giorno mappa scelto',
