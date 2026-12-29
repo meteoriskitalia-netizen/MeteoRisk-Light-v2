@@ -1,0 +1,3500 @@
+{
+ "schema": "meteorisk.data_reliability_status/1",
+ "engine": {
+  "name": "MeteoRisk Data Reliability Engine",
+  "version": "1.0.0",
+  "mode": "derived_from_quality_status_v1"
+ },
+ "generated_at": "2026-12-29T23:10:00Z",
+ "evaluated_at": "2026-12-29T23:10:00Z",
+ "source_status": {
+  "schema": "meteorisk.data_quality_status/1",
+  "evaluated_at": "2026-12-29T23:10:00Z",
+  "snapshot": {
+   "commit": "018f6b975b43e5bfa773b6c86196d0d6b94b8441",
+   "fetched_at": "2026-12-29T23:08:36Z",
+   "satellite_manifest": "satellite-cache:satellite/manifest.json",
+   "satellite_ref": "f2ee550a70a210e5b1a666aced67245c9ad56309",
+   "sources": 19
+  }
+ },
+ "disclaimer": "L'affidabilita' del dato misura la qualita' tecnica del dato pubblicato (freschezza, completezza, copertura, integrita', coerenza, continuita', elaborazione, fallback). NON e' la probabilita' di un fenomeno meteorologico, NON e' un livello di pericolo o di rischio e non usa la palette dei rischi.",
+ "levels": [
+  {
+   "code": "OTTIMA",
+   "order": 0,
+   "label_it": "OTTIMA",
+   "color": "#1B4F72",
+   "pattern": "pieno",
+   "icon": "diamante pieno",
+   "description": "tutti i componenti misurati soddisfano i criteri piu' alti; nessun tetto o fallback attivo"
+  },
+  {
+   "code": "BUONA",
+   "order": 1,
+   "label_it": "BUONA",
+   "color": "#2E86C1",
+   "pattern": "pieno",
+   "icon": "diamante pieno",
+   "description": "componenti misurati con anomalie minori sotto soglia oppure limite dichiarato non operativo"
+  },
+  {
+   "code": "LIMITATA",
+   "order": 2,
+   "label_it": "LIMITATA",
+   "color": "#7FB3D5",
+   "pattern": "pieno chiaro",
+   "icon": "diamante vuoto",
+   "description": "almeno un componente misurato oltre soglia, fallback attivo o elaborazione dichiarata sperimentale/non validata"
+  },
+  {
+   "code": "INSUFFICIENTE",
+   "order": 3,
+   "label_it": "INSUFFICIENTE",
+   "color": "#6C3483",
+   "pattern": "tratteggio fitto",
+   "icon": "triangolo",
+   "description": "integrita' compromessa (FAIL strutturali/INVALID) oppure dato oltre il limite di freschezza (STALE)"
+  },
+  {
+   "code": "NON DISPONIBILE",
+   "order": 4,
+   "label_it": "NON DISPONIBILE",
+   "color": "#6E6E6E",
+   "pattern": "tratteggio rado",
+   "icon": "croce",
+   "description": "file primario assente (MISSING) o sorgente non raccolta in questo snapshot (NOT_COLLECTED)"
+  }
+ ],
+ "palette": {
+  "semantics": "reliability_only_not_hazard",
+  "risk_palette_distinct": true,
+  "green_used": false,
+  "levels": {
+   "OTTIMA": "#1B4F72",
+   "BUONA": "#2E86C1",
+   "LIMITATA": "#7FB3D5",
+   "INSUFFICIENTE": "#6C3483",
+   "NON DISPONIBILE": "#6E6E6E"
+  },
+  "note": "Palette dedicata all'affidabilita' del dato (blu -> viola -> grigio, mai verde/semaforo). Non riusare questi colori per pericolo, rischio o assenza di pericolo: il verde di assenza di pericolo resta esclusivo dei rischi. L'affidabilita' del dato non e' la probabilita' ne' l'intensita' di un fenomeno meteorologico."
+ },
+ "definitions": {
+  "level_rule": "livello finale = componente piu' grave fra gate di stato, componenti misurate e tetti dichiarati; nessun punteggio 0-100 e nessuna media pesata",
+  "score": "nessun punteggio numerico sintetico: solo metriche misurate e soglie dichiarate",
+  "thresholds_document": "docs/RELIABILITY_THRESHOLDS.md",
+  "engine_document": "docs/DATA_RELIABILITY_ENGINE.md",
+  "components": {
+   "freshness": "eta' misurata / limite massimo (e lag osservazioni) da controlli freshness del QC",
+   "completeness": "celle nulle, serie interamente nulle, slot e serie parziali dichiarate",
+   "coverage": "punti/stazioni/siti validi nel bbox, quota siti radar utilizzabili, stazioni fresche, sorgenti satellite",
+   "resolution": "risoluzione dichiarata dal QC quando presente: informativa, non usata per il livello",
+   "source_quality": "range di plausibilita' ed estremi (WARN) con quota massima di anomalie",
+   "integrity": "assenza di FAIL strutturali / file mancante / JSON e schema validi",
+   "continuity": "buchi nelle serie temporali, slot consecutivi, arco del registro",
+   "temporal_coherence": "coerenza fra timestamp, run, slot e relazioni temporali",
+   "processing_quality": "unita', gate di validazione produttore, filtri QC, fallback, tetti di elaborazione"
+  },
+  "not_probability": true,
+  "not_hazard": true,
+  "palette_semantics": "reliability_only_not_hazard"
+ },
+ "summary": {
+  "sources_total": 19,
+  "by_level": {
+   "OTTIMA": 5,
+   "BUONA": 6,
+   "LIMITATA": 8,
+   "INSUFFICIENTE": 0,
+   "NON DISPONIBILE": 0
+  },
+  "sources_by_level": {
+   "OTTIMA": [
+    "derived_forecast_products",
+    "marine_forecast",
+    "marine_map_meteohub",
+    "hydro_criticality_dpc",
+    "risk_skill"
+   ],
+   "BUONA": [
+    "stations_meteohub",
+    "radar_nowcast",
+    "radar_accumulation",
+    "climate_teleconnections",
+    "reference_artifacts",
+    "severe_predictions_register"
+   ],
+   "LIMITATA": [
+    "forecast_openmeteo",
+    "snow_metar",
+    "radar_engine_dpc",
+    "radar_availability_opera",
+    "radar_derived_products",
+    "satellite_engine",
+    "phenomena_events",
+    "synoptic_surface"
+   ],
+   "INSUFFICIENTE": [],
+   "NON DISPONIBILE": []
+  }
+ },
+ "sources": [
+  {
+   "id": "forecast_openmeteo",
+   "name": "Previsioni Open-Meteo (best_match + ecmwf_ifs, 306 punti)",
+   "category": "previsione_nwp",
+   "profile_family": "modelli",
+   "level": "LIMITATA",
+   "level_order": 2,
+   "level_color": "#7FB3D5",
+   "level_pattern": "pieno chiaro",
+   "status": "DEGRADED",
+   "last_update": {
+    "last_data_utc": "2026-12-29T23:05:08Z",
+    "age_min": 4.87,
+    "max_age_min": 45.0,
+    "expected_cadence_min": 20,
+    "time_kind": "emissione (generated_at) + validita' oraria (time_base/day0)"
+   },
+   "source": {
+    "producer_workflow": "update-weather-data.yml (dispatch ops_update_weather_data)",
+    "files": [
+     "data/latest/metadata.json",
+     "data/latest/meteorisk-points.json",
+     "data/latest/validation.json",
+     "data/state/last_model_run.json"
+    ]
+   },
+   "reasons": [
+    "completezza serie orarie: 32.83% celle nulle, 34/104 serie interamente nulle (32.69%)",
+    "anomalie fisiche su 3 controlli WARN (physical.relative_humidity_700hPa, physical.relative_humidity_850hPa, physical.visibility): 135/1539312 valori estremi (0.009%); quota massima 0.300%",
+    "unita' non dichiarate o incoerenti: meteorisk-points.json non dichiara le unita' nei dati: convenzione Open-Meteo usata da validatore e client"
+   ],
+   "limitations": [
+    "Unita' non dichiarate dentro meteorisk-points.json: la convenzione Open-Meteo e' verificata dal catalogo del motore, non dal file.",
+    "Le serie orarie possono contenere nulli senza null_reason (il validatore attuale controlla solo i tipi dei valori non nulli).",
+    "meteorisk-points.json non dichiara le unita': la convenzione e' quella Open-Meteo (degC, mm, km/h, hPa, %), verificata dal catalogo del motore.",
+    "34 serie orarie su 104 sono interamente nulle (749088 celle su 2291328, 32.83%): il campo non e' disponibile per quel modello. Dettaglio in checks[completeness.hourly].metrics."
+   ],
+   "metrics": {
+    "age_min": 4.87,
+    "max_age_min": 45.0,
+    "expected_cadence_min": 20,
+    "checks_total": 72,
+    "checks_pass": 65,
+    "checks_warn": 6,
+    "checks_fail": 0,
+    "checks_info": 1,
+    "checks_na": 0,
+    "fallback_active": false,
+    "freshness_ratio": 0.1082,
+    "completeness_null_pct": 32.83,
+    "completeness_all_null_series": 34,
+    "completeness_series": 104,
+    "spatial_n": 306,
+    "spatial_anomaly_share": 0.0,
+    "source_quality_max_warn_share": 0.002996,
+    "source_quality_extreme_flagged": 135,
+    "source_quality_n_numeric": 1539312,
+    "temporal_max_warn_share": 0.000408,
+    "unit_warn": 1
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "freschezza: eta' principale eta' 4.87 min / limite 45.00 min (rapporto 0.11)",
+     "metrics": {
+      "freshness_ratio": 0.1082,
+      "worst": {
+       "label": "eta' principale",
+       "ratio": 0.1082,
+       "age_min": 4.87,
+       "max_age_min": 45.0
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.1082,
+        "age_min": 4.87,
+        "max_age_min": 45.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "metadata.generated_at",
+        "ratio": 0.1082,
+        "age_min": 4.87,
+        "max_age_min": 45.0
+       },
+       {
+        "label": "freshness.validation",
+        "field": "validation.checked_at",
+        "ratio": 0.1073,
+        "age_min": 4.83,
+        "max_age_min": 45.0
+       },
+       {
+        "label": "freshness.state",
+        "field": "last_model_run.last_processed_at",
+        "ratio": 0.1073,
+        "age_min": 4.83,
+        "max_age_min": 45.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": true,
+     "level": "LIMITATA",
+     "status": "misurata",
+     "reason": "completezza serie orarie: 32.83% celle nulle, 34/104 serie interamente nulle (32.69%)",
+     "metrics": {
+      "null_pct": 32.83,
+      "all_null_series": 34,
+      "series": 104,
+      "cells": 2291328,
+      "nulls": 752322
+     }
+    },
+    "coverage": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "spatial.points: 306 elementi validi nel bbox, 0 anomalie (0.000%)",
+     "metrics": {
+      "spatial_n": 306,
+      "spatial_anomalies": 0,
+      "spatial_anomaly_share": 0.0
+     }
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": true,
+     "level": "LIMITATA",
+     "status": "misurata",
+     "reason": "anomalie fisiche su 3 controlli WARN (physical.relative_humidity_700hPa, physical.relative_humidity_850hPa, physical.visibility): 135/1539312 valori estremi (0.009%); quota massima 0.300%",
+     "metrics": {
+      "physical_warn": 3,
+      "warn_ids": [
+       "physical.relative_humidity_700hPa",
+       "physical.relative_humidity_850hPa",
+       "physical.visibility"
+      ],
+      "extreme_flagged": 135,
+      "n_numeric": 1539312,
+      "max_warn_share": 0.002996
+     }
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (3 controlli schema, 72 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 3,
+      "checks_total": 72
+     }
+    },
+    "continuity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "continuita' serie forecast: tutte le serie orarie 72h e giornaliere 3g della lunghezza attesa",
+     "metrics": {}
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "BUONA",
+     "status": "misurata",
+     "reason": "1 controlli temporali/coerenza WARN (coherence.gust_ge_windspeed); quota massima anomalie 0.041%",
+     "metrics": {
+      "temporal_warn": 1,
+      "warn_ids": [
+       "coherence.gust_ge_windspeed"
+      ],
+      "max_warn_share": 0.000408
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "LIMITATA",
+     "status": "misurata",
+     "reason": "unita' non dichiarate o incoerenti: meteorisk-points.json non dichiara le unita' nei dati: convenzione Open-Meteo usata da validatore e client",
+     "metrics": {
+      "unit_warn": 1,
+      "unit_warn_ids": [
+       "units.declared_in_artifact"
+      ]
+     }
+    }
+   },
+   "caps": [],
+   "fallback": {
+    "policy": "Se fetch o validazione falliscono, validate_dataset non pubblica e resta l'ultimo dataset valido su main; il file conserva il generated_at originale. Nessun campo 'fallback' nel JSON: l'eta' e' l'unico indicatore.",
+    "marker_field": "assente (solo generated_at/checked_at)",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 72,
+    "PASS": 65,
+    "INFO": 1,
+    "WARN": 6,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "derived_forecast_products",
+   "name": "Prodotti derivati forecast (hourly_extended, simple_hourly, weekly, province)",
+   "category": "previsione_derivata",
+   "profile_family": "modelli_derivati",
+   "level": "OTTIMA",
+   "level_order": 0,
+   "level_color": "#1B4F72",
+   "level_pattern": "pieno",
+   "status": "OK",
+   "last_update": {
+    "last_data_utc": "2026-12-29T23:05:08Z",
+    "age_min": 4.87,
+    "max_age_min": 45.0,
+    "expected_cadence_min": 20,
+    "time_kind": "emissione (generated_at) + ore locali Europe/Rome"
+   },
+   "source": {
+    "producer_workflow": "update-weather-data.yml (stesso ciclo del dataset base)",
+    "files": [
+     "data/latest/hourly_extended.json",
+     "data/latest/simple_hourly.json",
+     "data/latest/weekly.json",
+     "data/latest/meteorisk-provinces.json"
+    ]
+   },
+   "reasons": [
+    "freschezza: eta' principale eta' 4.87 min / limite 45.00 min (rapporto 0.11)",
+    "coherence.ext_nulls_have_reason: 0 celle nulle su 102720 (0.00%)",
+    "controlli fisici PASS (4 campi, nessun estremo segnalato)",
+    "nessun FAIL strutturale (3 controlli schema, 23 controlli totali)",
+    "continuita' serie temporali: 2 serie (264 istanti), 0 buchi",
+    "12 controlli temporali/coerenza PASS",
+    "unita' dichiarate e coerenti (3 controlli PASS); nessun fallback attivo"
+   ],
+   "limitations": [
+    "weekly.json dichiara unavailable_fields (et0, gust giorni 4-7): campi mancanti dichiarati, non nulli.",
+    "hourly_extended copre 72->167 h con 5 campi; oltre l'orizzonte reale del modello i valori sono null con null_reason."
+   ],
+   "metrics": {
+    "age_min": 4.87,
+    "max_age_min": 45.0,
+    "expected_cadence_min": 20,
+    "checks_total": 23,
+    "checks_pass": 23,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 0,
+    "checks_na": 0,
+    "fallback_active": false,
+    "freshness_ratio": 0.1082,
+    "completeness_null_pct": 0.0,
+    "source_quality_extreme_flagged": 0,
+    "source_quality_n_numeric": 82176,
+    "continuity_series": 2,
+    "continuity_gaps": 0
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "freschezza: eta' principale eta' 4.87 min / limite 45.00 min (rapporto 0.11)",
+     "metrics": {
+      "freshness_ratio": 0.1082,
+      "worst": {
+       "label": "eta' principale",
+       "ratio": 0.1082,
+       "age_min": 4.87,
+       "max_age_min": 45.0
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.1082,
+        "age_min": 4.87,
+        "max_age_min": 45.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "hourly_extended.generated_at",
+        "ratio": 0.1082,
+        "age_min": 4.87,
+        "max_age_min": 45.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "coherence.ext_nulls_have_reason: 0 celle nulle su 102720 (0.00%)",
+     "metrics": {
+      "null_pct": 0.0,
+      "cells": 102720,
+      "null_cells": 0
+     }
+    },
+    "coverage": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "copertura non misurata in questo snapshot (nessun controllo spaziale/rete nel QC)",
+     "metrics": {}
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "controlli fisici PASS (4 campi, nessun estremo segnalato)",
+     "metrics": {
+      "physical_warn": 0,
+      "extreme_flagged": 0,
+      "n_numeric": 82176
+     }
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (3 controlli schema, 23 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 3,
+      "checks_total": 23
+     }
+    },
+    "continuity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "continuita' serie temporali: 2 serie (264 istanti), 0 buchi",
+     "metrics": {
+      "continuity_series": 2,
+      "continuity_points": 264,
+      "continuity_gaps": 0,
+      "continuity_check_ids": [
+       "temporal.ext_hours",
+       "temporal.simple_hours"
+      ]
+     }
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "12 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 12
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "unita' dichiarate e coerenti (3 controlli PASS); nessun fallback attivo",
+     "metrics": {
+      "unit_pass": 3,
+      "fallback_active": false
+     }
+    }
+   },
+   "caps": [],
+   "fallback": {
+    "policy": "Stesso gate del dataset base: in caso di fallimento restano i file dell'ultimo ciclo valido, con il loro generated_at. Nessun flag di fallback.",
+    "marker_field": "assente (solo generated_at)",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 23,
+    "PASS": 23,
+    "INFO": 0,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "stations_meteohub",
+   "name": "Centraline MeteoHub (osservazioni in tempo reale)",
+   "category": "osservazione_stazioni",
+   "profile_family": "stazioni",
+   "level": "BUONA",
+   "level_order": 1,
+   "level_color": "#2E86C1",
+   "level_pattern": "pieno",
+   "status": "DEGRADED",
+   "last_update": {
+    "last_data_utc": "2026-12-29T23:00:50Z",
+    "age_min": 9.17,
+    "max_age_min": 30.0,
+    "expected_cadence_min": 10,
+    "time_kind": "osservazione (obs_time per stazione) + emissione (generated_at)"
+   },
+   "source": {
+    "producer_workflow": "stations.yml (schedule */10 + dispatch)",
+    "files": [
+     "data/stations/latest.json",
+     "data/stations/index.json",
+     "data/stations/daily_summary.json"
+    ]
+   },
+   "reasons": [
+    "spatial.stations: 4875 elementi validi nel bbox, 1 anomalie (0.021%)",
+    "anomalie fisiche su 1 controlli WARN (physical.dew_point_2m): 2/15147 valori estremi (0.013%); quota massima 0.087%",
+    "1 controlli temporali/coerenza WARN (temporal.obs_age); quota massima anomalie 0.041%",
+    "fallback/derivazione dichiarata attiva: raffica stimata dichiarata (gust_est_1h_ms=23 stazioni, gust_est_3h_ms=23): e' una stima/lower bound, non una raffica misurata; il campo misurato gust_max_* resta separato"
+   ],
+   "limitations": [
+    "Campi derivati/omessi dichiarati in omitted_fields/derived_fields; la temperatura pubblicata e' l'ultimo campione accettato dal gate QC.",
+    "MeteoHub non espone visibilita', cloud_cover e pressione MSL: campi omessi e dichiarati in omitted_fields; station_pressure_hPa e' pressione di stazione (non MSL).",
+    "temperature_2m e' l'ultimo campione ACCETTATO dopo il gate QC (range + rate 6 degC/h), non necessariamente l'ultimo arrivato."
+   ],
+   "metrics": {
+    "age_min": 9.17,
+    "max_age_min": 30.0,
+    "expected_cadence_min": 10,
+    "checks_total": 20,
+    "checks_pass": 15,
+    "checks_warn": 3,
+    "checks_fail": 0,
+    "checks_info": 2,
+    "checks_na": 0,
+    "fallback_active": true,
+    "freshness_ratio": 0.3889,
+    "spatial_n": 4875,
+    "spatial_anomaly_share": 0.000205,
+    "source_quality_max_warn_share": 0.000872,
+    "source_quality_extreme_flagged": 2,
+    "source_quality_n_numeric": 15147,
+    "temporal_max_warn_share": 0.00041
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "freschezza: temporal.obs_age.p90 eta' 70.00 min / limite 180.00 min (rapporto 0.39)",
+     "metrics": {
+      "freshness_ratio": 0.3889,
+      "worst": {
+       "label": "temporal.obs_age.p90",
+       "field": null,
+       "ratio": 0.3889,
+       "age_min": 70.0,
+       "age_min_max": 185.0,
+       "max_age_min": 180
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.3057,
+        "age_min": 9.17,
+        "max_age_min": 30.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "stations.generated_at",
+        "ratio": 0.3057,
+        "age_min": 9.17,
+        "max_age_min": 30.0
+       },
+       {
+        "label": "temporal.obs_age.p90",
+        "field": null,
+        "ratio": 0.3889,
+        "age_min": 70.0,
+        "age_min_max": 185.0,
+        "max_age_min": 180
+       },
+       {
+        "label": "freshness.daily_summary",
+        "field": "daily_summary.generated_at",
+        "ratio": 0.2523,
+        "age_min": 8.83,
+        "max_age_min": 35.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "completezza non misurata in questo snapshot (nessun controllo di celle nulle/slot nel QC)",
+     "metrics": {}
+    },
+    "coverage": {
+     "applicable": true,
+     "level": "BUONA",
+     "status": "misurata",
+     "reason": "spatial.stations: 4875 elementi validi nel bbox, 1 anomalie (0.021%)",
+     "metrics": {
+      "spatial_n": 4875,
+      "spatial_anomalies": 1,
+      "spatial_anomaly_share": 0.000205
+     }
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": true,
+     "level": "BUONA",
+     "status": "misurata",
+     "reason": "anomalie fisiche su 1 controlli WARN (physical.dew_point_2m): 2/15147 valori estremi (0.013%); quota massima 0.087%",
+     "metrics": {
+      "physical_warn": 1,
+      "warn_ids": [
+       "physical.dew_point_2m"
+      ],
+      "extreme_flagged": 2,
+      "n_numeric": 15147,
+      "max_warn_share": 0.000872
+     }
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (0 controlli schema, 20 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 0,
+      "checks_total": 20
+     }
+    },
+    "continuity": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "continuita' non misurata in questo snapshot (nessuna serie/slot con buchi misurabili nel QC)",
+     "metrics": {}
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "BUONA",
+     "status": "misurata",
+     "reason": "1 controlli temporali/coerenza WARN (temporal.obs_age); quota massima anomalie 0.041%",
+     "metrics": {
+      "temporal_warn": 1,
+      "warn_ids": [
+       "temporal.obs_age"
+      ],
+      "max_warn_share": 0.00041
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "BUONA",
+     "status": "misurata",
+     "reason": "fallback/derivazione dichiarata attiva: raffica stimata dichiarata (gust_est_1h_ms=23 stazioni, gust_est_3h_ms=23): e' una stima/lower bound, non una raffica misurata; il campo misurato gust_max_* resta separato",
+     "metrics": {
+      "fallback_active": true,
+      "fallback_markers": [
+       "raffica stimata dichiarata (gust_est_1h_ms=23 stazioni, gust_est_3h_ms=23): e' una stima/lower bound, non una raffica misurata; il campo misurato gust_max_* resta separato"
+      ]
+     }
+    }
+   },
+   "caps": [],
+   "fallback": {
+    "policy": "Su fetch/validazione fallita il publisher non committa e ripristina l'ultimo valido da HEAD: restano i file precedenti con il loro generated_at/obs_time. Le raffiche stimate sono in campi separati (gust_est_*) con null_reason e non sostituiscono gust_max_*.",
+    "marker_field": "parziale: gust_est_* separato e dichiarato (derived_fields); nessun flag per last-known-good",
+    "active": true,
+    "markers": [
+     "raffica stimata dichiarata (gust_est_1h_ms=23 stazioni, gust_est_3h_ms=23): e' una stima/lower bound, non una raffica misurata; il campo misurato gust_max_* resta separato"
+    ]
+   },
+   "check_summary": {
+    "total": 20,
+    "PASS": 15,
+    "INFO": 2,
+    "WARN": 3,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "snow_metar",
+   "name": "Neve in atto da METAR/SPECI (rete IEM IT__ASOS)",
+   "category": "osservazione_metar",
+   "profile_family": "stazioni_metar",
+   "level": "LIMITATA",
+   "level_order": 2,
+   "level_color": "#7FB3D5",
+   "level_pattern": "pieno chiaro",
+   "status": "OK",
+   "last_update": {
+    "last_data_utc": "2026-12-29T23:01:13Z",
+    "age_min": 8.78,
+    "max_age_min": 45.0,
+    "expected_cadence_min": 10,
+    "time_kind": "emissione (generated_at) + obs_time per stazione"
+   },
+   "source": {
+    "producer_workflow": "stations.yml (step snapshot neve, continue-on-error)",
+    "files": [
+     "data/latest/snow_metar.json"
+    ]
+   },
+   "reasons": [
+    "stazioni fresche: 58/99 (58.6%)"
+   ],
+   "limitations": [
+    "Rete rada di aeroporti: 0 stazioni con neve non significa assenza di neve.",
+    "0 stazioni con neve NON significa assenza di neve: rete IT__ASOS rada (99 stazioni totali, 58 fresche entro 90 min).",
+    "QC wet-bulb (Tw <= 2.5 degC) dichiarato dal produttore; falsi positivi di pianura scartati e contati."
+   ],
+   "metrics": {
+    "age_min": 8.78,
+    "max_age_min": 45.0,
+    "expected_cadence_min": 10,
+    "checks_total": 5,
+    "checks_pass": 5,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 0,
+    "checks_na": 0,
+    "fallback_active": false,
+    "freshness_ratio": 0.1951,
+    "fresh_station_ratio": 0.5859
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "freschezza: eta' principale eta' 8.78 min / limite 45.00 min (rapporto 0.20)",
+     "metrics": {
+      "freshness_ratio": 0.1951,
+      "worst": {
+       "label": "eta' principale",
+       "ratio": 0.1951,
+       "age_min": 8.78,
+       "max_age_min": 45.0
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.1951,
+        "age_min": 8.78,
+        "max_age_min": 45.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "snow_metar.generated_at",
+        "ratio": 0.1951,
+        "age_min": 8.78,
+        "max_age_min": 45.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "completezza non misurata in questo snapshot (nessun controllo di celle nulle/slot nel QC)",
+     "metrics": {}
+    },
+    "coverage": {
+     "applicable": true,
+     "level": "LIMITATA",
+     "status": "misurata",
+     "reason": "stazioni fresche: 58/99 (58.6%)",
+     "metrics": {
+      "fresh_stations": 58,
+      "total_stations": 99,
+      "fresh_station_ratio": 0.5859
+     }
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "qualita' della sorgente (range di plausibilita') non misurata in questo snapshot",
+     "metrics": {}
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (1 controlli schema, 5 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 1,
+      "checks_total": 5
+     }
+    },
+    "continuity": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "continuita' non misurata in questo snapshot (nessuna serie/slot con buchi misurabili nel QC)",
+     "metrics": {}
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "2 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 2
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun fallback attivo",
+     "metrics": {
+      "fallback_active": false
+     }
+    }
+   },
+   "caps": [],
+   "fallback": {
+    "policy": "Lo step e' continue-on-error: se IEM fallisce lo script esce 2 senza toccare il file e publish_stations salta il file; resta l'ultimo snapshot valido con il suo generated_at.",
+    "marker_field": "assente (solo generated_at)",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 5,
+    "PASS": 5,
+    "INFO": 0,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "radar_engine_dpc",
+   "name": "Radar DPC - motore (VMI/VIL/ETM/CAPPI, tracking, strutture)",
+   "category": "radar",
+   "profile_family": "radar",
+   "level": "LIMITATA",
+   "level_order": 2,
+   "level_color": "#7FB3D5",
+   "level_pattern": "pieno chiaro",
+   "status": "OK",
+   "last_update": {
+    "last_data_utc": "2026-12-29T23:06:35Z",
+    "age_min": 3.42,
+    "max_age_min": 25.0,
+    "expected_cadence_min": 10,
+    "time_kind": "validita' radar (radar_timestamp) + emissione (generated_at)"
+   },
+   "source": {
+    "producer_workflow": "radar-engine.yml (dispatch ops_radar_engine ogni 10 min)",
+    "files": [
+     "data/radar/latest.json",
+     "data/radar/convective_structures.json",
+     "data/radar/tracks.json",
+     "data/radar/storm_tracks.json",
+     "data/radar/storms.geojson",
+     "data/radar/storm_objects.geojson"
+    ]
+   },
+   "reasons": [
+    "fallback/derivazione dichiarata attiva: latest.warnings: volume publish skipped: no CAPPI in this run (ultimo volume valido conservato, non sovrascritto)"
+   ],
+   "limitations": [
+    "Rotazione non misurabile sul mosaico VMI 2D (nessun dato Doppler); SOI e' descrittore strutturale, non severita'.",
+    "Convective structures: rotation_measurable=false (no_radial_velocity_in_dpc_2d_mosaic); SOI e' descrittore strutturale, non una probabilita' ne' una diagnosi di supercella."
+   ],
+   "metrics": {
+    "age_min": 3.42,
+    "max_age_min": 25.0,
+    "expected_cadence_min": 10,
+    "checks_total": 13,
+    "checks_pass": 12,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 1,
+    "checks_na": 0,
+    "fallback_active": true,
+    "freshness_ratio": 0.5
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "freschezza: freshness.radar_timestamp eta' 15.00 min / limite 30.00 min (rapporto 0.50)",
+     "metrics": {
+      "freshness_ratio": 0.5,
+      "worst": {
+       "label": "freshness.radar_timestamp",
+       "field": "latest.radar_timestamp",
+       "ratio": 0.5,
+       "age_min": 15.0,
+       "max_age_min": 30.0
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.1368,
+        "age_min": 3.42,
+        "max_age_min": 25.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "latest.generated_at",
+        "ratio": 0.1368,
+        "age_min": 3.42,
+        "max_age_min": 25.0
+       },
+       {
+        "label": "freshness.radar_timestamp",
+        "field": "latest.radar_timestamp",
+        "ratio": 0.5,
+        "age_min": 15.0,
+        "max_age_min": 30.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "completezza non misurata in questo snapshot (nessun controllo di celle nulle/slot nel QC)",
+     "metrics": {}
+    },
+    "coverage": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "copertura non misurata in questo snapshot (nessun controllo spaziale/rete nel QC)",
+     "metrics": {}
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "qualita' della sorgente (range di plausibilita') non misurata in questo snapshot",
+     "metrics": {}
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (3 controlli schema, 13 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 3,
+      "checks_total": 13
+     }
+    },
+    "continuity": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "continuita' non misurata in questo snapshot (nessuna serie/slot con buchi misurabili nel QC)",
+     "metrics": {}
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "7 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 7
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "LIMITATA",
+     "status": "misurata",
+     "reason": "fallback/derivazione dichiarata attiva: latest.warnings: volume publish skipped: no CAPPI in this run (ultimo volume valido conservato, non sovrascritto)",
+     "metrics": {
+      "fallback_active": true,
+      "fallback_markers": [
+       "latest.warnings: volume publish skipped: no CAPPI in this run (ultimo volume valido conservato, non sovrascritto)"
+      ]
+     }
+    }
+   },
+   "caps": [],
+   "fallback": {
+    "policy": "Se il fetch del volume/CAPPI fallisce il run degrada (warnings) e conserva l'ultimo volume valido; il salto volume e' dichiarato in latest.warnings ('ultimo volume valido conservato, non sovrascritto').",
+    "marker_field": "parziale: latest.warnings (es. volume conservato); nessun flag per il singolo file",
+    "active": true,
+    "markers": [
+     "latest.warnings: volume publish skipped: no CAPPI in this run (ultimo volume valido conservato, non sovrascritto)"
+    ]
+   },
+   "check_summary": {
+    "total": 13,
+    "PASS": 12,
+    "INFO": 1,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "radar_availability_opera",
+   "name": "Disponibilita' radar OPERA VRADH/SCAN (tabella siti)",
+   "category": "radar",
+   "profile_family": "radar_disponibilita",
+   "level": "LIMITATA",
+   "level_order": 2,
+   "level_color": "#7FB3D5",
+   "level_pattern": "pieno chiaro",
+   "status": "OK",
+   "last_update": {
+    "last_data_utc": "2026-12-29T22:42:17Z",
+    "age_min": 27.72,
+    "max_age_min": 75.0,
+    "expected_cadence_min": 30,
+    "time_kind": "emissione (generated_at)"
+   },
+   "source": {
+    "producer_workflow": "radar-availability.yml (schedule */30)",
+    "files": [
+     "data/radar/radar_availability.json"
+    ]
+   },
+   "reasons": [
+    "disponibilita' siti radar: 24/30 utilizzabili (80.0%), 0 ok (0.0%), 24 partial, 6 unavailable"
+   ],
+   "limitations": [
+    "24/30 siti partial e 6 unavailable sono la copertura reale misurata, non un difetto del file.",
+    "Tabella di disponibilita' VRADH/OPERA, non un prodotto radar: 24 partial e 6 unavailable su 30 siti sono la fotografia della copertura, non un errore del motore."
+   ],
+   "metrics": {
+    "age_min": 27.72,
+    "max_age_min": 75.0,
+    "expected_cadence_min": 30,
+    "checks_total": 4,
+    "checks_pass": 3,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 1,
+    "checks_na": 0,
+    "fallback_active": false,
+    "freshness_ratio": 0.3696,
+    "radar_usable_ratio": 0.8,
+    "radar_ok_ratio": 0.0
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "freschezza: eta' principale eta' 27.72 min / limite 75.00 min (rapporto 0.37)",
+     "metrics": {
+      "freshness_ratio": 0.3696,
+      "worst": {
+       "label": "eta' principale",
+       "ratio": 0.3696,
+       "age_min": 27.72,
+       "max_age_min": 75.0
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.3696,
+        "age_min": 27.72,
+        "max_age_min": 75.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "radar_availability.generated_at",
+        "ratio": 0.3696,
+        "age_min": 27.72,
+        "max_age_min": 75.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "completezza non misurata in questo snapshot (nessun controllo di celle nulle/slot nel QC)",
+     "metrics": {}
+    },
+    "coverage": {
+     "applicable": true,
+     "level": "LIMITATA",
+     "status": "misurata",
+     "reason": "disponibilita' siti radar: 24/30 utilizzabili (80.0%), 0 ok (0.0%), 24 partial, 6 unavailable",
+     "metrics": {
+      "radar_sites_total": 30,
+      "radar_sites_ok": 0,
+      "radar_sites_partial": 24,
+      "radar_sites_unavailable": 6,
+      "radar_usable_ratio": 0.8,
+      "radar_ok_ratio": 0.0
+     }
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "qualita' della sorgente (range di plausibilita') non misurata in questo snapshot",
+     "metrics": {}
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (0 controlli schema, 4 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 0,
+      "checks_total": 4
+     }
+    },
+    "continuity": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "continuita' non misurata in questo snapshot (nessuna serie/slot con buchi misurabili nel QC)",
+     "metrics": {}
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "2 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 2
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun fallback attivo",
+     "metrics": {
+      "fallback_active": false
+     }
+    }
+   },
+   "caps": [],
+   "fallback": {
+    "policy": "Tabella di disponibilita' calcolata da S3/ORD; campi non disponibili = null con null_reason. Se il run fallisce resta l'ultima tabella valida.",
+    "marker_field": "assente",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 4,
+    "PASS": 3,
+    "INFO": 1,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "radar_nowcast",
+   "name": "Nowcast SRI (campi 5-180 min) + verifica operativa",
+   "category": "nowcast",
+   "profile_family": "nowcast",
+   "level": "BUONA",
+   "level_order": 1,
+   "level_color": "#2E86C1",
+   "level_pattern": "pieno",
+   "status": "OK",
+   "last_update": {
+    "last_data_utc": "2026-12-29T23:04:16Z",
+    "age_min": 5.73,
+    "max_age_min": 20.0,
+    "expected_cadence_min": 5,
+    "time_kind": "validita' slot SRI (source_slot) + emissione (generated_at)"
+   },
+   "source": {
+    "producer_workflow": "nowcast-frame.yml (5 min) + nowcast-verify.yml (10 min)",
+    "files": [
+     "data/radar/nowcast.json",
+     "data/radar/nowcast_reliability_live.json",
+     "data/radar/nowcast_verification.json"
+    ]
+   },
+   "reasons": [
+    "freschezza: freshness.source_slot eta' 15.00 min / limite 25.00 min (rapporto 0.60)",
+    "tetto verifica operativa non indipendente (confronto con SRI della stessa fonte); lead oltre 15/30/60 min non ufficiali"
+   ],
+   "limitations": [
+    "La verifica operativa confronta il nowcast con SRI osservato (stessa fonte radar), non con osservazioni indipendenti al suolo.",
+    "Nowcast = campi SRI DPC stimati via optical flow; la verifica operativa confronta il nowcast con SRI osservato e non e' una validazione indipendente al suolo.",
+    "lead ufficiali 15/30/60 min; gli altri lead sono sperimentali/non ufficiali (campo official nel JSON)."
+   ],
+   "metrics": {
+    "age_min": 5.73,
+    "max_age_min": 20.0,
+    "expected_cadence_min": 5,
+    "checks_total": 15,
+    "checks_pass": 13,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 2,
+    "checks_na": 0,
+    "fallback_active": false,
+    "freshness_ratio": 0.6
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "BUONA",
+     "status": "misurata",
+     "reason": "freschezza: freshness.source_slot eta' 15.00 min / limite 25.00 min (rapporto 0.60)",
+     "metrics": {
+      "freshness_ratio": 0.6,
+      "worst": {
+       "label": "freshness.source_slot",
+       "field": "nowcast.source_slot",
+       "ratio": 0.6,
+       "age_min": 15.0,
+       "max_age_min": 25.0
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.2865,
+        "age_min": 5.73,
+        "max_age_min": 20.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "nowcast.generated_at",
+        "ratio": 0.2865,
+        "age_min": 5.73,
+        "max_age_min": 20.0
+       },
+       {
+        "label": "freshness.source_slot",
+        "field": "nowcast.source_slot",
+        "ratio": 0.6,
+        "age_min": 15.0,
+        "max_age_min": 25.0
+       },
+       {
+        "label": "freshness.reliability_live",
+        "field": "nowcast_reliability_live.generated_at",
+        "ratio": 0.3677,
+        "age_min": 11.03,
+        "max_age_min": 30.0
+       },
+       {
+        "label": "freshness.verification",
+        "field": "nowcast_verification.generated_at",
+        "ratio": 0.3677,
+        "age_min": 11.03,
+        "max_age_min": 30.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "completezza non misurata in questo snapshot (nessun controllo di celle nulle/slot nel QC)",
+     "metrics": {}
+    },
+    "coverage": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "copertura non misurata in questo snapshot (nessun controllo spaziale/rete nel QC)",
+     "metrics": {}
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "qualita' della sorgente (range di plausibilita') non misurata in questo snapshot",
+     "metrics": {}
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (2 controlli schema, 15 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 2,
+      "checks_total": 15
+     }
+    },
+    "continuity": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "continuita' non misurata in questo snapshot (nessuna serie/slot con buchi misurabili nel QC)",
+     "metrics": {}
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "6 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 6
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "unita' dichiarate e coerenti (1 controlli PASS); nessun fallback attivo",
+     "metrics": {
+      "unit_pass": 1,
+      "fallback_active": false
+     }
+    }
+   },
+   "caps": [
+    {
+     "kind": "cap",
+     "id": "profile",
+     "level": "BUONA",
+     "reason": "verifica operativa non indipendente (confronto con SRI della stessa fonte); lead oltre 15/30/60 min non ufficiali"
+    }
+   ],
+   "fallback": {
+    "policy": "Se il nowcast non e' calcolabile il campo available=false con null_reason (nessun campo sostitutivo); la verifica operativa e' un file separato con i propri limiti dichiarati.",
+    "marker_field": "nowcast.available/null_reason",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 15,
+    "PASS": 13,
+    "INFO": 2,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "radar_accumulation",
+   "name": "Accumulo radar SRT1 1 h + validazione vs centraline",
+   "category": "radar",
+   "profile_family": "radar",
+   "level": "BUONA",
+   "level_order": 1,
+   "level_color": "#2E86C1",
+   "level_pattern": "pieno",
+   "status": "OK",
+   "last_update": {
+    "last_data_utc": "2026-12-29T23:06:47Z",
+    "age_min": 3.22,
+    "max_age_min": 25.0,
+    "expected_cadence_min": 10,
+    "time_kind": "validita' SRT1 (fetch.valid_time) + emissione (generated_at)"
+   },
+   "source": {
+    "producer_workflow": "radar-engine.yml (step accumulo)",
+    "files": [
+     "data/radar/accumulation.json",
+     "data/radar/accumulation_validation.json"
+    ]
+   },
+   "reasons": [
+    "tetto SRT1 e' una stima radar con integrazione a terra; la validazione interna non e' indipendente"
+   ],
+   "limitations": [
+    "SRT1 e' una cumulata radar DPC (stima) con integrazione a terra; la validazione interna non e' indipendente.",
+    "SRT1 e' una cumulata radar DPC (stima) integrata con rete a terra; la validazione interna confronta 200 stazioni campionate, non e' validazione indipendente."
+   ],
+   "metrics": {
+    "age_min": 3.22,
+    "max_age_min": 25.0,
+    "expected_cadence_min": 10,
+    "checks_total": 8,
+    "checks_pass": 8,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 0,
+    "checks_na": 0,
+    "fallback_active": false,
+    "freshness_ratio": 0.5
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "freschezza: freshness.valid_time eta' 15.00 min / limite 30.00 min (rapporto 0.50)",
+     "metrics": {
+      "freshness_ratio": 0.5,
+      "worst": {
+       "label": "freshness.valid_time",
+       "field": "accumulation.valid_time",
+       "ratio": 0.5,
+       "age_min": 15.0,
+       "max_age_min": 30.0
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.1288,
+        "age_min": 3.22,
+        "max_age_min": 25.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "accumulation.generated_at",
+        "ratio": 0.1288,
+        "age_min": 3.22,
+        "max_age_min": 25.0
+       },
+       {
+        "label": "freshness.valid_time",
+        "field": "accumulation.valid_time",
+        "ratio": 0.5,
+        "age_min": 15.0,
+        "max_age_min": 30.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "completezza non misurata in questo snapshot (nessun controllo di celle nulle/slot nel QC)",
+     "metrics": {}
+    },
+    "coverage": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "copertura non misurata in questo snapshot (nessun controllo spaziale/rete nel QC)",
+     "metrics": {}
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "dichiarata_non_valutata",
+     "reason": "risoluzione dichiarata dal check coherence.grid_and_units (griglia 1200x1400): esposta per trasparenza, non usata per il livello (nessuna soglia scientifica di confronto fra prodotti diversi)",
+     "metrics": {
+      "declared": "griglia 1200x1400",
+      "from_check": "coherence.grid_and_units"
+     }
+    },
+    "source_quality": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "qualita' della sorgente (range di plausibilita') non misurata in questo snapshot",
+     "metrics": {}
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (1 controlli schema, 8 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 1,
+      "checks_total": 8
+     }
+    },
+    "continuity": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "continuita' non misurata in questo snapshot (nessuna serie/slot con buchi misurabili nel QC)",
+     "metrics": {}
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "5 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 5
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun fallback attivo",
+     "metrics": {
+      "fallback_active": false
+     }
+    }
+   },
+   "caps": [
+    {
+     "kind": "cap",
+     "id": "profile",
+     "level": "BUONA",
+     "reason": "SRT1 e' una stima radar con integrazione a terra; la validazione interna non e' indipendente"
+    }
+   ],
+   "fallback": {
+    "policy": "Il fetch SRT1 dichiara requested_slot/actual_slot/fallback_steps/tried_slots: un fallback allo slot precedente e' visibile in fetch.fallback_steps; la validazione interna usa al massimo 200 stazioni.",
+    "marker_field": "fetch.fallback_steps / tried_slots",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 8,
+    "PASS": 8,
+    "INFO": 0,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "radar_derived_products",
+   "name": "Prodotti derivati radar: pioggia intensa e neve stimata",
+   "category": "radar",
+   "profile_family": "radar_derivati",
+   "level": "LIMITATA",
+   "level_order": 2,
+   "level_color": "#7FB3D5",
+   "level_pattern": "pieno chiaro",
+   "status": "OK",
+   "last_update": {
+    "last_data_utc": "2026-12-29T23:06:35Z",
+    "age_min": 3.42,
+    "max_age_min": 25.0,
+    "expected_cadence_min": 10,
+    "time_kind": "validita' slot SRI/TEMP + emissione (generated_at)"
+   },
+   "source": {
+    "producer_workflow": "radar-engine.yml (step rain_intense e snow_estimate)",
+    "files": [
+     "data/radar/rain_intense.json",
+     "data/radar/snow_est.json",
+     "data/radar/snow_est.webp"
+    ]
+   },
+   "reasons": [
+    "snow_est: semantica TEMP DPC (~2 km) non confermata dalla documentazione (semantics_confirmed=false), dichiarato nel file; fallback/derivazione dichiarata attiva: rain_intense.fetch_source=fetch_frames_fallback: frame radar ottenuti via fallback dichiarato",
+    "tetto stime sperimentali (rain_intense, snow_est) con soglie ingegneristiche non validate sull'Italia; snow_est usa TEMP con semantica non confermata"
+   ],
+   "limitations": [
+    "rain_intense e snow_est sono stime sperimentali con soglie ingegneristiche non validate sull'Italia.",
+    "snow_est usa TEMP DPC (~2 km) con semantica NON confermata (0=riempimento/mare, -99999=nodata): e' una STIMA, non osservazione.",
+    "rain_intense e snow_est sono STIME (etichetta e disclaimer nel file), non osservazioni; la soglia 30 mm/h e' una scelta ingegneristica non calibrata."
+   ],
+   "metrics": {
+    "age_min": 3.42,
+    "max_age_min": 25.0,
+    "expected_cadence_min": 10,
+    "checks_total": 14,
+    "checks_pass": 12,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 2,
+    "checks_na": 0,
+    "fallback_active": true,
+    "freshness_ratio": 0.7778
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "BUONA",
+     "status": "misurata",
+     "reason": "freschezza: freshness.snow_temp_slot eta' 70.00 min / limite 90.00 min (rapporto 0.78)",
+     "metrics": {
+      "freshness_ratio": 0.7778,
+      "worst": {
+       "label": "freshness.snow_temp_slot",
+       "field": "snow_est.temp_slot_iso",
+       "ratio": 0.7778,
+       "age_min": 70.0,
+       "max_age_min": 90.0
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.1368,
+        "age_min": 3.42,
+        "max_age_min": 25.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "rain_intense.generated_at",
+        "ratio": 0.1368,
+        "age_min": 3.42,
+        "max_age_min": 25.0
+       },
+       {
+        "label": "freshness.rain_slot",
+        "field": "rain_intense.slot_iso",
+        "ratio": 0.5,
+        "age_min": 15.0,
+        "max_age_min": 30.0
+       },
+       {
+        "label": "freshness.snow_generated",
+        "field": "snow_est.generated_at",
+        "ratio": 0.1272,
+        "age_min": 3.18,
+        "max_age_min": 25.0
+       },
+       {
+        "label": "freshness.snow_radar_slot",
+        "field": "snow_est.radar_slot_iso",
+        "ratio": 0.5,
+        "age_min": 15.0,
+        "max_age_min": 30.0
+       },
+       {
+        "label": "freshness.snow_temp_slot",
+        "field": "snow_est.temp_slot_iso",
+        "ratio": 0.7778,
+        "age_min": 70.0,
+        "max_age_min": 90.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "completezza non misurata in questo snapshot (nessun controllo di celle nulle/slot nel QC)",
+     "metrics": {}
+    },
+    "coverage": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "copertura non misurata in questo snapshot (nessun controllo spaziale/rete nel QC)",
+     "metrics": {}
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "qualita' della sorgente (range di plausibilita') non misurata in questo snapshot",
+     "metrics": {}
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (2 controlli schema, 14 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 2,
+      "checks_total": 14
+     }
+    },
+    "continuity": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "continuita' non misurata in questo snapshot (nessuna serie/slot con buchi misurabili nel QC)",
+     "metrics": {}
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "3 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 3
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "LIMITATA",
+     "status": "misurata",
+     "reason": "snow_est: semantica TEMP DPC (~2 km) non confermata dalla documentazione (semantics_confirmed=false), dichiarato nel file; fallback/derivazione dichiarata attiva: rain_intense.fetch_source=fetch_frames_fallback: frame radar ottenuti via fallback dichiarato",
+     "metrics": {
+      "fallback_active": true,
+      "fallback_markers": [
+       "rain_intense.fetch_source=fetch_frames_fallback: frame radar ottenuti via fallback dichiarato"
+      ]
+     }
+    }
+   },
+   "caps": [
+    {
+     "kind": "cap",
+     "id": "profile",
+     "level": "LIMITATA",
+     "reason": "stime sperimentali (rain_intense, snow_est) con soglie ingegneristiche non validate sull'Italia; snow_est usa TEMP con semantica non confermata"
+    }
+   ],
+   "fallback": {
+    "policy": "rain_intense dichiara fetch_source (es. fetch_frames_fallback); snow_est dichiara available/null_reason e semantics_confirmed=false per TEMP DPC. Tutti i prodotti sono etichettati STIMA, non osservazione.",
+    "marker_field": "rain_intense.fetch_source; snow_est.available/null_reason; semantics_confirmed",
+    "active": true,
+    "markers": [
+     "rain_intense.fetch_source=fetch_frames_fallback: frame radar ottenuti via fallback dichiarato"
+    ]
+   },
+   "check_summary": {
+    "total": 14,
+    "PASS": 12,
+    "INFO": 2,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "satellite_engine",
+   "name": "Satellite (finestra rolling 7 sorgenti x 25 slot, branch satellite-cache)",
+   "category": "satellite",
+   "profile_family": "satellite",
+   "level": "LIMITATA",
+   "level_order": 2,
+   "level_color": "#7FB3D5",
+   "level_pattern": "pieno chiaro",
+   "status": "DEGRADED",
+   "last_update": {
+    "last_data_utc": "2026-12-29T23:06:05Z",
+    "age_min": 3.92,
+    "max_age_min": 25.0,
+    "expected_cadence_min": 10,
+    "time_kind": "validita' slot satellite (manifest.slot) + emissione (manifest.generated_at)"
+   },
+   "source": {
+    "producer_workflow": "satellite-engine.yml (dispatch ops_satellite_engine ogni 10 min)",
+    "files": [
+     "satellite-cache:satellite/manifest.json"
+    ]
+   },
+   "reasons": [
+    "anomalie fisiche su 1 controlli WARN (afa.no_signal_identical_frames): quota massima anomalie 100.000%"
+   ],
+   "limitations": [
+    "Senza --satellite-manifest la sorgente e' NOT_COLLECTED: il repository main non contiene i dati satellite.",
+    "I frame satellite vivono sul branch orphan satellite-cache (7 sorgenti x 25 slot). Questo audit valuta il manifest scaricato dal branch; in un checkout solo-main la sorgente resta NOT_COLLECTED.",
+    "AFA (fulmini) nell'ultima finestra: 25/25 frame identici (sha256 unico, 2368 byte, active_pixels=0, has_signal=false, served_iso=null). Non e' possibile distinguere assenza di fulmini da risposta vuota del WMS dal solo manifest: segnalato WARN."
+   ],
+   "metrics": {
+    "age_min": 3.92,
+    "max_age_min": 25.0,
+    "expected_cadence_min": 10,
+    "checks_total": 7,
+    "checks_pass": 6,
+    "checks_warn": 1,
+    "checks_fail": 0,
+    "checks_info": 0,
+    "checks_na": 0,
+    "fallback_active": false,
+    "freshness_ratio": 0.7143,
+    "satellite_sources_present": 7,
+    "source_quality_max_warn_share": 1.0,
+    "source_quality_extreme_flagged": 0,
+    "source_quality_n_numeric": 0
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "BUONA",
+     "status": "misurata",
+     "reason": "freschezza: freshness.slot eta' 25.00 min / limite 35.00 min (rapporto 0.71)",
+     "metrics": {
+      "freshness_ratio": 0.7143,
+      "worst": {
+       "label": "freshness.slot",
+       "field": "satellite.slot",
+       "ratio": 0.7143,
+       "age_min": 25.0,
+       "max_age_min": 35.0
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.1568,
+        "age_min": 3.92,
+        "max_age_min": 25.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "satellite.generated_at",
+        "ratio": 0.1568,
+        "age_min": 3.92,
+        "max_age_min": 25.0
+       },
+       {
+        "label": "freshness.slot",
+        "field": "satellite.slot",
+        "ratio": 0.7143,
+        "age_min": 25.0,
+        "max_age_min": 35.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "slot completi: 7 sorgenti x 25 slot",
+     "metrics": {
+      "satellite_sources": 7
+     }
+    },
+    "coverage": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "manifest satellite: 7 sorgenti presenti su 7 attese (copertura spaziale delle immagini non valutata)",
+     "metrics": {
+      "satellite_sources_present": 7
+     }
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": true,
+     "level": "LIMITATA",
+     "status": "misurata",
+     "reason": "anomalie fisiche su 1 controlli WARN (afa.no_signal_identical_frames): quota massima anomalie 100.000%",
+     "metrics": {
+      "physical_warn": 1,
+      "warn_ids": [
+       "afa.no_signal_identical_frames"
+      ],
+      "extreme_flagged": 0,
+      "n_numeric": 0,
+      "max_warn_share": 1.0
+     }
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (2 controlli schema, 7 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 2,
+      "checks_total": 7
+     }
+    },
+    "continuity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "continuita' slot satellite: 25 slot x 7 sorgenti allineati all'ultimo slot",
+     "metrics": {
+      "continuity_slots": 25
+     }
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "1 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 1
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun fallback attivo",
+     "metrics": {
+      "fallback_active": false
+     }
+    }
+   },
+   "caps": [],
+   "fallback": {
+    "policy": "I frame sono su branch orphan satellite-cache, non su main. Il motore salta gli slot WMS falliti e conserva i precedenti; un frame assente non compare nell'elenco (nessun campo di fallback per frame). AFA ha 1 GET senza retry.",
+    "marker_field": "assente (slot mancanti = assenza nella lista)",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 7,
+    "PASS": 6,
+    "INFO": 0,
+    "WARN": 1,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "marine_forecast",
+   "name": "Mare - previsioni onde/venti (Open-Meteo Marine, 64 punti)",
+   "category": "mare",
+   "profile_family": "mare",
+   "level": "OTTIMA",
+   "level_order": 0,
+   "level_color": "#1B4F72",
+   "level_pattern": "pieno",
+   "status": "OK",
+   "last_update": {
+    "last_data_utc": "2026-12-29T19:48:03Z",
+    "age_min": 201.95,
+    "max_age_min": 420.0,
+    "expected_cadence_min": 360,
+    "time_kind": "emissione (generated_at) + validita' (time_start/time_end)"
+   },
+   "source": {
+    "producer_workflow": "marine.yml (schedule 17 */6 + dispatch)",
+    "files": [
+     "data/latest/marine.json",
+     "data/latest/marine_summary.json",
+     "data/latest/marine_points.json"
+    ]
+   },
+   "reasons": [
+    "freschezza: eta' principale eta' 201.95 min / limite 420.00 min (rapporto 0.48)",
+    "coherence.marine_series: 0 celle nulle su 118272 (0.00%)",
+    "spatial.marine: 64 elementi validi nel bbox, 0 anomalie (0.000%)",
+    "controlli fisici PASS (12 campi, nessun estremo segnalato)",
+    "nessun FAIL strutturale (1 controlli schema, 23 controlli totali)",
+    "continuita' finestra: time_start -> time_end = 167 h (168 ore orarie)",
+    "7 controlli temporali/coerenza PASS",
+    "unita' dichiarate e coerenti (1 controlli PASS); nessun fallback attivo"
+   ],
+   "limitations": [
+    "Stime da modello marino (best_match MFWAM/SMOC), non osservazioni.",
+    "marine.json e' una stima da modello (Open-Meteo Marine best_match, MFWAM/SMOC), non un'osservazione; soglie mareggiata/forte/estremo = regola ingegneristica dichiarata, non allerta.",
+    "La finestra e' 168 h; la pagina /mare/ usa anche layer WMS MeteoHub (marine_map.json) con orizzonte ~2-4 giorni."
+   ],
+   "metrics": {
+    "age_min": 201.95,
+    "max_age_min": 420.0,
+    "expected_cadence_min": 360,
+    "checks_total": 23,
+    "checks_pass": 23,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 0,
+    "checks_na": 0,
+    "fallback_active": false,
+    "freshness_ratio": 0.4808,
+    "completeness_null_pct": 0.0,
+    "spatial_n": 64,
+    "spatial_anomaly_share": 0.0,
+    "source_quality_extreme_flagged": 0,
+    "source_quality_n_numeric": 118336
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "freschezza: eta' principale eta' 201.95 min / limite 420.00 min (rapporto 0.48)",
+     "metrics": {
+      "freshness_ratio": 0.4808,
+      "worst": {
+       "label": "eta' principale",
+       "ratio": 0.4808,
+       "age_min": 201.95,
+       "max_age_min": 420.0
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.4808,
+        "age_min": 201.95,
+        "max_age_min": 420.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "marine.generated_at",
+        "ratio": 0.4808,
+        "age_min": 201.95,
+        "max_age_min": 420.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "coherence.marine_series: 0 celle nulle su 118272 (0.00%)",
+     "metrics": {
+      "null_pct": 0.0,
+      "cells": 118272,
+      "null_cells": 0
+     }
+    },
+    "coverage": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "spatial.marine: 64 elementi validi nel bbox, 0 anomalie (0.000%)",
+     "metrics": {
+      "spatial_n": 64,
+      "spatial_anomalies": 0,
+      "spatial_anomaly_share": 0.0
+     }
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "controlli fisici PASS (12 campi, nessun estremo segnalato)",
+     "metrics": {
+      "physical_warn": 0,
+      "extreme_flagged": 0,
+      "n_numeric": 118336
+     }
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (1 controlli schema, 23 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 1,
+      "checks_total": 23
+     }
+    },
+    "continuity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "continuita' finestra: time_start -> time_end = 167 h (168 ore orarie)",
+     "metrics": {}
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "7 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 7
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "unita' dichiarate e coerenti (1 controlli PASS); nessun fallback attivo",
+     "metrics": {
+      "unit_pass": 1,
+      "fallback_active": false
+     }
+    }
+   },
+   "caps": [],
+   "fallback": {
+    "policy": "fetch_marine valida con gate (HTTP 200, 64 punti, asse comune, >=95% non nulli, offset <=15 km); su errore esce 2 senza scrivere e resta l'ultimo file valido su main con il suo generated_at. Nessun flag di fallback.",
+    "marker_field": "assente (solo generated_at)",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 23,
+    "PASS": 23,
+    "INFO": 0,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "marine_map_meteohub",
+   "name": "Mare - manifest WMS MeteoHub (WW3 MEDITA, SHYFEM)",
+   "category": "mare",
+   "profile_family": "mare",
+   "level": "OTTIMA",
+   "level_order": 0,
+   "level_color": "#1B4F72",
+   "level_pattern": "pieno",
+   "status": "OK",
+   "last_update": {
+    "last_data_utc": "2026-12-29T19:48:05Z",
+    "age_min": 201.92,
+    "max_age_min": 420.0,
+    "expected_cadence_min": 360,
+    "time_kind": "emissione (generated_at) + elenchi TIME validi"
+   },
+   "source": {
+    "producer_workflow": "marine-map.yml (schedule 41 */6 + workflow_run + dispatch)",
+    "files": [
+     "data/latest/marine_map.json",
+     "data/latest/marine_layers.json"
+    ]
+   },
+   "reasons": [
+    "freschezza: freshness.layers eta' 205.50 min / limite 420.00 min (rapporto 0.49)",
+    "tutti i layer WMS dichiarati sono pronti: marine_map: 5 layer WMS",
+    "nessun FAIL strutturale (0 controlli schema, 12 controlli totali)",
+    "continuita' serie temporali: 5 serie (411 istanti), 0 buchi",
+    "9 controlli temporali/coerenza PASS",
+    "unita' dichiarate e coerenti (1 controlli PASS); nessun fallback attivo"
+   ],
+   "limitations": [
+    "Previsione modello MeteoHub, non osservazione; orizzonte ~2-4 giorni.",
+    "MeteoHub WMS (WW3 MEDITA, SHYFEM) e' una previsione modello; il manifest marine_map.json e' aggiornato 'best effort' (continue-on-error): se la sorgente fallisce resta l'ultimo manifest valido senza flag di fallback, l'eta' e' l'unico indicatore."
+   ],
+   "metrics": {
+    "age_min": 201.92,
+    "max_age_min": 420.0,
+    "expected_cadence_min": 360,
+    "checks_total": 12,
+    "checks_pass": 12,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 0,
+    "checks_na": 0,
+    "fallback_active": false,
+    "freshness_ratio": 0.4893,
+    "continuity_series": 5,
+    "continuity_gaps": 0
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "freschezza: freshness.layers eta' 205.50 min / limite 420.00 min (rapporto 0.49)",
+     "metrics": {
+      "freshness_ratio": 0.4893,
+      "worst": {
+       "label": "freshness.layers",
+       "field": "marine_layers.generated_at",
+       "ratio": 0.4893,
+       "age_min": 205.5,
+       "max_age_min": 420.0
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.4808,
+        "age_min": 201.92,
+        "max_age_min": 420.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "marine_map.generated_at",
+        "ratio": 0.4808,
+        "age_min": 201.92,
+        "max_age_min": 420.0
+       },
+       {
+        "label": "freshness.layers",
+        "field": "marine_layers.generated_at",
+        "ratio": 0.4893,
+        "age_min": 205.5,
+        "max_age_min": 420.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "tutti i layer WMS dichiarati sono pronti: marine_map: 5 layer WMS",
+     "metrics": {
+      "layers": null
+     }
+    },
+    "coverage": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "copertura non misurata in questo snapshot (nessun controllo spaziale/rete nel QC)",
+     "metrics": {}
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "qualita' della sorgente (range di plausibilita') non misurata in questo snapshot",
+     "metrics": {}
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (0 controlli schema, 12 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 0,
+      "checks_total": 12
+     }
+    },
+    "continuity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "continuita' serie temporali: 5 serie (411 istanti), 0 buchi",
+     "metrics": {
+      "continuity_series": 5,
+      "continuity_points": 411,
+      "continuity_gaps": 0,
+      "continuity_check_ids": [
+       "temporal.layer.ww3_hs",
+       "temporal.layer.ww3_t01",
+       "temporal.layer.shyfem_bolam_wl",
+       "temporal.layer.shyfem_ecmwf_wl",
+       "temporal.layer.shyfem_icon_wl"
+      ]
+     }
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "9 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 9
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "unita' dichiarate e coerenti (1 controlli PASS); nessun fallback attivo",
+     "metrics": {
+      "unit_pass": 1,
+      "fallback_active": false
+     }
+    }
+   },
+   "caps": [],
+   "fallback": {
+    "policy": "Step WMS 'best effort' (continue-on-error): se MeteoHub non risponde resta l'ultimo marine_map.json valido con il suo generated_at; lo stato dei gruppi (ready) e' nel file.",
+    "marker_field": "parziale: status.* (ready/non ready); nessun flag per manifest vecchio",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 12,
+    "PASS": 12,
+    "INFO": 0,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "hydro_criticality_dpc",
+   "name": "Criticita' idrogeologica/idraulica/temporali DPC",
+   "category": "criticita",
+   "profile_family": "criticita",
+   "level": "OTTIMA",
+   "level_order": 0,
+   "level_color": "#1B4F72",
+   "level_pattern": "pieno",
+   "status": "OK",
+   "last_update": {
+    "last_data_utc": "2026-12-29T23:01:37Z",
+    "age_min": 8.38,
+    "max_age_min": 1500.0,
+    "expected_cadence_min": 1440,
+    "time_kind": "validita' (valid_date locale) + emissione (generated_at UTC)"
+   },
+   "source": {
+    "producer_workflow": "update-weather-data.yml (job hydro-criticality, --if-stale)",
+    "files": [
+     "data/hydro/criticality.json"
+    ]
+   },
+   "reasons": [
+    "freschezza: eta' principale eta' 8.38 min / limite 1500.00 min (rapporto 0.01)",
+    "zone di criticita': 187 >= minimo 1",
+    "nessun FAIL strutturale (1 controlli schema, 6 controlli totali)",
+    "continuita' bollettino: valid_date presente in available_dates e oggi Europe/Rome",
+    "3 controlli temporali/coerenza PASS",
+    "nessun fallback attivo"
+   ],
+   "limitations": [
+    "Criticita' prevista dal DPC, non allerta MeteoRisk.",
+    "Criticita' PREVISTA dal DPC (bollettino ufficiale, CC BY 4.0): non e' un'allerta emessa da MeteoRisk e non sostituisce i bollettini ufficiali.",
+    "valid_date e' la data locale italiana del bollettino; generated_at e' UTC. Se il produttore non trova il bollettino del giorno imposta stale=true e zones=[] (fallback dichiarato)."
+   ],
+   "metrics": {
+    "age_min": 8.38,
+    "max_age_min": 1500.0,
+    "expected_cadence_min": 1440,
+    "checks_total": 6,
+    "checks_pass": 6,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 0,
+    "checks_na": 0,
+    "fallback_active": false,
+    "freshness_ratio": 0.0056,
+    "coverage_actual": 187
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "freschezza: eta' principale eta' 8.38 min / limite 1500.00 min (rapporto 0.01)",
+     "metrics": {
+      "freshness_ratio": 0.0056,
+      "worst": {
+       "label": "eta' principale",
+       "ratio": 0.0056,
+       "age_min": 8.38,
+       "max_age_min": 1500.0
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.0056,
+        "age_min": 8.38,
+        "max_age_min": 1500.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "criticality.generated_at",
+        "ratio": 0.0056,
+        "age_min": 8.38,
+        "max_age_min": 1500.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "completezza non misurata in questo snapshot (nessun controllo di celle nulle/slot nel QC)",
+     "metrics": {}
+    },
+    "coverage": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "zone di criticita': 187 >= minimo 1",
+     "metrics": {
+      "coverage_actual": 187,
+      "coverage_minimum": 1
+     }
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "qualita' della sorgente (range di plausibilita') non misurata in questo snapshot",
+     "metrics": {}
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (1 controlli schema, 6 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 1,
+      "checks_total": 6
+     }
+    },
+    "continuity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "continuita' bollettino: valid_date presente in available_dates e oggi Europe/Rome",
+     "metrics": {}
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "3 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 3
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun fallback attivo",
+     "metrics": {
+      "fallback_active": false
+     }
+    }
+   },
+   "caps": [],
+   "fallback": {
+    "policy": "Se il bollettino del giorno non e' disponibile il produttore imposta stale=true, stale_reason e zones=[] (fallback dichiarato nel file).",
+    "marker_field": "stale / stale_reason / zones=[]",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 6,
+    "PASS": 6,
+    "INFO": 0,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "climate_teleconnections",
+   "name": "Teleconnessioni NOAA CPC/NCEI e AO/NAO CDAS",
+   "category": "teleconnessioni",
+   "profile_family": "teleconnessioni",
+   "level": "BUONA",
+   "level_order": 1,
+   "level_color": "#2E86C1",
+   "level_pattern": "pieno",
+   "status": "OK",
+   "last_update": {
+    "last_data_utc": "2026-12-29T20:14:45Z",
+    "age_min": 175.25,
+    "max_age_min": 1560.0,
+    "expected_cadence_min": 1440,
+    "time_kind": "emissione (generated_at) + ultima osservazione (last_observation_date/serie)"
+   },
+   "source": {
+    "producer_workflow": "experimental-products.yml (schedule 30 14 * * *) + synoptic/teleconnections",
+    "files": [
+     "data/climate/teleconnections.json",
+     "data/climate/ao_cdas.json",
+     "data/climate/nao_cdas.json"
+    ]
+   },
+   "reasons": [
+    "freschezza: temporal.ao_cdas_observation_lag lag 71.17 h / limite 96.00 h (rapporto 0.74)",
+    "serie parziali dichiarate dalla fonte: 2/24 (8.33%)"
+   ],
+   "limitations": [
+    "Le serie parziali per fonte (tnh, pt) sono dichiarate; NAM 10 hPa non disponibile senza rianalisi autenticata (not_implemented).",
+    "Serie mensili parziali per dichiarazione della fonte (ultimi mesi -99.9): tnh_monthly:partial_latest_months_missing_in_source, pt_monthly:partial_latest_months_missing_in_source. Nessun valore interpolato.",
+    "AO/NAO CDAS: serie OSSERVATE NOAA CPC (non previsione); l'ultima osservazione pubblicata dalla fonte puo' essere indietro di 1-3 giorni (limite 96 h, WARN oltre)."
+   ],
+   "metrics": {
+    "age_min": 175.25,
+    "max_age_min": 1560.0,
+    "expected_cadence_min": 1440,
+    "checks_total": 17,
+    "checks_pass": 16,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 1,
+    "checks_na": 0,
+    "fallback_active": false,
+    "freshness_ratio": 0.7414,
+    "completeness_series": 24,
+    "completeness_partial_series": 2,
+    "completeness_partial_ratio": 0.0833
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "BUONA",
+     "status": "misurata",
+     "reason": "freschezza: temporal.ao_cdas_observation_lag lag 71.17 h / limite 96.00 h (rapporto 0.74)",
+     "metrics": {
+      "freshness_ratio": 0.7414,
+      "worst": {
+       "label": "temporal.ao_cdas_observation_lag",
+       "field": "ao_cdas ultima osservazione",
+       "ratio": 0.7414,
+       "age_hours": 71.17,
+       "max_lag_hours": 96.0
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.1123,
+        "age_min": 175.25,
+        "max_age_min": 1560.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "teleconnections.generated_at",
+        "ratio": 0.1123,
+        "age_min": 175.25,
+        "max_age_min": 1560.0
+       },
+       {
+        "label": "freshness.ao_cdas",
+        "field": "ao_cdas.generated_at",
+        "ratio": 0.0673,
+        "age_min": 105.0,
+        "max_age_min": 1560.0
+       },
+       {
+        "label": "temporal.ao_cdas_observation_lag",
+        "field": "ao_cdas ultima osservazione",
+        "ratio": 0.7414,
+        "age_hours": 71.17,
+        "max_lag_hours": 96.0
+       },
+       {
+        "label": "freshness.nao_cdas",
+        "field": "nao_cdas.generated_at",
+        "ratio": 0.0673,
+        "age_min": 104.98,
+        "max_age_min": 1560.0
+       },
+       {
+        "label": "temporal.nao_cdas_observation_lag",
+        "field": "nao_cdas ultima osservazione",
+        "ratio": 0.7414,
+        "age_hours": 71.17,
+        "max_lag_hours": 96.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": true,
+     "level": "BUONA",
+     "status": "misurata",
+     "reason": "serie parziali dichiarate dalla fonte: 2/24 (8.33%)",
+     "metrics": {
+      "partial_series": 2,
+      "series": 24,
+      "partial_ratio": 0.0833
+     }
+    },
+    "coverage": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "copertura non misurata in questo snapshot (nessun controllo spaziale/rete nel QC)",
+     "metrics": {}
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "qualita' della sorgente (range di plausibilita') non misurata in questo snapshot",
+     "metrics": {}
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (3 controlli schema, 17 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 3,
+      "checks_total": 17
+     }
+    },
+    "continuity": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "continuita' non misurata in questo snapshot (nessuna serie/slot con buchi misurabili nel QC)",
+     "metrics": {}
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "10 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 10
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun fallback attivo",
+     "metrics": {
+      "fallback_active": false
+     }
+    }
+   },
+   "caps": [],
+   "fallback": {
+    "policy": "Sorgenti con buchi/sentinel: i valori mancanti sono omessi o dichiarati (source_status, n_source_missing, null_reason) e mai interpolati. Su fonte non disponibile i builder scrivono status!=ok con null_reason e series=[].",
+    "marker_field": "source_status / null_reason / n_source_missing",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 17,
+    "PASS": 16,
+    "INFO": 1,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "phenomena_events",
+   "name": "Fenomeni (eventi HAIL/VORTEX e badge) - no-op guard",
+   "category": "fenomeni",
+   "profile_family": "fenomeni",
+   "level": "LIMITATA",
+   "level_order": 2,
+   "level_color": "#7FB3D5",
+   "level_pattern": "pieno chiaro",
+   "status": "OK",
+   "last_update": {
+    "last_data_utc": "2026-12-29T19:03:44Z",
+    "age_min": 246.27,
+    "max_age_min": null,
+    "expected_cadence_min": 20,
+    "time_kind": "ultima modifica di contenuto (generated_at) - non heartbeat"
+   },
+   "source": {
+    "producer_workflow": "phenomena-verify.yml (dispatch ops_phenomena_verify ogni 20 min)",
+    "files": [
+     "data/phenomena/events.json",
+     "data/phenomena/badges.json"
+    ]
+   },
+   "reasons": [
+    "tetto tier SUSPECT/CORROBORATED senza verifica esterna (nessuna etichetta VERIFIED senza report esterni)",
+    "tetto freschezza operativa non misurabile dal file: il livello non puo' superare LIMITATA"
+   ],
+   "limitations": [
+    "L'eta' di generated_at/radar_timestamp non misura la freschezza operativa: serve il log delle run. Tier SUSPECT/CORROBORATED, mai VERIFIED senza report esterni.",
+    "No-op guard del produttore: data/phenomena/events.json e badges.json NON vengono riscritti se il contenuto sostanziale non cambia; generated_at e radar_timestamp possono essere vecchi anche con workflow eseguito con successo. Il file non espone un heartbeat.",
+    "Il controllo di freschezza operativa richiede i log/Actions del workflow phenomena-verify; il motore locale non li interroga."
+   ],
+   "metrics": {
+    "age_min": 246.27,
+    "max_age_min": null,
+    "expected_cadence_min": 20,
+    "checks_total": 7,
+    "checks_pass": 4,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 2,
+    "checks_na": 1,
+    "fallback_active": false
+   },
+   "components": {
+    "freshness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurabile",
+     "reason": "freschezza non misurabile dal file (nessun timestamp/limite utilizzabile nel QC)",
+     "metrics": {}
+    },
+    "completeness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "completezza non misurata in questo snapshot (nessun controllo di celle nulle/slot nel QC)",
+     "metrics": {}
+    },
+    "coverage": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "copertura non misurata in questo snapshot (nessun controllo spaziale/rete nel QC)",
+     "metrics": {}
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "qualita' della sorgente (range di plausibilita') non misurata in questo snapshot",
+     "metrics": {}
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (0 controlli schema, 7 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 0,
+      "checks_total": 7
+     }
+    },
+    "continuity": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "continuita' non misurata in questo snapshot (nessuna serie/slot con buchi misurabili nel QC)",
+     "metrics": {}
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "4 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 4
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun fallback attivo",
+     "metrics": {
+      "fallback_active": false
+     }
+    }
+   },
+   "caps": [
+    {
+     "kind": "cap",
+     "id": "profile",
+     "level": "LIMITATA",
+     "reason": "tier SUSPECT/CORROBORATED senza verifica esterna (nessuna etichetta VERIFIED senza report esterni)"
+    },
+    {
+     "kind": "cap",
+     "id": "freshness_non_misurabile",
+     "level": "LIMITATA",
+     "reason": "freschezza operativa non misurabile dal file: il livello non puo' superare LIMITATA"
+    }
+   ],
+   "fallback": {
+    "policy": "Radar degradato -> prune e badges vuoti (nessun badge su dati incompleti); no-op guard: file non riscritto se il contenuto sostanziale non cambia.",
+    "marker_field": "assente: il file non espone un heartbeat ne' un flag di fallback",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 7,
+    "PASS": 4,
+    "INFO": 2,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 1
+   },
+   "noop_guard": true
+  },
+  {
+   "id": "synoptic_surface",
+   "name": "Analisi sinottica (fronti/blocchi, grid 0.25 deg)",
+   "category": "sinottica",
+   "profile_family": "sinottica",
+   "level": "LIMITATA",
+   "level_order": 2,
+   "level_color": "#7FB3D5",
+   "level_pattern": "pieno chiaro",
+   "status": "OK",
+   "last_update": {
+    "last_data_utc": "2026-12-29T20:13:41Z",
+    "age_min": 176.32,
+    "max_age_min": 1560.0,
+    "expected_cadence_min": 1440,
+    "time_kind": "emissione (generated_at) + validita' (valid_time)"
+   },
+   "source": {
+    "producer_workflow": "synoptic.yml (schedule 23 12 * * *)",
+    "files": [
+     "data/radar/synoptic.json"
+    ]
+   },
+   "reasons": [
+    "tetto classificazione euristica fronti/blocchi non validata quantitativamente"
+   ],
+   "limitations": [
+    "Classificazione fronti/blocchi non validata quantitativamente.",
+    "Sinottica giornaliera: la classificazione fronti/blocchi e' un'analisi euristica da singolo valid_time, non validata quantitativamente (vedi limiti nel documento di prodotto)."
+   ],
+   "metrics": {
+    "age_min": 176.32,
+    "max_age_min": 1560.0,
+    "expected_cadence_min": 1440,
+    "checks_total": 6,
+    "checks_pass": 5,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 1,
+    "checks_na": 0,
+    "fallback_active": false,
+    "freshness_ratio": 0.113,
+    "spatial_n": 7,
+    "spatial_anomaly_share": 0.0
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "freschezza: eta' principale eta' 176.32 min / limite 1560.00 min (rapporto 0.11)",
+     "metrics": {
+      "freshness_ratio": 0.113,
+      "worst": {
+       "label": "eta' principale",
+       "ratio": 0.113,
+       "age_min": 176.32,
+       "max_age_min": 1560.0
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.113,
+        "age_min": 176.32,
+        "max_age_min": 1560.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "synoptic.generated_at",
+        "ratio": 0.113,
+        "age_min": 176.32,
+        "max_age_min": 1560.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "completezza non misurata in questo snapshot (nessun controllo di celle nulle/slot nel QC)",
+     "metrics": {}
+    },
+    "coverage": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "spatial.features: 7 elementi validi nel bbox, 0 anomalie (0.000%)",
+     "metrics": {
+      "spatial_n": 7,
+      "spatial_anomalies": 0,
+      "spatial_anomaly_share": 0.0
+     }
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "dichiarata_non_valutata",
+     "reason": "risoluzione dichiarata dal check coherence.grid (griglia 1440x281 a 0.25 gradi): esposta per trasparenza, non usata per il livello (nessuna soglia scientifica di confronto fra prodotti diversi)",
+     "metrics": {
+      "declared": "griglia 1440x281 a 0.25 gradi",
+      "from_check": "coherence.grid"
+     }
+    },
+    "source_quality": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "qualita' della sorgente (range di plausibilita') non misurata in questo snapshot",
+     "metrics": {}
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (1 controlli schema, 6 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 1,
+      "checks_total": 6
+     }
+    },
+    "continuity": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "continuita' non misurata in questo snapshot (nessuna serie/slot con buchi misurabili nel QC)",
+     "metrics": {}
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "2 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 2
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun fallback attivo",
+     "metrics": {
+      "fallback_active": false
+     }
+    }
+   },
+   "caps": [
+    {
+     "kind": "cap",
+     "id": "profile",
+     "level": "LIMITATA",
+     "reason": "classificazione euristica fronti/blocchi non validata quantitativamente"
+    }
+   ],
+   "fallback": {
+    "policy": "Analisi euristica da singolo valid_time; campi mancanti e orizzonte esaurito dichiarati in availability.",
+    "marker_field": "availability.fields_missing / horizon_exhausted",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 6,
+    "PASS": 5,
+    "INFO": 1,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "risk_skill",
+   "name": "Risk skill (verifica operativa rischi per provincia/fascia)",
+   "category": "verifica_rischio",
+   "profile_family": "verifica_rischio",
+   "level": "OTTIMA",
+   "level_order": 0,
+   "level_color": "#1B4F72",
+   "level_pattern": "pieno",
+   "status": "OK",
+   "last_update": {
+    "last_data_utc": "2026-12-29T15:16:11Z",
+    "age_min": 473.82,
+    "max_age_min": 1560.0,
+    "expected_cadence_min": 1440,
+    "time_kind": "emissione (generated_at)"
+   },
+   "source": {
+    "producer_workflow": "risk-verification.yml (schedule 40 22 * * * + 30 6 * * *)",
+    "files": [
+     "data/state/risk_skill.json"
+    ]
+   },
+   "reasons": [
+    "freschezza: eta' principale eta' 473.82 min / limite 1560.00 min (rapporto 0.30)",
+    "nessun FAIL strutturale (1 controlli schema, 4 controlli totali)",
+    "2 controlli temporali/coerenza PASS",
+    "nessun fallback attivo"
+   ],
+   "limitations": [
+    "Skill di verifica operativa, non probabilita' calibrata dell'evento.",
+    "risk_skill.json e' una verifica operativa per (giorno, fascia, provincia, pericolo); non e' una probabilita' calibrata dell'evento. min_cases dichiarato=60."
+   ],
+   "metrics": {
+    "age_min": 473.82,
+    "max_age_min": 1560.0,
+    "expected_cadence_min": 1440,
+    "checks_total": 4,
+    "checks_pass": 4,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 0,
+    "checks_na": 0,
+    "fallback_active": false,
+    "freshness_ratio": 0.3037
+   },
+   "components": {
+    "freshness": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "freschezza: eta' principale eta' 473.82 min / limite 1560.00 min (rapporto 0.30)",
+     "metrics": {
+      "freshness_ratio": 0.3037,
+      "worst": {
+       "label": "eta' principale",
+       "ratio": 0.3037,
+       "age_min": 473.82,
+       "max_age_min": 1560.0
+      },
+      "ratios": [
+       {
+        "label": "eta' principale",
+        "ratio": 0.3037,
+        "age_min": 473.82,
+        "max_age_min": 1560.0
+       },
+       {
+        "label": "freshness.primary",
+        "field": "risk_skill.generated_at",
+        "ratio": 0.3037,
+        "age_min": 473.82,
+        "max_age_min": 1560.0
+       }
+      ]
+     }
+    },
+    "completeness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "completezza non misurata in questo snapshot (nessun controllo di celle nulle/slot nel QC)",
+     "metrics": {}
+    },
+    "coverage": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "copertura non misurata in questo snapshot (nessun controllo spaziale/rete nel QC)",
+     "metrics": {}
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "qualita' della sorgente (range di plausibilita') non misurata in questo snapshot",
+     "metrics": {}
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (1 controlli schema, 4 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 1,
+      "checks_total": 4
+     }
+    },
+    "continuity": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "continuita' non misurata in questo snapshot (nessuna serie/slot con buchi misurabili nel QC)",
+     "metrics": {}
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "2 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 2
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun fallback attivo",
+     "metrics": {
+      "fallback_active": false
+     }
+    }
+   },
+   "caps": [],
+   "fallback": {
+    "policy": "Skill calcolata solo con numerosita' minima dichiarata (min_cases); nessuna probabilita' calibrata.",
+    "marker_field": "assente",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 4,
+    "PASS": 4,
+    "INFO": 0,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "reference_artifacts",
+   "name": "Artefatti di riferimento/statici (validazioni, backtest, sinottica WebP seed)",
+   "category": "riferimento",
+   "profile_family": "riferimento",
+   "level": "BUONA",
+   "level_order": 1,
+   "level_color": "#2E86C1",
+   "level_pattern": "pieno",
+   "status": "REFERENCE",
+   "last_update": {
+    "last_data_utc": "2026-11-10T14:38:24Z",
+    "age_min": null,
+    "max_age_min": null,
+    "expected_cadence_min": null,
+    "time_kind": "data dichiarata nel report (non realtime)"
+   },
+   "source": {
+    "producer_workflow": "report manuali / synoptic / experimental-products (seed su main)",
+    "files": [
+     "data/radar/nowcast_reliability.json",
+     "data/radar/collimation.json",
+     "data/validation/extended_summary.json",
+     "data/syn_webp/index.json",
+     "data/syn_webp/MEASUREMENTS.json"
+    ]
+   },
+   "reasons": [
+    "tetto artefatti statici/datati di riferimento, non un feed operativo"
+   ],
+   "limitations": [
+    "L'eta' non e' valutata: sono report statici, non feed operativi.",
+    "Artefatti di riferimento/statici: l'eta' non e' un indicatore di guasto e non viene valutata (nessuno STALE).",
+    "data/syn_webp su main e' l'input del publisher sul branch orphan fm2-syn-webp (finestra rolling pubblicata dal workflow experimental-products); non e' il feed live.",
+    "nowcast_reliability.json, collimation.json e validation/extended_summary.json sono report datati di validazione/calibrazione, non feed operativi."
+   ],
+   "metrics": {
+    "age_min": null,
+    "max_age_min": null,
+    "expected_cadence_min": null,
+    "checks_total": 7,
+    "checks_pass": 6,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 1,
+    "checks_na": 0,
+    "fallback_active": false
+   },
+   "components": {
+    "freshness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_applicabile",
+     "reason": "non applicabile: artefatto di riferimento/statico (realtime=false)",
+     "metrics": {}
+    },
+    "completeness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "completezza non misurata in questo snapshot (nessun controllo di celle nulle/slot nel QC)",
+     "metrics": {}
+    },
+    "coverage": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "copertura non misurata in questo snapshot (nessun controllo spaziale/rete nel QC)",
+     "metrics": {}
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "qualita' della sorgente (range di plausibilita') non misurata in questo snapshot",
+     "metrics": {}
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (1 controlli schema, 7 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 1,
+      "checks_total": 7
+     }
+    },
+    "continuity": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "continuita' non misurata in questo snapshot (nessuna serie/slot con buchi misurabili nel QC)",
+     "metrics": {}
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "5 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 5
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun fallback attivo",
+     "metrics": {
+      "fallback_active": false
+     }
+    }
+   },
+   "caps": [
+    {
+     "kind": "cap",
+     "id": "profile",
+     "level": "BUONA",
+     "reason": "artefatti statici/datati di riferimento, non un feed operativo"
+    }
+   ],
+   "fallback": {
+    "policy": "Non applicabile: artefatti datati di validazione/riferimento.",
+    "marker_field": "non applicabile",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 7,
+    "PASS": 6,
+    "INFO": 1,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  },
+  {
+   "id": "severe_predictions_register",
+   "name": "Registro predizioni severe (JSONL append-only, rotazione 30 giorni)",
+   "category": "registro",
+   "profile_family": "registro",
+   "level": "BUONA",
+   "level_order": 1,
+   "level_color": "#2E86C1",
+   "level_pattern": "pieno",
+   "status": "REFERENCE",
+   "last_update": {
+    "last_data_utc": "2026-12-28T10:17:48Z",
+    "age_min": 2212.2,
+    "max_age_min": null,
+    "expected_cadence_min": null,
+    "time_kind": "ts dell'ultimo record (non realtime)"
+   },
+   "source": {
+    "producer_workflow": "radar-engine.yml (append su data/state/severe_predictions.jsonl)",
+    "files": [
+     "data/state/severe_predictions.jsonl"
+    ]
+   },
+   "reasons": [
+    "tetto registro append-only materiale per future validazioni, non una verita' di terreno"
+   ],
+   "limitations": [
+    "Registro materiale per future validazioni, non un risultato di validazione ne' una verita' di terreno.",
+    "Registro append-only delle predizioni severe (rotazione 30 giorni): l'assenza di righe recenti puo' riflettere assenza di celle/strutture nel periodo, non un guasto; nessuna etichetta di verita' e' presente.",
+    "Il registro e' materiale per la futura validazione, non un risultato di validazione."
+   ],
+   "metrics": {
+    "age_min": 2212.2,
+    "max_age_min": null,
+    "expected_cadence_min": null,
+    "checks_total": 2,
+    "checks_pass": 1,
+    "checks_warn": 0,
+    "checks_fail": 0,
+    "checks_info": 1,
+    "checks_na": 0,
+    "fallback_active": false,
+    "register_span_days": 28.46
+   },
+   "components": {
+    "freshness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_applicabile",
+     "reason": "non applicabile: artefatto di riferimento/statico (realtime=false)",
+     "metrics": {}
+    },
+    "completeness": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "completezza non misurata in questo snapshot (nessun controllo di celle nulle/slot nel QC)",
+     "metrics": {}
+    },
+    "coverage": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "copertura non misurata in questo snapshot (nessun controllo spaziale/rete nel QC)",
+     "metrics": {}
+    },
+    "resolution": {
+     "applicable": false,
+     "level": null,
+     "status": "non_dichiarata",
+     "reason": "risoluzione non dichiarata nei controlli QC di questo snapshot: non usata per il livello",
+     "metrics": {}
+    },
+    "source_quality": {
+     "applicable": false,
+     "level": null,
+     "status": "non_misurata",
+     "reason": "qualita' della sorgente (range di plausibilita') non misurata in questo snapshot",
+     "metrics": {}
+    },
+    "integrity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun FAIL strutturale (0 controlli schema, 2 controlli totali)",
+     "metrics": {
+      "fail": 0,
+      "schema_checks": 0,
+      "checks_total": 2
+     }
+    },
+    "continuity": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "continuita' registro: 31331 righe valide, arco 28.46 giorni, 0 righe rotte",
+     "metrics": {
+      "register_records": 31331,
+      "register_span_days": 28.46
+     }
+    },
+    "temporal_coherence": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "1 controlli temporali/coerenza PASS",
+     "metrics": {
+      "temporal_pass": 1
+     }
+    },
+    "processing_quality": {
+     "applicable": true,
+     "level": "OTTIMA",
+     "status": "misurata",
+     "reason": "nessun fallback attivo",
+     "metrics": {
+      "fallback_active": false
+     }
+    }
+   },
+   "caps": [
+    {
+     "kind": "cap",
+     "id": "profile",
+     "level": "BUONA",
+     "reason": "registro append-only materiale per future validazioni, non una verita' di terreno"
+    }
+   ],
+   "fallback": {
+    "policy": "Append-only: righe corrotte contate e scartate dal produttore; nessun valore inventato. Nessun fallback.",
+    "marker_field": "non applicabile",
+    "active": false,
+    "markers": []
+   },
+   "check_summary": {
+    "total": 2,
+    "PASS": 1,
+    "INFO": 1,
+    "WARN": 0,
+    "FAIL": 0,
+    "N/A": 0
+   },
+   "noop_guard": false
+  }
+ ]
+}

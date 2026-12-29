@@ -2,8 +2,10 @@
 #
 # Legge gli artefatti pubblicati su main, applica i controlli di
 # scripts/quality/ (temporali, fisici, spaziali, unita', completezza, fallback)
-# e aggiorna docs/DATA_SOURCE_STATUS.json. Non modifica nessun dato e non
-# tocca HTML/VERSION/sw.js/simple/mare.
+# e calcola l'indicatore di affidabilita' del dato (§5). Aggiorna
+# docs/DATA_SOURCE_STATUS.json (con sezione "reliability") e
+# docs/DATA_RELIABILITY_STATUS.json (documento completo). Non modifica nessun
+# dato e non tocca HTML/VERSION/sw.js/simple/mare.
 #
 # Il manifest satellite vive sul branch orphan satellite-cache: viene letto
 # con un fetch superficiale e passato al motore. Se il branch non esiste la
@@ -47,10 +49,10 @@ jobs:
       - name: Installa pytest
         run: python -m pip install --quiet pytest
 
-      - name: Test motore qualita' (nessuna rete)
+      - name: Test motori qualita' e affidabilita' (nessuna rete)
         env:
           PYTHONIOENCODING: utf-8
-        run: python -m pytest scripts/tests/test_quality_engine.py -q --capture=sys
+        run: python -m pytest scripts/tests/test_quality_engine.py scripts/tests/test_reliability_engine.py -q --capture=sys
 
       - name: Recupera il manifest satellite dal branch satellite-cache
         id: satellite
@@ -71,7 +73,7 @@ jobs:
             echo "[INFO] branch satellite-cache assente: sorgente satellite non valutata"
           fi
 
-      - name: Esegui audit qualita' (sola lettura sui dati)
+      - name: Esegui audit qualita' e affidabilita' (sola lettura sui dati)
         id: audit
         env:
           SAT_MANIFEST: ${{ steps.satellite.outputs.manifest }}
@@ -80,7 +82,7 @@ jobs:
           set -euo pipefail
           HEAD_SHA=$(git rev-parse HEAD)
           mkdir -p docs
-          ARGS=(--root . --out docs/DATA_SOURCE_STATUS.json --snapshot-commit "$HEAD_SHA")
+          ARGS=(--root . --out docs/DATA_SOURCE_STATUS.json --reliability-out docs/DATA_RELIABILITY_STATUS.json --snapshot-commit "$HEAD_SHA")
           if [ -n "${SAT_MANIFEST:-}" ] && [ -f "$SAT_MANIFEST" ]; then
             ARGS+=(--satellite-manifest "$SAT_MANIFEST" --satellite-ref "${SAT_REF:-}")
           fi
@@ -94,22 +96,37 @@ jobs:
           assert set(d["summary"]["by_status"]) == {
               "OK", "DEGRADED", "STALE", "INVALID", "MISSING", "REFERENCE", "NOT_COLLECTED"
           }
-          print("gate OK:", d["summary"]["by_status"], "check:", d["summary"]["checks_by_status"])
+          rel = json.load(open("docs/DATA_RELIABILITY_STATUS.json", encoding="utf-8"))
+          assert rel["schema"] == "meteorisk.data_reliability_status/1", rel.get("schema")
+          assert rel["summary"]["sources_total"] == 19, rel["summary"]["sources_total"]
+          assert sum(rel["summary"]["by_level"].values()) == 19
+          assert set(rel["summary"]["by_level"]) == {
+              "OTTIMA", "BUONA", "LIMITATA", "INSUFFICIENTE", "NON DISPONIBILE"
+          }
+          assert d["reliability"]["schema"] == "meteorisk.data_reliability_summary/1"
+          assert d["reliability"]["summary"] == rel["summary"]
+          assert set(d["reliability"]["by_source"]) == {s["id"] for s in rel["sources"]}
+          for s in rel["sources"]:
+              assert s["level"] in rel["summary"]["by_level"]
+              assert s["reasons"]
+              assert d["reliability"]["by_source"][s["id"]]["level"] == s["level"]
+          print("gate OK:", d["summary"]["by_status"], "check:", d["summary"]["checks_by_status"],
+                "affidabilita':", rel["summary"]["by_level"])
           PY
 
-      - name: Commit docs/DATA_SOURCE_STATUS.json (solo se cambiato)
+      - name: Commit docs/DATA_SOURCE_STATUS.json + docs/DATA_RELIABILITY_STATUS.json (solo se cambiati)
         env:
           PYTHONIOENCODING: utf-8
         run: |
           set -euo pipefail
           git config user.name "meteorisk-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add -- docs/DATA_SOURCE_STATUS.json
+          git add -- docs/DATA_SOURCE_STATUS.json docs/DATA_RELIABILITY_STATUS.json
           if git diff --cached --quiet; then
-            echo "[INFO] DATA_SOURCE_STATUS.json invariato: nessun commit"
+            echo "[INFO] DATA_SOURCE_STATUS.json + DATA_RELIABILITY_STATUS.json invariati: nessun commit"
             exit 0
           fi
-          git commit -m "chore(quality): aggiorna DATA_SOURCE_STATUS.json (audit sorgenti, sola lettura)"
+          git commit -m "chore(quality): aggiorna stato sorgenti + indicatore affidabilita' (sola lettura)"
           for attempt in 1 2 3 4 5; do
             git rebase --abort 2>/dev/null || true
             if git pull --rebase --autostash -X theirs origin main && git push origin main; then

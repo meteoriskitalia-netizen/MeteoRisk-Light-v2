@@ -618,7 +618,8 @@ def eval_snow_metar(ctx: Context, spec: SourceSpec) -> dict:
     ch.append(C.from_bool("coherence.counts", "coherence",
                           ok_ints and total >= fresh >= 0 and snow == pure + mixed and snow <= fresh,
                           "conteggi coerenti: totali=%s fresche=%s neve=%s (%s+%s) scartate_qc=%s" % (total, fresh, snow, pure, mixed, rej),
-                          "conteggi incoerenti: %s" % {"total": total, "fresh": fresh, "snow": snow, "pure": pure, "mixed": mixed, "rejected": rej}))
+                          "conteggi incoerenti: %s" % {"total": total, "fresh": fresh, "snow": snow, "pure": pure, "mixed": mixed, "rejected": rej},
+                          total=total, fresh=fresh, snow=snow, pure=pure, mixed=mixed, rejected_qc=rej))
     ch.append(C.from_bool("coherence.snow_lists", "coherence",
                           len(doc.get("stations") or []) == (snow or 0) and len(doc.get("qc_rejected") or []) == (rej or 0),
                           "liste stations/qc_rejected coerenti con i conteggi",

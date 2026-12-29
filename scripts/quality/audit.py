@@ -30,6 +30,7 @@ from typing import Any
 
 from . import checks as C
 from . import catalog
+from . import reliability
 from .temporal import parse_timestamp
 
 
@@ -42,6 +43,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--out",
         default="docs/DATA_SOURCE_STATUS.json",
         help="file JSON di output (default: docs/DATA_SOURCE_STATUS.json)",
+    )
+    parser.add_argument(
+        "--reliability-out",
+        default=None,
+        help="file JSON del documento completo di affidabilita' (es. docs/DATA_RELIABILITY_STATUS.json; opzionale)",
     )
     parser.add_argument(
         "--now",
@@ -78,6 +84,16 @@ def _resolve_now(raw: str | None) -> dt.datetime:
     return parsed
 
 
+def _write_json(path: str, doc: dict) -> None:
+    abs_out = os.path.abspath(path)
+    os.makedirs(os.path.dirname(abs_out), exist_ok=True)
+    tmp = abs_out + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(doc, handle, ensure_ascii=False, indent=1, allow_nan=False)
+        handle.write("\n")
+    os.replace(tmp, abs_out)
+
+
 def run_audit(
     root: str,
     *,
@@ -86,8 +102,9 @@ def run_audit(
     satellite_manifest: str | None = None,
     satellite_ref: str | None = None,
     snapshot_meta: dict[str, Any] | None = None,
+    reliability_out_path: str | None = None,
 ) -> dict:
-    """Esegue l'audit, opzionalmente scrive il JSON e ritorna il documento."""
+    """Esegue l'audit, opzionalmente scrive i JSON e ritorna il documento."""
     ctx = catalog.Context(
         root,
         now,
@@ -98,14 +115,20 @@ def run_audit(
     sources = catalog.evaluate_all(ctx)
     doc = catalog.build_status_document(ctx, sources)
     doc["snapshot"].setdefault("sources", len(catalog.SOURCES))
+    # Indicatore di affidabilita' (§5): sezione compatta nello status QC e,
+    # opzionalmente, documento completo separato. Stesso codice, stessi dati.
+    rel_doc = reliability.build_reliability_document(doc)
+    doc["reliability"] = reliability.build_status_section(rel_doc)
     if out_path:
         abs_out = out_path if os.path.isabs(out_path) else os.path.join(os.path.abspath(root), out_path)
-        os.makedirs(os.path.dirname(abs_out), exist_ok=True)
-        tmp = abs_out + ".tmp"
-        with open(tmp, "w", encoding="utf-8", newline="\n") as handle:
-            json.dump(doc, handle, ensure_ascii=False, indent=1)
-            handle.write("\n")
-        os.replace(tmp, abs_out)
+        _write_json(abs_out, doc)
+    if reliability_out_path:
+        abs_rel = (
+            reliability_out_path
+            if os.path.isabs(reliability_out_path)
+            else os.path.join(os.path.abspath(root), reliability_out_path)
+        )
+        _write_json(abs_rel, rel_doc)
     return doc
 
 
@@ -124,6 +147,19 @@ def _summary_lines(doc: dict) -> list[str]:
             doc["summary"]["checks_by_status"].get("N/A", 0),
         )
     )
+    rel = doc.get("reliability") or {}
+    rel_summary = (rel.get("summary") or {}).get("by_level") or {}
+    if rel_summary:
+        lines.append(
+            "  AFFIDABILITA': OTTIMA=%d BUONA=%d LIMITATA=%d INSUFFICIENTE=%d NON_DISPONIBILE=%d"
+            % (
+                rel_summary.get("OTTIMA", 0),
+                rel_summary.get("BUONA", 0),
+                rel_summary.get("LIMITATA", 0),
+                rel_summary.get("INSUFFICIENTE", 0),
+                rel_summary.get("NON DISPONIBILE", 0),
+            )
+        )
     for src in doc["sources"]:
         cs = src["check_summary"]
         age = src.get("age_min")
@@ -163,6 +199,9 @@ def main(argv: list[str] | None = None) -> int:
     out_path = args.out
     if out_path and not os.path.isabs(out_path):
         out_path = os.path.join(root, out_path)
+    reliability_out_path = args.reliability_out
+    if reliability_out_path and not os.path.isabs(reliability_out_path):
+        reliability_out_path = os.path.join(root, reliability_out_path)
     try:
         doc = run_audit(
             root,
@@ -171,6 +210,7 @@ def main(argv: list[str] | None = None) -> int:
             satellite_manifest=args.satellite_manifest,
             satellite_ref=args.satellite_ref,
             snapshot_meta=snapshot,
+            reliability_out_path=reliability_out_path,
         )
     except Exception as exc:  # pragma: no cover - errore I/O imprevisto
         print("[quality] errore: %s: %s" % (type(exc).__name__, exc), file=sys.stderr)
