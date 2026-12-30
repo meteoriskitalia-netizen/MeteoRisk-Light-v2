@@ -31,6 +31,11 @@ if HERE not in sys.path:
 
 import marine_lib as ML  # noqa: E402
 
+_SCRIPTS_DIR = os.path.dirname(HERE)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from quality import status_contract as _status_contract  # noqa: E402
+
 CAPS_URL = "https://maps.mistralportal.it/wms"
 WMS_CACHE_URL = "https://maps.mistralportal.it/wms/cache"
 WW3_STATUS_URL = "https://maps.mistralportal.it/api/ww3/status"
@@ -193,6 +198,13 @@ def build_manifest(caps_by_layer, statuses, generated_at):
                  "non confrontabile con lo zero mareografico locale."),
         "layers": layers,
         "status": statuses,
+        # 1.3.2.30 - G3/G4: contratto data_status + fallback (additivo).
+        "fallback": _status_contract.build_fallback(False),
+        "data_status": _status_contract.build_data_status(
+            "marine_map_meteohub",
+            source_status=("OK" if layers else "UNAVAILABLE"),
+            evaluated_at=generated_at, fallback_active=False, source_slot=generated_at,
+            reliability_doc=_status_contract.load_reliability()),
     }
 
 

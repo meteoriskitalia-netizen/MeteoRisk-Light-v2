@@ -44,7 +44,7 @@ function grab(name) {
 function approx(a, b, tol) { return typeof a === 'number' && isFinite(a) && Math.abs(a - b) <= tol; }
 
 // ======================= A) STATICI ========================================
-ok('A1: versione 1.3.2.29 (BUILD 292) attiva nel file pubblicato', APP_VER === '1.3.2.29', APP_VER);
+ok('A1: versione 1.3.2.30 (BUILD 293) attiva nel file pubblicato', APP_VER === '1.3.2.30', APP_VER);
 
 const opt = '<option value="indici" data-dev="1" title="Indici sperimentali (solo modalità Sviluppo): PWAT, K-index, Total Totals, SWEAT, Theta-e 850 hPa, BRN, lapse rate 850-700 e 700-500 da best_match. SPERIMENTALE — non validato; n.d. con motivo dove non calcolabile.">Indici sperimentali</option>';
 ok('A2: opzione prodotto "Indici sperimentali" con data-dev="1" (visibile solo con Sviluppo ON)', src.includes(opt));

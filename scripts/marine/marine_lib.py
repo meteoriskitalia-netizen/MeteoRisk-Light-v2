@@ -18,7 +18,14 @@ Contenuti:
 Nessun valore mancante viene sostituito con zero: `None` -> `null` e la UI
 mostra "n.d.".
 """
+import os
+import sys
 from datetime import datetime, timedelta, timezone
+
+_SCRIPTS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from quality import status_contract as _status_contract  # noqa: E402
 
 SCHEMA = "meteorisk.marine/1"
 SUMMARY_SCHEMA = "meteorisk.marine_summary/1"
@@ -346,6 +353,12 @@ def build_marine(payload, generated_at, points, zones):
         "zones": zone_list,
         "points": out_points,
         "events": events,
+        # 1.3.2.30 - G3/G4: contratto data_status + fallback (additivo).
+        "fallback": _status_contract.build_fallback(False),
+        "data_status": _status_contract.build_data_status(
+            "marine_forecast", source_status="OK", evaluated_at=generated_at,
+            fallback_active=False, source_slot=generated_at,
+            reliability_doc=_status_contract.load_reliability()),
     }
 
 
@@ -467,4 +480,10 @@ def build_summary(marine, now_epoch):
         "counts": counts,
         "zones": zone_rows,
         "events": events,
+        # 1.3.2.30 - G3/G4: eredita il contratto da marine.json (o lo costruisce).
+        "fallback": marine.get("fallback") or _status_contract.build_fallback(False),
+        "data_status": marine.get("data_status") or _status_contract.build_data_status(
+            "marine_forecast", source_status="OK", evaluated_at=marine.get("generated_at"),
+            fallback_active=False, source_slot=start_iso,
+            reliability_doc=_status_contract.load_reliability()),
     }

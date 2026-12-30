@@ -57,6 +57,10 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+_SCRIPTS_DIR = str(Path(__file__).resolve().parents[1])
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from quality import status_contract as _status_contract  # noqa: E402
 
 SCHEMA_VERSION = 2
 SOURCE_LABEL = "NOAA CPC + NOAA NCEI + NOAA CSL/SSWC"
@@ -932,6 +936,16 @@ def build(out_path, fetcher=fetch, timeout: int = 60):
         "solar_activity": SOLAR_EXCLUSION,
         "series": series,
     }
+    # 1.3.2.30 - G3/G4: contratto data_status + fallback (additivo, stato dalle serie).
+    _degraded = any(isinstance(x, dict) and x.get("source_status") == "partial_latest_months_missing_in_source"
+                    for x in series)
+    payload["fallback"] = _status_contract.build_fallback(False, omit_nulls=True)
+    payload["data_status"] = _status_contract.build_data_status(
+        "climate_teleconnections",
+        source_status=("UNAVAILABLE" if not series else ("DEGRADED" if _degraded else "OK")),
+        evaluated_at=payload["generated_at"], fallback_active=False,
+        source_slot=payload["generated_at"],
+        reliability_doc=_status_contract.load_reliability(), omit_nulls=True)
     raw = (json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n")
     data = raw.encode("utf-8")
     out = Path(out_path)

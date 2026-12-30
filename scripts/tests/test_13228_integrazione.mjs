@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.29 (BUILD 292) - MOBILE P0/P1 + G1/G2/G9 + INDICI ONESTI + FASE NEVE.
+// TEST 1.3.2.30 (BUILD 293) - MOBILE P0/P1 + G1/G2/G9 + INDICI ONESTI + FASE NEVE.
 'use strict';
 
 import fs from 'node:fs';
@@ -40,21 +40,21 @@ function grabBlock(begin, end) {
 }
 
 // ------------------------------------------------------------------ A. RELEASE
-console.log('A. RELEASE 1.3.2.29 (BUILD 292)');
+console.log('A. RELEASE 1.3.2.30 (BUILD 293)');
 {
   const APP_VER = appVersion();
-  ok('A1: versione attiva 1.3.2.29 BUILD 292 (APP_VERSION, APP_FILE, VERSION head, changelog)',
-    APP_VER === '1.3.2.29' && appHtmlName() === 'mri-light-1.3.2.29.html' &&
-    src.includes("const APP_VERSION = '1.3.2.29';") &&
-    /^VERSION=1\.3\.2\.29\nBUILD=292\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.29\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.29\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=292\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.29 BUILD=292/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.29', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.29, BUILD 292\): MOBILE P0\/P1/.test(src));
-  ok('A2: sw.js CACHE_NAME mri-1.3.2.29; html 1.3.2.29 presente, 1.3.2.28 rimosso; storico 1.3.2.28 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.29';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.28';") &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.29.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.28.html')) &&
-    /VERSION=1\.3\.2\.28\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=291/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.28', date: '2026-12-30', changes: \[/.test(src));
+  ok('A1: versione attiva 1.3.2.30 BUILD 293 (APP_VERSION, APP_FILE, VERSION head, changelog)',
+    APP_VER === '1.3.2.30' && appHtmlName() === 'mri-light-1.3.2.30.html' &&
+    src.includes("const APP_VERSION = '1.3.2.30';") &&
+    /^VERSION=1\.3\.2\.30\nBUILD=293\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.30\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.30\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=293\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.30 BUILD=293/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.30', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.30, BUILD 293\): MOBILE P0\/P1/.test(src));
+  ok('A2: sw.js CACHE_NAME mri-1.3.2.30; html 1.3.2.30 presente, 1.3.2.29 rimosso; storico 1.3.2.29 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.30';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.29';") &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.30.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.29.html')) &&
+    /VERSION=1\.3\.2\.29\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=292/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.29', date: '2026-12-30', changes: \[/.test(src));
   ok('A3: html LF, nessun BOM; mare/simple LF', !src.includes('\r') && !src.startsWith('\ufeff') && !mare.includes('\r') && !simple.includes('\r'));
 }
 

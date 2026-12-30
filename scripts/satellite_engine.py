@@ -58,6 +58,11 @@ import os
 import random
 import re
 import sys
+
+_SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from quality import status_contract as _status_contract  # noqa: E402
 import threading
 import time
 import urllib.error
@@ -553,6 +558,15 @@ def write_manifest(out_root, slot, generated_at, afa_meta=None):
     if afa_meta is not None:
         manifest["afa_meta"] = {k: v for k, v in afa_meta.items()
                                 if k in sources[AFA_SOURCE_ID]}
+    _kinds = list(SOURCES) + [AFA_SOURCE_ID]
+    _nonempty = sum(1 for _k in _kinds if sources.get(_k))
+    _st = ("UNAVAILABLE" if _nonempty == 0 else ("DEGRADED" if _nonempty < len(_kinds) else "OK"))
+    # 1.3.2.30 - G3/G4: contratto data_status + fallback (additivo, nessun livello inventato).
+    manifest["fallback"] = _status_contract.build_fallback(False)
+    manifest["data_status"] = _status_contract.build_data_status(
+        "satellite_engine", source_status=_st, evaluated_at=generated_at,
+        fallback_active=False, source_slot=manifest.get("slot"),
+        reliability_doc=_status_contract.load_reliability())
     with open(out_root / "manifest.json", "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, indent=2, ensure_ascii=False)
         fh.write("\n")

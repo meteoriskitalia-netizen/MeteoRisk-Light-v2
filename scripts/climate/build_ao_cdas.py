@@ -40,6 +40,10 @@ import time
 import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
+_SCRIPTS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from quality import status_contract as _status_contract  # noqa: E402
 
 SCHEMA_VERSION = 1
 SOURCE = "NOAA Climate Prediction Center (CPC)"
@@ -170,7 +174,7 @@ def profile_block() -> dict:
 
 def build_payload(points, meta, generated_at, status="ok",
                   null_reason=None, reason=None) -> dict:
-    return {
+    out = {
         "schema_version": SCHEMA_VERSION,
         "kind": "ao_cdas_observed",
         "generated_at": generated_at,
@@ -212,6 +216,14 @@ def build_payload(points, meta, generated_at, status="ok",
                        "R1 fermo al 2026-03-17)."),
         }],
     }
+    _st = {"ok": "OK", "no_observation": "DEGRADED", "producer_failed": "UNAVAILABLE"}.get(status, str(status or "UNKNOWN").upper())
+    # 1.3.2.30 - G3/G4: contratto data_status + fallback (additivo).
+    out["fallback"] = _status_contract.build_fallback(False)
+    out["data_status"] = _status_contract.build_data_status(
+        "climate_teleconnections", source_status=_st, evaluated_at=generated_at,
+        fallback_active=False, source_slot=generated_at,
+        reliability_doc=_status_contract.load_reliability())
+    return out
 
 
 def fetch_csv(url: str, timeout: float, cache_path: str | None = None,

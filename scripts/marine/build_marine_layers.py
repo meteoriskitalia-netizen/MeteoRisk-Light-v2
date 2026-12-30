@@ -53,6 +53,10 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import fetch_marine_map as FMM  # noqa: E402  (parse_capabilities, parse_status)
+_SCRIPTS_DIR = os.path.dirname(HERE)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from quality import status_contract as _status_contract  # noqa: E402
 
 SCHEMA = "meteorisk.marine_layers/1"
 CAPS_URL = "https://maps.mistralportal.it/wms"
@@ -343,6 +347,13 @@ def build_manifest(generated_at, input_hash, bbox_geo, width, height, layers_out
                  "status.source_ranges), quindi start e' al massimo ~1 h nel passato. Esiste "
                  "anche data/latest/marine_map.json (manifest WMS per la pagina /mare/, tile "
                  "1024x1024 su /wms/cache): non usato da questa mappa."),
+        # 1.3.2.30 - G3/G4: contratto data_status + fallback (additivo).
+        "fallback": _status_contract.build_fallback(False),
+        "data_status": _status_contract.build_data_status(
+            "marine_map_meteohub",
+            source_status=("OK" if all(l.get("complete") for l in layers) else "DEGRADED"),
+            evaluated_at=generated_at, fallback_active=False, source_slot=generated_at,
+            reliability_doc=_status_contract.load_reliability()),
     }
 
 

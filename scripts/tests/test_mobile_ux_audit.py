@@ -11,7 +11,7 @@ Copre, senza browser e senza rete:
 - documenti MOBILE_UX_AUDIT.md e RESPONSIVE_TESTS.md: sezioni richieste da
   sez. 11 (11.1..11.7, Risultato richiesto), tabelle allineate al JSON;
 - harness riproducibile (scripts/quality/mobile_audit*.py|js): sintassi;
-- versione app NON modificata da questo intervento (1.3.2.28 BUILD 291).
+- versione app NON modificata da questo intervento (1.3.2.29 BUILD 292).
 """
 from __future__ import annotations
 
@@ -279,16 +279,16 @@ def test_harness_syntax():
 
 
 def test_app_version_unchanged():
-    # 1.3.2.29: il vincolo "versione invariata" dell'audit 1.3.2.28 e' superato
-    # dalla release 1.3.2.29 (BUILD 292); si verifica la release attiva coerente.
+    # 1.3.2.30: il vincolo "versione invariata" dell'audit 1.3.2.29 e' superato
+    # dalla release 1.3.2.30 (BUILD 293); si verifica la release attiva coerente.
     version = (ROOT / "VERSION").read_text(encoding="utf-8", errors="replace").splitlines()
-    assert version[0] == "VERSION=1.3.2.29"
-    assert "BUILD=292" in version[:5]
-    assert "APP_FILE=mri-light-1.3.2.29.html" in version[:5]
-    assert (ROOT / "mri-light-1.3.2.29.html").is_file()
+    assert version[0] == "VERSION=1.3.2.30"
+    assert "BUILD=293" in version[:5]
+    assert "APP_FILE=mri-light-1.3.2.30.html" in version[:5]
+    assert (ROOT / "mri-light-1.3.2.30.html").is_file()
     sw = (ROOT / "sw.js").read_text(encoding="utf-8")
-    assert "CACHE_NAME = 'mri-1.3.2.29'" in sw
-    assert not (ROOT / "mri-light-1.3.2.28.html").exists()
+    assert "CACHE_NAME = 'mri-1.3.2.30'" in sw
+    assert not (ROOT / "mri-light-1.3.2.29.html").exists()
 
 
 def test_report_states_allowed():

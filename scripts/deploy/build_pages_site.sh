@@ -108,6 +108,9 @@ if [ -f docs/DATA_SOURCE_STATUS.json ]; then
   mkdir -p _site/data/latest
   cp docs/DATA_SOURCE_STATUS.json _site/data/latest/data_source_status.json
 fi
+# 1.3.2.30 - G3/G4: data_status + fallback viaggiano dentro i payload dei produttori
+# (satellite manifest, marine*.json, teleconnessioni, meteorisk-points.json); nessuna
+# nuova copia in _site e nessuna modifica alla lista canonica di questo script.
 # 1.3.2.29 - confronto modelli (P8): accordo fra modelli su Pages.
 if [ -f docs/MODEL_COMPARISON.json ]; then
   mkdir -p _site/data/latest

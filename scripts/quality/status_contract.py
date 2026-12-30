@@ -53,12 +53,28 @@ PRODUCT_SOURCE_MAP = {
 DEFAULT_RELIABILITY_PATH = os.path.join("docs", "DATA_RELIABILITY_STATUS.json")
 
 
-def load_reliability(path=DEFAULT_RELIABILITY_PATH):
+def _resolve_reliability_path():
+    """Percorso di default: cwd se contiene il documento, altrimenti radice repo.
+
+    I workflow girano dalla radice (docs/ presente); i test e i chiamanti da
+    un'altra cwd risolvono il docs/ del repository che contiene questo modulo.
+    Resta un percorso di default: un path esplicito non viene mai riscritto.
+    """
+    if os.path.isfile(DEFAULT_RELIABILITY_PATH):
+        return DEFAULT_RELIABILITY_PATH
+    here = os.path.dirname(os.path.abspath(__file__))
+    cand = os.path.join(os.path.dirname(os.path.dirname(here)), "docs", "DATA_RELIABILITY_STATUS.json")
+    return cand if os.path.isfile(cand) else DEFAULT_RELIABILITY_PATH
+
+
+def load_reliability(path=None):
     """Legge il documento di affidabilita' (None se assente/non valido).
 
     Nessun errore: un documento mancante o corrotto lascia il contratto senza
     livello (campo null) invece di inventare un livello.
     """
+    if path is None:
+        path = _resolve_reliability_path()
     try:
         with open(path, encoding="utf-8") as fh:
             doc = json.load(fh)
@@ -85,29 +101,44 @@ def source_reliability(reliability_doc, source_id):
     return None, [], reliability_doc.get("evaluated_at") or reliability_doc.get("generated_at"), False
 
 
-def build_fallback(active=False, reason=None, since=None):
-    """Blocco fallback uniforme (G4)."""
+def _strip_none(obj):
+    """Rimuove ricorsivamente i valori None (per payload con invariante 'nessun null')."""
+    if isinstance(obj, dict):
+        return {k: _strip_none(v) for k, v in obj.items() if v is not None}
+    if isinstance(obj, list):
+        return [_strip_none(x) for x in obj]
+    return obj
+
+
+def build_fallback(active=False, reason=None, since=None, omit_nulls=False):
+    """Blocco fallback uniforme (G4). Con omit_nulls i campi None sono omessi."""
     active = bool(active)
-    return {
+    out = {
         "schema": FALLBACK_SCHEMA,
         "active": active,
         "reason": (str(reason) if active and reason else None),
         "since": (str(since) if active and since else None),
     }
+    return _strip_none(out) if omit_nulls else out
 
 
 def build_data_status(source_id, *, source_status="OK", evaluated_at=None,
                       fallback_active=False, fallback_reason=None,
                       source_slot=None, reliability_doc=None,
-                      extra_reasons=None):
-    """Blocco `data_status` additivo per un payload di prodotto (G3)."""
+                      extra_reasons=None, omit_nulls=False):
+    """Blocco `data_status` additivo per un payload di prodotto (G3).
+
+    Con omit_nulls=True i campi con valore None sono omessi (stesso significato):
+    serve ai payload che hanno l'invariante storica 'nessun null nel JSON'
+    (teleconnections.json, test_no_invented_null_values).
+    """
     level, reasons, rel_eval, available = source_reliability(
         reliability_doc, source_id)
     if extra_reasons:
         for r in extra_reasons:
             if r and str(r) not in reasons:
                 reasons.append(str(r))
-    return {
+    out = {
         "schema": STATUS_SCHEMA,
         "source_id": source_id,
         "source_status": str(source_status or "OK"),
@@ -119,6 +150,7 @@ def build_data_status(source_id, *, source_status="OK", evaluated_at=None,
         "fallback_reason": (str(fallback_reason) if fallback_active and fallback_reason else None),
         "source_slot": source_slot,
     }
+    return _strip_none(out) if omit_nulls else out
 
 
 def fallback_from_warnings(warnings, markers=None):

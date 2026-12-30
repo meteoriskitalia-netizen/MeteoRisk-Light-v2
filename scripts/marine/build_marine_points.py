@@ -42,6 +42,11 @@ if HERE not in sys.path:
 
 import marine_lib as ML  # noqa: E402
 
+_SCRIPTS_DIR = os.path.dirname(HERE)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from quality import status_contract as _status_contract  # noqa: E402
+
 SCHEMA = "meteorisk.marine_points/1"
 H72_STEP_H = 3
 H72_SPAN_H = 72
@@ -259,6 +264,12 @@ def build_points_payload(marine, built_at, now_epoch, h72_step=H72_STEP_H):
         "zones": zones,
         "points": points,
         "point_count": len(points),
+        # 1.3.2.30 - G3/G4: contratto data_status + fallback (eredita da marine.json).
+        "fallback": marine.get("fallback") or _status_contract.build_fallback(False),
+        "data_status": marine.get("data_status") or _status_contract.build_data_status(
+            "marine_forecast", source_status="OK", evaluated_at=marine.get("generated_at"),
+            fallback_active=False, source_slot=start_iso,
+            reliability_doc=_status_contract.load_reliability()),
         "full_series": {
             "file": "data/latest/marine.json",
             "note": ("serie orarie complete 168 h x 11 variabili per i 64 punti (on-demand per "

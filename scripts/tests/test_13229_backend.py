@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Test 1.3.2.29 (BUILD 292) - contratto data_status/fallback, tracking 5 classi, palette incertezza, heartbeat phenomena."""
+"""Test 1.3.2.30 (BUILD 293) - contratto data_status/fallback, tracking 5 classi, palette incertezza, heartbeat phenomena."""
 import datetime as dt
 import json
 import os
@@ -51,7 +51,7 @@ def test_status_contract_fallback_and_mapping():
     assert status_contract.PRODUCT_SOURCE_MAP["rischi"] == ["forecast_openmeteo"]
     assert status_contract.PRODUCT_SOURCE_MAP["nowcast"] == ["radar_nowcast"]
     # La mappa Python e quella JS (stessa copia nel client) coincidono per le chiavi principali
-    html = open(os.path.join(ROOT, "mri-light-1.3.2.29.html"), encoding="utf-8").read()
+    html = open(os.path.join(ROOT, "mri-light-1.3.2.30.html"), encoding="utf-8").read()
     for key in ("forecast-maps", "forecast", "rischi", "radar-player", "live", "nowcast"):
         assert "'%s':" % key in html
 
@@ -91,7 +91,7 @@ def test_tracking_quality_five_classes_and_stale():
 def test_nowcast_ensemble_palette_dedicated_no_green():
     import re
     from radar_engine import nowcast_ensemble as ne
-    html = open(os.path.join(ROOT, "mri-light-1.3.2.29.html"), encoding="utf-8").read()
+    html = open(os.path.join(ROOT, "mri-light-1.3.2.30.html"), encoding="utf-8").read()
     risk = re.search(r"var RISK_BAND_COLORS = \[([^\]]+)\]", html)
     assert risk
     risk_cols = []

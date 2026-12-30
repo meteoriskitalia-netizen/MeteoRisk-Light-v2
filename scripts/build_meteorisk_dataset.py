@@ -52,6 +52,20 @@ ATTR = ("Meteorological source data: Open-Meteo.com / Data license: CC BY 4.0 / 
         "Processed and aggregated by MeteoRisk Light.")
 
 
+def _contract_points(points):
+    """Aggiunge fallback + data_status al meteorisk-points.json (G3/G4, additivo)."""
+    points["fallback"] = _status_contract.build_fallback(False)
+    points["data_status"] = _status_contract.build_data_status(
+        "forecast_openmeteo",
+        source_status=("OK" if points.get("status") == "live" else str(points.get("status") or "UNKNOWN").upper()),
+        evaluated_at=points.get("generated_at"),
+        fallback_active=False,
+        source_slot=points.get("day0"),
+        reliability_doc=_status_contract.load_reliability(),
+    )
+    return points
+
+
 def _contract_metadata(meta):
     """Aggiunge fallback + data_status al metadata.json (G3/G4, additivo)."""
     meta["fallback"] = _status_contract.build_fallback(False)
@@ -370,8 +384,8 @@ def main():
         with open(common.DATA_STAGING / "metadata.json", "w", encoding="utf-8") as fh:
             json.dump(metadata, fh, indent=2, ensure_ascii=False)
         with open(common.DATA_STAGING / "meteorisk-points.json", "w", encoding="utf-8") as fh:
-            json.dump({"schema_version": 4, "status": "empty", "generated_at": metadata["generated_at"],
-                       "points": []}, fh, ensure_ascii=False)
+            json.dump(_contract_points({"schema_version": 4, "status": "empty", "generated_at": metadata["generated_at"],
+                       "points": []}), fh, ensure_ascii=False)
         with open(common.DATA_STAGING / "meteorisk-provinces.json", "w", encoding="utf-8") as fh:
             json.dump({"schema_version": 4, "status": "empty", "generated_at": metadata["generated_at"],
                        "province_count": 0, "provinces": []}, fh, ensure_ascii=False)
@@ -520,6 +534,7 @@ def main():
                        "provinces": provinces}
 
     common.mkdirs(common.DATA_STAGING)
+    _contract_points(points_write)
     common.DATA_STAGING.joinpath("meteorisk-points.json").write_text(
         json.dumps(points_write, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     common.DATA_STAGING.joinpath("meteorisk-provinces.json").write_text(
