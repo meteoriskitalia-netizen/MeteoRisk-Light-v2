@@ -619,17 +619,38 @@ def contour_interval_for(var: str, region: str | None = None):
 
 
 # --------------------------------------------------------------------------- #
-# GATE DEI COMPOSITI RISTRETTI (1.3.1.15)
+# GATE DEI COMPOSITI "PIOGGE PREVISTE" (1.3.1.15; multimodello 2026-12-30)
 #
-# ``__precip_snowlevel`` (Piogge previste) si produce SOLO per ECMWF IFS 0.025
-# e SOLO per la regione Italia (385x453): gli altri domini non hanno il set di
-# campi verificato e le altre regioni non sono previste dal prodotto. Il gate e'
-# esplicito (dominio + regione) e vale sia per l'aggiunta automatica del
-# composito nel ciclo di render sia dentro il worker (seconda serratura).
+# ``__precip_snowlevel`` (orario) e ``__precip_snow_daily`` (accumulo 24 h +
+# WebP + sectors.json) si producono SOLO per i domini che pubblicano TUTTI gli
+# 8 campi richiesti (precipitation, snowfall_water_equivalent, snow_fraction,
+# temperature_850hPa, temperature_500hPa, geopotential_height_1000/850/500hPa)
+# e SOLO per la regione Italia (385x453 sul crop 0.25): le altre regioni non
+# sono previste dal prodotto.
+# Verifica sui manifest live dei branch fm2-* (2026-12-30, 8/8 campi e passo
+# reale per dominio):
+#   ecmwf_ifs025                85 frame  3 h -> 6 h (dopo T+144)
+#   dwd_icon_eu                 93 frame  1 h fino a T+78, poi 3 h (fino a 120)
+#   dwd_icon                    71 frame  1 h (T+1..T+70)
+#   meteofrance_arpege_world025 57 frame  1 h fino a T+48, poi 3 h (51..72)
+#   dwd_icon_d2                 49 frame  1 h (T+1..T+48): griglia nativa a
+#       rombo -> celle NaN fuori dominio (crop italia 15,6% NaN) gestite da
+#       copertura/flag in sectors.json, mai contate come "nessuna neve"
+#   ncep_gfs013                 mancano i 5 campi di quota -> ESCLUSO
+#   ncep_gfs025                 nessun campo di superficie      -> ESCLUSO
+# Il gate e' esplicito (dominio + regione) e vale sia per l'aggiunta automatica
+# del composito nel ciclo di render sia dentro il worker (seconda serratura).
 # --------------------------------------------------------------------------- #
+PRECIP_SNOW_COMPOSITE_DOMAINS = frozenset({
+    "ecmwf_ifs025",
+    "dwd_icon_eu",
+    "dwd_icon",
+    "meteofrance_arpege_world025",
+    "dwd_icon_d2",
+})
 COMPOSITE_DOMAINS = {
-    "__precip_snowlevel": frozenset({"ecmwf_ifs025"}),
-    "__precip_snow_daily": frozenset({"ecmwf_ifs025"}),
+    "__precip_snowlevel": PRECIP_SNOW_COMPOSITE_DOMAINS,
+    "__precip_snow_daily": PRECIP_SNOW_COMPOSITE_DOMAINS,
 }
 COMPOSITE_REGIONS = {
     "__precip_snowlevel": frozenset({"italia"}),
@@ -1185,27 +1206,66 @@ def ecmwf_step_hours(t_utc, ref_utc=None, prev_utc=None) -> float:
     return 0.0
 
 
+def precip_snow_step_hours(t_utc, ref_utc=None, prev_utc=None,
+                           domain=None) -> float:
+    """Durata del passo che termina a ``t_utc`` per il dominio ``domain``.
+
+    * ``ecmwf_ifs025``: regola storica ``ecmwf_step_hours`` (3 h fino a T+144,
+      poi 6 h; verificata sul manifest live 2026-12-30: 3 h a 3..144 h, 6 h da
+      150 a 360 h);
+    * gli altri domini: la differenza REALE fra il ``valid_time`` corrente e il
+      precedente del manifest (la precipitazione del frame e' l'accumulo di
+      quell'intervallo). Misurato sui manifest live 2026-12-30:
+      dwd_icon_eu 1 h fino a T+78 poi 3 h (81..120); dwd_icon 1 h (1..70);
+      dwd_icon_d2 1 h (1..48); meteofrance_arpege_world025 1 h fino a T+48 poi
+      3 h (51..72). Applicare la tabella ECMWF darebbe 3 h a ogni passo 1 h
+      (accumulo triplo, errato).
+    Senza frame precedente (manifest che non parte da T+0) e dominio non ECMWF
+    il passo non e' deducibile: ritorna 0 -> il frame viene saltato, nessun
+    accumulo inventato.
+    """
+    if t_utc is None:
+        return 0.0
+    dom = str(domain or "").strip()
+    if dom == "ecmwf_ifs025":
+        return ecmwf_step_hours(t_utc, ref_utc, prev_utc)
+    if prev_utc is not None:
+        d = (t_utc - prev_utc).total_seconds() / 3600.0
+        if d > 0.0:
+            return d
+    return 0.0
+
+
 def precip_snow_daily_step(precip, swe, snow_fraction, t850, t500, z1000,
                            z850, z500, threshold=0.5, offset_m=500.0):
     """Campi di UN PASSO per l'accumulo giornaliero (griglia sorgente).
 
+    * ``valid`` booleana: cella con ``precipitation`` finita. Fuori dominio
+      (NaN) -> False: la cella NON entra negli accumuli ne' nei settori come
+      "0 mm" (per DWD ICON-D2 la griglia nativa a rombo lascia NaN fuori
+      dominio, ~15,6% del crop italia; misurato: maschera NaN identica per
+      tutti gli 8 campi). Una cella con P valida e SWE NaN resta valida come
+      prima (SWE -> 0, niente neve, P tutta pioggia);
     * ``precip`` = precipitazione del passo (mm), NaN/negativi -> 0;
     * ``snow_step`` = SWE dove ``snow_fraction >= threshold`` e SWE > 0;
     * ``rain_step`` = ``precip - snow_step`` (conservativa: rain+snow = P);
-    * ``snow_mask`` booleana; ``snow_level`` = FL - offset (NaN se indefinita).
+    * ``snow_mask`` booleana; ``snow_level`` = FL - offset (NaN se indefinita
+      o se la cella non e' valida).
     """
-    p = np.asarray(precip, dtype=np.float64)
-    p = np.where(np.isfinite(p) & (p > 0.0), p, 0.0)
-    sw = np.asarray(swe, dtype=np.float64)
-    sw = np.where(np.isfinite(sw) & (sw > 0.0), sw, 0.0)
+    p_raw = np.asarray(precip, dtype=np.float64)
+    sw_raw = np.asarray(swe, dtype=np.float64)
+    valid = np.isfinite(p_raw)
+    p = np.where(valid & (p_raw > 0.0), p_raw, 0.0)
+    sw = np.where(valid & (sw_raw > 0.0), sw_raw, 0.0)
     sf = np.asarray(snow_fraction, dtype=np.float64)
-    sf = np.where(np.isfinite(sf), sf, 0.0)
-    mask = (sf >= float(threshold)) & (sw > 0.0)
+    sf = np.where(valid & np.isfinite(sf), sf, 0.0)
+    mask = valid & (sf >= float(threshold)) & (sw > 0.0)
     snow = np.where(mask, sw, 0.0)
     rain = p - snow
     snow_level = snow_level_grid(t850, t500, z1000, z850, z500, offset_m)
+    snow_level = np.where(valid, snow_level, np.nan)
     return {"precip": p, "snow_step": snow, "rain_step": rain,
-            "snow_mask": mask, "snow_level": snow_level}
+            "snow_mask": mask, "snow_level": snow_level, "valid": valid}
 
 
 def _new_day_accumulator(shape):
@@ -1215,6 +1275,9 @@ def _new_day_accumulator(shape):
         "snow": np.zeros(shape, dtype=np.float64),
         "ptotal": np.zeros(shape, dtype=np.float64),
         "hours": 0.0,
+        # Ore del giorno con dato VALIDO per cella (celle NaN/fuori dominio
+        # restano a 0: non diventano "nessuna neve").
+        "hours_valid": np.zeros(shape, dtype=np.float64),
         "steps": [],
         "snow_mask": np.zeros(shape, dtype=bool),
         "snow_min_sl": inf.copy(),
@@ -1257,8 +1320,21 @@ def accumulate_precip_snow_daily(steps, tz_name=PRECIP_SNOW_DAILY_TZ,
             snow_step = np.asarray(f["snow_step"], dtype=np.float64)
             sl = np.asarray(f["snow_level"], dtype=np.float64)
             mask = np.asarray(f["snow_mask"], dtype=bool)
+            # ``valid`` assente (passi sintetici storici) = tutte le celle valide.
+            v_raw = f.get("valid")
+            vmask = None if v_raw is None else np.asarray(v_raw, dtype=bool)
             fin = np.isfinite(sl)
-            D["rain"] += w * np.asarray(f["rain_step"], dtype=np.float64)
+            rain_step = np.asarray(f["rain_step"], dtype=np.float64)
+            if vmask is None:
+                D["hours_valid"] += ov
+            else:
+                D["hours_valid"] += ov * vmask
+                p = np.where(vmask, p, 0.0)
+                snow_step = np.where(vmask, snow_step, 0.0)
+                rain_step = np.where(vmask, rain_step, 0.0)
+                mask = vmask & mask
+                fin = fin & vmask
+            D["rain"] += w * rain_step
             D["snow"] += w * snow_step
             D["ptotal"] += w * p
             D["hours"] += ov
@@ -1269,9 +1345,10 @@ def accumulate_precip_snow_daily(steps, tz_name=PRECIP_SNOW_DAILY_TZ,
             D["snow_sl_undefined"] |= (mask & ~fin)
             D["sl_min"] = np.minimum(D["sl_min"],
                                      np.where(fin, sl, np.inf))
-            D["max_rate"] = np.maximum(D["max_rate"], p / sh)
-            D["max_snow_rate"] = np.maximum(D["max_snow_rate"],
-                                            snow_step / sh)
+            D["max_rate"] = np.maximum(D["max_rate"],
+                                       np.where(p > 0.0, p / sh, 0.0))
+            D["max_snow_rate"] = np.maximum(
+                D["max_snow_rate"], np.where(snow_step > 0.0, snow_step / sh, 0.0))
     kept = {}
     omitted = []
     for day in sorted(days):
@@ -1371,16 +1448,57 @@ def _italy_geography():
     return polys
 
 
-def italy_sector_geometry(cgrid):
+def _ring_contains_vec(ring, xs, ys):
+    """Versione vettoriale di ``_ring_contains`` su vettori di punti.
+
+    Stessa formula, stesso verso, stesso epsilon (+1e-30 sul denominatore):
+    risultati identici alla versione per-punto, ~50x piu' veloce.
+    """
+    c = np.zeros(xs.shape, dtype=bool)
+    if not ring:
+        return c
+    xj, yj = float(ring[-1][0]), float(ring[-1][1])
+    for p in ring:
+        xi, yi = float(p[0]), float(p[1])
+        if yi != yj:
+            m = (yi > ys) != (yj > ys)
+            if m.any():
+                c ^= m & (xs < (xj - xi) * (ys - yi)
+                          / (yj - yi + 1e-30) + xi)
+        xj, yj = xi, yi
+    return c
+
+
+def _poly_contains_vec(part, xs, ys):
+    """Versione vettoriale di ``_poly_contains`` (anello esterno meno buchi)."""
+    if not part:
+        return np.zeros(xs.shape, dtype=bool)
+    inside = _ring_contains_vec(part[0], xs, ys)
+    for hole in part[1:]:
+        inside &= ~_ring_contains_vec(hole, xs, ys)
+    return inside
+
+
+def italy_sector_geometry(cgrid, with_dem=True):
     """Griglia settori (int16, -1 = non Italia) + DEM media per cella.
 
     Il punto di ogni cella e' il centro (lat, lon) del grid del crop ``italia``;
     dentro i poligoni delle province italiane -> provincia -> regione -> macro-area
-    (le stesse 6 di ``ITALIA_AREAS`` nel client: 220/87/44/96/44/42 = 533 celle).
+    (le stesse 6 di ``ITALIA_AREAS`` nel client: 220/87/44/96/44/42 = 533 celle
+    sul crop ECMWF 0.25).
+
+    Implementazione VETTORIALE (2026-12-30, per il multimodello): stessa logica
+    (primo poligono che contiene il punto, buchi esclusi) e stessi numeri della
+    versione per-cella (verificato: griglia int16 e DEM bit-identiche su
+    ecmwf 49x43, icon_eu 194x172, icon 97x86, D2 crop 606x202 e D2 completa
+    606x536; DEM: immagine integrale su valori uint8*20 esatti), ma ~50x piu'
+    veloce: D2 completa 536x606 = 325.000 celle in ~1,3 s contro ~66 s.
+    ``with_dem=False`` salta la DEM (serve solo ai totali di copertura).
     """
     key = (int(cgrid["nx"]), int(cgrid["ny"]),
            round(float(cgrid["latMin"]), 4), round(float(cgrid["lonMin"]), 4),
-           round(float(cgrid["dx"]), 4), round(float(cgrid["dy"]), 4))
+           round(float(cgrid["dx"]), 4), round(float(cgrid["dy"]), 4),
+           bool(with_dem))
     cached = _GEO_CACHE.get("grid", {}).get(key)
     if cached is not None:
         return cached
@@ -1390,30 +1508,48 @@ def italy_sector_geometry(cgrid):
     lats = float(cgrid["latMin"]) + np.arange(ny, dtype=np.float64) * dy
     lons = float(cgrid["lonMin"]) + np.arange(nx, dtype=np.float64) * dx
     grid = np.full((ny, nx), -1, dtype=np.int16)
-    for j in range(ny):
-        y = float(lats[j])
-        for i in range(nx):
-            x = float(lons[i])
-            for (x0, y0, x1, y1), part, sec in polys:
-                if x < x0 or x > x1 or y < y0 or y > y1:
-                    continue
-                if _poly_contains(part, x, y):
-                    grid[j, i] = sec
-                    break
-    dem, g = _load_dem()
-    zmean = np.zeros((ny, nx), dtype=np.float64)
-    for j, lat in enumerate(lats):
-        for i, lon in enumerate(lons):
-            iy0 = max(0, int(round((lat - 0.125 - float(g["lat0"]))
-                                   / float(g["dlat"]))))
-            iy1 = min(int(g["ny"]), int(round((lat + 0.125 - float(g["lat0"]))
-                                              / float(g["dlat"]))))
-            ix0 = max(0, int(round((lon - 0.125 - float(g["lon0"]))
-                                   / float(g["dlon"]))))
-            ix1 = min(int(g["nx"]), int(round((lon + 0.125 - float(g["lon0"]))
-                                              / float(g["dlon"]))))
-            zmean[j, i] = float(dem[iy0:iy1, ix0:ix1].mean()) if (
-                iy1 > iy0 and ix1 > ix0) else 0.0
+    for (x0, y0, x1, y1), part, sec in polys:
+        i0 = int(np.searchsorted(lons, x0, side="left"))
+        i1 = int(np.searchsorted(lons, x1, side="right"))
+        j0 = int(np.searchsorted(lats, y0, side="left"))
+        j1 = int(np.searchsorted(lats, y1, side="right"))
+        if i1 <= i0 or j1 <= j0:
+            continue
+        sub = grid[j0:j1, i0:i1]
+        un = sub == -1
+        if not un.any():
+            continue
+        jj, ii = np.nonzero(un)
+        inside = _poly_contains_vec(part, lons[i0 + ii], lats[j0 + jj])
+        if inside.any():
+            sub[jj[inside], ii[inside]] = sec
+    zmean = None
+    if with_dem:
+        dem, g = _load_dem()
+        dny, dnx = int(g["ny"]), int(g["nx"])
+        lat0 = float(g["lat0"])
+        lon0 = float(g["lon0"])
+        dlat = float(g["dlat"])
+        dlon = float(g["dlon"])
+        ii_sum = np.zeros((dny + 1, dnx + 1), dtype=np.float64)
+        ii_sum[1:, 1:] = np.cumsum(np.cumsum(dem, axis=0), axis=1)
+        iy0 = np.maximum(0, np.rint((lats - 0.125 - lat0)
+                                    / dlat).astype(np.int64))
+        iy1 = np.minimum(dny, np.rint((lats + 0.125 - lat0)
+                                      / dlat).astype(np.int64))
+        ix0 = np.maximum(0, np.rint((lons - 0.125 - lon0)
+                                    / dlon).astype(np.int64))
+        ix1 = np.minimum(dnx, np.rint((lons + 0.125 - lon0)
+                                      / dlon).astype(np.int64))
+        Y0 = np.clip(iy0, 0, dny)[:, None]
+        Y1 = np.clip(iy1, 0, dny)[:, None]
+        X0 = np.clip(ix0, 0, dnx)[None, :]
+        X1 = np.clip(ix1, 0, dnx)[None, :]
+        ok = (iy1[:, None] > iy0[:, None]) & (ix1[None, :] > ix0[None, :])
+        sums = (ii_sum[Y1, X1] - ii_sum[Y0, X1]
+                - ii_sum[Y1, X0] + ii_sum[Y0, X0])
+        cnt = (Y1 - Y0) * (X1 - X0)
+        zmean = np.where(ok, sums / np.where(cnt > 0, cnt, 1), 0.0)
     out = (grid, zmean, lats, lons)
     _GEO_CACHE.setdefault("grid", {})[key] = out
     return out
@@ -1429,21 +1565,135 @@ def _round_or_none(value, nd=1):
     return round(f, nd)
 
 
+ITALIA_REGION_BBOX = REGIONS["italia"]
+
+
+def _grid_covers_italia(cgrid, tol=1e-6):
+    """True se la griglia del crop copre TUTTO il bbox della regione italia."""
+    lat_min = float(cgrid["latMin"])
+    lon_min = float(cgrid["lonMin"])
+    dy = float(cgrid["dy"])
+    dx = float(cgrid["dx"])
+    ny = int(cgrid["ny"])
+    nx = int(cgrid["nx"])
+    lat_max = lat_min + (ny - 1) * dy
+    lon_max = lon_min + (nx - 1) * dx
+    r_lat_min, r_lon_min, r_lat_max, r_lon_max = ITALIA_REGION_BBOX
+    # Il bordo del bbox regionale cade fra due pixel-centri (es. 47.2 con
+    # dy=0.0625 -> ultimo centro 47.1875): "copre" se il centro successivo
+    # (lat_max + dy) supera gia' il bordo, cioe' non esiste una riga/colonna
+    # della regione fuori dal crop.
+    return (lat_min <= r_lat_min + tol and lon_min <= r_lon_min + tol
+            and lat_max + dy >= r_lat_max - tol
+            and lon_max + dx >= r_lon_max - tol)
+
+
+def daily_domain_coverage(cgrid, sector_grid):
+    """Copertura del dominio sulla regione italia, alla SUA risoluzione.
+
+    Blocco ``domain_coverage`` di sectors.json:
+      * ``complete`` True se il crop copre l'intero bbox italia (ecmwf_ifs025,
+        dwd_icon_eu, dwd_icon, meteofrance_arpege_world025): i totali per
+        settore sono quelli del crop;
+      * ``complete`` False (dwd_icon_d2: il crop italia si ferma a 43,18N e la
+        griglia nativa a rombo lascia NaN fuori dominio): i totali per settore
+        sono calcolati sulla griglia italia COMPLETA (36.5..47.2N /
+        6.5..18.6E) alla STESSA risoluzione del dominio, e
+        ``sector_cells_outside_bbox`` dice quante celle del settore sono fuori
+        dal crop. Le celle fuori dominio / NaN non vengono mai lette come
+        "nessuna neve": le righe senza celle osservate hanno ``outside_domain``
+        e statistiche ``null``.
+    """
+    counts = {s: int((sector_grid == i).sum())
+              for i, s in enumerate(DAILY_SECTORS)}
+    out = {
+        "complete": bool(_grid_covers_italia(cgrid)),
+        "grid": {"nx": int(cgrid["nx"]), "ny": int(cgrid["ny"]),
+                 "latMin": float(cgrid["latMin"]),
+                 "lonMin": float(cgrid["lonMin"]),
+                 "dx": float(cgrid["dx"]), "dy": float(cgrid["dy"])},
+        "sector_cells_in_region": dict(counts),
+    }
+    if out["complete"]:
+        out["sector_cells_total"] = dict(counts)
+        out["sector_cells_outside_bbox"] = {s: 0 for s in DAILY_SECTORS}
+    else:
+        lat_min = float(cgrid["latMin"])
+        lon_min = float(cgrid["lonMin"])
+        dy = float(cgrid["dy"])
+        dx = float(cgrid["dx"])
+        r_lat_min, r_lon_min, r_lat_max, r_lon_max = ITALIA_REGION_BBOX
+        full_lat_min = lat_min - math.floor(
+            (lat_min - r_lat_min) / dy + 1e-6) * dy
+        full_ny = int(math.floor(
+            (r_lat_max - full_lat_min) / dy + 1e-6)) + 1
+        full_lon_min = lon_min - math.floor(
+            (lon_min - r_lon_min) / dx + 1e-6) * dx
+        full_nx = int(math.floor(
+            (r_lon_max - full_lon_min) / dx + 1e-6)) + 1
+        full_cg = {"nx": full_nx, "ny": full_ny,
+                   "latMin": round(full_lat_min, 10),
+                   "lonMin": round(full_lon_min, 10),
+                   "dx": dx, "dy": dy}
+        full_grid, _z, _la, _lo = italy_sector_geometry(full_cg,
+                                                        with_dem=False)
+        totals = {s: int((full_grid == i).sum())
+                  for i, s in enumerate(DAILY_SECTORS)}
+        out["full_grid"] = full_cg
+        out["sector_cells_total"] = totals
+        out["sector_cells_outside_bbox"] = {
+            s: max(0, totals[s] - counts[s]) for s in DAILY_SECTORS}
+    out["sectors_outside_bbox"] = [
+        s for s in DAILY_SECTORS
+        if out["sector_cells_total"][s] > 0
+        and out["sector_cells_in_region"][s] == 0]
+    out["sectors_partial_bbox"] = [
+        s for s in DAILY_SECTORS
+        if 0 < out["sector_cells_outside_bbox"][s]
+        < out["sector_cells_total"][s]]
+    out["rule"] = (
+        "celle_totali = griglia italia completa (36.5..47.2N, 6.5..18.6E) alla "
+        "risoluzione del dominio; celle_in_regione = celle nel crop del "
+        "dominio; cells_observed = celle con dato valido (non NaN); "
+        "coverage_fraction = cells_observed / cells_total; outside_domain = "
+        "nessuna cella osservata nel settore (statistiche null, mai 0 = "
+        "nessuna neve)")
+    return out
+
+
 def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
                                 reference_time=None, run_id=None, domain=None,
                                 region="italia", tz_name=PRECIP_SNOW_DAILY_TZ,
                                 files=None, snow_threshold=0.5,
-                                offset_m=500.0):
+                                offset_m=500.0, coverage=None):
     """Documento ``sectors.json``: per ogni giorno e ciascuna delle 6 aree, la
     quota neve piu' bassa dove il modello da' neve (alt. DEM della cella piu'
     bassa con neve + quota FL-500 li'), neve/pioggia accumulate, intensita' max.
 
     Righe per TUTTI i giorni x 6 settori (campi neve null se non nevica).
+    ``coverage`` (da ``daily_domain_coverage``) dichiara la copertura del
+    dominio: celle fuori dominio/NaN (D2) NON sono "nessuna neve" -> la riga
+    ha ``outside_domain: true`` e statistiche ``null``; le celle con dato
+    valido (``hours_valid > 0``) sono l'unica base delle statistiche.
     """
     days_sorted = sorted(acc["days"])
     doc_days = []
     rows = []
     files = files or {}
+    counts = {s: int((sector_grid == i).sum())
+              for i, s in enumerate(DAILY_SECTORS)}
+    if coverage is None:
+        coverage = {
+            "complete": True,
+            "sector_cells_in_region": dict(counts),
+            "sector_cells_total": dict(counts),
+            "sector_cells_outside_bbox": {s: 0 for s in DAILY_SECTORS},
+            "sectors_outside_bbox": [],
+            "sectors_partial_bbox": [],
+            "rule": "griglia del crop (nessuna informazione di copertura)",
+        }
+    totals = coverage.get("sector_cells_total") or counts
+    outside_bbox = coverage.get("sector_cells_outside_bbox") or {}
     for day in days_sorted:
         D = acc["days"][day]
         exp = float(D.get("expected_hours") or local_day_hours(day, tz_name))
@@ -1460,33 +1710,52 @@ def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
         rain = np.maximum(D["rain"], 0.0)
         snow = D["snow"]
         sl_snow = D["snow_min_sl"]
+        hours_day = float(D["hours"])
+        hv = D.get("hours_valid")
+        if hv is None:
+            full_mask = np.ones(snow.shape, dtype=bool)
+            obs_mask = full_mask
+        else:
+            hv = np.asarray(hv, dtype=np.float64)
+            full_mask = hv >= hours_day - 1e-6
+            obs_mask = hv > 1e-6
         for si, sector in enumerate(DAILY_SECTORS):
             m = (sector_grid == si)
             n_cells = int(m.sum())
-            snow_here = m & (snow > 1e-6)
-            rain_here = m & (rain > 1e-6)
+            total = int(totals[sector]) if sector in totals else n_cells
+            out_bbox = int(outside_bbox.get(sector, max(0, total - n_cells)))
+            observed_mask = m & obs_mask
+            n_obs = int(observed_mask.sum())
+            n_full = int((m & full_mask).sum())
+            n_partial = int((observed_mask & ~full_mask).sum())
+            outside = bool(total > 0 and n_obs == 0)
             row = {
                 "date": day,
                 "sector": sector,
-                "hours_covered": round(float(D["hours"]), 2),
+                "hours_covered": round(hours_day, 2),
                 "partial": bool(D["partial"]),
                 "cells": n_cells,
-                "snow_cells": int(snow_here.sum()),
-                "rain_cells": int(rain_here.sum()),
-                "rain_mean_mm": _round_or_none(
-                    float(rain[m].mean()) if n_cells else 0.0, 2),
-                "rain_mm_area_total": _round_or_none(
-                    float(rain[m].sum()) if n_cells else 0.0, 1),
-                "snow_mm_area_total": _round_or_none(
-                    float(snow[m].sum()) if n_cells else 0.0, 1),
-                "max_snow_mm": _round_or_none(
-                    float(snow[m].max()) if n_cells else 0.0, 1),
-                "max_rain_mm": _round_or_none(
-                    float(rain[m].max()) if n_cells else 0.0, 1),
-                "max_rate_mm_h": _round_or_none(
-                    float(D["max_rate"][m].max()) if n_cells else 0.0, 2),
-                "max_snow_rate_mm_h": _round_or_none(
-                    float(D["max_snow_rate"][m].max()) if n_cells else 0.0, 2),
+                "cells_total": total,
+                "cells_observed": n_obs,
+                "cells_observed_full": n_full,
+                "cells_partial_data": n_partial,
+                "cells_no_data": n_cells - n_obs,
+                "cells_outside_domain": out_bbox,
+                "coverage_fraction": (round(n_obs / float(total), 4)
+                                      if total > 0 else None),
+                "outside_domain": outside,
+                "partial_domain": bool(total > 0 and 0 < n_obs < total),
+                "null_reason": (("outside_domain" if n_cells == 0
+                                 else "no_data") if outside else None),
+                "snow_cells": None,
+                "rain_cells": None,
+                "rain_mean_mm": None,
+                "rain_mm_area_total": None,
+                "snow_mm_area_total": None,
+                "max_snow_mm": None,
+                "max_rain_mm": None,
+                "max_rate_mm_h": None,
+                "max_snow_rate_mm_h": None,
                 "snow_min_altitude_m": None,
                 "snow_min_alt_lat": None,
                 "snow_min_alt_lon": None,
@@ -1494,33 +1763,68 @@ def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
                 "sl_med_on_snow_m": None,
                 "sl_min_at_lowest_snow_cell_m": None,
                 "lowest_snow_cell_dz_sl_minus_alt": None,
-                "snow_cells_sl_undefined": 0,
+                "snow_cells_sl_undefined": None,
                 "sl_min_sector_all_m": None,
             }
-            if n_cells:
-                sla = D["sl_min"][m]
-                sla = sla[np.isfinite(sla)]
-                if sla.size:
-                    row["sl_min_sector_all_m"] = int(round(float(sla.min())))
-            if snow_here.any():
-                zm = np.where(snow_here, dem_mean, np.inf)
-                jmin, imin = np.unravel_index(int(np.argmin(zm)), zm.shape)
-                alt = float(dem_mean[jmin, imin])
-                row["snow_min_altitude_m"] = int(round(alt))
-                row["snow_min_alt_lat"] = round(float(lats[jmin]), 2)
-                row["snow_min_alt_lon"] = round(float(lons[imin]), 2)
-                vals = sl_snow[snow_here]
-                vals = vals[np.isfinite(vals)]
-                if vals.size:
-                    row["sl_min_on_snow_m"] = int(round(float(vals.min())))
-                    row["sl_med_on_snow_m"] = int(round(float(np.median(vals))))
-                row["snow_cells_sl_undefined"] = int(
-                    (D["snow_sl_undefined"] & snow_here).sum())
-                vlow = float(sl_snow[jmin, imin])
-                if np.isfinite(vlow):
-                    row["sl_min_at_lowest_snow_cell_m"] = int(round(vlow))
-                    row["lowest_snow_cell_dz_sl_minus_alt"] = int(
-                        round(vlow - alt))
+            if not outside:
+                snow_here = observed_mask & (snow > 1e-6)
+                rain_here = observed_mask & (rain > 1e-6)
+                row["snow_cells"] = int(snow_here.sum())
+                row["rain_cells"] = int(rain_here.sum())
+                row["snow_cells_sl_undefined"] = 0
+                if n_obs:
+                    row["rain_mean_mm"] = _round_or_none(
+                        float(rain[observed_mask].mean()), 2)
+                    row["rain_mm_area_total"] = _round_or_none(
+                        float(rain[observed_mask].sum()), 1)
+                    row["snow_mm_area_total"] = _round_or_none(
+                        float(snow[observed_mask].sum()), 1)
+                    row["max_snow_mm"] = _round_or_none(
+                        float(snow[observed_mask].max()), 1)
+                    row["max_rain_mm"] = _round_or_none(
+                        float(rain[observed_mask].max()), 1)
+                    row["max_rate_mm_h"] = _round_or_none(
+                        float(D["max_rate"][observed_mask].max()), 2)
+                    row["max_snow_rate_mm_h"] = _round_or_none(
+                        float(D["max_snow_rate"][observed_mask].max()), 2)
+                    sla = D["sl_min"][observed_mask]
+                    sla = sla[np.isfinite(sla)]
+                    if sla.size:
+                        row["sl_min_sector_all_m"] = int(
+                            round(float(sla.min())))
+                    row["snow_cells_sl_undefined"] = int(
+                        (D["snow_sl_undefined"] & snow_here).sum())
+                else:
+                    # settore senza celle sulla griglia del crop (nessuna
+                    # copertura nota: comportamento storico, totali a 0)
+                    row["rain_mean_mm"] = 0.0
+                    row["rain_mm_area_total"] = 0.0
+                    row["snow_mm_area_total"] = 0.0
+                    row["max_snow_mm"] = 0.0
+                    row["max_rain_mm"] = 0.0
+                    row["max_rate_mm_h"] = 0.0
+                    row["max_snow_rate_mm_h"] = 0.0
+                if snow_here.any():
+                    zm = np.where(snow_here, dem_mean, np.inf)
+                    jmin, imin = np.unravel_index(int(np.argmin(zm)),
+                                                  zm.shape)
+                    alt = float(dem_mean[jmin, imin])
+                    row["snow_min_altitude_m"] = int(round(alt))
+                    row["snow_min_alt_lat"] = round(float(lats[jmin]), 2)
+                    row["snow_min_alt_lon"] = round(float(lons[imin]), 2)
+                    vals = sl_snow[snow_here]
+                    vals = vals[np.isfinite(vals)]
+                    if vals.size:
+                        row["sl_min_on_snow_m"] = int(
+                            round(float(vals.min())))
+                        row["sl_med_on_snow_m"] = int(
+                            round(float(np.median(vals))))
+                    vlow = float(sl_snow[jmin, imin])
+                    if np.isfinite(vlow):
+                        row["sl_min_at_lowest_snow_cell_m"] = int(
+                            round(vlow))
+                        row["lowest_snow_cell_dz_sl_minus_alt"] = int(
+                            round(vlow - alt))
             rows.append(row)
     doc = {
         "schema": PRECIP_SNOW_DAILY_SCHEMA,
@@ -1537,11 +1841,10 @@ def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
                             "del giorno; indefinita se T1000* <= 0 o nessun "
                             "passaggio >0-><=0" % float(offset_m)),
         "snow_min_altitude_rule": ("DEM media (orography_it_0p05.json) della "
-                                   "cella 0,25 gradi piu' bassa con neve nel "
-                                   "modello"),
+                                   "cella piu' bassa con neve nel modello"),
+        "domain_coverage": coverage,
         "sectors": list(DAILY_SECTORS),
-        "sector_cell_counts": {s: int((sector_grid == i).sum())
-                               for i, s in enumerate(DAILY_SECTORS)},
+        "sector_cell_counts": counts,
         "days": doc_days,
         "omitted_days": list(acc.get("omitted") or []),
         "rows": rows,
@@ -1559,13 +1862,15 @@ def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
 
 def read_daily_steps_from_frames(domain_dir, frames, crop, reference_time=None,
                                  threshold=0.5, offset_m=500.0,
-                                 fields=None):
+                                 fields=None, domain=None):
     """Legge i frame ``.om`` del manifest (solo il crop Italia) e prepara i
     passi per ``accumulate_precip_snow_daily``.
 
-    Il passo e' quello del modello (3 h fino a T+144, poi 6 h) calcolato dal
-    ``reference_time``; un frame senza i campi (T+0) viene saltato ma la sua
-    posizione temporale resta (lo step successivo e' comunque 3 h).
+    Il passo e' quello del modello: ``precip_snow_step_hours`` (ECMWF 3 h fino
+    a T+144 poi 6 h; gli altri domini la differenza reale fra valid_time
+    consecutivi del manifest: DWD 1 h, ICON-EU 1 h->3 h a T+78, ARPEGE 1 h->3 h
+    a T+48). Un frame senza i campi (T+0) viene saltato ma la sua posizione
+    temporale resta (lo step successivo e' calcolato dal frame precedente).
     """
     comp = composite_def(PRECIP_SNOW_DAILY_ID) or {}
     fld = tuple(fields or comp.get("fields") or ())
@@ -1584,7 +1889,7 @@ def read_daily_steps_from_frames(domain_dir, frames, crop, reference_time=None,
         t = parse_valid_time_utc(vt)
         if t is None:
             continue
-        step_h = ecmwf_step_hours(t, ref_utc, prev_utc)
+        step_h = precip_snow_step_hours(t, ref_utc, prev_utc, domain=domain)
         prev_utc = t
         if step_h <= 0.0:
             continue
@@ -1636,14 +1941,14 @@ def render_precip_snow_daily_pass(domain_dir, out_root, region, domain, run_id,
     offset_m = float(comp.get("snow_level_offset_m", 500.0))
     steps = read_daily_steps_from_frames(
         domain_dir, frames, crop, reference_time=reference_time,
-        threshold=threshold, offset_m=offset_m)
+        threshold=threshold, offset_m=offset_m, domain=domain)
     t_read = time.perf_counter()
     acc = accumulate_precip_snow_daily(steps, tz_name=tz_name,
                                        min_day_hours=min_day_hours)
     t_acc = time.perf_counter()
     base = {"records": [], "omitted": list(acc.get("omitted") or []),
             "sectors_doc": None, "sectors_bytes": 0, "webp_bytes": 0,
-            "steps": len(steps), "contour": {},
+            "coverage": None, "steps": len(steps), "contour": {},
             "timings": {"read_s": round(t_read - t0, 3),
                         "accumulate_s": round(t_acc - t_read, 3),
                         "render_s": 0.0, "sectors_s": 0.0,
@@ -1710,13 +2015,15 @@ def render_precip_snow_daily_pass(domain_dir, out_root, region, domain, run_id,
     t_webp = time.perf_counter()
     sectors_doc = None
     sectors_bytes = 0
+    coverage = None
     try:
         sector_grid, dem_mean, lats, lons = italy_sector_geometry(cgrid)
+        coverage = daily_domain_coverage(cgrid, sector_grid)
         sectors_doc = build_daily_sector_document(
             acc, sector_grid, dem_mean, lats, lons,
             reference_time=reference_time, run_id=run_id, domain=domain,
             region=region, tz_name=tz_name, files=files_map,
-            snow_threshold=threshold, offset_m=offset_m)
+            snow_threshold=threshold, offset_m=offset_m, coverage=coverage)
         write_json(os.path.join(vdir, "sectors.json"), sectors_doc)
         sectors_bytes = os.path.getsize(os.path.join(vdir, "sectors.json"))
     except Exception as exc:
@@ -1726,8 +2033,8 @@ def render_precip_snow_daily_pass(domain_dir, out_root, region, domain, run_id,
     t_end = time.perf_counter()
     return {"records": records, "omitted": list(acc.get("omitted") or []),
             "sectors_doc": sectors_doc, "sectors_bytes": sectors_bytes,
-            "webp_bytes": total_bytes, "steps": len(steps),
-            "contour": contour_tel,
+            "webp_bytes": total_bytes, "coverage": coverage,
+            "steps": len(steps), "contour": contour_tel,
             "timings": {"read_s": round(t_read - t0, 3),
                         "accumulate_s": round(t_acc - t_read, 3),
                         "render_s": round(t_webp - t_acc, 3),
@@ -2704,8 +3011,9 @@ COMPOSITE_VARS = {
     # (FL - 500 m) ogni 100 m (maggiori ogni 500 m, etichette garantite; fino
     # alla 1.3.2.16 erano ogni 500 m senza ripiego: l'etichetta piu' bassa
     # restava 1000/1500 m anche con quota 654 m) con etichette "NNNN m". Legge
-    # gli 8 campi dallo stesso frame .om di ECMWF; solo dominio ecmwf_ifs025,
-    # solo regione italia.
+    # gli 8 campi dallo stesso frame .om; domini in COMPOSITE_DOMAINS
+    # (PRECIP_SNOW_COMPOSITE_DOMAINS, multimodello dal 2026-12-30), solo
+    # regione italia.
     "__precip_snowlevel": {
         "kind": "precip_snowlevel",
         "raster": "precipitation",
@@ -2751,7 +3059,9 @@ COMPOSITE_VARS = {
     # neve accumulata mm con snow_solid, isolinee della quota neve minima del
     # giorno) + sectors.json (quota neve minima per le 6 macro-aree). NON si
     # disegna per frame: e' un post-pass (render_precip_snow_daily_pass) dopo
-    # il ciclo dei frame; gate ecmwf_ifs025 + italia.
+    # il ciclo dei frame; gate COMPOSITE_DOMAINS (PRECIP_SNOW_COMPOSITE_DOMAINS)
+    # + regione italia. Percorso per dominio: <out>/<region>/<domain>/runs/
+    # <run>/__precip_snow_daily/ (nessuna collisione fra domini).
     "__precip_snow_daily": {
         "kind": "precip_snow_daily",
         "raster": "precipitation",
@@ -5731,6 +6041,7 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                             vmanifest["complete"] = (bool(_sorted_recs)
                                                      and not _later_partial)
                             _sectors_ok = bool(_dmeta.get("sectors_ok"))
+                            _dmeta_cov = _dmeta.get("domain_coverage") or {}
                             vmanifest["daily"] = {
                                 "schema": PRECIP_SNOW_DAILY_SCHEMA,
                                 "timezone": _comp.get("daily_timezone",
@@ -5756,12 +6067,27 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                                     "valid_time = YYYY-MM-DDT00:00Z e' "
                                     "l'etichetta del giorno civile locale "
                                     "(finestra 00-24 Europe/Rome)"),
+                                "step_rule": (
+                                    "durata del passo: ECMWF 3 h fino a T+144 "
+                                    "poi 6 h; altri domini = differenza reale "
+                                    "fra valid_time consecutivi del manifest"),
                                 "rain_scale": _comp.get("palette")
                                               or _comp["raster"],
                                 "snow_scale": _comp["snow_scale"],
                                 "sector_areas": list(DAILY_SECTORS),
                                 "sectors_cells": (
                                     _dmeta.get("sector_cell_counts") or {}),
+                                "sectors_cells_total": (
+                                    _dmeta_cov.get("sector_cells_total") or {}),
+                                "coverage_complete": bool(
+                                    _dmeta_cov.get("complete", True)),
+                                "sectors_outside_domain": list(
+                                    _dmeta_cov.get("sectors_outside_bbox")
+                                    or []),
+                                "sectors_partial_domain": list(
+                                    _dmeta_cov.get("sectors_partial_bbox")
+                                    or []),
+                                "domain_coverage": _dmeta_cov,
                             }
                         else:
                             vmanifest["composite"] = {
@@ -6308,6 +6634,9 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                     "sector_cell_counts": (
                         (_dres.get("sectors_doc") or {}).get(
                             "sector_cell_counts") or {}),
+                    "domain_coverage": (
+                        (_dres.get("sectors_doc") or {}).get(
+                            "domain_coverage") or _dres.get("coverage") or {}),
                 }
                 if _records:
                     _n_part = sum(1 for r in _records if r.get("partial"))

@@ -71,16 +71,36 @@ def test_the_composite_borrows_the_rain_palette():
 @pytest.mark.parametrize("domain,region,expected", [
     ("ecmwf_ifs025", "italia", True),
     ("ecmwf_ifs025", None, True),
+    ("dwd_icon_eu", "italia", True),
+    ("dwd_icon", "italia", True),
+    ("meteofrance_arpege_world025", "italia", True),
+    ("dwd_icon_d2", "italia", True),
+    ("dwd_icon_eu", None, True),
     ("ecmwf_ifs025", "europa", False),
     ("ecmwf_ifs025", "north", False),
     ("ecmwf_ifs025", "domain", False),
-    ("dwd_icon_eu", "italia", False),
+    ("dwd_icon_eu", "europa", False),
+    ("dwd_icon", "europa", False),
+    ("meteofrance_arpege_world025", "europa", False),
+    ("dwd_icon_d2", "europa", False),
+    ("ncep_gfs013", "italia", False),
     ("ncep_gfs025", "italia", False),
-    ("dwd_icon", "italia", False),
-    ("meteofrance_arpege_world025", "italia", False),
 ])
 def test_the_domain_and_region_gate_is_explicit(domain, region, expected):
     assert mod.composite_allowed(COMPOSITE_ID, domain, region) is expected
+
+
+def test_multimodel_gate_is_the_same_for_hourly_and_daily():
+    # stessi 5 domini (8/8 campi verificati sui manifest live) per orario e
+    # giornaliero; ncep_gfs013 (niente campi di quota) e ncep_gfs025 esclusi.
+    want = {"ecmwf_ifs025", "dwd_icon_eu", "dwd_icon",
+            "meteofrance_arpege_world025", "dwd_icon_d2"}
+    assert set(mod.COMPOSITE_DOMAINS["__precip_snowlevel"]) == want
+    assert set(mod.COMPOSITE_DOMAINS["__precip_snow_daily"]) == want
+    assert "ncep_gfs013" not in want and "ncep_gfs025" not in want
+    # solo italia
+    assert mod.COMPOSITE_REGIONS["__precip_snowlevel"] == frozenset({"italia"})
+    assert mod.COMPOSITE_REGIONS["__precip_snow_daily"] == frozenset({"italia"})
 
 
 def test_the_gate_does_not_open_other_variables():

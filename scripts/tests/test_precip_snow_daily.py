@@ -86,16 +86,41 @@ def test_daily_composite_definition_and_gate():
 
 @pytest.mark.parametrize("domain,region,expected", [
     ("ecmwf_ifs025", "italia", True),
+    ("dwd_icon_eu", "italia", True),
+    ("dwd_icon", "italia", True),
+    ("meteofrance_arpege_world025", "italia", True),
+    ("dwd_icon_d2", "italia", True),
     ("ecmwf_ifs025", "europa", False),
     ("ecmwf_ifs025", "north", False),
     ("ecmwf_ifs025", "domain", False),
-    ("dwd_icon_eu", "italia", False),
+    ("dwd_icon_eu", "europa", False),
+    ("dwd_icon", "europa", False),
+    ("meteofrance_arpege_world025", "europa", False),
+    ("dwd_icon_d2", "europa", False),
+    ("ncep_gfs013", "italia", False),
     ("ncep_gfs025", "italia", False),
-    ("dwd_icon", "italia", False),
-    ("meteofrance_arpege_world025", "italia", False),
 ])
 def test_daily_gate_is_explicit(domain, region, expected):
+    # multimodello 2026-12-30: 5 domini con gli 8 campi; ncep_gfs013 (mancano
+    # i 5 campi di quota) e ncep_gfs025 (nessun campo di superficie) esclusi.
     assert mod.composite_allowed(DAILY_ID, domain, region) is expected
+
+
+def test_multimodel_composite_domains_set():
+    """Il gate e' lo stesso per orario e giornaliero e vale esattamente per i
+    5 domini verificati sui manifest live (8/8 campi)."""
+    assert mod.COMPOSITE_DOMAINS["__precip_snowlevel"] == frozenset({
+        "ecmwf_ifs025", "dwd_icon_eu", "dwd_icon",
+        "meteofrance_arpege_world025", "dwd_icon_d2"})
+    assert mod.COMPOSITE_DOMAINS["__precip_snow_daily"] == frozenset({
+        "ecmwf_ifs025", "dwd_icon_eu", "dwd_icon",
+        "meteofrance_arpege_world025", "dwd_icon_d2"})
+    assert mod.COMPOSITE_DOMAINS["__precip_snowlevel"] == \
+        mod.PRECIP_SNOW_COMPOSITE_DOMAINS
+    assert mod.COMPOSITE_DOMAINS["__precip_snow_daily"] == \
+        mod.PRECIP_SNOW_COMPOSITE_DOMAINS
+    assert mod.COMPOSITE_REGIONS["__precip_snow_daily"] == frozenset({"italia"})
+    assert mod.COMPOSITE_REGIONS["__precip_snowlevel"] == frozenset({"italia"})
 
 
 def test_daily_composite_ready_needs_all_eight_fields():
@@ -284,6 +309,94 @@ def test_ecmwf_step_hours_3h_until_144_then_6h():
     assert mod.ecmwf_step_hours(_utc("2027-01-04T06:00Z"), None,
                                 _utc("2027-01-04T00:00Z")) == 6.0
     assert mod.ecmwf_step_hours(_utc("2026-12-29T00:00Z"), None, None) == 0.0
+
+
+def test_precip_snow_step_hours_multimodel_from_real_spacing():
+    """Durata del passo per dominio (manifest live 2026-12-30):
+    ECMWF resta sulla regola 3 h -> 6 h; DWD/ARPEGE usano la differenza reale
+    fra valid_time consecutivi (1 h, poi 3 h dove il modello cambia passo)."""
+    ref = _utc("2026-12-30T06:00Z")
+    # ECMWF: invariato (3 h fino a T+144, 6 h dopo), anche senza prev
+    e = _utc("2026-12-29T00:00Z")
+    assert mod.precip_snow_step_hours(
+        _utc("2026-12-29T03:00Z"), e, None, domain="ecmwf_ifs025") == 3.0
+    assert mod.precip_snow_step_hours(
+        _utc("2027-01-04T06:00Z"), e, None, domain="ecmwf_ifs025") == 6.0
+    assert mod.precip_snow_step_hours(
+        _utc("2027-01-04T06:00Z"), e, _utc("2027-01-04T00:00Z"),
+        domain="ecmwf_ifs025") == 6.0
+    # dwd_icon_eu: 1 h fino a T+78, poi 3 h (T+81..120)
+    assert mod.precip_snow_step_hours(
+        _utc("2026-12-30T07:00Z"), ref, ref, domain="dwd_icon_eu") == 1.0
+    # senza frame precedente il passo non e' deducibile -> 0 (frame saltato)
+    assert mod.precip_snow_step_hours(
+        _utc("2026-12-30T07:00Z"), ref, None, domain="dwd_icon_eu") == 0.0
+    assert mod.precip_snow_step_hours(
+        _utc("2027-01-02T12:00Z"), ref, _utc("2027-01-02T09:00Z"),
+        domain="dwd_icon_eu") == 3.0
+    # dwd_icon (1 h) e dwd_icon_d2 (1 h)
+    assert mod.precip_snow_step_hours(
+        _utc("2026-12-30T07:00Z"), ref, ref, domain="dwd_icon") == 1.0
+    assert mod.precip_snow_step_hours(
+        _utc("2026-12-30T10:00Z"), _utc("2026-12-30T09:00Z"),
+        _utc("2026-12-30T09:00Z"), domain="dwd_icon_d2") == 1.0
+    # ARPEGE: 1 h fino a T+48, poi 3 h (T+51..72)
+    assert mod.precip_snow_step_hours(
+        _utc("2026-12-30T07:00Z"), ref, ref,
+        domain="meteofrance_arpege_world025") == 1.0
+    assert mod.precip_snow_step_hours(
+        _utc("2027-01-01T09:00Z"), ref, _utc("2027-01-01T06:00Z"),
+        domain="meteofrance_arpege_world025") == 3.0
+    # non ECMWF senza frame precedente: passo non deducibile -> 0 (saltato)
+    assert mod.precip_snow_step_hours(
+        _utc("2026-12-30T07:00Z"), ref, None, domain=None) == 0.0
+    # T+0 -> 0 per tutti
+    assert mod.precip_snow_step_hours(
+        ref, ref, None, domain="dwd_icon_eu") == 0.0
+    assert mod.precip_snow_step_hours(None, ref, ref, domain="dwd_icon") == 0.0
+
+
+def test_precip_snow_daily_step_valid_mask_marks_nan_cells():
+    # griglia 1x4: cella 0 valida con neve, cella 1 NaN (fuori dominio D2),
+    # cella 2 valida con pioggia, cella 3 P valida e SWE NaN (resta valida)
+    p = np.array([[1.0, np.nan, 2.0, 0.5]])
+    swe = np.array([[0.8, np.nan, 0.0, np.nan]])
+    sf = np.array([[0.6, np.nan, 0.0, 0.9]])
+    f = mod.precip_snow_daily_step(
+        p, swe, sf, np.full((1, 4), 5.0), np.full((1, 4), -15.0),
+        np.full((1, 4), 100.0), np.full((1, 4), 1500.0),
+        np.full((1, 4), 5500.0))
+    assert f["valid"][0].tolist() == [True, False, True, True]
+    assert f["precip"][0] == pytest.approx([1.0, 0.0, 2.0, 0.5])
+    assert f["snow_step"][0] == pytest.approx([0.8, 0.0, 0.0, 0.0])
+    assert f["rain_step"][0] == pytest.approx([0.2, 0.0, 2.0, 0.5])
+    assert np.isnan(f["snow_level"][0, 1])
+    assert f["snow_level"][0, 0] == pytest.approx(2000.0)
+
+
+def test_accumulate_daily_nan_cells_do_not_count_as_no_snow():
+    """Una cella NaN (fuori dominio) resta a hours_valid 0: non entra negli
+    accumuli ne' viene letta come 0 mm."""
+    p = np.array([[2.0, np.nan]])
+    swe = np.array([[1.0, np.nan]])
+    sf = np.array([[0.8, np.nan]])
+    f = mod.precip_snow_daily_step(
+        p, swe, sf, np.full((1, 2), 5.0), np.full((1, 2), -15.0),
+        np.full((1, 2), 100.0), np.full((1, 2), 1500.0),
+        np.full((1, 2), 5500.0))
+    steps = [("2027-01-05T03:00Z", 3.0, f),
+             ("2027-01-05T06:00Z", 3.0, f)]
+    acc = mod.accumulate_precip_snow_daily(steps, min_day_hours=0.0)
+    D = acc["days"]["2027-01-05"]
+    assert D["hours_valid"][0, 0] == pytest.approx(6.0)
+    assert D["hours_valid"][0, 1] == pytest.approx(0.0)
+    assert D["snow"][0, 0] == pytest.approx(2.0)
+    assert D["rain"][0, 0] == pytest.approx(2.0)
+    assert D["snow"][0, 1] == pytest.approx(0.0)
+    assert D["ptotal"][0, 1] == pytest.approx(0.0)
+    assert not D["snow_mask"][0, 1]
+    assert not np.isfinite(D["sl_min"][0, 1])
+    assert D["max_rate"][0, 1] == pytest.approx(0.0)
 
 
 def _step(vt, step_h, precip, snow_step=None, rain_step=None, mask=None,
@@ -546,6 +659,190 @@ def test_italy_sector_geometry_matches_client_macro_areas():
     assert grid[jm, im] == -1
 
 
+def test_italy_sector_geometry_fast_matches_and_skips_dem():
+    """La geometria vettoriale da' gli stessi numeri (533 celle, conteggi
+    220/87/44/96/44/42) e ``with_dem=False`` restituisce zmean None (serve ai
+    totali di copertura D2, dove il DEM non serve)."""
+    cg = {"nx": 49, "ny": 43, "latMin": 36.5, "lonMin": 6.5,
+          "dx": 0.25, "dy": 0.25}
+    mod._GEO_CACHE.pop("grid", None)
+    grid, dem, lats, lons = mod.italy_sector_geometry(cg, with_dem=False)
+    assert dem is None
+    assert int((grid >= 0).sum()) == 533
+    grid2, dem2, _l, _lo = mod.italy_sector_geometry(cg)
+    assert np.array_equal(grid, grid2)
+    assert dem2 is not None and dem2.shape == (43, 49)
+    counts = {s: int((grid2 == i).sum()) for i, s in enumerate(mod.DAILY_SECTORS)}
+    assert counts == {"Nord": 220, "Centro Tirreno": 87, "Centro Adriatico": 44,
+                      "Sud": 96, "Sicilia": 44, "Sardegna": 42}
+
+
+def test_daily_domain_coverage_dwd_icon_eu_is_complete():
+    """icon_eu 0.0625: il crop italia copre tutto il bbox (36.5..47.2N,
+    6.5..18.6E) -> complete True, zero celle fuori bbox."""
+    cg = {"nx": 194, "ny": 172, "latMin": 36.5, "lonMin": 6.5,
+          "dx": 0.0625, "dy": 0.0625}
+    grid, _dem, _la, _lo = mod.italy_sector_geometry(cg)
+    cov = mod.daily_domain_coverage(cg, grid)
+    assert cov["complete"] is True
+    assert cov["sectors_outside_bbox"] == []
+    assert cov["sectors_partial_bbox"] == []
+    assert sum(cov["sector_cells_total"].values()) == int((grid >= 0).sum()) == 8492
+    assert cov["sector_cells_total"] == cov["sector_cells_in_region"]
+    assert all(v == 0 for v in cov["sector_cells_outside_bbox"].values())
+
+
+def test_daily_domain_coverage_dwd_icon_d2_flags_outside_domain():
+    """D2 (0.02 gradi): il crop italia si ferma a 43,18N e la griglia nativa
+    a rombo ha NaN fuori dominio. La copertura si misura sulla griglia italia
+    COMPLETA 536x606: Sud/Sicilia/Sardegna sono fuori bbox (null, non 0)."""
+    cg = {"nx": 606, "ny": 202, "latMin": 43.18, "lonMin": 6.5,
+          "dx": 0.02, "dy": 0.02}
+    grid, _dem, _la, _lo = mod.italy_sector_geometry(cg)
+    cov = mod.daily_domain_coverage(cg, grid)
+    assert cov["complete"] is False
+    assert cov["full_grid"] == {"nx": 606, "ny": 536, "latMin": 36.5,
+                                "lonMin": 6.5, "dx": 0.02, "dy": 0.02}
+    assert cov["sector_cells_total"] == {
+        "Nord": 34550, "Centro Tirreno": 13401, "Centro Adriatico": 6727,
+        "Sud": 15398, "Sicilia": 6545, "Sardegna": 6369}
+    assert cov["sector_cells_in_region"]["Sud"] == 0
+    assert cov["sector_cells_in_region"]["Sicilia"] == 0
+    assert cov["sector_cells_in_region"]["Sardegna"] == 0
+    assert cov["sectors_outside_bbox"] == ["Sud", "Sicilia", "Sardegna"]
+    # il Nord e' tutto a nord di 43,18N (nessuna cella fuori bbox); Centro
+    # Tirreno e Centro Adriatico sono tagliati dal bordo sud del crop D2.
+    assert cov["sectors_partial_bbox"] == ["Centro Tirreno",
+                                           "Centro Adriatico"]
+    assert cov["sector_cells_outside_bbox"]["Sud"] == 15398
+    assert cov["sector_cells_outside_bbox"]["Nord"] == 0
+
+
+def test_sector_document_d2_outside_domain_is_null_not_zero():
+    """Con copertura D2 e celle NaN fuori dominio: i settori fuori bbox hanno
+    outside_domain True e statistiche NULL (mai 0 = nessuna neve); le celle
+    NaN dentro il crop (bordo est) sono cells_no_data e non entrano nelle
+    statistiche."""
+    # griglia 2x2: settore 0 (Nord) = tutte e 2 le righe? usiamo 1 settore
+    # pieno + uno fuori copertura tramite coverage esplicita.
+    sector_grid = np.array([[0, 0], [0, -1]], dtype=np.int16)
+    dem = np.array([[500.0, 400.0], [300.0, 0.0]])
+    lats = np.array([44.0, 44.25])
+    lons = np.array([10.0, 10.25])
+    shape = (2, 2)
+    # cella (0,0) neve 2 mm, cella (0,1) NaN (hours_valid 0), (1,0) pioggia
+    D = {
+        "rain": np.array([[0.0, 0.0], [3.0, 0.0]]),
+        "snow": np.array([[2.0, 0.0], [0.0, 0.0]]),
+        "ptotal": np.array([[2.0, 0.0], [3.0, 0.0]]),
+        "hours": 6.0, "steps": [["2027-01-05T03:00Z", 3.0]],
+        "hours_valid": np.array([[6.0, 0.0], [6.0, 0.0]]),
+        "snow_mask": np.array([[True, False], [False, False]]),
+        "snow_min_sl": np.array([[1200.0, np.inf], [np.inf, np.inf]]),
+        "snow_sl_undefined": np.zeros(shape, dtype=bool),
+        "sl_min": np.array([[1200.0, np.inf], [800.0, np.inf]]),
+        "max_rate": np.array([[0.33, 0.0], [0.5, 0.0]]),
+        "max_snow_rate": np.array([[0.33, 0.0], [0.0, 0.0]]),
+        "expected_hours": 6.0, "partial": True, "complete": False,
+    }
+    acc = {"tz": "Europe/Rome", "days": {"2027-01-05": D}, "omitted": []}
+    coverage = {
+        "complete": False,
+        "sector_cells_in_region": {"Nord": 3, "Centro Tirreno": 0,
+                                   "Centro Adriatico": 0, "Sud": 0,
+                                   "Sicilia": 0, "Sardegna": 0},
+        "sector_cells_total": {"Nord": 4, "Centro Tirreno": 1,
+                               "Centro Adriatico": 1, "Sud": 10,
+                               "Sicilia": 10, "Sardegna": 10},
+        "sector_cells_outside_bbox": {"Nord": 1, "Centro Tirreno": 1,
+                                      "Centro Adriatico": 1, "Sud": 10,
+                                      "Sicilia": 10, "Sardegna": 10},
+        "sectors_outside_bbox": ["Centro Tirreno", "Centro Adriatico", "Sud",
+                                 "Sicilia", "Sardegna"],
+        "sectors_partial_bbox": ["Nord"],
+    }
+    doc = mod.build_daily_sector_document(
+        acc, sector_grid, dem, lats, lons,
+        reference_time="2027-01-05T00:00:00Z", run_id="R1",
+        domain="dwd_icon_d2", region="italia",
+        files={"2027-01-05": {"file": "2027-01-05T0000.webp",
+                              "valid_time": "2027-01-05T00:00Z"}},
+        snow_threshold=0.5, offset_m=500.0, coverage=coverage)
+    assert doc["domain_coverage"] == coverage
+    assert doc["sector_cell_counts"]["Nord"] == 3
+    nord = [r for r in doc["rows"] if r["sector"] == "Nord"][0]
+    # 3 celle nel crop, 1 NaN -> osservate 2 su 4 totali (1 fuori bbox)
+    assert nord["cells"] == 3 and nord["cells_total"] == 4
+    assert nord["cells_observed"] == 2 and nord["cells_no_data"] == 1
+    assert nord["cells_outside_domain"] == 1
+    assert nord["coverage_fraction"] == pytest.approx(0.5)
+    assert nord["outside_domain"] is False and nord["partial_domain"] is True
+    # statistiche solo sulle 2 celle osservate: max snow 2 sul Nord (non 0)
+    assert nord["snow_cells"] == 1
+    assert nord["max_snow_mm"] == pytest.approx(2.0)
+    assert nord["rain_mm_area_total"] == pytest.approx(3.0)
+    assert nord["snow_min_altitude_m"] == 500
+    # Sud: nessuna cella in regione, fuori dominio -> tutti NULL, mai 0
+    sud = [r for r in doc["rows"] if r["sector"] == "Sud"][0]
+    assert sud["cells"] == 0 and sud["cells_total"] == 10
+    assert sud["outside_domain"] is True
+    assert sud["null_reason"] == "outside_domain"
+    assert sud["cells_observed"] == 0
+    assert sud["coverage_fraction"] == 0.0
+    for k in ("snow_cells", "rain_cells", "rain_mean_mm",
+              "rain_mm_area_total", "snow_mm_area_total", "max_snow_mm",
+              "max_rain_mm", "max_rate_mm_h", "max_snow_rate_mm_h",
+              "snow_min_altitude_m", "sl_min_sector_all_m"):
+        assert sud[k] is None, k
+    # Centro Tirreno sintetico: 0 celle in regione (crop) -> outside + null
+    ct = [r for r in doc["rows"] if r["sector"] == "Centro Tirreno"][0]
+    assert ct["outside_domain"] is True and ct["snow_cells"] is None
+
+
+def test_sector_document_cell_with_only_nan_gets_no_data_reason():
+    # settore con celle nel crop ma TUTTE NaN -> outside_domain + no_data
+    sector_grid = np.array([[0, 0]], dtype=np.int16)
+    D = {
+        "rain": np.zeros((1, 2)), "snow": np.zeros((1, 2)),
+        "ptotal": np.zeros((1, 2)), "hours": 6.0,
+        "steps": [["2027-01-05T03:00Z", 3.0]],
+        "hours_valid": np.zeros((1, 2)),
+        "snow_mask": np.zeros((1, 2), dtype=bool),
+        "snow_min_sl": np.full((1, 2), np.inf),
+        "snow_sl_undefined": np.zeros((1, 2), dtype=bool),
+        "sl_min": np.full((1, 2), np.inf),
+        "max_rate": np.zeros((1, 2)), "max_snow_rate": np.zeros((1, 2)),
+        "expected_hours": 6.0, "partial": True, "complete": False,
+    }
+    acc = {"tz": "Europe/Rome", "days": {"2027-01-05": D}, "omitted": []}
+    doc = mod.build_daily_sector_document(
+        acc, sector_grid, np.zeros((1, 2)), np.array([44.0]),
+        np.array([10.0, 10.25]), domain="dwd_icon_d2", region="italia")
+    nord = [r for r in doc["rows"] if r["sector"] == "Nord"][0]
+    assert nord["outside_domain"] is True
+    assert nord["null_reason"] == "no_data"
+    assert nord["cells"] == 2 and nord["cells_observed"] == 0
+    assert nord["cells_no_data"] == 2
+    assert nord["snow_cells"] is None and nord["max_snow_mm"] is None
+
+
+@pytest.mark.parametrize("wf", [
+    "forecast-maps-dwd.yml", "forecast-maps-dwdicon.yml",
+    "forecast-maps-meteofrance.yml", "forecast-maps-ecmwf.yml"])
+def test_engine_checkout_includes_geography_for_sectors(wf):
+    """Il post-pass giornaliero legge data/geography (regions_data,
+    province, orografia): il job engine di TUTTI i workflow delle mappe deve
+    avere data/geography nello sparse-checkout."""
+    path = os.path.join(REPO_ROOT, ".github", "workflows", wf)
+    txt = open(path, "r", encoding="utf-8").read()
+    eng = txt.index("\n  engine:\n")
+    i = txt.index("sparse-checkout: |", eng)
+    block = txt[i:i + 400]
+    assert "data/geography" in block, wf
+    assert "scripts/forecast_v2" in block
+    assert "data/climate" in block
+
+
 # --------------------------------------------------------------------------- #
 # Contratto manifest / index / timeline
 # --------------------------------------------------------------------------- #
@@ -673,6 +970,24 @@ def test_timeline_daily_variable_has_own_group_and_is_not_head_trimmed():
     assert pg["frames"] == 1
 
 
+def test_timeline_daily_variable_multimodel_second_domain_not_trimmed():
+    """La regola DAILY_VARIABLE_IDS e' per id di variabile: vale anche per
+    dwd_icon_eu (e gli altri domini multimodello), senza potatura della testa."""
+    run = _run_record(
+        "20261230T060000Z", "2026-12-30T06:00:00Z",
+        {"precipitation": {"2026-12-31T00:00Z": "2026-12-31T0000.webp"},
+         DAILY_ID: {"2026-12-31T00:00Z": "2026-12-31T0000.webp",
+                    "2027-01-01T00:00Z": "2027-01-01T0000.webp"}})
+    doc = tl.merge_domain("dwd_icon_eu", [run], 3, keep_past_hours=3.0)
+    assert doc is not None
+    dv = doc["variables"][DAILY_ID]
+    assert dv["frames"] == 2
+    grp = doc["timeline_groups"][dv["group"]]
+    assert grp["variables"] == [DAILY_ID]
+    assert [e["valid_time"] for e in grp["timeline"]] == [
+        "2026-12-31T00:00Z", "2027-01-01T00:00Z"]
+
+
 # --------------------------------------------------------------------------- #
 # Post-pass completo su griglia sintetica (WebP + sectors.json)
 # --------------------------------------------------------------------------- #
@@ -756,3 +1071,159 @@ def test_render_daily_pass_synthetic_writes_webp_and_sectors(tmp_path,
     assert nord["rain_mm_area_total"] == pytest.approx(12.0)
     assert res["sectors_bytes"] > 0
     assert res["contour"].get("2027-01-05", {}).get("levels", 0) >= 1
+
+
+def test_render_daily_pass_per_domain_path_and_coverage(tmp_path, monkeypatch):
+    """Multimodello: il post-pass di dwd_icon_eu scrive nel PROPRIO percorso
+    <out>/italia/dwd_icon_eu/runs/<run>/__precip_snow_daily/ (nessuna
+    collisione con ecmwf_ifs025) e sectors.json dichiara domain +
+    domain_coverage completo."""
+    cgrid = {"nx": 4, "ny": 3, "latMin": 45.0, "lonMin": 8.0,
+             "dx": 0.0625, "dy": 0.0625}
+    scale = 6
+    crop = mod._finalise_crop({"row0": 0, "row1": 3, "col0": 0, "col1": 4,
+                               "grid": cgrid, "scale": scale})
+    shape = (3, 4)
+    base = 900.0 + 60.0 * np.arange(4)[None, :] + 40.0 * np.arange(3)[:, None]
+    snow = np.zeros(shape)
+    snow[0, 0] = 2.0
+    p = np.zeros(shape)
+    p[0, 0] = 2.0
+    p[2, 3] = 3.0
+    valid = np.ones(shape, dtype=bool)
+    f = {"precip": p, "snow_step": snow, "rain_step": p - snow,
+         "snow_mask": snow > 0, "snow_level": base, "valid": valid}
+    steps = [("2027-01-05T%02d:00Z" % h, 1.0, f) for h in range(3, 9)]
+    monkeypatch.setattr(mod, "read_daily_steps_from_frames",
+                        lambda *a, **k: steps)
+    scales = mod.load_color_scales()
+    out_root = tmp_path / "out"
+    res = mod.render_precip_snow_daily_pass(
+        str(tmp_path), str(out_root), "italia", "dwd_icon_eu", "RUN_EU",
+        [], crop, scales, 90, False, 4,
+        reference_time="2027-01-05T00:00:00Z", font_px=16)
+    vdir = (out_root / "italia" / "dwd_icon_eu" / "runs" / "RUN_EU"
+            / DAILY_ID)
+    assert vdir.is_dir()
+    assert (vdir / "sectors.json").is_file()
+    sec = json.loads((vdir / "sectors.json").read_text(encoding="utf-8"))
+    assert sec["domain"] == "dwd_icon_eu"
+    # il crop sintetico e' un ritaglio dentro il Nord (45..45.125N): la
+    # copertura dichiara complete False e i totali della griglia 0.0625 intera
+    assert sec["domain_coverage"]["complete"] is False
+    assert sec["domain_coverage"]["sector_cells_total"]["Nord"] == 3536
+    assert "Sicilia" in sec["domain_coverage"]["sectors_outside_bbox"]
+    assert len(sec["rows"]) == 6
+    sud = [r for r in sec["rows"] if r["sector"] == "Sud"][0]
+    assert sud["outside_domain"] is True and sud["snow_cells"] is None
+    # nessuna scrittura incrociata su ecmwf_ifs025
+    assert not (out_root / "italia" / "ecmwf_ifs025").exists()
+    assert res["coverage"]["complete"] is False
+
+
+def _write_frame_om(path, arrays, valid_unix, ref_unix):
+    from omfiles import OmFileWriter
+    w = OmFileWriter.at_path(path)
+    children = []
+    for name, a in arrays.items():
+        arr = np.ascontiguousarray(np.asarray(a, dtype=np.float32))
+        children.append(w.write_array(
+            arr, chunks=[min(32, int(arr.shape[0])), min(32, int(arr.shape[1]))],
+            scale_factor=1.0, add_offset=0.0,
+            compression="pfor_delta_2d_int16", name=name))
+    children.append(w.write_scalar("EPSG:4326", name="crs_wkt"))
+    children.append(w.write_scalar("lon,lat", name="coordinates"))
+    children.append(w.write_scalar(int(valid_unix), name="valid_time"))
+    children.append(w.write_scalar(int(ref_unix), name="forecast_reference_time"))
+    root = w.write_group(name="", children=children)
+    w.close(root)
+
+
+def test_render_domain_multimodel_daily_manifest_and_per_domain_dir(tmp_path):
+    """End-to-end su un dominio NON ECMWF (dwd_icon_eu) con frame .om veri
+    (sintetici, 7 passi da 1 h): il renderer automatico produce
+    __precip_snowlevel e il post-pass __precip_snow_daily nel percorso del
+    dominio, e il manifest daily dichiara step_rule + copertura."""
+    import argparse
+    import datetime as dt
+    dom = "dwd_icon_eu"
+    bbox = {"lat_min": 45.0, "lon_min": 8.0, "lat_max": 45.5, "lon_max": 8.5}
+    nx = ny = 9
+    dx = (bbox["lon_max"] - bbox["lon_min"]) / (nx - 1)
+    dy = (bbox["lat_max"] - bbox["lat_min"]) / (ny - 1)
+    grid = {"nx": nx, "ny": ny, "lonMin": bbox["lon_min"],
+            "latMin": bbox["lat_min"], "dx": dx, "dy": dy}
+    ddir = tmp_path / "in" / dom
+    ddir.mkdir(parents=True)
+    ref = dt.datetime(2027, 1, 4, 23, 0, tzinfo=dt.timezone.utc)
+    ref_unix = int(ref.timestamp())
+    frames = []
+    valid_times = []
+    for h in range(0, 8):  # T+0 23Z (4/1) + 00Z..06Z del 5/1 = 7 h del 5/1
+        t = ref + dt.timedelta(hours=h)
+        vt = t.strftime("%Y-%m-%dT%H:%MZ")
+        fname = mod.valid_time_to_filename(vt) + ".om"
+        valid_times.append(vt)
+        frames.append({"file": fname, "valid_time": vt})
+        arrs = {}
+        for name in FIELDS:
+            arr = np.zeros((ny, nx), dtype=np.float32)
+            if name == "precipitation":
+                arr[2:6, 2:6] = 1.0
+            elif name == "snowfall_water_equivalent":
+                arr[2:6, 2:3] = 0.8
+            elif name == "snow_fraction":
+                arr[2:6, 2:3] = 0.9
+            elif name == "temperature_850hPa":
+                arr[:, :] = 2.0
+            elif name == "temperature_500hPa":
+                arr[:, :] = -18.0
+            elif name == "geopotential_height_1000hPa":
+                arr[:, :] = 100.0
+            elif name == "geopotential_height_850hPa":
+                arr[:, :] = 1500.0
+            elif name == "geopotential_height_500hPa":
+                arr[:, :] = 5500.0
+            arrs[name] = arr
+        _write_frame_om(str(ddir / fname), arrs, int(t.timestamp()), ref_unix)
+    manifest = {"domain": dom, "bbox": bbox, "grid": grid,
+                "reference_time": ref.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "frames": frames, "valid_times": valid_times,
+                "var_order": list(FIELDS), "expected_frames": len(frames)}
+    (ddir / "latest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    out = tmp_path / "out"
+    args = argparse.Namespace(
+        watch_manifest=None, limit_frames=0, domains=None, vars=None,
+        quality=90, lossless=False, method=4, workers=1, upsample="auto",
+        upsample_max=mod.UPSCALE_MAX_DEFAULT, label_font_px=0,
+        north_projection="strip", north_disc_size=1000, existing_map=None,
+        existing_palette_sha=None)
+    ok, skipped, err, _contrib, _frames, _b = mod.render_domain(
+        str(ddir), str(out), mod.load_color_scales(), args,
+        {"italia": mod.REGIONS["italia"]})
+    assert (skipped, err) == (0, None), (skipped, err)
+    assert ok > 0
+    run_id = mod._run_id(manifest["reference_time"])
+    vdir = out / "italia" / dom / "runs" / run_id / DAILY_ID
+    assert (vdir / "latest.json").is_file()
+    assert (vdir / "sectors.json").is_file()
+    assert (out / "italia" / dom / "runs" / run_id
+            / "__precip_snowlevel").is_dir()
+    vm = json.loads((vdir / "latest.json").read_text(encoding="utf-8"))
+    assert vm["domain"] == dom
+    assert vm["daily"]["coverage_complete"] is False
+    assert vm["daily"]["sectors_cells_total"]["Nord"] == 3536
+    assert "differenza reale" in vm["daily"]["step_rule"]
+    assert vm["daily"]["domain_coverage"]["complete"] is False
+    assert set(vm["composite"]["domains"]) == {
+        "ecmwf_ifs025", "dwd_icon_eu", "dwd_icon",
+        "meteofrance_arpege_world025", "dwd_icon_d2"}
+    # 7 passi da 1 h del 5/1 (00Z..06Z, step 1 h ciascuno) -> giorno parziale 7 h
+    assert len(vm["frames"]) == 1
+    assert vm["frames"][0]["date"] == "2027-01-05"
+    assert vm["frames"][0]["hours_covered"] == pytest.approx(7.0)
+    assert vm["frames"][0]["partial"] is True
+    sec = json.loads((vdir / "sectors.json").read_text(encoding="utf-8"))
+    assert sec["domain"] == dom
+    sud = [r for r in sec["rows"] if r["sector"] == "Sud"][0]
+    assert sud["outside_domain"] is True and sud["snow_cells"] is None
