@@ -11,7 +11,7 @@
     }
   ],
   "attribution": "Meteorological source data: Open-Meteo.com / Data license: CC BY 4.0 / Processed and aggregated by MeteoRisk Light.",
-  "generated_at": "2026-12-30T07:06:14.181488+00:00",
+  "generated_at": "2026-12-30T08:24:58.800892+00:00",
   "models_covered": [
     "best_match",
     "ecmwf_ifs"
@@ -40,12 +40,12 @@
     "driver_model": "ecmwf_ifs",
     "run_init_ts": 1798588800,
     "run_available_ts": 1798612144,
-    "fetched_at": "2026-12-30T07:06:14.181488+00:00"
+    "fetched_at": "2026-12-30T08:24:58.800892+00:00"
   },
   "fetch_timestamps": {
-    "dataset_generation_timestamp": "2026-12-30T07:06:14.181488+00:00",
-    "ecmwf_fetch_timestamp": "2026-12-30T07:06:14.181488+00:00",
-    "best_match_fetch_timestamp": "2026-12-30T07:06:14.181488+00:00",
+    "dataset_generation_timestamp": "2026-12-30T08:24:58.800892+00:00",
+    "ecmwf_fetch_timestamp": "2026-12-30T08:24:58.800892+00:00",
+    "best_match_fetch_timestamp": "2026-12-30T08:24:58.800892+00:00",
     "coordinated_cycle": "best_match e ecmwf_ifs scaricati nello stesso ciclo di fetch comandato dal run ECMWF IFS (coerenza temporale del dataset)."
   },
   "update_strategy": "coordinated",
@@ -54,5 +54,27 @@
     "provinces": "meteorisk-provinces.json",
     "validation": "validation.json",
     "hourly_extended": "hourly_extended.json"
+  },
+  "fallback": {
+    "schema": "meteorisk.fallback/1",
+    "active": false,
+    "reason": null,
+    "since": null
+  },
+  "data_status": {
+    "schema": "meteorisk.data_status/1",
+    "source_id": "forecast_openmeteo",
+    "source_status": "OK",
+    "reliability_available": true,
+    "reliability_level": "LIMITATA",
+    "reliability_reasons": [
+      "completezza serie orarie: 32.83% celle nulle, 34/104 serie interamente nulle (32.69%)",
+      "anomalie fisiche su 2 controlli WARN (physical.relative_humidity_700hPa, physical.visibility): 106/1539372 valori estremi (0.007%); quota massima 0.236%",
+      "unita' non dichiarate o incoerenti: meteorisk-points.json non dichiara le unita' nei dati: convenzione Open-Meteo usata da validatore e client"
+    ],
+    "evaluated_at": "2026-12-30T06:53:48Z",
+    "fallback_active": false,
+    "fallback_reason": null,
+    "source_slot": "2026-12-30T00:00"
   }
 }
