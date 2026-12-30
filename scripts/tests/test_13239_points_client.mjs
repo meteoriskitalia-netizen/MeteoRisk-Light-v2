@@ -189,6 +189,12 @@ vm.runInContext(covSrc + '\nthis.ecmwfHourlyCoverage = ecmwfHourlyCoverage;', no
       Object.keys(dEC.value).length === 33 && dEC.value.k_index === true &&
       !!dBM && dBM.enumerable === false && dBM.value.k_index === true &&
       Object.keys(dBM.value).length === 1 && dBM.value.freezing_level_height === undefined);
+    const dOrder = Object.getOwnPropertyDescriptor(hEC, '__fieldOrder');
+    ok('B8d: ordine canonico dei campi in __fieldOrder non enumerabile = field_catalog.hourly (52 voci)',
+      !!dOrder && dOrder.enumerable === false && Array.isArray(dOrder.value) &&
+      dOrder.value.length === 52 && dOrder.value.join(',') === client.field_catalog.hourly.join(',') &&
+      dOrder.value[15] === 'wind_speed_1000hPa' && dOrder.value[14] === 'freezing_level_height' &&
+      Object.keys(hEC).length === 19);
   }
 
   // Valori identici per ogni campo presente (hourly + daily).

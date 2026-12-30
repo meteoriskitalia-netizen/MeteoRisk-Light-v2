@@ -40126,8 +40126,31 @@ function nowcastUpdateLegend(view) {
 
         // --- HOURLY: interpola ogni campo, ogni indice, col metodo corretto ---
         var protoH = pairs[0].rec.hourly;
-        Object.keys(protoH).forEach(function(field) {
-            if (!Array.isArray(protoH[field])) return;
+        // 1.3.2.39 - ordine dei campi: nel canonico e' Object.keys(protoH); con
+        // l'asset client i campi tutti-null sono omessi e l'ordine originale e'
+        // nel non-enumerabile __fieldOrder (field_catalog.hourly). I campi
+        // omessi entrano nei tipi interpolati (come nel canonico) senza serie.
+        var _protoHKeys = Object.keys(protoH);
+        var _protoHOrder = (Array.isArray(protoH.__fieldOrder) && protoH.__fieldOrder.length) ? protoH.__fieldOrder : _protoHKeys;
+        var _orderedH = [], _seenH = {};
+        for (var _oi1 = 0; _oi1 < _protoHOrder.length; _oi1++) {
+            var _fk = _protoHOrder[_oi1];
+            if (_seenH[_fk]) continue;
+            if (Object.prototype.hasOwnProperty.call(protoH, _fk) || (protoH.__omittedNull && protoH.__omittedNull[_fk])) {
+                _seenH[_fk] = true; _orderedH.push(_fk);
+            }
+        }
+        for (var _oi2 = 0; _oi2 < _protoHKeys.length; _oi2++) {
+            if (!_seenH[_protoHKeys[_oi2]]) { _seenH[_protoHKeys[_oi2]] = true; _orderedH.push(_protoHKeys[_oi2]); }
+        }
+        _orderedH.forEach(function(field) {
+            if (!Array.isArray(protoH[field])) {
+                if (protoH.__omittedNull && protoH.__omittedNull[field]) {
+                    var _omT = densifyTypeOf(field);
+                    if (vMetaTypes[_omT].indexOf(field) < 0) vMetaTypes[_omT].push(field);
+                }
+                return;
+            }
             var len = protoH[field].length;
             var out = new Array(len);
             for (var ix = 0; ix < len; ix++) {
@@ -40150,18 +40173,7 @@ function nowcastUpdateLegend(view) {
             var t = densifyTypeOf(field);
             if (vMetaTypes[t].indexOf(field) < 0) vMetaTypes[t].push(field);
         });
-        // 1.3.2.39 - campi tutti-null omessi dall'asset client: nel canonico
-        // sono array di null e compaiono nei tipi interpolati del virtuale;
-        // qui entrano nei tipi e restano non materializzati (solo marcatore).
         if (protoH.__omittedNull) {
-            var _omField;
-            for (_omField in protoH.__omittedNull) {
-                if (!Object.prototype.hasOwnProperty.call(protoH.__omittedNull, _omField)) continue;
-                if (!protoH.__omittedNull[_omField]) continue;
-                if (Object.prototype.hasOwnProperty.call(vHourly, _omField)) continue;
-                var _omT = densifyTypeOf(_omField);
-                if (vMetaTypes[_omT].indexOf(_omField) < 0) vMetaTypes[_omT].push(_omField);
-            }
             try { Object.defineProperty(vHourly, '__omittedNull', { value: protoH.__omittedNull, enumerable: false, configurable: true }); } catch (eOm) {}
         }
 
@@ -56215,6 +56227,9 @@ syncSelect('lightning-source-select', [
             modelDefs[m] = { daily: dcols, hourly: hcols };
         }
         var summaries = Array.isArray(payload.summary) ? payload.summary : null;
+        // 1.3.2.39 - ordine canonico dei campi orari (field_catalog.hourly): serve
+        // ai virtuali per ordinare i tipi interpolati come il canonico.
+        var hourlyOrder = (payload.field_catalog && Array.isArray(payload.field_catalog.hourly)) ? payload.field_catalog.hourly.slice() : null;
         var points = [];
         for (var i = 0; i < meta.length; i++) {
             var pm = meta[i];
@@ -56242,6 +56257,10 @@ syncSelect('lightning-source-select', [
                 // enumerabile (nessuna materializzazione di [null x 72]) usato
                 // dove un campo omesso equivale alla serie nulla (payload neve,
                 // tipi interpolati dei virtuali).
+                if (hourlyOrder) {
+                    try { Object.defineProperty(hh, '__fieldOrder', { value: hourlyOrder, enumerable: false, configurable: true }); }
+                    catch (eFo) {}
+                }
                 var _covM = (payload.coverage && typeof payload.coverage === 'object') ? payload.coverage[m] : null;
                 if (_covM && Array.isArray(_covM.missing_fields) && _covM.missing_fields.length) {
                     var _omNull = null;
