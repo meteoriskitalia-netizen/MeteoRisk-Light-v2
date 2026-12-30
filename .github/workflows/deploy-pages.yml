@@ -122,8 +122,97 @@ jobs:
       # e fallisce con «Found 0 artifact(s)»: MISURATO in questa sessione su tre
       # run (upload 16:05:51.20 -> deploy 16:05:51.67 = 0 artifact, nonostante
       # «successfully uploaded»). Attesa breve e dichiarata prima del deploy.
+      # 2026-12-30 (P1.8): il sleep 20 fisso (MISURATO su 15 run: 20.017 s su
+      # job mediana 62 s = ~32% del job) diventa un POLLING dello stesso
+      # endpoint che interroga deploy-pages v4 pinnato: @actions/artifact
+      # listArtifacts() -> POST twirp ListArtifacts al Results Service (NON la
+      # REST API, vedi src/internal/api-client.js del SHA d6db901), con i
+      # backend id decodificati dal claim `scp` di ACTIONS_RUNTIME_TOKEN.
+      # Appena l'artifact "github-pages" compare si prosegue: guadagno atteso
+      # ~17-19 s per run. Se la sonda non vede l'artifact entro 20 s O fallisce
+      # per qualunque motivo (env mancante, endpoint cambiato, rete) si
+      # aspetta fino a 20 s complessivi ed esce 0: stesso comportamento del
+      # vecchio sleep 20, nessun nuovo modo di fallire.
       - name: Attesa propagazione artifact Pages (API GitHub)
-        run: sleep 20
+        run: |
+          if ! python - <<'PY'
+          import base64
+          import json
+          import os
+          import sys
+          import time
+          import urllib.request
+
+          WAIT_S = 20.0
+          started = time.time()
+          deadline = started + WAIT_S
+          results_url = os.environ.get("ACTIONS_RESULTS_URL", "")
+          runtime_token = os.environ.get("ACTIONS_RUNTIME_TOKEN", "")
+
+
+          def log(msg):
+              print("[attesa-artifact] %s (t=%.1fs)" % (msg, time.time() - started), flush=True)
+
+
+          def backend_ids(token):
+              payload = token.split(".")[1]
+              payload += "=" * (-len(payload) % 4)
+              claims = json.loads(base64.urlsafe_b64decode(payload).decode("utf-8"))
+              for scope in (claims.get("scp") or "").split():
+                  parts = scope.split(":")
+                  if len(parts) == 3 and parts[0] == "Actions.Results":
+                      return parts[1], parts[2]
+              raise RuntimeError("claim scp senza Actions.Results")
+
+
+          try:
+              run_backend_id, job_backend_id = backend_ids(runtime_token)
+              url = results_url.rstrip("/") + "/twirp/github.actions.results.api.v1.ArtifactService/ListArtifacts"
+              body = json.dumps({
+                  "workflow_run_backend_id": run_backend_id,
+                  "workflow_job_run_backend_id": job_backend_id,
+              }).encode("utf-8")
+              attempt = 0
+              last_err = None
+              while True:
+                  attempt += 1
+                  remaining = deadline - time.time()
+                  if remaining <= 0:
+                      log("timeout %.0fs: artifact github-pages non visibile, proseguo (come il vecchio sleep 20)" % WAIT_S)
+                      break
+                  try:
+                      req = urllib.request.Request(url, data=body, method="POST")
+                      req.add_header("Authorization", "Bearer " + runtime_token)
+                      req.add_header("Content-Type", "application/json")
+                      with urllib.request.urlopen(req, timeout=max(0.5, min(3.0, remaining))) as resp:
+                          data = json.loads(resp.read().decode("utf-8"))
+                      names = [a.get("name") for a in (data.get("artifacts") or [])]
+                      last_err = None
+                      if "github-pages" in names:
+                          log("artifact github-pages visibile al tentativo %d: proseguo subito" % attempt)
+                          break
+                      log("tentativo %d: artifact non ancora visibile (artifacts=%r)" % (attempt, names))
+                  except Exception as exc:
+                      msg = str(exc)
+                      if msg != last_err:
+                          log("tentativo %d: sonda fallita (%s)" % (attempt, msg))
+                          last_err = msg
+                  remaining = deadline - time.time()
+                  if remaining <= 0:
+                      log("timeout %.0fs dopo errori: proseguo (come il vecchio sleep 20)" % WAIT_S)
+                      break
+                  time.sleep(min(1.0, remaining))
+          except Exception as exc:
+              log("sonda non disponibile (%s): attesa di sicurezza fino a 20 s, poi proseguo" % exc)
+              remaining = deadline - time.time()
+              if remaining > 0:
+                  time.sleep(remaining)
+          sys.exit(0)
+          PY
+          then
+            echo "[WARN] sonda python non eseguibile: attesa di sicurezza 20 s (come prima)."
+            sleep 20
+          fi
 
       - name: Deploy su GitHub Pages
         if: success()
