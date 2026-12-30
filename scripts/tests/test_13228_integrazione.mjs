@@ -102,15 +102,19 @@ console.log('\nB. MOBILE P0/P1 (statico)');
 // ------------------------------------------------------------------ C. G1/G9
 console.log('\nC. G1/G9 AFFIDABILITA DEL DATO');
 {
+  // Fix race Pages 2026-12-30: la lista di copia vive nello script canonico
+  // scripts/deploy/build_pages_site.sh; i 4 workflow lo invocano nel job
+  // serializzato (pages-deploy-2) dopo il checkout di main.
   const wfs = ['deploy-pages.yml', 'radar-engine.yml', 'update-weather-data.yml', 'nowcast-frame.yml'];
   const missing = [];
+  const bs = fs.readFileSync(path.join(ROOT, 'scripts', 'deploy', 'build_pages_site.sh'), 'utf8');
+  if (!bs.includes('cp docs/DATA_RELIABILITY_STATUS.json _site/data/latest/data_reliability.json')) missing.push('script:rel');
+  if (!bs.includes('cp docs/DATA_SOURCE_STATUS.json _site/data/latest/data_source_status.json')) missing.push('script:src');
   for (const w of wfs) {
     const t = fs.readFileSync(path.join(ROOT, '.github', 'workflows', w), 'utf8');
-    if (!t.includes('cp docs/DATA_RELIABILITY_STATUS.json _site/data/latest/data_reliability.json')) missing.push(w + ':rel');
-    if (!t.includes('cp docs/DATA_SOURCE_STATUS.json _site/data/latest/data_source_status.json')) missing.push(w + ':src');
-    if (!t.includes('1.3.2.29')) missing.push(w + ':ver');
+    if (!t.includes('bash scripts/deploy/build_pages_site.sh')) missing.push(w + ':script');
   }
-  ok('C1: 4 workflow di deploy copiano i JSON affidabilita in _site/data/latest (data_reliability.json + data_source_status.json)', missing.length === 0, JSON.stringify(missing));
+  ok('C1: 4 workflow di deploy eseguono lo script canonico che copia i JSON affidabilita in _site/data/latest (data_reliability.json + data_source_status.json)', missing.length === 0, JSON.stringify(missing));
   ok('C2: markup sezione #data-reliability-section + #data-reliability-live nel pannello Fonti; lazy load in toggleSourcesPanel; URL data/latest/data_reliability.json',
     /<div class="fl-section" id="data-reliability-section">/.test(src) &&
     /id="data-reliability-live"/.test(src) &&

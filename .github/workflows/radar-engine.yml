@@ -850,95 +850,6 @@ jobs:
           echo "[ERRORE] push srt1-province-archive fallito dopo 3 tentativi (nessuna sovrascrittura)."
           exit 1
 
-      # L'ARTEFATTO di deploy contiene: app, dataset derivati, geografie richieste,
-      # derivati radar (data/radar: latest.json/storms.geojson/tracks.json/
-      # convective_structures.json),
-      # gli eventi phenomena (data/phenomena: events.json/badges.json, prodotti dal
-      # workflow phenomena-verify e qui SOLO copiati in _site) e la finestra rolling
-      # satellite/ (branch satellite-cache, ripristinata qui
-      # NOTA: NON copiamo data/fm2 ne' data/fm2-rendered: il client li legge da
-      # raw.githubusercontent.com (FM_CACHE_BASE / FM_RENDERED_BASE); copiarli
-      # gonfiava l'artefatto a ~8,6 GB e faceva fallire/cancellare il deploy
-      # (limite Pages).
-      # perché viva solo su quel branch: senza i frame il deploy seguirebbe quello
-      # di satellite-engine e li cancellerebbe da Pages) — MAI _raw / _staging /
-      # _workdir / payload esterni. Senza questa build il pannello "Struttura
-      # convettiva" non troverebbe convective_structures.json su Pages (Pages
-      # serve _site, non il repo root).
-      # Serializzazione SOLO sul deploy (job deploy-pages, group "pages-deploy-2",
-      # condiviso con update-weather-data e satellite-engine, cancel-in-progress:
-      # false). Questo job (dati/motore) ha concurrency SOLO sul group PROPRIO
-      # "radar-history" (le 2 cron del motore si serializzano tra loro per
-      # l'archivio rolling): non entra in coda dietro i run lunghi del meteo.
-      - name: Build sito statico Pages (app + data/latest + data/geography + data/radar + data/phenomena + satellite)
-        if: success()
-        timeout-minutes: 5
-        run: |
-          tmark() { printf '%s\t%s\n' "$1" "$(date +%s%3N)" >> "$RUNNER_TEMP/timings/marks.tsv"; }
-          tmark begin:build_site
-          mkdir -p _site/data
-          # 1.2.4.87 - niente nome scritto a mano: il run puo' aver fatto checkout
-          # di un main in cui la release ha gia' rimosso quel nome (race). La fonte
-          # e' APP_FILE in VERSION; se manca o il file non esiste, fail esplicito.
-          APP_FILE="$(grep -m1 '^APP_FILE=' VERSION | cut -d= -f2)"
-          if [ -z "$APP_FILE" ] || [ ! -f "$APP_FILE" ]; then echo "::error::APP_FILE non trovato in VERSION"; exit 1; fi
-          cp "$APP_FILE" _site/index.html
-          cp sw.js _site/sw.js                                      # 1.2.4.15: Service Worker (cache applicativa)
-          cp manifest.webmanifest _site/manifest.webmanifest        # 1.2.4.77: PWA installabile
-          cp offline.html _site/offline.html                        # 1.2.4.77: fallback offline
-          # 1.3.2.0 - nowcast lato client (N1 nel browser): worker classico + core UMD.
-          mkdir -p _site/client
-          cp client/nowcast-core.js _site/client/nowcast-core.js
-          cp client/nowcast-worker.js _site/client/nowcast-worker.js
-          # 1.3.0.59 - VISTA SIMPLE servita su /simple/ (unico file).
-          mkdir -p _site/simple
-          if [ -f simple/index.html ]; then cp simple/index.html _site/simple/index.html; fi
-          # Dominio MARE: pagina statica /mare/ (dati marine*.json in data/latest).
-          mkdir -p _site/mare
-          if [ -f mare/index.html ]; then cp mare/index.html _site/mare/index.html; fi
-          mkdir -p _site/icons
-          cp icons/icon-192.png _site/icons/icon-192.png            # 1.2.4.77: icone PWA
-          cp icons/icon-512.png _site/icons/icon-512.png
-          if [ -d data/latest ]; then cp -R data/latest _site/data/latest; fi
-          # 1.3.2.28 - affidabilita' del dato (G1/G9): JSON di stato pubblicati su Pages.
-          if [ -f docs/DATA_RELIABILITY_STATUS.json ]; then cp docs/DATA_RELIABILITY_STATUS.json _site/data/latest/data_reliability.json; fi
-          if [ -f docs/DATA_SOURCE_STATUS.json ]; then cp docs/DATA_SOURCE_STATUS.json _site/data/latest/data_source_status.json; fi
-          # 1.3.2.29 - confronto modelli (P8): accordo fra modelli su Pages.
-          if [ -f docs/MODEL_COMPARISON.json ]; then cp docs/MODEL_COMPARISON.json _site/data/latest/model_comparison.json; fi
-          if [ -d data/geography ]; then cp -R data/geography _site/data/geography; fi
-          if [ -d data/climate ]; then cp -R data/climate _site/data/climate; fi
-          if [ -d data/stations ]; then cp -R data/stations _site/data/stations; fi
-          # 1.3.0.59 - criticita' DPC per il layer della Simple.
-          if [ -d data/hydro ]; then cp -R data/hydro _site/data/hydro; fi
-          if [ -d data/radar ]; then cp -R data/radar _site/data/radar; fi
-          # F06: la serie di verifica nowcast (7 gg, decine di MB) non e' letta dal
-          # client: fuori dall'artifact Pages (glob per non nominare il file qui:
-          # test_nowcast_verify_workflow verifica che radar-engine.yml non lo citi).
-          rm -f _site/data/radar/nowcast_verif*.json
-          if [ -d data/phenomena ]; then cp -R data/phenomena _site/data/phenomena; fi
-          if git fetch --depth 1 origin "+satellite-cache:refs/heads/satellite-cache-base" 2>/dev/null && git restore --source satellite-cache-base --worktree -- satellite 2>/dev/null; then
-            echo "[INFO] Finestra satellite/ ripristinata da satellite-cache per l'artifact."
-          fi
-          if [ -d satellite ]; then cp -R satellite _site/satellite; fi
-          # Dominio MARE - mappa onde pre-renderizzata WebP (branch orphan mare-map,
-          # ~2,7 MB): senza questo restore un deploy senza data/mare cancellerebbe da
-          # Pages i layer pubblicati da marine-map.yml (stesso schema di
-          # radar-history / satellite-cache). Tollerante al branch mancante.
-          if git fetch --depth 1 origin "+mare-map:refs/heads/mare-map-base" 2>/dev/null && \
-             git restore --source mare-map-base --worktree -- data/mare 2>/dev/null; then
-            echo "[INFO] Mappa mare WebP (data/mare) ripristinata da mare-map per l'artifact."
-          else
-            echo "[WARN] branch mare-map assente o non ripristinabile: il deploy prosegue senza data/mare (tollerante al branch mancante)."
-          fi
-          if [ -d data/mare ]; then cp -R data/mare _site/data/mare; fi
-          tmark end:build_site
-
-      - name: Upload Pages artifact
-        if: success()
-        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
-        with:
-          path: _site
-
       # ── RIEPILOGO TEMPI (sempre, anche se un passo precedente e' fallito) ──
       # `latest.json` contiene solo i tempi fino alla sua scrittura (che deve
       # avvenire PRIMA del commit, altrimenti il campo non verrebbe
@@ -982,7 +893,7 @@ jobs:
               "push_history": "push branch radar-history",
               "push_predictions_archive": "push archivio predizioni (365 gg)",
               "push_srt1_provinces": "push archivio SRT1 per provincia (srt1-province-archive)",
-              "build_site": "build _site",
+              "build_site": "build _site (spostato nel job deploy-pages il 2026-12-30: non misurato qui)",
           }
 
           def span(name):
@@ -1133,20 +1044,39 @@ jobs:
           exit 1
 
   # JOB DI DEPLOY PAGES — unico punto serializzato del workflow.
-  # group "pages-deploy-2" condiviso con update-weather-data e deploy-pages:
-  # i deploy si serializzano tra loro (cancel-in-progress: false) SENZA bloccare
-  # i job dati/motore. satellite-engine NON e' in questo gruppo: usa
-  # "satellite-cache" (gruppo e branch omonimi) e non entra in coda qui.
-  # L'artifact "github-pages" (upload-pages-artifact) viene prodotto nel job
-  # radar-engine e consumato qui da deploy-pages (stessa workflow run).
+  # group "pages-deploy-2" condiviso con update-weather-data / nowcast-frame /
+  # deploy-pages (cancel-in-progress: false): checkout main + build _site
+  # (scripts/deploy/build_pages_site.sh) + upload + deploy avvengono TUTTI
+  # dentro il gruppo, quindi l'artefatto e' sempre costruito dal main corrente
+  # con lo script canonico corrente (fix race Pages 2026-12-30: una run
+  # partita prima di una release non puo' piu' pubblicare un albero o una
+  # lista di copia vecchia).
   deploy-pages:
     needs: radar-engine
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     concurrency:
       group: pages-deploy-2
       cancel-in-progress: false
     steps:
+      - name: Checkout main (artefatto dal main corrente, dentro pages-deploy-2)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Allinea a main HEAD (fix race Pages 2026-12-30)
+        run: |
+          git fetch --depth 1 origin "+refs/heads/main:refs/remotes/origin/main"
+          git reset --hard origin/main
+          echo "[INFO] build Pages da main $(git rev-parse HEAD)"
+      - name: Build sito statico Pages (script canonico scripts/deploy/build_pages_site.sh)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/deploy/build_pages_site.sh
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: _site
       - name: Deploy su GitHub Pages
         if: success()
         id: deployment

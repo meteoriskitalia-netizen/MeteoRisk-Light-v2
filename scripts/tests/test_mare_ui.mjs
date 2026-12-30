@@ -221,14 +221,13 @@ if (fs.existsSync(SUMMARY) && fs.existsSync(MARINE) && fs.existsSync(MAP)) {
 section('integrazione e deploy');
 const wfDir = path.join(ROOT, '.github', 'workflows');
 const wfNames = fs.readdirSync(wfDir).filter(f => f.endsWith('.yml'));
-let simpleCopy = [], mareCopy = [];
-for (const f of wfNames) {
-  const txt = fs.readFileSync(path.join(wfDir, f), 'utf8');
-  if (txt.includes('simple/index.html')) simpleCopy.push(f);
-  if (txt.includes('mare/index.html')) mareCopy.push(f);
-}
-ok('workflow che copiano simple/index.html trovati', simpleCopy.length >= 3, simpleCopy.join(','));
-ok('gli stessi workflow copiano mare/index.html in _site/mare/', simpleCopy.every(f => mareCopy.includes(f)), 'simple=' + simpleCopy.join(',') + ' mare=' + mareCopy.join(','));
+// Fix race Pages 2026-12-30: le copie di simple/mare vivono nello script
+// canonico scripts/deploy/build_pages_site.sh, invocato dai 4 workflow.
+const buildScriptTxt = fs.readFileSync(path.join(ROOT, 'scripts', 'deploy', 'build_pages_site.sh'), 'utf8');
+const deployCallers = wfNames.filter(f => fs.readFileSync(path.join(wfDir, f), 'utf8').includes('bash scripts/deploy/build_pages_site.sh'));
+ok('script canonico copia simple/index.html in _site/simple/', buildScriptTxt.includes('simple/index.html') && buildScriptTxt.includes('_site/simple/index.html'));
+ok('script canonico copia mare/index.html in _site/mare/', buildScriptTxt.includes('mare/index.html') && buildScriptTxt.includes('_site/mare/index.html'));
+ok('workflow di deploy che eseguono lo script canonico (>=4)', deployCallers.length >= 4, deployCallers.join(','));
 ok('workflow marine.yml presente con cron 6h', fs.existsSync(path.join(wfDir, 'marine.yml')) && /cron:\s*['"]17 \*\/6 \* \* \*['"]/.test(fs.readFileSync(path.join(wfDir, 'marine.yml'), 'utf8')));
 const simpleHtml = fs.readFileSync(path.join(ROOT, 'simple', 'index.html'), 'utf8');
 ok('link Mare in Simple', /href="\.\.\/mare\/"[^>]*>Mare</.test(simpleHtml) || /href="\.\.\/mare\/"[^>]*>[^<]*Mare/.test(simpleHtml), 'link ../mare/ mancante in simple/index.html');

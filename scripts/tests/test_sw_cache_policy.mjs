@@ -723,14 +723,20 @@ const SAT_BASE = 'https://meteoriskitalia-netizen.github.io/MeteoRisk-Light-v2/s
 
 // ---------- Q. DEPLOY: manifest, offline e icone finiscono in _site ----------
 const deployWfDir = path.join(ROOT, '.github', 'workflows');
-for (const wf of ['deploy-pages.yml', 'radar-engine.yml', 'update-weather-data.yml']) {
-  const p = path.join(deployWfDir, wf);
+{
+  // Fix race Pages 2026-12-30: le copie vivono nello script canonico.
+  const p = path.join(ROOT, 'scripts', 'deploy', 'build_pages_site.sh');
   const body = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
-  ok(`Q: ${wf} pubblica manifest/offline/icone in _site`,
+  ok('Q: script canonico pubblica manifest/offline/icone in _site',
     /cp manifest\.webmanifest _site\/manifest\.webmanifest/.test(body) &&
     /cp offline\.html _site\/offline\.html/.test(body) &&
     /cp icons\/icon-192\.png _site\/icons\/icon-192\.png/.test(body) &&
     /cp icons\/icon-512\.png _site\/icons\/icon-512\.png/.test(body));
+  for (const wf of ['deploy-pages.yml', 'radar-engine.yml', 'update-weather-data.yml', 'nowcast-frame.yml']) {
+    const q = path.join(deployWfDir, wf);
+    const wbody = fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : '';
+    ok(`Q: ${wf} esegue lo script canonico di build Pages`, /bash scripts\/deploy\/build_pages_site\.sh/.test(wbody));
+  }
 }
 
 // ---------- I. REGISTRAZIONE NELL'HTML ----------
@@ -864,10 +870,15 @@ ok('I16: la probe HEAD non legge la cache (method HEAD + cache no-store)',
 
 // ---------- J. DEPLOY: sw.js DEVE FINIRE IN _site/sw.js ----------
 const wfDir = path.join(ROOT, '.github', 'workflows');
-for (const wf of ['deploy-pages.yml', 'radar-engine.yml', 'update-weather-data.yml']) {
-  const p = path.join(wfDir, wf);
+{
+  const p = path.join(ROOT, 'scripts', 'deploy', 'build_pages_site.sh');
   const body = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
-  ok(`J: ${wf} copia sw.js in _site/sw.js`, /cp sw\.js _site\/sw\.js/.test(body));
+  ok('J: script canonico copia sw.js in _site/sw.js', /cp sw\.js _site\/sw\.js/.test(body));
+  for (const wf of ['deploy-pages.yml', 'radar-engine.yml', 'update-weather-data.yml', 'nowcast-frame.yml']) {
+    const q = path.join(wfDir, wf);
+    const wbody = fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : '';
+    ok(`J: ${wf} invoca lo script canonico di build Pages`, /bash scripts\/deploy\/build_pages_site\.sh/.test(wbody));
+  }
 }
 
 // ---------- R. 1.3.2.7: Leaflet locale/CDN in cache e waitUntil sui rami cache ----------

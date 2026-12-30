@@ -346,12 +346,18 @@ ok('copertura incompleta (errors>0 nell\'ultimo frame) -> fallback coverage_inco
 // ===========================================================================
 // 4) WORKFLOW: copia in _site/client/ + sw.js
 // ===========================================================================
-for (const wf of ['deploy-pages.yml', 'nowcast-frame.yml', 'radar-engine.yml', 'update-weather-data.yml']) {
-  const y = read(path.join(REPO_ROOT, '.github', 'workflows', wf));
-  ok(`${wf}: copia client/nowcast-core.js e nowcast-worker.js in _site/client/`,
-    /mkdir -p _site\/client/.test(y) &&
-    /cp client\/nowcast-core\.js _site\/client\/nowcast-core\.js/.test(y) &&
-    /cp client\/nowcast-worker\.js _site\/client\/nowcast-worker\.js/.test(y));
+{
+  // Fix race Pages 2026-12-30: le copie stanno nello script canonico; i 4
+  // workflow lo invocano dentro il job serializzato pages-deploy-2.
+  const bs = read(path.join(REPO_ROOT, 'scripts', 'deploy', 'build_pages_site.sh'));
+  ok('script canonico: copia client/nowcast-core.js e nowcast-worker.js in _site/client/',
+    /mkdir -p _site\/client/.test(bs) &&
+    /cp client\/nowcast-core\.js _site\/client\/nowcast-core\.js/.test(bs) &&
+    /cp client\/nowcast-worker\.js _site\/client\/nowcast-worker\.js/.test(bs));
+  for (const wf of ['deploy-pages.yml', 'nowcast-frame.yml', 'radar-engine.yml', 'update-weather-data.yml']) {
+    const y = read(path.join(REPO_ROOT, '.github', 'workflows', wf));
+    ok(`${wf}: esegue lo script canonico di build Pages`, /bash scripts\/deploy\/build_pages_site\.sh/.test(y));
+  }
 }
 const swSrc = read(path.join(REPO_ROOT, 'sw.js'));
 ok('sw.js CACHE_NAME = mri-' + APP_VER + ' (versione client attiva)',

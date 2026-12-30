@@ -438,81 +438,6 @@ jobs:
             exit 1
           fi
 
-      - name: Build sito statico Pages (app + data + radar + phenomena + satellite)
-        if: steps.run.outputs.changed == 'true'
-        timeout-minutes: 5
-        run: |
-          mkdir -p _site/data
-          APP_FILE="$(grep -m1 '^APP_FILE=' VERSION | cut -d= -f2)"
-          if [ -z "$APP_FILE" ] || [ ! -f "$APP_FILE" ]; then
-            echo "::error::APP_FILE non trovato in VERSION"
-            exit 1
-          fi
-          cp "$APP_FILE" _site/index.html
-          cp sw.js _site/sw.js
-          cp manifest.webmanifest _site/manifest.webmanifest
-          cp offline.html _site/offline.html
-          # 1.3.2.0 - nowcast lato client (N1 nel browser): worker classico + core UMD.
-          mkdir -p _site/client
-          cp client/nowcast-core.js _site/client/nowcast-core.js
-          cp client/nowcast-worker.js _site/client/nowcast-worker.js
-          mkdir -p _site/simple
-          if [ -f simple/index.html ]; then cp simple/index.html _site/simple/index.html; fi
-          # Dominio MARE: pagina statica /mare/ (dati marine*.json in data/latest).
-          mkdir -p _site/mare
-          if [ -f mare/index.html ]; then cp mare/index.html _site/mare/index.html; fi
-          mkdir -p _site/icons
-          cp icons/icon-192.png _site/icons/icon-192.png
-          cp icons/icon-512.png _site/icons/icon-512.png
-          # Archivio rolling radar (branch radar-history): senza questo restore il
-          # deploy di nowcast-frame (ogni ~5 min) cancella da Pages
-          # data/radar/history/* (Traccia 2h del client). I deploy di radar-engine /
-          # update-weather-data / deploy-pages lo ripristinano; qui mancava.
-          HISTORY_OK=0
-          if git fetch --depth 1 origin "+radar-history:refs/heads/radar-history-base" 2>/dev/null && \
-             git restore --source radar-history-base --worktree -- data/radar/history 2>/dev/null; then
-            HISTORY_OK=1
-            echo "[INFO] Archivio rolling radar-history ripristinato per l'artifact."
-          else
-            echo "[WARN] radar-history assente o non ripristinabile: il deploy prosegue senza data/radar/history (tollerante al branch mancante)."
-          fi
-          for d in data/latest data/geography data/climate data/stations data/hydro data/radar data/phenomena; do
-            if [ -d "$d" ]; then cp -R "$d" "_site/$d"; fi
-          done
-          # 1.3.2.28 - affidabilita' del dato (G1/G9): JSON di stato pubblicati su Pages.
-          if [ -f docs/DATA_RELIABILITY_STATUS.json ]; then mkdir -p _site/data/latest; cp docs/DATA_RELIABILITY_STATUS.json _site/data/latest/data_reliability.json; fi
-          if [ -f docs/DATA_SOURCE_STATUS.json ]; then mkdir -p _site/data/latest; cp docs/DATA_SOURCE_STATUS.json _site/data/latest/data_source_status.json; fi
-          # 1.3.2.29 - confronto modelli (P8): accordo fra modelli su Pages.
-          if [ -f docs/MODEL_COMPARISON.json ]; then mkdir -p _site/data/latest; cp docs/MODEL_COMPARISON.json _site/data/latest/model_comparison.json; fi
-          if [ "$HISTORY_OK" = "1" ] && [ ! -f _site/data/radar/history/index.json ]; then
-            echo "::error::radar-history presente ma _site/data/radar/history/index.json mancante nell'artifact"
-            exit 1
-          fi
-          # F06: la serie nowcast_verification.json (7 gg, decine di MB) non e' letta
-          # dal client: escluderla dall'artifact Pages (resta su main per workflow/audit).
-          rm -f _site/data/radar/nowcast_verification.json
-          if git fetch --depth 1 origin "+satellite-cache:refs/heads/satellite-cache-base" 2>/dev/null && git restore --source satellite-cache-base --worktree -- satellite 2>/dev/null; then
-            echo "[INFO] Finestra satellite/ ripristinata da satellite-cache per l'artifact."
-          fi
-          if [ -d satellite ]; then cp -R satellite _site/satellite; fi
-          # Dominio MARE - mappa onde pre-renderizzata WebP (branch orphan mare-map,
-          # ~2,7 MB): senza questo restore un deploy senza data/mare cancellerebbe da
-          # Pages i layer pubblicati da marine-map.yml (stesso schema di
-          # radar-history / satellite-cache). Tollerante al branch mancante.
-          if git fetch --depth 1 origin "+mare-map:refs/heads/mare-map-base" 2>/dev/null && \
-             git restore --source mare-map-base --worktree -- data/mare 2>/dev/null; then
-            echo "[INFO] Mappa mare WebP (data/mare) ripristinata da mare-map per l'artifact."
-          else
-            echo "[WARN] branch mare-map assente o non ripristinabile: il deploy prosegue senza data/mare (tollerante al branch mancante)."
-          fi
-          if [ -d data/mare ]; then cp -R data/mare _site/data/mare; fi
-
-      - name: Upload Pages artifact
-        if: steps.run.outputs.changed == 'true'
-        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
-        with:
-          path: _site
-
       - name: Summary
         if: always()
         run: |
@@ -522,19 +447,44 @@ jobs:
           echo "- run: changed=\`${{ steps.run.outputs.changed }}\` slot=\`${{ steps.run.outputs.slot }}\` available=\`${{ steps.run.outputs.available }}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- tempi: fetch=\`${{ steps.run.outputs.fetch_s }}\` s compute=\`${{ steps.run.outputs.compute_s }}\` s" >> "$GITHUB_STEP_SUMMARY"
 
+  # DEPLOY PAGES — il build sta QUI (dentro pages-deploy-2), non nel job
+  # nowcast-frame: checkout main + build con lo script canonico + upload +
+  # deploy sono serializzati dal group condiviso. Una run partita prima di una
+  # release costruisce comunque dal main corrente con lo script corrente
+  # (fix race Pages 2026-12-30): niente piu' _site vecchi/incompleti.
   deploy-pages:
     needs: nowcast-frame
     if: needs.nowcast-frame.outputs.changed == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
+      contents: read
       pages: write
       id-token: write
     concurrency:
       group: pages-deploy-2
       cancel-in-progress: false
     steps:
+      - name: Checkout main (artefatto dal main corrente, dentro pages-deploy-2)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Allinea a main HEAD (fix race Pages 2026-12-30)
+        run: |
+          git fetch --depth 1 origin "+refs/heads/main:refs/remotes/origin/main"
+          git reset --hard origin/main
+          echo "[INFO] build Pages da main $(git rev-parse HEAD)"
+      - name: Build sito statico Pages (script canonico scripts/deploy/build_pages_site.sh)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/deploy/build_pages_site.sh
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: _site
       - name: Deploy su GitHub Pages
+        if: success()
         id: deployment
         timeout-minutes: 5
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

@@ -198,18 +198,15 @@ def test_nowcast_verify_publishes_compact_reliability_summary():
     assert "data/radar/nowcast_reliability_live.json" in srun
 
     # 4) il nome e' distinto dal backtest statico e NON e' escluso da F06:
-    #    - deploy-pages / update-weather-data / nowcast-frame rimuovono solo
-    #      nowcast_verification.json;
-    #    - radar-engine rimuove il glob nowcast_verif*.json, che non matcha.
+    #    - dallo script canonico di build Pages (fix race 2026-12-30) viene
+    #      rimosso solo nowcast_verification.json, che non matcha il compatto.
     compact = "nowcast_reliability_live.json"
     backtest = "nowcast_reliability.json"
     assert compact != backtest
     assert not fnmatch.fnmatch(compact, "nowcast_verif*.json")
-    for wf in ("deploy-pages.yml", "update-weather-data.yml",
-               "nowcast-frame.yml"):
-        wtext = _text(os.path.join(ROOT, ".github", "workflows", wf))
-        assert "rm -f _site/data/radar/nowcast_verification.json" in wtext
-        assert compact not in wtext          # nessuna rimozione del compatto
-    radar_text = _text(RADAR)
-    assert "nowcast_verif*.json" in radar_text
+    build_text = _text(os.path.join(ROOT, "scripts", "deploy", "build_pages_site.sh"))
+    assert "rm -f _site/data/radar/nowcast_verification.json" in build_text
+    assert compact not in build_text          # nessuna rimozione del compatto
+    # il vecchio glob in radar-engine.yml non esiste piu' (build spostato
+    # nello script canonico); il compatto non e' comunque escluso.
     assert not fnmatch.fnmatch(compact, "nowcast_verif*.json")

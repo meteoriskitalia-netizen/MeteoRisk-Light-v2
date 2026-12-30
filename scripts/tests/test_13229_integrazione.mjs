@@ -56,11 +56,13 @@ console.log('A. RELEASE 1.3.2.29 (BUILD 292)');
     /VERSION=1\.3\.2\.28\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=291/.test(versionTxt) &&
     /\{ version: '1\.3\.2\.28', date: '2026-12-30', changes: \[/.test(src));
   ok('A3: html LF, nessun BOM', !src.includes('\r') && !src.startsWith('\ufeff'));
-  ok('A4: workflow: 4 deploy copiano data_reliability.json + model_comparison.json (1.3.2.29); phenomena-verify committa heartbeat.json',
+  const bs = fs.readFileSync(path.join(ROOT, 'scripts', 'deploy', 'build_pages_site.sh'), 'utf8');
+  ok('A4: script canonico di deploy copia data_reliability.json + model_comparison.json (1.3.2.29) ed e\' invocato dai 4 workflow; phenomena-verify committa heartbeat.json',
+    bs.includes('data/latest/data_reliability.json') && bs.includes('docs/MODEL_COMPARISON.json') &&
+    bs.includes('_site/data/latest/model_comparison.json') && bs.includes('1.3.2.29') &&
     ['deploy-pages.yml', 'radar-engine.yml', 'update-weather-data.yml', 'nowcast-frame.yml'].every(w => {
       const t = fs.readFileSync(path.join(ROOT, '.github', 'workflows', w), 'utf8');
-      return t.includes('data/latest/data_reliability.json') && t.includes('docs/MODEL_COMPARISON.json') &&
-        t.includes('_site/data/latest/model_comparison.json') && t.includes('1.3.2.29');
+      return t.includes('bash scripts/deploy/build_pages_site.sh');
     }) && fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'phenomena-verify.yml'), 'utf8')
       .includes('data/phenomena/heartbeat.json'));
 }
