@@ -42,3 +42,6 @@ riga) del file stesso; i file non vengono modificati.
 - UNCERTAINTY_FRAMEWORK.md — Rappresentazione dell'incertezza: tipi A-G, misure, regole di visualizzazione, gap e stato §14 (Intervento 9, §9)
 - UNCERTAINTY_VISUALIZATION.md — Visualizzazione dell'incertezza: mappe, ensemble, nowcasting, fattibilita', proposte P1-P8 con costi e rischi (Intervento 9, §9)
 - UNCERTAINTY_AUDIT.json — Audit dell'incertezza macchina-leggibile (schema meteorisk.uncertainty_audit/1; Intervento 9, §9; JSON)
+- SNOW_PROFILE_ENGINE.md — Profilo verticale neve: cosa esiste, dati verticali disponibili (850/700/500 hPa solo best_match), profilo T/Td/Tw per punto, strati caldi/warm nose, zero termico, fattibilita' e stato §14 (Intervento 10, §10)
+- PRECIPITATION_PHASE_METHOD.md — Metodo di classificazione della fase: soglie Tw 0,5/1,5 C, snow_fraction, fase incerta (warm nose, conflitto col modello, profilo assente), separazione osservato/stimato, limiti e validazione (Intervento 10, §10)
+- SNOW_PROFILE_AUDIT.json — Audit del profilo verticale neve e della fase macchina-leggibile (schema meteorisk.snow_profile_audit/1; Intervento 10, §10; JSON)
