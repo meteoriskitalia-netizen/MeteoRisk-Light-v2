@@ -51,7 +51,7 @@ const TOP = 5;
   ok('payload reale: available=true, slot sorgente normalizzato, lead_origin source_slot',
     n.available === true && n.sourceSlot === NC.source_slot && n.leadOrigin === NC.lead_origin,
     `slot ${n.sourceSlot} · origine ${n.leadOrigin}`);
-  ok('mini-player Simple limitato a +60 (payload truncation.max_lead_min = 60, 1.3.2.40)', n.maxLeadMin === 60 && n.payloadMaxLeadMin === 60 && NC.truncation.max_lead_min === 60, `max ${n.maxLeadMin} payload ${n.payloadMaxLeadMin}`);
+  ok('mini-player Simple limitato a +60 (payload truncation.max_lead_min = 60, 1.3.2.41)', n.maxLeadMin === 60 && n.payloadMaxLeadMin === 60 && NC.truncation.max_lead_min === 60, `max ${n.maxLeadMin} payload ${n.payloadMaxLeadMin}`);
   const wantLeads = (NC.official_leads || [15, 30, 60]).slice().sort((a, b) => a - b);
   ok('3 frame ufficiali +15/+30/+60 dal payload', n.frames.length === 3 && n.frames.map((f) => f.leadMin).join(',') === wantLeads.join(','),
     n.frames.map((f) => '+' + f.leadMin + ' ' + f.image).join(' | '));

@@ -74,7 +74,7 @@ ok('APP_VERSION = versione attiva (' + APP_VER + ')', new RegExp("const APP_VERS
 ok('StoreResult attiva sempre il risultato e ricostruisce la timeline',
   /nowcastClient\.result = result;\s*\n\s*if \(nowcastState\.on && nowcastState\.timelineActive\) \{\s*\n\s*nowcastClientRebuildTimeline\(prevUnix\);/.test(src) &&
   !/if \(srv === null \|\| result\.slotMs === srv\)/.test(src));
-ok('nowcastClientImageFor (1.3.2.40): immagine N1 solo se il suo slot e\' piu\' recente del payload',
+ok('nowcastClientImageFor (1.3.2.41): immagine N1 solo se il suo slot e\' piu\' recente del payload',
   /if \(srv2 !== null && r\.slotMs <= srv2\) return null;/.test(src) &&
   !/if \(srv !== null && r\.slotMs !== srv\) return null;/.test(src));
 ok('nowcastLeads usa la lista combinata nowcastClientLeads',
@@ -113,7 +113,7 @@ ok('VERSION head coerente con APP_FILE attivo',
 ST.data = makeBase('2026-12-19T20:10:00Z');
 NC.result = makeClient('2026-12-19T20:20:00Z');
 const base = ctx.nowcastLeadList(ST.data);
-ok('base server: 12 lead 5..60 (1.3.2.40)', base.length === 12 && base[0].lead === 5 && base[11].lead === 60);
+ok('base server: 12 lead 5..60 (1.3.2.41)', base.length === 12 && base[0].lead === 5 && base[11].lead === 60);
 const comb = ctx.nowcastClientLeads(base);
 const cl = byLead(comb);
 ok('combinata (S=L-10) con payload 12 lead: 12 frame client 5..60 (nessun lead server oltre +60)',
@@ -128,7 +128,7 @@ ok('lead client 5..60: marcati client, valid = L+lead, official:false (1.3.2.7)'
   cl[5].image === 'client:5' && cl[60].image === 'client:60');
 ok('nessun lead > +60 nella combinata (65/80/90 assenti)',
   cl[65] === undefined && cl[80] === undefined && cl[90] === undefined);
-// 1.3.2.39 - B3: oltre +30 ri-ancorato (ancora = slot del frame mostrato)
+// 1.3.2.40 - B3: oltre +30 ri-ancorato (ancora = slot del frame mostrato)
 ok('client 5..30 standard, 35..60 ri-ancorati allo slot client 20:20 UTC',
   [5, 10, 15, 20, 25, 30].every(l => cl[l].reanchored === false && cl[l].anchored_at === null) &&
   [35, 40, 45, 50, 55, 60].every(l => cl[l].reanchored === true &&
@@ -174,7 +174,7 @@ ok('mapping S=L-5: +50 -> server 55, +65 -> null (oltre payload)',
   ctx.nowcastClientServerLeadFor(85) === null);
 
 // ===========================================================================
-// 4) CASO ALLINEATO (1.3.2.40 server-first): S=L -> timeline del server (12
+// 4) CASO ALLINEATO (1.3.2.41 server-first): S=L -> timeline del server (12
 //    WebP 5..60), N1 non mostrato; S>L idem.
 // ===========================================================================
 ST.data = makeBase('2026-12-19T20:20:00Z');

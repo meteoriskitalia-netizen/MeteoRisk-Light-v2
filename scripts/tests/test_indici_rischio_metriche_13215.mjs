@@ -86,7 +86,7 @@ function extractVar(s, name) {
 }
 
 // ======================= A) STATICI =========================================
-ok('A1: versione 1.3.2.40 (BUILD 303) attiva nel file pubblicato', APP_VER === '1.3.2.40', APP_VER);
+ok('A1: versione 1.3.2.41 (BUILD 304) attiva nel file pubblicato', APP_VER === '1.3.2.41', APP_VER);
 {
   const m = src.match(/<select id="metric-select"[\s\S]*?<\/select>/);
   failFast('#metric-select non trovata', !!m);
@@ -122,9 +122,9 @@ ok('A8: testi e documentazione: glossario/notice/Fonti dichiarano gli indici nel
   /BRN resta descrittore/.test(src) && /Indici convettivi sperimentali nel rischio \(1\.3\.2\.15\)/.test(src) &&
   /Il pannello resta un prodotto di Sviluppo\./.test(src) &&
   /data-dev="1"[^>]*>Indici sperimentali<\/option>/.test(src));
-ok('A9: legenda compact risk complessiva: chip Nessuno / L2-L4 (+ L5 solo Sviluppo), L1 in nota, regola temporali possibili L2 nel <details> ?',
+ok('A9: legenda compact risk complessiva: chip Nessuno / L1 Debole / L2-L4 (+ L5 solo Sviluppo), regola temporali possibili L2 nel <details> ?',
   /Temporali possibili L2 \(1\.3\.2\.15, indici convettivi sperimentali/.test(src) &&
-  /risk: \(_isDev[\s\S]{0,260}\['#ef4444','L4 Estremo'\]\]/.test(src) &&
+  /risk: \(_isDev[\s\S]{0,260}\['#22c55e','Nessuno'\],\['#a3e635','L1 Debole'\],\['#eab308','L2 Moderato'\][\s\S]{0,200}\['#ef4444','L4 Estremo'\]\]/.test(src) &&
   /class="legend-help"><summary aria-label="Dettagli e soglie della legenda"/.test(src) &&
   !/\['#a3e635','L1 Attenzione/.test(src.slice(src.indexOf('const legends = {'), src.indexOf('};', src.indexOf('const legends = {')) + 2)));
 
@@ -422,8 +422,8 @@ function riOf(over) { return Object.assign(baseRi(), over || {}); }
     offVal === 0 && offFilt.length === 0 && onVal === 5 && ctx.colorForMetricValue('risk_supercell', onVal) === '#a855f7' &&
     eq(onFilt.map((r) => r.id), ['supercell']) && onFilt[0].level === 5);
   ctx.isSviluppoActive = false;
-  ok('C7: legenda pericolo compatta: 5 chip Nessuno + L1 Attenzione/L2 Moderato/L3 Forte/L4 Estremo, L5 Mesociclone solo con Sviluppo ON e solo per supercell',
-    eq(ctx.riskHazardLegendItems('risk_fog').map((x) => x[1]), ['Nessuno', 'L1 Attenzione', 'L2 Moderato', 'L3 Forte', 'L4 Estremo']) &&
+  ok('C7: legenda pericolo compatta: 5 chip Nessuno + L1 Debole/L2 Moderato/L3 Forte/L4 Estremo, L5 Mesociclone solo con Sviluppo ON e solo per supercell',
+    eq(ctx.riskHazardLegendItems('risk_fog').map((x) => x[1]), ['Nessuno', 'L1 Debole', 'L2 Moderato', 'L3 Forte', 'L4 Estremo']) &&
     ctx.riskHazardLegendItems('risk_supercell').length === 5 &&
     (() => { ctx.isSviluppoActive = true; const a = ctx.riskHazardLegendItems('risk_supercell'); const n = a.length; const n2 = ctx.riskHazardLegendItems('risk_fog').length; ctx.isSviluppoActive = false; return n === 6 && a[5][1] === 'L5 Mesociclone' && n2 === 5; })());
   ok('C8: RISK_HAZARD_METRICS copre 12 pericoli con id attesi (rain/wind/thunderstorm/hail/snow/freezing_rain/ice/freeze_thaw/cold+extreme_cold/heat/fog/supercell)',

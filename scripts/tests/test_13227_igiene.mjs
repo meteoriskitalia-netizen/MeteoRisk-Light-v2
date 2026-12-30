@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.40 (BUILD 303) - PACCHETTO IGIENE UI/CONSOLE DALL'AUDIT.
+// TEST 1.3.2.41 (BUILD 304) - PACCHETTO IGIENE UI/CONSOLE DALL'AUDIT.
 //
 // COSA COPRE:
 //   A) statico: banner #stale-banner in flusso sopra .map-card + CSS ambra/rosso,
@@ -13,7 +13,7 @@
 //      solo-nowcast fermo -> ambra; timestamp assenti -> nessun errore);
 //   C) VM: nowcastSlotLabel/UpdateSlot (lo slot server resta primario, N1 accanto;
 //      eta' in h/min e "dati fermi" ambra/rosso, mai "1923 min fa");
-//   D) release attiva 1.3.2.40 BUILD 303 (VERSION, sw.js, changelog, file html).
+//   D) release attiva 1.3.2.41 BUILD 304 (VERSION, sw.js, changelog, file html).
 'use strict';
 
 import fs from 'node:fs';
@@ -52,8 +52,8 @@ console.log('A. STATICO UI / HELP / DPC / FOOTER / CALETTA');
     /if \(badge\) badge\.textContent = 'v' \+ APP_VERSION;/.test(badgeBlock) &&
     /document\.title = 'MeteoRisk Italia [^']* v' \+ APP_VERSION \+ ' - Educational \/ Public Edition';/.test(badgeBlock) &&
     !badgeBlock.includes(oldSplit) && !/parts\[0\]/.test(badgeBlock) &&
-    /<title>MeteoRisk Italia [^<]* v1\.3\.2\.40 - Educational \/ Public Edition<\/title>/.test(src) &&
-    /id="app-version-badge"[^>]*>v1\.3\.2\.40<\/span>/.test(src));
+    /<title>MeteoRisk Italia [^<]* v1\.3\.2\.41 - Educational \/ Public Edition<\/title>/.test(src) &&
+    /id="app-version-badge"[^>]*>v1\.3\.2\.41<\/span>/.test(src));
 }
 
 // A2 banner in flusso sopra .map-card
@@ -79,10 +79,10 @@ let helpBlock = '';
   ok('A3b: guida ? con Nowcast pioggia e Indici sperimentali (solo Sviluppo) + 6 macro-aree',
     /Nowcast pioggia/.test(helpText) && /Indici sperimentali/.test(helpText) && /6 macro-aree/.test(helpText) &&
     /solo in Sviluppo/.test(helpText) && !/5 macro-aree/.test(helpText) && !/257 punti/.test(helpText));
-  ok('A3c: guida ? §2 con scala Nessuno/L2 Moderato/L3 Forte/L4 Estremo e soglie RISK_LEVEL_THRESHOLDS',
-    /Nessuno/.test(helpText) && /L2 Moderato/.test(helpText) && /L3 Forte/.test(helpText) && /L4 Estremo/.test(helpText) &&
-    /pioggia 24 h >20\/50\/90\/130 mm, 12 h >20\/45\/80\/110 mm, 1 h >10\/25\/40\/50 mm\/h; raffiche 40\/60\/80\/100 km\/h/.test(helpText) &&
-    /L1 \(Attenzione\) resta solo nel badge\/lista/.test(helpText));
+  ok('A3c: guida ? §2 con scala Nessuno/L1 Debole/L2 Moderato/L3 Forte/L4 Estremo e soglie RISK_LEVEL_THRESHOLDS',
+    /Nessuno/.test(helpText) && /L1 Debole/.test(helpText) && /L2 Moderato/.test(helpText) && /L3 Forte/.test(helpText) && /L4 Estremo/.test(helpText) &&
+    /pioggia 24 h >20\/50\/90\/130 mm, 12 h >20\/45\/80\/110 mm, 1 h >10\/25\/40\/50 mm\/h; raffiche 40\/60\/80\/100 km\/h uguali per ogni quota; nebbia visibilità <1000\/200\/50\/20 m/.test(helpText) &&
+    /L1 \(Debole\) resta solo nel badge\/lista/.test(helpText));
   ok('A3d: guida ? §9 cita le voci Sviluppo reali (Nebbia, Conv., Grandine, Convezione organizzata) e Indici sperimentali',
     /sblocca nella Mappa dei rischi le metriche Nebbia, Conv\., Grandine e Convezione organizzata/.test(helpText) &&
     /Indici sperimentali \(PWAT, K-index, Total Totals, SWEAT, Theta-e 850 hPa, BRN, lapse rate/.test(helpText));
@@ -94,10 +94,10 @@ let helpBlock = '';
 {
   const m = src.match(/<div class="src-item"><b>Classificazione del rischio<\/b>[\s\S]*?<\/div>/);
   const fonti = m ? decodeEntities(m[0].replace(/<[^>]+>/g, ' ')) : '';
-  ok('A4: Fonti "Classificazione del rischio" allineata a RISK_LEVEL_THRESHOLDS (20/50/90/130, 20/45/80/110, 10/25/40/50, 40/60/80/100; Nessuno/L2/L3/L4)',
-    /Nessuno \/ L2 Moderato \/ L3 Forte \/ L4 Estremo/.test(fonti) &&
+  ok('A4: Fonti "Classificazione del rischio" allineata a RISK_LEVEL_THRESHOLDS (20/50/90/130, 20/45/80/110, 10/25/40/50, 40/60/80/100, nebbia 1000/200/50/20; Nessuno/L1 Debole/L2/L3/L4)',
+    /Nessuno \/ L1 Debole \/ L2 Moderato \/ L3 Forte \/ L4 Estremo/.test(fonti) &&
     /RISK_LEVEL_THRESHOLDS/.test(fonti) && /20\/50\/90\/130/.test(fonti) && /20\/45\/80\/110/.test(fonti) &&
-    /10\/25\/40\/50/.test(fonti) && /40\/60\/80\/100/.test(fonti) &&
+    /10\/25\/40\/50/.test(fonti) && /40\/60\/80\/100/.test(fonti) && /1000\/200\/50\/20/.test(fonti) &&
     !/probabilit/.test(fonti) && !/20-60%/.test(fonti) && !/0\.2-1 mm/.test(fonti));
 }
 
@@ -334,23 +334,23 @@ console.log('\nC. VM - #nowcast-slot (server primario, N1 accanto, eta h/min)');
 }
 
 // ------------------------------------------------------------------ D. RELEASE
-console.log('\nD. RELEASE ATTIVA 1.3.2.40 (BUILD 303)');
+console.log('\nD. RELEASE ATTIVA 1.3.2.41 (BUILD 304)');
 {
   const APP_VER = appVersion();
-  ok('D1: versione attiva 1.3.2.40 BUILD 303 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog); 1.3.2.39 storico ancora presente',
-    APP_VER === '1.3.2.40' && appHtmlName() === 'mri-light-1.3.2.40.html' &&
-    src.includes("const APP_VERSION = '1.3.2.40';") &&
-    /^VERSION=1\.3\.2\.40\nBUILD=303\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.40\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.40\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=303\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.40 BUILD=303/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.40', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.40, BUILD 303\): CHIUSURA DEI 4 FINDING CLIENT APERTI/.test(src) &&
-    /CLIENT \(1\.3\.2\.39, BUILD 302\): MIGRAZIONE E MOBILE P0\/P1/.test(src) === false && /CLIENT \(1\.3\.2\.39, BUILD 302\): PIOGGE PREVISTE - NCEP GFS 0\.013 CON QUOTA NEVE/.test(src));
-  ok('D2: sw.js CACHE_NAME = mri-1.3.2.40; html 1.3.2.40 presente, 1.3.2.39 rimosso; storico 1.3.2.39 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.40';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.39';") &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.40.html')) &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.39.html')) &&
-    /VERSION=1\.3\.2\.39\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=302/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.39', date: '2026-12-30', changes: \[/.test(src));
+  ok('D1: versione attiva 1.3.2.41 BUILD 304 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog); 1.3.2.40 storico ancora presente',
+    APP_VER === '1.3.2.41' && appHtmlName() === 'mri-light-1.3.2.41.html' &&
+    src.includes("const APP_VERSION = '1.3.2.41';") &&
+    /^VERSION=1\.3\.2\.41\nBUILD=304\nDATE=2026-12-31\nAPP_FILE=mri-light-1\.3\.2\.41\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.41\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=304\nRELEASE_TYPE=release\nDATE=2026-12-31\nNOTE=Release 1\.3\.2\.41 BUILD=304/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.41', date: '2026-12-31', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.41, BUILD 304\): LEGENDA CON L1 DEBOLE E NEBBIA RICALIBRATA/.test(src) &&
+    /CLIENT \(1\.3\.2\.40, BUILD 303\): CHIUSURA DEI 4 FINDING CLIENT APERTI/.test(src) && /CLIENT \(1\.3\.2\.39, BUILD 302\): PIOGGE PREVISTE - NCEP GFS 0\.013 CON QUOTA NEVE/.test(src));
+  ok('D2: sw.js CACHE_NAME = mri-1.3.2.41; html 1.3.2.41 presente, 1.3.2.40 rimosso; storico 1.3.2.40 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.41';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.40';") &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.41.html')) &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.40.html')) &&
+    /VERSION=1\.3\.2\.40\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=303/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.40', date: '2026-12-30', changes: \[/.test(src));
   ok('D3: html LF, nessun BOM', !src.includes('\r') && !src.startsWith('\ufeff'));
 }
 

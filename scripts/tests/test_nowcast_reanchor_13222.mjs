@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.40 (BUILD 303) - B3: RESET DEL NOWCAST A +30 (ri-ancoraggio).
+// TEST 1.3.2.41 (BUILD 304) - B3: RESET DEL NOWCAST A +30 (ri-ancoraggio).
 //
 // Contratto verificato (senza browser, funzioni REALI estratte dall'HTML):
 //   A. REGOLA: lead <= 30 = previsione del run corrente; lead > 30 =
@@ -7,7 +7,7 @@
 //      dal payload `reanchor.window_min`, default 30). Etichetta frame
 //      «ri-ancorato HH:MM UTC» con l'ora UTC dell'ancora del campo mostrato.
 //   B. PAYLOAD -> CLIENT: `nowcastLeadList` porta reanchored/anchored_at/
-//      reset_anchor_at (= valid_time - 30 min) per i 6 lead 35..60 (1.3.2.40:
+//      reset_anchor_at (= valid_time - 30 min) per i 6 lead 35..60 (1.3.2.41:
 //      il prodotto si ferma a +60; i lead oltre +60 non esistono piu').
 //   C. ETICHETTE: frame (+35..+90), vista intensita' e frequenza ensemble
 //      (misura e incertezza restano), badge del regime, nota di legenda con
@@ -108,7 +108,7 @@ vm.runInNewContext(pure, ctx);
 const ST = ctx.nowcastState;
 const NC = ctx.nowcastClient;
 
-// ---------- fixture payload (forma reale 1.3.2.40: 12 lead 5..60) ----------
+// ---------- fixture payload (forma reale 1.3.2.41: 12 lead 5..60) ----------
 const SLOT = '2026-12-29T19:05:00Z';
 const SLOT_MS = Date.parse(SLOT);
 function makePayload(slotIso, withBlock) {
@@ -292,17 +292,17 @@ ok('refresh: 12 lead con orari valid_time crescenti, nessun salto',
 
 // ---------- F. release / versione ----------
 const verSrc = fs.readFileSync(path.join(REPO_ROOT, 'VERSION'), 'utf8');
-ok('APP_VERSION = ' + APP_VER + ' (1.3.2.40), changelog attivo e storico B3 presenti',
-  APP_VER === '1.3.2.40' && src.includes("const APP_VERSION = '1.3.2.40';") &&
-  /CLIENT \(1\.3\.2\.40, BUILD 303\): CHIUSURA DEI 4 FINDING CLIENT APERTI/.test(src) && /BUILD 303/.test(src) &&
+ok('APP_VERSION = ' + APP_VER + ' (1.3.2.41), changelog attivo e storico B3 presenti',
+  APP_VER === '1.3.2.41' && src.includes("const APP_VERSION = '1.3.2.41';") &&
+  /CLIENT \(1\.3\.2\.41, BUILD 304\): LEGENDA CON L1 DEBOLE E NEBBIA RICALIBRATA/.test(src) && /BUILD 304/.test(src) &&
   /\{ version: '1\.3\.2\.22', date: '2026-12-29', changes: \[/.test(src) && /B3 - RESET DEL NOWCAST/.test(src));
-ok('VERSION head: 1.3.2.40 BUILD=303 APP_FILE=mri-light-1.3.2.40.html',
-  /^VERSION=1\.3\.2\.40\nBUILD=303\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.40\.html\n/.test(verSrc));
+ok('VERSION head: 1.3.2.41 BUILD=304 APP_FILE=mri-light-1.3.2.41.html',
+  /^VERSION=1\.3\.2\.41\nBUILD=304\nDATE=2026-12-31\nAPP_FILE=mri-light-1\.3\.2\.41\.html\n/.test(verSrc));
 const swSrc = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
-ok('sw.js CACHE_NAME = mri-1.3.2.40', swSrc.includes("var CACHE_NAME = 'mri-1.3.2.40';"));
-ok('solo mri-light-1.3.2.40.html nella root (1.3.2.39 rimosso)',
-  fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.40.html')) &&
-  !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.39.html')));
+ok('sw.js CACHE_NAME = mri-1.3.2.41', swSrc.includes("var CACHE_NAME = 'mri-1.3.2.41';"));
+ok('solo mri-light-1.3.2.41.html nella root (1.3.2.40 rimosso)',
+  fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.41.html')) &&
+  !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.40.html')));
 // payload reale su disco (se aggiornato dal workflow): coerenza col contratto
 const liveP = path.join(REPO_ROOT, 'data', 'radar', 'nowcast.json');
 if (fs.existsSync(liveP)) {

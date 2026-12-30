@@ -72,7 +72,7 @@ function extractVar(s, name) {
 // A. STATICO: versione, CSS, wiring
 // ===========================================================================
 console.log('A. STATICO');
-ok('A1: versione 1.3.2.40 (BUILD 303)', APP_VER === '1.3.2.40' && src.includes("const APP_VERSION = '1.3.2.40';"), APP_VER);
+ok('A1: versione 1.3.2.41 (BUILD 304)', APP_VER === '1.3.2.41' && src.includes("const APP_VERSION = '1.3.2.41';"), APP_VER);
 const style = src.slice(src.indexOf('<style'), src.indexOf('</style>'));
 ok('A2: CSS legenda compatta: blocco dedicato, chip inline-flex nowrap, summary ? in alto a destra, body con overflow-wrap:anywhere',
   /\.legend\.legend-compact-mode\s*\{[^}]*display:\s*block/.test(style) &&
@@ -90,9 +90,9 @@ ok('A4: renderLegend costruisce chip + <details class="legend-help"> con summary
 ok('A5: renderDpcLegend rimuove classe compatta e attributi aria (contenitore condiviso pulito)',
   /function renderDpcLegend\(\)[\s\S]{0,500}classList\.remove\('legend-compact-mode'\)[\s\S]{0,300}removeAttribute\('aria-describedby'\)/.test(src));
 const helperFn = extractFunc(src, 'riskHazardLegendItems');
-ok('A6: riskHazardLegendItems: etichette brevi (Nessuno / L1 Attenzione / L2 Moderato / L3 Forte / L4 Estremo), L5 Mesociclone solo dev+supercell',
-  /Nessuno/.test(helperFn) && /L1 Attenzione/.test(helperFn) && /L2 Moderato/.test(helperFn) && /L3 Forte/.test(helperFn) && /L4 Estremo/.test(helperFn) &&
-  /if \(dev && metric === 'risk_supercell'\) items\.push\(\['#a855f7', 'L5 Mesociclone'\]\)/.test(helperFn) && !/L0 Nessuno|L1 Lieve/.test(helperFn));
+ok('A6: riskHazardLegendItems: etichette brevi (Nessuno / L1 Debole / L2 Moderato / L3 Forte / L4 Estremo), L5 Mesociclone solo dev+supercell',
+  /Nessuno/.test(helperFn) && /L1 Debole/.test(helperFn) && /L2 Moderato/.test(helperFn) && /L3 Forte/.test(helperFn) && /L4 Estremo/.test(helperFn) &&
+  /if \(dev && metric === 'risk_supercell'\) items\.push\(\['#a855f7', 'L5 Mesociclone'\]\)/.test(helperFn) && !/L1 Attenzione|L0 Nessuno|L1 Lieve/.test(helperFn));
 
 // ===========================================================================
 // B. RUNTIME in VM: renderLegend reale + helper reali
@@ -157,14 +157,15 @@ function render(metric, dev) {
 }
 
 const rRiskOff = render('risk', false);
-ok('B1: Rischio complessivo OFF: chip Nessuno / L2 Moderato / L3 Forte / L4 Estremo (L1 escluso dalla scala), niente L5/Mesociclone/nota Sviluppo',
-  JSON.stringify(rRiskOff.chips) === JSON.stringify(['Nessuno', 'L2 Moderato', 'L3 Forte', 'L4 Estremo']) &&
-  !/Mesociclone|L5|In Sviluppo/.test(rRiskOff.html) && rRiskOff.outsideDetails === 'Nessuno L2 Moderato L3 Forte L4 Estremo',
+ok('B1: Rischio complessivo OFF: chip Nessuno / L1 Debole / L2 Moderato / L3 Forte / L4 Estremo (L1 incluso nella scala), niente L5/Mesociclone/nota Sviluppo',
+  JSON.stringify(rRiskOff.chips) === JSON.stringify(['Nessuno', 'L1 Debole', 'L2 Moderato', 'L3 Forte', 'L4 Estremo']) &&
+  /#a3e635/.test(rRiskOff.html) && !/Mesociclone|L5|In Sviluppo/.test(rRiskOff.html) && rRiskOff.outsideDetails === 'Nessuno L1 Debole L2 Moderato L3 Forte L4 Estremo',
   JSON.stringify(rRiskOff.chips) + ' | ' + rRiskOff.outsideDetails);
 ok('B2: Rischio complessivo: 1 solo <details> chiuso (senza attributo open) e TUTTE le note lunghe/soglie dentro il body; niente note fisse visibili',
   rRiskOff.detailsCount === 1 && !/<details[^>]*\bopen\b/.test(rRiskOff.html) &&
-  /L1 \(Attenzione\) resta solo nel badge\/lista/.test(rRiskOff.detailsText) &&
-  /Soglie \(tabella unica\).*20\/50\/90\/130.*20\/45\/80\/110.*10\/25\/40\/50.*1000\/500\/50\/20.*2\/5\/15\/30.*5\/15\/30\/50.*10\/30\/50\/70.*0\/-8\/-12\/-20.*-5\/-12\/-20\/-25.*35\/38\/39\/40.*2\/6\/12\/18.*0\.2\/1\/5\/10.*0\.1\/0\.5\/2\/5.*gelo media Tmed/.test(rRiskOff.detailsText) &&
+  /L1 \(Debole\) resta solo nel badge\/lista/.test(rRiskOff.detailsText) &&
+  /Nebbia \(1\.3\.2\.41\): L1 Debole <1000 m.*L2 Moderato <200 m.*L3 Forte <50 m.*L4 Estremo <20 m/.test(rRiskOff.detailsText) &&
+  /Soglie \(tabella unica\).*20\/50\/90\/130.*20\/45\/80\/110.*10\/25\/40\/50.*1000\/200\/50\/20.*2\/5\/15\/30.*5\/15\/30\/50.*10\/30\/50\/70.*0\/-8\/-12\/-20.*-5\/-12\/-20\/-25.*35\/38\/39\/40.*2\/6\/12\/18.*0\.2\/1\/5\/10.*0\.1\/0\.5\/2\/5.*gelo media Tmed/.test(rRiskOff.detailsText) &&
   /Verde ≠ nessuna allerta ufficiale/.test(rRiskOff.detailsText) &&
   /Vento \(raffiche\), soglie valide per ogni quota: 40\/60\/80\/100 km\/h/.test(rRiskOff.detailsText) &&
   !/60\/80\/100\/120|80\/100\/150\/200/.test(rRiskOff.detailsText) &&
@@ -173,7 +174,7 @@ ok('B2: Rischio complessivo: 1 solo <details> chiuso (senza attributo open) e TU
   !/Soglie \(tabella unica\)|Il colore della mappa|Temporali possibili L2/.test(rRiskOff.outsideDetails), rRiskOff.detailsText.slice(0, 400));
 const rRiskOn = render('risk', true);
 ok('B3: Rischio complessivo ON: compare SOLO con Sviluppo ON il chip L5 Mesociclone e la nota Sviluppo',
-  JSON.stringify(rRiskOn.chips) === JSON.stringify(['Nessuno', 'L2 Moderato', 'L3 Forte', 'L4 Estremo', 'L5 Mesociclone']) &&
+  JSON.stringify(rRiskOn.chips) === JSON.stringify(['Nessuno', 'L1 Debole', 'L2 Moderato', 'L3 Forte', 'L4 Estremo', 'L5 Mesociclone']) &&
   /In Sviluppo .* attivo anche L5 Mesociclone/.test(rRiskOn.detailsText), JSON.stringify(rRiskOn.chips));
 ok('B4: role/aria: role=region, aria-label "Legenda: Rischio complessivo", aria-describedby=legend-desc e span #legend-desc sr-only presenti; classe legend-compact-mode',
   rRiskOff.attrs.role === 'region' && rRiskOff.attrs['aria-label'] === 'Legenda: Rischio complessivo' && rRiskOff.attrs['aria-describedby'] === 'legend-desc' &&
@@ -182,26 +183,26 @@ ok('B4: role/aria: role=region, aria-label "Legenda: Rischio complessivo", aria-
 for (const [metric, label, reDetails] of [
   ['risk_thunderstorm', 'Temporali', /Temporali possibili L2.*K-index.*Total Totals.*SWEAT.*PWAT.*theta-e 850.*lapse.*CIN.*Soglie ingegneristiche non validate.*BRN resta descrittore/],
   ['risk_snow', 'Neve (accumulo)', /Soglie neve 24 h \(L1\u2192L4\): pianura\/collina \u2264800 m 2\/5\/15\/30 cm; montagna 800-1200 m 5\/15\/30\/50 cm; alta montagna >1200 m 10\/30\/50\/70 cm/],
-  ['risk_fog', 'Nebbia (visibilit\u00e0)', /Soglie nebbia \(L1\u2192L4\): visibilit\u00e0 <1000\/500\/50\/20 m/],
+  ['risk_fog', 'Nebbia (visibilit\u00e0)', /Soglie nebbia \(L1\u2192L4\): visibilit\u00e0 <1000\/200\/50\/20 m\..*Met Office.*KNMI.*ARPAE/],
   ['risk_wind', 'Vento e raffiche', /Soglie raffiche \(L1\u2192L4, uniformi per ogni quota\): 40\/60\/80\/100 km\/h/]
 ]) {
   const r = render(metric, false);
-  ok(`B5 ${metric}: pericolo selezionato -> 5 chip con L1 Attenzione (coerente col badge) e nessun L5; details con ${label} e soglie`,
-    JSON.stringify(r.chips) === JSON.stringify(['Nessuno', 'L1 Attenzione', 'L2 Moderato', 'L3 Forte', 'L4 Estremo']) &&
+  ok(`B5 ${metric}: pericolo selezionato -> 5 chip con L1 Debole (coerente col badge) e nessun L5; details con ${label} e soglie`,
+    JSON.stringify(r.chips) === JSON.stringify(['Nessuno', 'L1 Debole', 'L2 Moderato', 'L3 Forte', 'L4 Estremo']) &&
     r.attrs['aria-label'] === 'Legenda: Pericolo ' + label.toLowerCase() && r.attrs.role === 'region' &&
     new RegExp('Mappa del pericolo selezionato: ' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(r.detailsText) && reDetails.test(r.detailsText) &&
-    !/Mesociclone|L5|In Sviluppo/.test(r.html) && r.outsideDetails === 'Nessuno L1 Attenzione L2 Moderato L3 Forte L4 Estremo',
+    !/Mesociclone|L5|In Sviluppo/.test(r.html) && r.outsideDetails === 'Nessuno L1 Debole L2 Moderato L3 Forte L4 Estremo',
     r.detailsText);
 }
 const rSupOff = render('risk_supercell', false);
 const rSupOn = render('risk_supercell', true);
 ok('B6: Convezione organizzata: OFF 5 chip e nessuna menzione L5/Sviluppo; ON 6 chip con L5 Mesociclone e nota Sviluppo',
   rSupOff.chips.length === 5 && !/Mesociclone|L5|Sviluppo/.test(rSupOff.html) &&
-  JSON.stringify(rSupOn.chips) === JSON.stringify(['Nessuno', 'L1 Attenzione', 'L2 Moderato', 'L3 Forte', 'L4 Estremo', 'L5 Mesociclone']) &&
+  JSON.stringify(rSupOn.chips) === JSON.stringify(['Nessuno', 'L1 Debole', 'L2 Moderato', 'L3 Forte', 'L4 Estremo', 'L5 Mesociclone']) &&
   /In Sviluppo .* attivo anche L5 Mesociclone/.test(rSupOn.detailsText) && /L5 solo in Sviluppo/.test(rSupOn.detailsText));
 const rFogOn = render('risk_fog', true);
 ok('B7: altro pericolo con Sviluppo ON: la scala resta 5 chip (L5 solo per convezione organizzata), la nota cita Sviluppo',
-  JSON.stringify(rFogOn.chips) === JSON.stringify(['Nessuno', 'L1 Attenzione', 'L2 Moderato', 'L3 Forte', 'L4 Estremo']) && /In Sviluppo .* L5 Mesociclone/.test(rFogOn.detailsText));
+  JSON.stringify(rFogOn.chips) === JSON.stringify(['Nessuno', 'L1 Debole', 'L2 Moderato', 'L3 Forte', 'L4 Estremo']) && /In Sviluppo .* L5 Mesociclone/.test(rFogOn.detailsText));
 
 const rWind = render('wind', false);
 ok('B8: metrica meteo Vento: una sola scala di 5 chip, NESSUN <details> e nessuna nota rischi',
@@ -214,7 +215,7 @@ ok('B9: metrica meteo Temp. Max: 15 fasce in chip, nessun <details>, aria-label 
   JSON.stringify({ n: rTemp.chips.length, first: rTemp.chips[0], last: rTemp.chips[14], dc: rTemp.detailsCount, label: rTemp.attrs['aria-label'], html: rTemp.html.slice(0, 220) }));
 const rFogM = render('fog', true);
 ok('B10: metrica meteo Indice nebbia (dev): 4 chip indice, nota WMO/mono-fonte dentro il <details> ? (non fissa)',
-  rFogM.chips.length === 4 && rFogM.detailsCount === 1 && /WMO <1000 m = L1 solo badge; densit\u00e0 <500\/<50\/<20 m = L2\/L3\/L4/.test(rFogM.detailsText) &&
+  rFogM.chips.length === 4 && rFogM.detailsCount === 1 && /WMO <1000 m = L1 Debole solo badge; densit\u00e0 <200\/<50\/<20 m = L2\/L3\/L4/.test(rFogM.detailsText) &&
   /mono-fonte/.test(rFogM.detailsText) && !/WMO <1000|mono-fonte/.test(rFogM.outsideDetails), JSON.stringify({ chips: rFogM.chips, dc: rFogM.detailsCount, dt: rFogM.detailsText.slice(0, 500), out: rFogM.outsideDetails }));
 
 legendEl = makeEl(); ctx.currentMetric = 'risk'; ctx.isSviluppoActive = false; ctx.hydroRiskSuspended = true; ctx.renderLegend();

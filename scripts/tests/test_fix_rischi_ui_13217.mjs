@@ -11,7 +11,7 @@
 //   E) gelicidio SOLO stessa ora: niente scorciatoia cross-hour sui codici
 //      56/57/66/67, snow_fraction liquida < 0,5, soglie 0.1/0.5/2/5;
 //   F) P0/P1 report: giorno 0 intero 00-24 (riskDayWindow inattivo), nebbia
-//      1000/500/50/20, gelo ramo Tmed ER (<=800 m <0/<-3/<-8; >800 m <-3/<-8/<-10)
+//      1000/200/50/20 (1.3.2.41, ripristino L2 <200), gelo ramo Tmed ER (<=800 m <0/<-3/<-8; >800 m <-3/<-8/<-10)
 //      in OR con Tmin (soglie Tmin invariate);
 //   G) versione 1.3.2.17 BUILD 280, VERSION, sw.js CACHE_NAME.
 'use strict';
@@ -475,11 +475,11 @@ function badgeOf(res, id) { return ((res && res.badges) || []).find((b) => b.id 
 // F. P0/P1: giorno 0 intero, nebbia 500, gelo Tmed
 // ===========================================================================
 {
-  ok('F1: RISK_LEVEL_THRESHOLDS.fogVisM = [1000,500,50,20] e_coldTmedByBand low [0,-3,-8] high [-3,-8,-10]',
-    eq(R.fogVisM, [1000, 500, 50, 20]) && eq(R.coldTmedByBand, { low: [0, -3, -8], high: [-3, -8, -10] }) &&
+  ok('F1: RISK_LEVEL_THRESHOLDS.fogVisM = [1000,200,50,20] e_coldTmedByBand low [0,-3,-8] high [-3,-8,-10]',
+    eq(R.fogVisM, [1000, 200, 50, 20]) && eq(R.coldTmedByBand, { low: [0, -3, -8], high: [-3, -8, -10] }) &&
     eq(R.coldByBand, { low: [0, -8, -12, -20], high: [-5, -12, -20, -25] }));
-  ok('F2: confini nebbia: 500 m L1, 499.9 L2 (fitta), 50 L2, 49.9 L3, 20 L3, 19.9 L4',
-    [[1000, 0], [999.9, 1], [500, 1], [499.9, 2], [200, 2], [50, 2], [49.9, 3], [20, 3], [19.9, 4]].every(([v, e]) => ctx.fogLevelFromVisibility(v) === e));
+  ok('F2: confini nebbia: 200 m L1, 199.9 L2 (fitta), 50 L2, 49.9 L3, 20 L3, 19.9 L4',
+    [[1000, 0], [999.9, 1], [200, 1], [199.9, 2], [50, 2], [49.9, 3], [20, 3], [19.9, 4]].every(([v, e]) => ctx.fogLevelFromVisibility(v) === e));
   const w = ctx.riskDayWindow({});
   ok('F3: riskDayWindow sempre inattiva (vista giorno 0 = intera giornata 00-24, nessun taglio dall ora corrente)',
     w && w.active === false && w.fromHour === 0);
@@ -536,11 +536,11 @@ function badgeOf(res, id) { return ((res && res.badges) || []).find((b) => b.id 
 // G. VERSIONE / RELEASE
 // ===========================================================================
 {
-  ok('G1: versione 1.3.2.40 BUILD 303 (APP_FILE, APP_VERSION, VERSION head)',
-    APP_VER === '1.3.2.40' && APP_FILE === 'mri-light-1.3.2.40.html' && src.includes("const APP_VERSION = '1.3.2.40';") &&
-    /^VERSION=1\.3\.2\.40\nBUILD=303\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.40\.html\n/.test(versionSrc));
-  ok('G2: sw.js CACHE_NAME = mri-1.3.2.40 e nessun mri-light-1.3.2.39.html residuo nel build',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.40';") && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.39.html')));
+  ok('G1: versione 1.3.2.41 BUILD 304 (APP_FILE, APP_VERSION, VERSION head)',
+    APP_VER === '1.3.2.41' && APP_FILE === 'mri-light-1.3.2.41.html' && src.includes("const APP_VERSION = '1.3.2.41';") &&
+    /^VERSION=1\.3\.2\.41\nBUILD=304\nDATE=2026-12-31\nAPP_FILE=mri-light-1\.3\.2\.41\.html\n/.test(versionSrc));
+  ok('G2: sw.js CACHE_NAME = mri-1.3.2.41 e nessun mri-light-1.3.2.40.html residuo nel build',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.41';") && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.40.html')));
   ok('G3: changelog 1.3.2.17 presente con i punti A-F',
     /\{ version: '1\.3\.2\.17', date: '2026-12-29', changes: \[/.test(src) &&
     /NEVE POSSIBILE CON QUOTA/.test(src) && /GHIACCIO SU STRADA/.test(src) && /Centraline/.test(src) &&

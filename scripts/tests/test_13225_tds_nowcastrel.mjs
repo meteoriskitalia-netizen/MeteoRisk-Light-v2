@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.40 (BUILD 303) - DUE INTERVENTI CLIENT.
+// TEST 1.3.2.41 (BUILD 304) - DUE INTERVENTI CLIENT.
 // A) Scheda 3 giorni compatta:
 //    - markup: una riga #tds-source-note + <details id="tds-help"> chiuso di
 //      default con summary "?" aria-label "Note e fonti"; CAPE, provenienza
@@ -21,7 +21,7 @@
 //      e definizioni;
 //    - null -> n.d. mai 0 (0 legittimo -> 0,000), righe mancanti -> n.d.;
 //    - fallback dichiarato su fetch fallita / schema errato, cache e force.
-// C) Release attiva 1.3.2.40 BUILD 303.
+// C) Release attiva 1.3.2.41 BUILD 304.
 'use strict';
 
 import fs from 'fs';
@@ -383,27 +383,27 @@ function parseRows(html) {
     /non disponibile: schema non riconosciuto\. Nessun valore mostrato\./.test(elSchema.innerHTML) && !/<table/.test(elSchema.innerHTML));
 }
 
-// ============ C. RELEASE 1.3.2.40 BUILD 303 ============
-console.log('\nC. RELEASE 1.3.2.40 (BUILD 303)');
+// ============ C. RELEASE 1.3.2.41 BUILD 304 ============
+console.log('\nC. RELEASE 1.3.2.41 (BUILD 304)');
 {
   const APP_VER = appVersion();
   const APP_FILE = appHtmlName();
-  ok('C1: versione attiva 1.3.2.40 BUILD 303 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog)',
-    APP_VER === '1.3.2.40' && APP_FILE === 'mri-light-1.3.2.40.html' &&
-    src.includes("const APP_VERSION = '1.3.2.40';") &&
-    src.includes("const APP_RELEASE_DATE = '2026-12-30';") &&
-    /^VERSION=1\.3\.2\.40\nBUILD=303\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.40\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.40\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=303\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.40 BUILD=303/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.40', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.40, BUILD 303\): CHIUSURA DEI 4 FINDING CLIENT APERTI/.test(src) &&
+  ok('C1: versione attiva 1.3.2.41 BUILD 304 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog)',
+    APP_VER === '1.3.2.41' && APP_FILE === 'mri-light-1.3.2.41.html' &&
+    src.includes("const APP_VERSION = '1.3.2.41';") &&
+    src.includes("const APP_RELEASE_DATE = '2026-12-31';") &&
+    /^VERSION=1\.3\.2\.41\nBUILD=304\nDATE=2026-12-31\nAPP_FILE=mri-light-1\.3\.2\.41\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.41\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=304\nRELEASE_TYPE=release\nDATE=2026-12-31\nNOTE=Release 1\.3\.2\.41 BUILD=304/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.41', date: '2026-12-31', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.41, BUILD 304\): LEGENDA CON L1 DEBOLE E NEBBIA RICALIBRATA/.test(src) &&
     /tds-help/.test(src) && /Verifica operativa del nowcast/.test(src) && /nowcast_reliability_live\.json/.test(src));
-  ok('C2: sw.js CACHE_NAME = mri-1.3.2.40; mri-light-1.3.2.39.html rimosso; 1.3.2.40 presente; storico 1.3.2.39 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.40';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.39';") &&
-    !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.39.html')) &&
-    fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.40.html')) &&
-    /VERSION=1\.3\.2\.39\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=302/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.39', date: '2026-12-30', changes: \[/.test(src));
-  ok('C3: APP_CHANGELOG 1.3.2.40 conserva lo storico 1.3.2.39 e il file HTML apre senza BOM/CR',
+  ok('C2: sw.js CACHE_NAME = mri-1.3.2.41; mri-light-1.3.2.40.html rimosso; 1.3.2.41 presente; storico 1.3.2.40 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.41';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.40';") &&
+    !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.40.html')) &&
+    fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.41.html')) &&
+    /VERSION=1\.3\.2\.40\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=303/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.40', date: '2026-12-30', changes: \[/.test(src));
+  ok('C3: APP_CHANGELOG 1.3.2.41 conserva lo storico 1.3.2.40 e il file HTML apre senza BOM/CR',
     !fs.readFileSync(HTML_PATH, 'utf8').startsWith('\uFEFF') &&
     !fs.readFileSync(HTML_PATH, 'utf8').includes('\r'));
 }

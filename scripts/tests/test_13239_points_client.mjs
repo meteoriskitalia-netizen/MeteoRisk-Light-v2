@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.40 (BUILD 303) - P2 FASE 1 CLIENT: asset colonnare
+// TEST 1.3.2.41 (BUILD 304) - P2 FASE 1 CLIENT: asset colonnare
 // data/latest/meteorisk-points-client.json (schema mri-points-client/1).
 //
 // COSA COPRE:

@@ -3,8 +3,8 @@
 // Misura sul file attivo (APP_FILE di VERSION) con le funzioni REALI estratte:
 //   A) tabella unica RISK_LEVEL_THRESHOLDS (nel modulo SnowIceBadge 3.2.0,
 //      globale per l'app): valori attesi, nessuna vecchia soglia sparsa;
-//   B) confini: pioggia 24h 20/50/90/130 e 1h 10/25/40/60; vento per quota
-//      40/60/80/100 - 60/80/100/120 - 80/100/150/200; nebbia 1000/200/50/20;
+//   B) confini: pioggia 24h 20/50/90/130, 12h 20/45/80/110 e 1h 10/25/40/50; vento
+//      uniforme 40/60/80/100; nebbia 1000/200/50/20 (1.3.2.41);
 //   C) neve 24h per fascia 2/5/15/30 e 5/15/30/50 con gate per ora T<=0;
 //      gelo per fascia; disgelo-rigelo 2/6/12/18; ghiaccio/gelicidio senza L1
 //      forzato; snow_possible senza FL solo >800 m; caldo 35/38/39/40 + persistenza;
@@ -234,7 +234,7 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
     rainDaily: [20, 50, 90, 130], rainHourly: [10, 25, 40, 50], rain12h: [20, 45, 80, 110],
     windByBand: { pianura: [40, 60, 80, 100], collina: [40, 60, 80, 100], montagna: [40, 60, 80, 100] },
     windBandsM: { pianuraMax: 300, collinaMax: 800 },
-    fogVisM: [1000, 500, 50, 20],
+    fogVisM: [1000, 200, 50, 20],
     snowByBand: { low: [2, 5, 15, 30], high: [5, 15, 30, 50], veryhigh: [10, 30, 50, 70] }, snowBandSplitM: 800, snowBandSplitHighM: 1200,
     coldByBand: { low: [0, -8, -12, -20], high: [-5, -12, -20, -25] }, coldBandSplitM: 800,
     coldTmedByBand: { low: [0, -3, -8], high: [-3, -8, -10] },
@@ -244,7 +244,7 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
     convIndices: { kMin: 30, ttMin: 50, sweatMin: 250, minInstabilityCount: 2, pwatMinMm: 25, thetaEMinK: 330, lapse850_700MinCkm: 5.5, lapse700_500MinCkm: 6, possibleThunderLevel: 2 },
     fillMinLevel: 2
   };
-  ok('A1: RISK_LEVEL_THRESHOLDS = tabella attesa (pioggia 24h/1h, vento UNIFORME 40/60/80/100 per ogni quota, nebbia 1000/500/50/20, gelo Tmed ER, neve 24h per fascia, gelo per fascia, caldo + persistenza, disgelo 2/6/12/18, ghiaccio, gelicidio, temporali, indici convettivi, fillMinLevel 2)',
+  ok('A1: RISK_LEVEL_THRESHOLDS = tabella attesa (pioggia 24h/1h, vento UNIFORME 40/60/80/100 per ogni quota, nebbia 1000/200/50/20, gelo Tmed ER, neve 24h per fascia, gelo per fascia, caldo + persistenza, disgelo 2/6/12/18, ghiaccio, gelicidio, temporali, indici convettivi, fillMinLevel 2)',
     eq(R, exp), JSON.stringify(R).slice(0, 200));
   ok('A2: tabella definita UNA volta (var RISK_THRESHOLDS nel modulo SnowIceBadge) e nessuna vecchia tabella/array sparso nel sorgente',
     (src.match(/var RISK_THRESHOLDS = \{/g) || []).length === 1 &&
@@ -292,8 +292,8 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
     ctx.riskLevelWindValue(117, 2295) === 4 && ctx.riskLevelWindValue(97.2, 2295) === 3 &&
     ctx.riskLevelWindValue(70, 500) === 2 && ctx.riskLevelWindValue(45, 100) === 1 &&
     ctx.riskLevelWindValue(117, 100) === 4 && ctx.riskLevelWindValue(97.2, 500) === 3);
-  ok('B5: nebbia <1000 (L1) / <500 (L2, 1.3.2.17) / <50 (L3) / <20 (L4) m',
-    [[1200, 0], [1000, 0], [999.9, 1], [500, 1], [499.9, 2], [50, 2], [49.9, 3], [20, 3], [19.9, 4], [0, 4]].every(([v, e]) => ctx.fogLevelFromVisibility(v) === e));
+  ok('B5: nebbia <1000 (L1) / <200 (L2, 1.3.2.41) / <50 (L3) / <20 (L4) m',
+    [[1200, 0], [1000, 0], [999.9, 1], [200, 1], [199.9, 2], [50, 2], [49.9, 3], [20, 3], [19.9, 4], [0, 4]].every(([v, e]) => ctx.fogLevelFromVisibility(v) === e));
   ok('B6: prob>60% da sola = badge informativo (non L1, non fill); solo accumulo genera L1 pioggia',
     ctx.riskLevelRainBadge({ prob: 61, rain: 0 }) === 0 && ctx.riskLevelRainBadge({ rain: 20.01 }) === 1 &&
     ctx.riskLevelRainBadge({ rain: 0.5, showers: 0.5, prob: 80 }) === 0);
@@ -715,16 +715,17 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
 // H. LEGENDA / TOOLTIP / TESTI
 // ===========================================================================
 {
-  ok('H1: legenda compact risk: chip Nessuno / L2 Moderato / L3 Forte / L4 Estremo (L1 solo badge/lista in nota, fuori dalla scala); L5 Mesociclone solo con Sviluppo ON; note nel <details> ?',
-    /risk: \(_isDev\s*\n\s*\? \[\['#22c55e','Nessuno'\],\['#eab308','L2 Moderato'\],\['#f97316','L3 Forte'\],\['#ef4444','L4 Estremo'\],\['#a855f7','L5 Mesociclone'\]\]/.test(src) &&
-    /: \[\['#22c55e','Nessuno'\],\['#eab308','L2 Moderato'\],\['#f97316','L3 Forte'\],\['#ef4444','L4 Estremo'\]\]\)/.test(src) &&
+  ok('H1: legenda compact risk: chip Nessuno / L1 Debole / L2 Moderato / L3 Forte / L4 Estremo (L1 in scala, solo badge/lista in nota); L5 Mesociclone solo con Sviluppo ON; note nel <details> ?',
+    /risk: \(_isDev\s*\n\s*\? \[\['#22c55e','Nessuno'\],\['#a3e635','L1 Debole'\],\['#eab308','L2 Moderato'\],\['#f97316','L3 Forte'\],\['#ef4444','L4 Estremo'\],\['#a855f7','L5 Mesociclone'\]\]/.test(src) &&
+    /: \[\['#22c55e','Nessuno'\],\['#a3e635','L1 Debole'\],\['#eab308','L2 Moderato'\],\['#f97316','L3 Forte'\],\['#ef4444','L4 Estremo'\]\]\)/.test(src) &&
     !/\['#a3e635','L1 Attenzione/.test(src.slice(src.indexOf('const legends = {'), src.indexOf('};', src.indexOf('const legends = {')) + 2)) &&
     /class="legend-help"><summary aria-label="Dettagli e soglie della legenda"/.test(src) &&
-    /il livello L1 \(Attenzione\) resta solo nel badge\/lista e non colora la mappa/.test(src));
-  ok('H2: nota legenda risk: massimo non somma, L1 solo badge/lista, Verde != allerta ufficiale; tabella unica (pioggia 24h/12h/1h, nebbia 1000/500/50/20, neve 2/5/15/30, 5/15/30/50, 10/30/50/70, gelo, caldo, disgelo, ghiaccio, gelicidio)',
+    /il livello L1 \(Debole\) resta solo nel badge\/lista e non colora la mappa/.test(src));
+  ok('H2: nota legenda risk: massimo non somma, L1 Debole solo badge/lista, Verde != allerta ufficiale; tabella unica (pioggia 24h/12h/1h, nebbia 1000/200/50/20, neve 2/5/15/30, 5/15/30/50, 10/30/50/70, gelo, caldo, disgelo, ghiaccio, gelicidio)',
     /rischio PI\\u00d9 ALTO fra i pericoli \(massimo, non somma\) con livello \\u22652/.test(src) &&
-    /il livello L1 \(Attenzione\) resta solo nel badge\/lista e non colora la mappa/.test(src) &&
+    /il livello L1 \(Debole\) resta solo nel badge\/lista e non colora la mappa/.test(src) &&
     /Verde \\u2260 nessuna allerta ufficiale/.test(src) &&
+    /Nebbia \(1\.3\.2\.41\): L1 Debole <1000 m.*L2 Moderato <200 m.*Met Office.*KNMI.*ARPAE/.test(src) &&
     /_RTl\.rainDaily\.join\('\/'\)/.test(src) && /_RTl\.rain12h\.join\('\/'\)/.test(src) && /_RTl\.rainHourly\.join\('\/'\)/.test(src) &&
     /_RTl\.fogVisM\.join\('\/'\)/.test(src) && /_RTl\.snowByBand\.low\.join\('\/'\)/.test(src) && /_RTl\.snowByBand\.veryhigh\.join\('\/'\)/.test(src) &&
     /_RTl\.coldByBand\.low\.join\('\/'\)/.test(src) && /_RTl\.heatC\.join\('\/'\)/.test(src) &&
@@ -733,11 +734,11 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
     /Vento \(raffiche\), soglie valide per ogni quota: ' \+ _RTl\.windByBand\.pianura\.join\('\/'\) \+ ' km\/h \(L1\\u2192L4, soglie strette &gt;\)\. Temporali:/.test(src) &&
     !/Vento \(raffiche\) per quota del punto/.test(src) &&
     /L3 solo ambiente organizzato \(WMS\\u2265800 o SRH\\u226580\+CAPE\\u2265150 o SCP\\u22651\), nessun L4 pubblico/.test(src));
-  ok('H4: legenda nebbia: <1000 m L1 solo badge, <500/<50/<20 m e dichiarazione mono-fonte (visibility ECMWF = best_match)',
-    /WMO <1000 m = L1 solo badge; densità <500\/<50\/<20 m = L2\/L3\/L4/.test(src) &&
+  ok('H4: legenda nebbia: <1000 m L1 Debole solo badge, <200/<50/<20 m e dichiarazione mono-fonte (visibility ECMWF = best_match)',
+    /WMO <1000 m = L1 Debole solo badge; densità <200\/<50\/<20 m = L2\/L3\/L4/.test(src) &&
     /la visibilità di ECMWF IFS coincide con best_match: la nebbia è di fatto mono-fonte/.test(src));
-  ok('H5: RISK_DEFS: nebbia <500 fitta/<50 densa/<20 molto densa; snow_possible solo badge + solo >800 m; extreme_cold per fascia (<-20 / <-25); mesoTitle 18 m/s e 80 m2/s2',
-    /fog:\s+\{ label: 'Nebbia'[\s\S]{0,520}L1 solo badge\/lista[\s\S]{0,120}<500 m fitta, <50 m densa, <20 m molto densa/.test(src) &&
+  ok('H5: RISK_DEFS: nebbia <200 fitta/<50 densa/<20 molto densa; snow_possible solo badge + solo >800 m; extreme_cold per fascia (<-20 / <-25); mesoTitle 18 m/s e 80 m2/s2',
+    /fog:\s+\{ label: 'Nebbia'[\s\S]{0,700}L1 Debole solo badge\/lista[\s\S]{0,160}<200 m fitta \([^)]*\)[^<]{0,20}<50 m densa \([^)]*\)[^<]{0,20}<20 m molto densa/.test(src) &&
     /snow_possible:\{ label: 'Neve possibile'[\s\S]{0,800}solo badge \(non colora la mappa\)[\s\S]{0,260}solo > 800 m/.test(src) &&
     /extreme_cold: \{ label: 'Gelo estremo'[\s\S]{0,420}< -20 C pianura\/collina <=800 m, < -25 C montagna >800 m/.test(src) &&
     /mesoTitle: 'Mesociclone previsto dal modello NWP \(SCP >= 1 o EHI >= 0,5, shear 0-6 km >= 18 m\/s, SRH 0-3 km >= 80 m2\/s2\)/.test(src));
@@ -750,7 +751,7 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
     /case 'snow':[\s\S]{0,260}riskSnowThresholdText\(r\.level\)/.test(rll) &&
     /Soglia: ' \+ riskSnowThresholdText\(r\.level\) \+ '\.'/.test(rli) &&
     !/Gelate severe con minime <= -15 C/.test(mainSrc) && !/cm\/6 h/.test(rll) && !/cm\/6 h/.test(rli) &&
-    !/500 m/.test((rll.match(/var fogByLvl = \[[\s\S]{0,600}\];/) || [''])[0]));
+    !/500 m|500\b/.test((rll.match(/var fogByLvl = \[[\s\S]{0,600}\];/) || [''])[0]));
   const sd = ctx.riskSnowThresholdText(2);
   const windImp = ctx.riskLevelImpact({ id: 'wind', level: 1 }, {});
   ok('H7: riskSnowThresholdText(2) = tre fasce (<=800 / 800-1200 / >1200 m); impatto vento invariato',
@@ -766,14 +767,14 @@ function riskOf(list, id) { return list.find((x) => x.id === id && !x.info) || n
 // I. VERSIONE / RELEASE
 // ===========================================================================
 {
-  ok('I1: versione attiva 1.3.2.40 BUILD 303 (APP_FILE, APP_VERSION, APP_RELEASE_DATE, VERSION head)',
-    APP_VER === '1.3.2.40' && APP_FILE === 'mri-light-1.3.2.40.html' &&
-    src.includes("const APP_VERSION = '1.3.2.40';") &&
-    /^VERSION=1\.3\.2\.40\nBUILD=303\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.40\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.40\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=303\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.40 BUILD=303/.test(versionSrc));
-  ok('I2: sw.js CACHE_NAME = mri-1.3.2.40; nessun mri-light-1.3.2.39 residuo nel build (storico nel VERSION e in APP_CHANGELOG resta)',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.40';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.39.html')) &&
+  ok('I1: versione attiva 1.3.2.41 BUILD 304 (APP_FILE, APP_VERSION, APP_RELEASE_DATE, VERSION head)',
+    APP_VER === '1.3.2.41' && APP_FILE === 'mri-light-1.3.2.41.html' &&
+    src.includes("const APP_VERSION = '1.3.2.41';") &&
+    /^VERSION=1\.3\.2\.41\nBUILD=304\nDATE=2026-12-31\nAPP_FILE=mri-light-1\.3\.2\.41\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.41\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=304\nRELEASE_TYPE=release\nDATE=2026-12-31\nNOTE=Release 1\.3\.2\.41 BUILD=304/.test(versionSrc));
+  ok('I2: sw.js CACHE_NAME = mri-1.3.2.41; nessun mri-light-1.3.2.40 residuo nel build (storico nel VERSION e in APP_CHANGELOG resta)',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.41';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.40.html')) &&
     /VERSION=1\.3\.2\.16\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=279/.test(versionSrc) && /version: '1\.3\.2\.16', date: '2026-12-28'/.test(src));
   ok('I3: APP_CHANGELOG 1.3.2.9 con la revisione (tabella unica, L1 solo badge, finestra giorno 0, pannello, dati mancanti)',
     /\{ version: '1\.3\.2\.9', date: '2026-12-28', changes: \[[\s\S]{0,2600}REVISIONE DELLE SOGLIE DEI RISCHI E COERENZA[\s\S]{0,9000}TABELLA UNICA RISK_LEVEL_THRESHOLDS/.test(src));

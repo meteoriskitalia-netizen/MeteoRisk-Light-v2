@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.40 (BUILD 303) - PIOGGE PREVISTE MULTIMODELLO (client).
+// TEST 1.3.2.41 (BUILD 304) - PIOGGE PREVISTE MULTIMODELLO (client).
 //
 // COSA COPRE:
 //   A) struttura: selettore #fm-snow-model-select nel pannello preset (visibile
@@ -15,7 +15,7 @@
 //      niente isolinee quota, Orario assente dichiarato) -> modello senza
 //      composito (assenza dichiarata, nessun fallback, nessun fetch) -> Orario
 //      -> deattivazione (reset default);
-//   D) wiring statico e release attiva 1.3.2.40 BUILD 303.
+//   D) wiring statico e release attiva 1.3.2.41 BUILD 304.
 'use strict';
 
 import fs from 'fs';
@@ -144,7 +144,7 @@ const D2_SECTORS = {
   omitted_days: [], domain_coverage: D2_COVERAGE,
   rows: [D2_NORD, D2_CT, D2_CA, d2Outside('Sud', 15398), d2Outside('Sicilia', 6545), d2Outside('Sardegna', 6369)],
 };
-// NCEP GFS 0.013 (1.3.2.40): SOLO accumulo pioggia/neve, SENZA quota neve
+// NCEP GFS 0.013 (1.3.2.41): SOLO accumulo pioggia/neve, SENZA quota neve
 // (nessun campo sl_*/snow_min_altitude/lowest_snow_cell_dz_sl_minus_alt).
 function gfsRow(sector, over = {}) {
   return ecRow('2026-12-31', sector, Object.assign({
@@ -560,7 +560,7 @@ function fixtureFetch(url) {
     ctx.snowModel === 'ecmwf_ifs025' && ctx.fmDomain === 'ecmwf_ifs025' && ctx.fmVariable === '__precip_snow_daily' &&
     ctx.snowMode === 'daily' && ctx.fmRegion === 'italy' &&
     byId['fm-snow-model-row'].hidden === false && byId['fm-snow-model-select'].value === 'ecmwf_ifs025');
-  ok('C2: titolo default IDENTICO a 1.3.2.39 (ECMWF IFS 0.025)',
+  ok('C2: titolo default IDENTICO a 1.3.2.40 (ECMWF IFS 0.025)',
     byId['fm-panel-title'].textContent === '\uD83C\uDF27\uFE0F\u2744\uFE0F Piogge previste \u00b7 Giorni (accumulo 24 h) \u00b7 ECMWF IFS 0.025',
     byId['fm-panel-title'].textContent);
   ctx.fmIdx = 0;
@@ -773,7 +773,7 @@ function fixtureFetch(url) {
     byId['fm-snow-days'].innerHTML.slice(0, 200) + ' | ' + byId['fm-snow-sectors'].innerHTML.slice(0, 200) + ' | ' + byId['fm-time-display'].textContent + ' | fetch ' + env.fetchCalls.length + ' vs ' + fBefore);
 }
 
-// ---------- C3. GFS 0.013 CON QUOTA NEVE GUIDATA DAI FLAG (1.3.2.40) ----------
+// ---------- C3. GFS 0.013 CON QUOTA NEVE GUIDATA DAI FLAG (1.3.2.41) ----------
 const GFSQ_RUN = '20261230T120000Z';
 const GFSQ_DAYS = ['2026-12-30T00:00Z', '2026-12-31T00:00Z'];
 const GFSQ_CELLS = { Nord: 1000, 'Centro Tirreno': 397, 'Centro Adriatico': 193, Sud: 450, Sicilia: 189, Sardegna: 189 };
@@ -1108,24 +1108,24 @@ function makeGfsQuotaEnv(opts = {}) {
     /NCEP GFS 0\.013 \(solo accumulo, senza quota neve\)/.test(src));
 }
 
-// ---------- E. RELEASE ATTIVA 1.3.2.40 (BUILD 303; 1.3.2.39 rimosso) ----------
+// ---------- E. RELEASE ATTIVA 1.3.2.41 (BUILD 304; 1.3.2.40 rimosso) ----------
 {
   const APP_VER = appVersion();
   const APP_FILE = appHtmlName();
-  ok('E1: versione attiva 1.3.2.40, file mri-light-1.3.2.40.html, VERSION head BUILD=303',
-    APP_VER === '1.3.2.40' && APP_FILE === 'mri-light-1.3.2.40.html' &&
-    src.includes("const APP_VERSION = '1.3.2.40';") &&
-    src.includes("const APP_RELEASE_DATE = '2026-12-30';") &&
-    /^VERSION=1\.3\.2\.40\nBUILD=303\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.40\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.40\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=303\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.40 BUILD=303/.test(versionSrc));
-  ok('E2: sw.js CACHE_NAME = mri-1.3.2.40; 1.3.2.39 rimosso; changelog 1.3.2.39 e 1.3.2.40 presenti',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.40';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.39.html')) &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.40.html')) &&
-    /\{ version: '1\.3\.2\.39', date: '2026-12-30', changes: \[/.test(src) &&
-    /\{ version: '1\.3\.2\.40', date: '2026-12-30', changes: \[/.test(src));
-  ok('E3: VERSION conserva lo storico 1.3.2.39 (blocco e changelog restano) e 1.3.2.17',
-    /VERSION=1\.3\.2\.39\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=302/.test(versionSrc) &&
+  ok('E1: versione attiva 1.3.2.41, file mri-light-1.3.2.41.html, VERSION head BUILD=304',
+    APP_VER === '1.3.2.41' && APP_FILE === 'mri-light-1.3.2.41.html' &&
+    src.includes("const APP_VERSION = '1.3.2.41';") &&
+    src.includes("const APP_RELEASE_DATE = '2026-12-31';") &&
+    /^VERSION=1\.3\.2\.41\nBUILD=304\nDATE=2026-12-31\nAPP_FILE=mri-light-1\.3\.2\.41\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.41\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=304\nRELEASE_TYPE=release\nDATE=2026-12-31\nNOTE=Release 1\.3\.2\.41 BUILD=304/.test(versionSrc));
+  ok('E2: sw.js CACHE_NAME = mri-1.3.2.41; 1.3.2.40 rimosso; changelog 1.3.2.40 e 1.3.2.41 presenti',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.41';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.40.html')) &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.41.html')) &&
+    /\{ version: '1\.3\.2\.40', date: '2026-12-30', changes: \[/.test(src) &&
+    /\{ version: '1\.3\.2\.41', date: '2026-12-31', changes: \[/.test(src));
+  ok('E3: VERSION conserva lo storico 1.3.2.40 (blocco e changelog restano) e 1.3.2.17',
+    /VERSION=1\.3\.2\.40\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=303/.test(versionSrc) &&
     /VERSION=1\.3\.2\.17\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=280/.test(versionSrc));
 }
 

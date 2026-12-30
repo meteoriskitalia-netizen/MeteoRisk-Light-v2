@@ -220,7 +220,7 @@ def test_static_checks_reali():
             haz[mm.group(1)] = {"ids": ids, "label": mm.group(3)}
     assert len(haz) == 12, sorted(haz)
     declared = {
-        "thresholds": {"fogVisM": [1000, 500, 50, 20]},
+        "thresholds": {"fogVisM": [1000, 200, 50, 20]},
         "hazard_metrics": haz,
     }
     static = risk_audit.extract_static(html, html_path, declared, ms)
@@ -241,8 +241,8 @@ def test_static_checks_reali():
     assert w["esposizione_maiuscolo"] == 0 and w["vulnerabilita_maiuscolo"] == 0
     assert w["nota_verde_non_allerta_ufficiale"] == 1
     assert w["nota_soglie_ingegneristiche_non_validate_mediterraneo"] >= 1
-    # le due incongruenze dei commenti (nebbia 200 m) sono misurate, non nascoste
-    assert len(static["stale_comments"]) == 2
+    # 1.3.2.41: commenti/legenda/tabella allineati a [1000, 200, 50, 20]; zero commenti stale
+    assert len(static["stale_comments"]) == 0, static["stale_comments"]
     assert static["threshold_texts"]["fog_help_uses_table"] is True
 
 
@@ -367,7 +367,7 @@ def test_audit_completo_deterministico_e_status(tmp_path):
     assert th["rainHourly"] == [10, 25, 40, 50]
     assert th["rain12h"] == [20, 45, 80, 110]
     assert th["windByBand"]["pianura"] == [40, 60, 80, 100]
-    assert th["fogVisM"] == [1000, 500, 50, 20]
+    assert th["fogVisM"] == [1000, 200, 50, 20]
     assert th["heatC"] == [35, 38, 39, 40]
     assert th["fillMinLevel"] == 2
     assert a["declared"]["fill_min_level"] == 2

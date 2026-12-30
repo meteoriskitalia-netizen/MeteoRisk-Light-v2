@@ -15,16 +15,16 @@
   ]
  },
  "client": {
-  "app_file": "mri-light-1.3.2.40.html",
-  "bytes": 5685031,
+  "app_file": "mri-light-1.3.2.41.html",
+  "bytes": 5689419,
   "labels": {
-   "calibrat_lines": 79,
+   "calibrat_lines": 80,
    "calibrat_lines_with_ensemble_or_frequency": 18,
    "frequenza_20_membri_occurrences": 19,
    "frequenza_ensemble_occurrences": 37,
    "incertezza_del_moto_occurrences": 17,
    "incertezza_term_occurrences": 24,
-   "lines_total": 60851,
+   "lines_total": 60861,
    "non_probabilita_fisica_calibrata_occurrences": 15,
    "quantiles_occurrences": 1,
    "spread_max_mmh_occurrences": 1,
@@ -32,7 +32,7 @@
    "stats_prob_occurrences": 4,
    "uncertainty_term_occurrences": 4
   },
-  "lines_total": 60851,
+  "lines_total": 60861,
   "nowcast_ui": {
    "coverage_legend_tratteggio_present": true,
    "coverage_mask_occurrences": 4,
@@ -207,7 +207,7 @@
     "t850_t500_precip"
    ]
   },
-  "sha256": "ac87c5f356b0fd3fe3eac012e7599e6fd4869b21767374d11ea09c1b14fd7c72"
+  "sha256": "b62c3d691d2661c242de4452477f23d71715cdc1eeaf6249fd18340ead84f65e"
  },
  "coloring": {
   "intensity_legend": [
@@ -549,30 +549,30 @@
    "INVALID": 0,
    "MISSING": 0,
    "NOT_COLLECTED": 0,
-   "OK": 12,
+   "OK": 14,
    "REFERENCE": 2,
-   "STALE": 2
+   "STALE": 0
   },
   "checks_by_status": {
-   "FAIL": 3,
-   "INFO": 16,
+   "FAIL": 0,
+   "INFO": 15,
    "N/A": 0,
-   "PASS": 241,
-   "WARN": 7
+   "PASS": 242,
+   "WARN": 9
   },
-  "checks_total": 267,
+  "checks_total": 266,
   "schema": "meteorisk.data_quality_status/1",
   "sources_total": 19
  },
  "data_reliability": {
   "by_level": {
-   "BUONA": 4,
-   "INSUFFICIENTE": 2,
-   "LIMITATA": 10,
+   "BUONA": 7,
+   "INSUFFICIENTE": 0,
+   "LIMITATA": 7,
    "NON DISPONIBILE": 0,
-   "OTTIMA": 3
+   "OTTIMA": 5
   },
-  "generated_at": "2026-12-30T18:46:40Z",
+  "generated_at": "2026-12-30T22:46:16Z",
   "green_used_declared": false,
   "levels": [
    "OTTIMA",
@@ -845,7 +845,7 @@
    "titolo": "Nessun ensemble NWP su griglia ne' mappa di incertezza"
   },
   {
-   "evidenza": "solo il nowcast probabilistico e' etichettato come incertezza (17 occorrenze 'incertezza del moto'); macchina: 107 null_reason in nowcast.json; indicatore affidabilita' dato nel client: 5 occorrenze DATA_RELIABILITY.",
+   "evidenza": "solo il nowcast probabilistico e' etichettato come incertezza (17 occorrenze 'incertezza del moto'); macchina: 97 null_reason in nowcast.json; indicatore affidabilita' dato nel client: 5 occorrenze DATA_RELIABILITY.",
    "id": "U2",
    "proposta": "Aggiungere per ogni prodotto un blocco dichiarativo 'uncertainty' con tipo(A-G), metodo e numeri disponibili (senza inventare probabilita'), partendo da C/D/F/G gia' misurati (lead, griglia, copertura, accordo modelli).",
    "stato": "PARZIALMENTE IMPLEMENTATO",
@@ -880,14 +880,14 @@
    "titolo": "Spread e percentili del nowcast non mostrati nel client"
   },
   {
-   "evidenza": "backtest statico: 24 casi / 12 giorni, 6 orizzonti, orizzonte bassa affidabilita' 120; live: 1022 casi / 7 giorni (retention 7 gg), lead operativi [15, 30, 60], orizzonte di prodotto +60 (lead 90 presente=False, null_reason None); docs/NOWCAST_RELIABILITY.md stantio=True (CSI +30 nel JSON 0.5522, nel doc vecchio 0.518).",
+   "evidenza": "backtest statico: 24 casi / 12 giorni, 6 orizzonti, orizzonte bassa affidabilita' 120; live: 1030 casi / 7 giorni (retention 7 gg), lead operativi [15, 30, 60], orizzonte di prodotto +60 (lead 90 presente=False, null_reason None); docs/NOWCAST_RELIABILITY.md stantio=True (CSI +30 nel JSON 0.5522, nel doc vecchio 0.518).",
    "id": "U7",
    "proposta": "Rigenerare/archiviare docs/NOWCAST_RELIABILITY.md dal JSON corrente; estendere la verifica operativa a +90 o dichiararne il limite; non presentare i CSI pooled come climatologia.",
    "stato": "PARZIALMENTE IMPLEMENTATO",
    "titolo": "Affidabilita' del nowcast: campioni piccoli e documento disallineato"
   },
   {
-   "evidenza": "lead nowcast 12 (ufficiali [15, 30, 60]), ri-ancoraggio oltre 30 min, troncamento a 60 min; griglia 1183x1272 passo 1500.0 m, copertura valida 0.4869; nessun intervallo temporale di arrivo ne' probabilita' spaziale per punto.",
+   "evidenza": "lead nowcast 12 (ufficiali [15, 30, 60]), ri-ancoraggio oltre 30 min, troncamento a 60 min; griglia 1183x1272 passo 1500.0 m, copertura valida 0.4868; nessun intervallo temporale di arrivo ne' probabilita' spaziale per punto.",
    "id": "U8",
    "proposta": "Definire e pubblicare intervalli (es. p10/p90 dell'ora di arrivo e semiasse spaziale) solo dove esistono dati per stimarli; altrimenti mantenere i flag reanchor/truncation come limiti dichiarati.",
    "stato": "NON IMPLEMENTATO",
@@ -901,7 +901,7 @@
    "titolo": "Classificazione senza probabilita' ne' verifica su etichette"
   },
   {
-   "evidenza": "19 sorgenti classificate ({'OTTIMA': 3, 'BUONA': 4, 'LIMITATA': 10, 'INSUFFICIENTE': 2, 'NON DISPONIBILE': 0}), palette dedicata (verde usato=False, distinta dal rischio=True), ma nel client HTML: DATA_RELIABILITY=5, level_color=0 occorrenze.",
+   "evidenza": "19 sorgenti classificate ({'OTTIMA': 5, 'BUONA': 7, 'LIMITATA': 7, 'INSUFFICIENTE': 0, 'NON DISPONIBILE': 0}), palette dedicata (verde usato=False, distinta dal rischio=True), ma nel client HTML: DATA_RELIABILITY=5, level_color=0 occorrenze.",
    "id": "U10",
    "proposta": "Esporre nel pannello Fonti il livello di affidabilita' per sorgente con motivazione e limitazioni (gia' presenti nel JSON), senza riusare i colori del rischio ne' il verde.",
    "stato": "PARZIALMENTE IMPLEMENTATO",
@@ -909,14 +909,14 @@
   }
  ],
  "generated_from": {
-  "app_file": "mri-light-1.3.2.40.html",
-  "app_version": "1.3.2.40",
-  "build": 303,
+  "app_file": "mri-light-1.3.2.41.html",
+  "app_version": "1.3.2.41",
+  "build": 304,
   "inputs": {
    "VERSION": {
-    "bytes": 627527,
+    "bytes": 629158,
     "path": "VERSION",
-    "sha256": "f54924df2806278885ce2ca672c80c49a850fa28d41e11b0db18b8f7c5e634f7"
+    "sha256": "3103705428ee2a2d1403057879fada5ee12f263a3eaea789f6b79cb8b07d69ad"
    },
    "audit/ensemble_advection_ab.json": {
     "bytes": 1732,
@@ -929,24 +929,24 @@
     "sha256": "5a024a3140438ee7c8e0c3e7dea979261a027c9e2ecee9b5ad72f68dcb412db1"
    },
    "data/latest/meteorisk-points.json": {
-    "bytes": 11876798,
+    "bytes": 11878399,
     "path": "data/latest/meteorisk-points.json",
-    "sha256": "7d8879520b6056a6fa9c7a6384b267a177870368b5f8b542c9190930a6d8f6a3"
+    "sha256": "6f0dd726d714233939869f2224b8c1dbd2dc7466b321d6d420b4c20dddbfc111"
    },
    "data/radar/convective_structures.json": {
-    "bytes": 17601,
+    "bytes": 725951,
     "path": "data/radar/convective_structures.json",
-    "sha256": "ca0bc44b8d1915c477315a5f78fc680da1e650309eafea6d916e9f02a71baf70"
+    "sha256": "7af0d6ce257c204510a74fe31d9c1649712408d2e8202757d42283d8df50490c"
    },
    "data/radar/latest.json": {
-    "bytes": 27701,
+    "bytes": 40656,
     "path": "data/radar/latest.json",
-    "sha256": "a085e9153ebacf9dce12d3c21a2fbea3cff6dab0ee5b70d05952dc692234ab20"
+    "sha256": "ddc7503d81250a027c10b416fd2fd824954f212be6cfd0036e94ccbc563658f4"
    },
    "data/radar/nowcast.json": {
-    "bytes": 114159,
+    "bytes": 114312,
     "path": "data/radar/nowcast.json",
-    "sha256": "c81e4720dc3d441b960869c6d0d9db6d96c3839c599b52cd595a52c8eaefecb7"
+    "sha256": "a52d5c673b5dc1a6ef9d6b622b13d7858245b02be59bc38ad86a74681483f7b9"
    },
    "data/radar/nowcast_reliability.json": {
     "bytes": 3641,
@@ -954,19 +954,19 @@
     "sha256": "9d845d563820e7ad3fb12c649d47d9e65733fc3bc1f627cfc050a788ac0bacfe"
    },
    "data/radar/nowcast_reliability_live.json": {
-    "bytes": 6849,
+    "bytes": 6858,
     "path": "data/radar/nowcast_reliability_live.json",
-    "sha256": "32e89e69c6ae95b52d0b97cc87df7a46caf2b455478066cf5a752055d84605c8"
+    "sha256": "f533f48593e115956fdf0f0920a0cfef9ab224bfbbef7b0df68e2b80d11a013d"
    },
    "docs/DATA_RELIABILITY_STATUS.json": {
-    "bytes": 106502,
+    "bytes": 106157,
     "path": "docs/DATA_RELIABILITY_STATUS.json",
-    "sha256": "3195991779da237b74f2cc228edbfa86d9647c5166e7e3e655f86da2a02c925f"
+    "sha256": "c0850cdbbaec10e5c58e338c74f5b13fae1e40bfbcd1ae2548f4230c6d94bd2c"
    },
    "docs/DATA_SOURCE_STATUS.json": {
-    "bytes": 150869,
+    "bytes": 151097,
     "path": "docs/DATA_SOURCE_STATUS.json",
-    "sha256": "3dc24ffb525caa03b15dc48c34d904516a8015be43f7203b5761fa7671244312"
+    "sha256": "94a0c030763e375ede3fd85e9ac23e441bc3106a9e7108a4350c345ee31d72ef"
    },
    "docs/MODEL_COMPARISON.json": {
     "bytes": 176886,
@@ -999,19 +999,19 @@
     "sha256": "db041e413b20fa149c2d267190849e21accf6ec56311a8fa51b7103c86691865"
    },
    "docs/RISK_METHODOLOGY.json": {
-    "bytes": 119293,
+    "bytes": 118886,
     "path": "docs/RISK_METHODOLOGY.json",
-    "sha256": "5ca9c9e5516bdf3499590eadf8fa5841d76cc6ad5874a3f34c6fa4af2f67dbbe"
+    "sha256": "f57d2aafe870ec6552d552c211835f78ab621d3fbbbeff279e93305b8c077bf4"
    },
    "docs/SOI_MESH_AUDIT.json": {
     "bytes": 35720,
     "path": "docs/SOI_MESH_AUDIT.json",
     "sha256": "a061196bd4025b6086a0583b249f776d5a5d173dbebb8d64ddb90f6ef1f990ce"
    },
-   "html:mri-light-1.3.2.40.html": {
-    "bytes": 5685031,
-    "path": "mri-light-1.3.2.40.html",
-    "sha256": "ac87c5f356b0fd3fe3eac012e7599e6fd4869b21767374d11ea09c1b14fd7c72"
+   "html:mri-light-1.3.2.41.html": {
+    "bytes": 5689419,
+    "path": "mri-light-1.3.2.41.html",
+    "sha256": "b62c3d691d2661c242de4452477f23d71715cdc1eeaf6249fd18340ead84f65e"
    },
    "scripts/quality/catalog.py": {
     "bytes": 124508,
@@ -1054,11 +1054,11 @@
     "sha256": "57fdc65270a3c0c5f5edb2bfac94da7e976f287ea1d340e2334ae64caaad9ba6"
    }
   },
-  "nowcast_generated_at": "2026-12-30T18:59:16Z",
-  "nowcast_source_slot": "2026-12-30T18:50:00Z",
-  "points_generated_at": "2026-12-30T18:45:03.633791+00:00",
-  "release_date": "2026-12-30",
-  "reliability_live_generated_at": "2026-12-30T18:58:31Z"
+  "nowcast_generated_at": "2026-12-30T22:54:16Z",
+  "nowcast_source_slot": "2026-12-30T22:45:00Z",
+  "points_generated_at": "2026-12-30T22:45:00.082718+00:00",
+  "release_date": "2026-12-31",
+  "reliability_live_generated_at": "2026-12-30T22:49:41Z"
  },
  "limitations": [
   "I file live (data/radar/*.json, data/latest/meteorisk-points.json) cambiano a ogni run: i numeri valgono per gli sha256 in generated_from.inputs.",
@@ -1207,7 +1207,7 @@
   "payload": {
    "applied": true,
    "cost_seconds": {
-    "total": 490.524
+    "total": 567.324
    },
    "enabled": true,
    "image_names_sample": [
@@ -1264,11 +1264,11 @@
    "method": "motion_perturbation+nonparametric_band_noise",
    "motion_perturbation": {
     "block_km": 100.0,
-    "coherence": 0.834129,
+    "coherence": 0.920598,
     "deformation_fraction": 0.0,
     "instability_factor": 1.0,
     "integration": "single",
-    "median_speed_kmh": 20.894,
+    "median_speed_kmh": 19.067,
     "mode": "field",
     "motion_inflation": 1.5,
     "noise_inflation": 1.0,
@@ -1297,75 +1297,75 @@
     "per_lead": {
      "10": {
       "images": 5,
-      "prob_0p5_max": 0.8,
-      "spread_max_mmh": 1.6418,
-      "spread_mean_mmh": 0.0137
+      "prob_0p5_max": 1.0,
+      "spread_max_mmh": 8.2831,
+      "spread_mean_mmh": 0.0625
      },
      "15": {
       "images": 5,
-      "prob_0p5_max": 0.65,
-      "spread_max_mmh": 1.5515,
-      "spread_mean_mmh": 0.014
+      "prob_0p5_max": 1.0,
+      "spread_max_mmh": 6.3986,
+      "spread_mean_mmh": 0.0672
      },
      "20": {
       "images": 5,
-      "prob_0p5_max": 0.6,
-      "spread_max_mmh": 1.3609,
-      "spread_mean_mmh": 0.0133
+      "prob_0p5_max": 1.0,
+      "spread_max_mmh": 5.3908,
+      "spread_mean_mmh": 0.0713
      },
      "25": {
       "images": 5,
-      "prob_0p5_max": 0.5,
-      "spread_max_mmh": 1.1809,
-      "spread_mean_mmh": 0.0136
+      "prob_0p5_max": 1.0,
+      "spread_max_mmh": 5.0045,
+      "spread_mean_mmh": 0.0746
      },
      "30": {
       "images": 5,
-      "prob_0p5_max": 0.5,
-      "spread_max_mmh": 1.3729,
-      "spread_mean_mmh": 0.0134
+      "prob_0p5_max": 1.0,
+      "spread_max_mmh": 4.388,
+      "spread_mean_mmh": 0.0759
      },
      "35": {
       "images": 5,
-      "prob_0p5_max": 0.45,
-      "spread_max_mmh": 1.2374,
-      "spread_mean_mmh": 0.013
+      "prob_0p5_max": 1.0,
+      "spread_max_mmh": 4.1221,
+      "spread_mean_mmh": 0.0783
      },
      "40": {
       "images": 5,
-      "prob_0p5_max": 0.4,
-      "spread_max_mmh": 0.9031,
-      "spread_mean_mmh": 0.013
+      "prob_0p5_max": 1.0,
+      "spread_max_mmh": 4.2125,
+      "spread_mean_mmh": 0.0813
      },
      "45": {
       "images": 5,
-      "prob_0p5_max": 0.35,
-      "spread_max_mmh": 0.9356,
-      "spread_mean_mmh": 0.0122
+      "prob_0p5_max": 1.0,
+      "spread_max_mmh": 4.7431,
+      "spread_mean_mmh": 0.0807
      },
      "5": {
       "images": 5,
       "prob_0p5_max": 1.0,
-      "spread_max_mmh": 2.0309,
-      "spread_mean_mmh": 0.0142
+      "spread_max_mmh": 8.9116,
+      "spread_mean_mmh": 0.0557
      },
      "50": {
       "images": 5,
-      "prob_0p5_max": 0.35,
-      "spread_max_mmh": 0.9775,
-      "spread_mean_mmh": 0.0125
+      "prob_0p5_max": 1.0,
+      "spread_max_mmh": 4.5954,
+      "spread_mean_mmh": 0.082
      },
      "55": {
       "images": 5,
-      "prob_0p5_max": 0.35,
-      "spread_max_mmh": 0.8715,
-      "spread_mean_mmh": 0.0126
+      "prob_0p5_max": 1.0,
+      "spread_max_mmh": 4.1052,
+      "spread_mean_mmh": 0.0851
      },
      "60": {
       "images": 5,
-      "prob_0p5_max": 0.4,
-      "spread_max_mmh": 1.0248,
-      "spread_mean_mmh": 0.0129
+      "prob_0p5_max": 0.9,
+      "spread_max_mmh": 4.0174,
+      "spread_mean_mmh": 0.0852
      }
     },
     "prob_0p5_max_over_leads": 1.0,
@@ -1374,8 +1374,8 @@
      "p50",
      "p90"
     ],
-    "spread_max_mmh_max": 2.0309,
-    "spread_mean_max_mmh": 0.0142
+    "spread_max_mmh_max": 8.9116,
+    "spread_mean_max_mmh": 0.0852
    },
    "thresholds_mmh": [
     0.5,
@@ -1392,131 +1392,131 @@
     "30",
     "60"
    ],
-   "cases": 1022,
+   "cases": 1030,
    "cells_measured": 9,
    "days": 7,
-   "generated_at": "2026-12-30T18:58:31Z",
+   "generated_at": "2026-12-30T22:49:41Z",
    "horizons": {
     "15": {
-     "cases": 989,
+     "cases": 997,
      "lead_min": 15,
      "null_reason": null,
      "official": true,
      "thresholds": {
       "0.5": {
-       "cases": 989,
+       "cases": 997,
        "nowcast": {
-        "bias": 0.9922,
-        "csi": 0.5988,
-        "far": 0.248,
-        "pod": 0.7461
+        "bias": 0.989,
+        "csi": 0.5928,
+        "far": 0.2515,
+        "pod": 0.7402
        },
-       "persistence_csi": 0.5274,
-       "verified_rows": 989
+       "persistence_csi": 0.526,
+       "verified_rows": 997
       },
       "2.0": {
-       "cases": 989,
+       "cases": 997,
        "nowcast": {
-        "bias": 0.9996,
-        "csi": 0.4993,
-        "far": 0.3338,
-        "pod": 0.6659
+        "bias": 0.9975,
+        "csi": 0.4978,
+        "far": 0.3345,
+        "pod": 0.6638
        },
-       "persistence_csi": 0.4331,
-       "verified_rows": 989
+       "persistence_csi": 0.4341,
+       "verified_rows": 997
       },
       "5.0": {
-       "cases": 989,
+       "cases": 997,
        "nowcast": {
-        "bias": 0.9815,
-        "csi": 0.3762,
-        "far": 0.4481,
-        "pod": 0.5417
+        "bias": 0.9793,
+        "csi": 0.3776,
+        "far": 0.446,
+        "pod": 0.5425
        },
-       "persistence_csi": 0.3241,
-       "verified_rows": 989
+       "persistence_csi": 0.3269,
+       "verified_rows": 997
       }
      }
     },
     "30": {
-     "cases": 994,
+     "cases": 1002,
      "lead_min": 30,
      "null_reason": null,
      "official": true,
      "thresholds": {
       "0.5": {
-       "cases": 994,
+       "cases": 1002,
        "nowcast": {
-        "bias": 0.9825,
-        "csi": 0.4523,
-        "far": 0.3716,
-        "pod": 0.6174
+        "bias": 0.9784,
+        "csi": 0.4477,
+        "far": 0.3746,
+        "pod": 0.6118
        },
        "persistence_csi": 0.4115,
-       "verified_rows": 994
+       "verified_rows": 1002
       },
       "2.0": {
-       "cases": 994,
+       "cases": 1002,
        "nowcast": {
-        "bias": 0.9892,
-        "csi": 0.3483,
-        "far": 0.4805,
-        "pod": 0.5139
+        "bias": 0.9874,
+        "csi": 0.3482,
+        "far": 0.4802,
+        "pod": 0.5133
        },
-       "persistence_csi": 0.3195,
-       "verified_rows": 994
+       "persistence_csi": 0.3216,
+       "verified_rows": 1002
       },
       "5.0": {
-       "cases": 994,
+       "cases": 1002,
        "nowcast": {
-        "bias": 0.9763,
-        "csi": 0.2306,
-        "far": 0.6207,
-        "pod": 0.3703
+        "bias": 0.9745,
+        "csi": 0.2323,
+        "far": 0.6181,
+        "pod": 0.3722
        },
-       "persistence_csi": 0.218,
-       "verified_rows": 994
+       "persistence_csi": 0.221,
+       "verified_rows": 1002
       }
      }
     },
     "60": {
-     "cases": 1006,
+     "cases": 1014,
      "lead_min": 60,
      "null_reason": null,
      "official": true,
      "thresholds": {
       "0.5": {
-       "cases": 1006,
+       "cases": 1014,
        "nowcast": {
-        "bias": 0.9578,
-        "csi": 0.3063,
-        "far": 0.5207,
-        "pod": 0.4591
+        "bias": 0.947,
+        "csi": 0.3038,
+        "far": 0.5209,
+        "pod": 0.4537
        },
-       "persistence_csi": 0.2993,
-       "verified_rows": 1006
+       "persistence_csi": 0.3005,
+       "verified_rows": 1014
       },
       "2.0": {
-       "cases": 1006,
+       "cases": 1014,
        "nowcast": {
-        "bias": 0.9703,
-        "csi": 0.2047,
-        "far": 0.655,
-        "pod": 0.3347
+        "bias": 0.9636,
+        "csi": 0.2054,
+        "far": 0.6528,
+        "pod": 0.3346
        },
-       "persistence_csi": 0.2165,
-       "verified_rows": 1006
+       "persistence_csi": 0.2183,
+       "verified_rows": 1014
       },
       "5.0": {
-       "cases": 1006,
+       "cases": 1014,
        "nowcast": {
-        "bias": 0.9257,
-        "csi": 0.106,
-        "far": 0.8006,
-        "pod": 0.1846
+        "bias": 0.9198,
+        "csi": 0.1076,
+        "far": 0.7972,
+        "pod": 0.1865
        },
-       "persistence_csi": 0.1343,
-       "verified_rows": 1006
+       "persistence_csi": 0.1369,
+       "verified_rows": 1014
       }
      }
     }
@@ -1540,17 +1540,17 @@
    "limits_count": 7,
    "measured_on": "2026-12-30",
    "sample": {
-    "cases": 1022,
+    "cases": 1030,
     "days": 7,
-    "first_valid_time": "2026-12-23T19:00:00Z",
-    "last_valid_time": "2026-12-30T18:50:00Z",
+    "first_valid_time": "2026-12-23T22:50:00Z",
+    "last_valid_time": "2026-12-30T22:40:00Z",
     "retention_days": 7,
-    "rows": 21372,
+    "rows": 21507,
     "rows_not_informative": 1677,
-    "rows_not_verifiable": 84,
-    "rows_primary_variant": 10644,
-    "rows_verified": 8967,
-    "slots": 1022
+    "rows_not_verifiable": 75,
+    "rows_primary_variant": 10716,
+    "rows_verified": 9039,
+    "slots": 1030
    },
    "schema": "meteorisk.nowcast_reliability_live/1",
    "thresholds_mmh": [
@@ -1688,16 +1688,16 @@
    "bias_by_lead": {
     "by_lead": {
      "15": {
-      "bias": 1.1405,
-      "n_rows": 1976
+      "bias": 1.1392,
+      "n_rows": 1994
      },
      "30": {
-      "bias": 1.1334,
-      "n_rows": 1988
+      "bias": 1.1315,
+      "n_rows": 2004
      },
      "60": {
-      "bias": 1.0759,
-      "n_rows": 2012
+      "bias": 1.0682,
+      "n_rows": 2028
      }
     },
     "formula": "(H+F)/(H+M)",
@@ -1841,7 +1841,7 @@
      2.0
     ]
    },
-   "generated_at": "2026-12-30T18:49:22Z",
+   "generated_at": "2026-12-30T22:49:41Z",
    "null_reason": null,
    "publish_rule": {
     "min_cases_for_decision": 5,
@@ -1854,8 +1854,8 @@
    "series_summary": {
     "full_series_in": "nowcast_verification.json",
     "retention_days": 7,
-    "rows": 21366,
-    "slots": 1196
+    "rows": 21507,
+    "slots": 1203
    },
    "status": "ok",
    "summary_generated_at": "2026-11-24T11:26:55Z",
@@ -1873,8 +1873,8 @@
    "over_budget": false,
    "source": "latest_sri_valid_mask",
    "total_pixels": 1504776,
-   "valid_fraction": 0.486899,
-   "valid_pixels": 732674
+   "valid_fraction": 0.486754,
+   "valid_pixels": 732455
   },
   "frames_used": 6,
   "gap_minutes_count": 0,
@@ -1916,15 +1916,15 @@
    "data/latest/meteorisk-points.json": 0,
    "data/latest/simple_hourly.json": 0,
    "data/latest/weekly.json": 0,
-   "data/radar/convective_structures.json": 1,
-   "data/radar/latest.json": 4,
-   "data/radar/nowcast.json": 107,
+   "data/radar/convective_structures.json": 853,
+   "data/radar/latest.json": 5,
+   "data/radar/nowcast.json": 97,
    "data/radar/nowcast_reliability.json": 0,
    "data/radar/nowcast_reliability_live.json": 13,
-   "data/radar/storm_tracks.json": 880,
-   "data/radar/tracks.json": 1280
+   "data/radar/storm_tracks.json": 1250,
+   "data/radar/tracks.json": 2280
   },
-  "null_reason_total_selected": 2285,
+  "null_reason_total_selected": 4498,
   "official_leads": [
    15,
    30,
@@ -1938,18 +1938,18 @@
   },
   "ensemble_fields_in_points_payload": 0,
   "forecast_days": 3,
-  "generated_at": "2026-12-30T18:45:03.633791+00:00",
+  "generated_at": "2026-12-30T22:45:00.082718+00:00",
   "hourly_cells_per_model": {
    "best_match": 1145664,
    "ecmwf_ifs": 1145664
   },
   "hourly_null_pct_per_model": {
    "best_match": 1.923,
-   "ecmwf_ifs": 63.728
+   "ecmwf_ifs": 63.726
   },
   "hourly_nulls_per_model": {
    "best_match": 22032,
-   "ecmwf_ifs": 730112
+   "ecmwf_ifs": 730089
   },
   "hourly_optional": {
    "coverage": {
@@ -2070,25 +2070,25 @@
  },
  "references": {
   "html": {
-   "file": "mri-light-1.3.2.40.html",
+   "file": "mri-light-1.3.2.41.html",
    "lines": {
-    "ENS_API_BASE": 48051,
-    "ENS_DET_MODELS": 48001,
-    "ENS_MODELS": 47956,
-    "ENS_MODEL_VARS": 47980,
-    "ENS_RAIN_THRESHOLD_MM": 48059,
-    "ENS_VARS": 48024,
-    "RISK_BAND_COLORS": 43839,
-    "ensDraw": 48910,
-    "ensNormalize": 48442,
-    "ensStatsFrom": 48546,
-    "ensTooltipText": 49285,
+    "ENS_API_BASE": 48060,
+    "ENS_DET_MODELS": 48010,
+    "ENS_MODELS": 47965,
+    "ENS_MODEL_VARS": 47989,
+    "ENS_RAIN_THRESHOLD_MM": 48068,
+    "ENS_VARS": 48033,
+    "RISK_BAND_COLORS": 43843,
+    "ensDraw": 48919,
+    "ensNormalize": 48451,
+    "ensStatsFrom": 48555,
+    "ensTooltipText": 49294,
     "nowcast_coverage_mask": 4068,
-    "nowcast_low_reliability": 36918,
+    "nowcast_low_reliability": 36922,
     "nowcast_prob_legend_title": 4054,
-    "nowcast_reliability_live_url": 54587,
-    "nowcast_reliability_panel": 54625,
-    "nowcast_reliability_text": 36954,
+    "nowcast_reliability_live_url": 54596,
+    "nowcast_reliability_panel": 54634,
+    "nowcast_reliability_text": 36958,
     "nowcast_threshold_05": 4100,
     "nowcast_view_prob": 4093
    }
@@ -2180,8 +2180,8 @@
     110.0
    ]
   },
-  "live_structures_count": 0,
-  "live_structures_with_ensemble": 0,
+  "live_structures_count": 8,
+  "live_structures_with_ensemble": 8,
   "nwp_motion_constants": {
    "ENSEMBLE_METHOD": "mixture_hypotheses_members24",
    "ENSEMBLE_OFFSETS_MIN": [
@@ -2232,24 +2232,24 @@
     "intervalli di confidenza sulle osservazioni: assenti"
    ],
    "quantified": {
-    "qc_checks": 267,
+    "qc_checks": 266,
     "qc_checks_by_status": {
-     "FAIL": 3,
-     "INFO": 16,
+     "FAIL": 0,
+     "INFO": 15,
      "N/A": 0,
-     "PASS": 241,
-     "WARN": 7
+     "PASS": 242,
+     "WARN": 9
     },
     "qc_sources": 19,
     "radar_domain_total_pixels": 1504776,
-    "radar_domain_valid_fraction": 0.486899,
-    "radar_domain_valid_pixels": 732674,
+    "radar_domain_valid_fraction": 0.486754,
+    "radar_domain_valid_pixels": 732455,
     "reliability_by_level": {
-     "BUONA": 4,
-     "INSUFFICIENTE": 2,
-     "LIMITATA": 10,
+     "BUONA": 7,
+     "INSUFFICIENTE": 0,
+     "LIMITATA": 7,
      "NON DISPONIBILE": 0,
-     "OTTIMA": 3
+     "OTTIMA": 5
     },
     "reliability_sources": 19,
     "verification_cases": 49,
@@ -2267,7 +2267,7 @@
    "code": "B",
    "evidence": [
     "data/latest/meteorisk-points.json",
-    "mri-light-1.3.2.40.html#ENS_MODELS",
+    "mri-light-1.3.2.41.html#ENS_MODELS",
     "docs/MODEL_COMPARISON.json",
     "data/radar/nowcast.json#verification",
     "data/radar/nowcast_reliability_live.json"
@@ -2292,7 +2292,7 @@
     "point_precipitation_probability_cells": 44064,
     "point_precipitation_probability_non_null": 44064,
     "points_count": 306,
-    "reliability_live_cases": 1022,
+    "reliability_live_cases": 1030,
     "reliability_live_days": 7,
     "reliability_static_cases": 24,
     "reliability_static_days": 12,
@@ -2391,9 +2391,9 @@
     "cone_default_km": 15.0,
     "cone_growth_km_min": 1.0,
     "cone_min_km": 6.0,
-    "domain_valid_fraction": 0.486899,
+    "domain_valid_fraction": 0.486754,
     "ensemble_motion_block_km": 100.0,
-    "ensemble_spread_max_mmh_live": 2.0309,
+    "ensemble_spread_max_mmh_live": 8.9116,
     "nowcast_grid": {
      "bbox_lonlat": [
       4.53065,
@@ -2461,7 +2461,7 @@
     "data/radar/nowcast.json#domain_mask",
     "data/radar/nowcast.json#null_reason",
     "data/latest/meteorisk-points.json",
-    "mri-light-1.3.2.40.html#nowcast_coverage_mask"
+    "mri-light-1.3.2.41.html#nowcast_coverage_mask"
    ],
    "name": "Incertezza dovuta alla copertura",
    "not_quantified": [
@@ -2472,12 +2472,12 @@
    "quantified": {
     "coverage_legend_present": true,
     "domain_mask_total_pixels": 1504776,
-    "domain_mask_valid_fraction": 0.486899,
-    "domain_mask_valid_pixels": 732674,
-    "null_reason_nowcast_json": 107,
-    "null_reason_total_selected_payloads": 2285,
+    "domain_mask_valid_fraction": 0.486754,
+    "domain_mask_valid_pixels": 732455,
+    "null_reason_nowcast_json": 97,
+    "null_reason_total_selected_payloads": 4498,
     "points_hourly_null_pct_best_match": 1.923,
-    "points_hourly_null_pct_ecmwf_ifs": 63.728,
+    "points_hourly_null_pct_ecmwf_ifs": 63.726,
     "points_hourly_optional_params": 4,
     "points_hourly_params": 52
    },
@@ -2494,7 +2494,7 @@
    "evidence": [
     "docs/MODEL_COMPARISON.json",
     "data/latest/meteorisk-points.json",
-    "mri-light-1.3.2.40.html#RISK_BAND_COLORS",
+    "mri-light-1.3.2.41.html#RISK_BAND_COLORS",
     "docs/DATA_RELIABILITY_STATUS.json"
    ],
    "name": "Incertezza di classificazione",

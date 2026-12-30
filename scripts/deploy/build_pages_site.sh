@@ -126,6 +126,8 @@ if [ -f docs/DATA_SOURCE_STATUS.json ]; then
   mkdir -p _site/data/latest
   cp docs/DATA_SOURCE_STATUS.json _site/data/latest/data_source_status.json
 fi
+# 1.3.2.41 - legenda L1 Debole e nebbia ricalibrata [1000,200,50,20]
+# (solo client html/sw/version: nessuna nuova copia _site).
 # 1.3.2.40 - chiusura 4 finding client (C F11 rimozione dpc_zones_module.js stale,
 # C F14 test dedup fogScoreC, D F3 motionScale 0.8 nel worker N1, D F12 selettore run
 # visibile con timeline): solo client html/sw/version/client JS, nessuna nuova copia _site.

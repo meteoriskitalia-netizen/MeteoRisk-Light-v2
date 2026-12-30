@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.40 (BUILD 303) - CHIUSURA DEI 4 FINDING CLIENT (C F11, C F14, D F3, D F12).
+// TEST 1.3.2.41 (BUILD 304) - CHIUSURA DEI 4 FINDING CLIENT (C F11, C F14, D F3, D F12).
 //
 // COSA COPRE:
 //   C F11: client/dpc_zones_module.js rimosso; il modulo DPC attivo e' quello
@@ -70,7 +70,7 @@ ok('C11.3: modulo DPC attivo inline nell\'HTML (LOCAL_DPC_ZONES + computeRisksFo
   src.includes('function computeRisksForDualAgg(') && src.includes('function attachZonePointAggs(') &&
   src.includes('function provincePointAggKey('));
 let refs = [];
-for (const rel of ['sw.js', 'scripts/deploy/build_pages_site.sh', 'server.js', 'build.js', 'resolve_app_html.mjs', 'mri-light-1.3.2.40.html']) {
+for (const rel of ['sw.js', 'scripts/deploy/build_pages_site.sh', 'server.js', 'build.js', 'resolve_app_html.mjs', 'mri-light-1.3.2.41.html']) {
   const t = fs.readFileSync(path.join(ROOT, rel), 'utf8');
   if (rel.endsWith('.html')) {
     if (/<script[^>]*dpc_zones_module/.test(t) || /src=["'][^"']*dpc_zones_module/.test(t)) refs.push(rel);

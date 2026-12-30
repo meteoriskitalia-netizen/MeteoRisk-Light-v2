@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MeteoRisk Italia – Light v1.3.2.40 - Educational / Public Edition</title>
+    <title>MeteoRisk Italia – Light v1.3.2.41 - Educational / Public Edition</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -3057,7 +3057,7 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
 
 <div class="app-header">
     <div class="app-title">
-        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.40</span></h1>
+        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.41</span></h1>
         <p>Mappa geografica reale — Previsioni &amp; Modelli Comparati · Uso educativo e sperimentale · Non sostituisce bollettini o allerte ufficiali</p>
         <button type="button" id="intro-reopen" class="intro-reopen" aria-controls="intro-banner" aria-expanded="false" aria-label="Riapri il banner introduttivo: cos'è MeteoRisk?" onclick="mriIntroBannerShow()" title="Riapri il banner introduttivo su MeteoRisk Light v2 (cos'è e cosa si vede)">Info · Cos'è MeteoRisk?</button>
     </div>
@@ -4606,7 +4606,7 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
                 <div class="fl-section-title">Profilo di rischio</div>
                 <div class="src-list">
                     <div class="src-item"><b>Fase della precipitazione (neve/pioggia)</b> &mdash; nel riquadro 3 giorni: Tw di superficie (Stull 2011), banda Tw &le;0,5 &deg;C neve / 0,5-1,5 &deg;C mista / &gt;1,5 &deg;C pioggia, strato caldo (warm nose) sopra un nodo &le;0 &deg;C e fase del modello da snow_fraction (SWE/Precip). Con warm nose o conflitto superficie-modello la fase &egrave; <b>incerta</b> e il motivo &egrave; scritto; su ECMWF IFS (nessun livello di pressione) la classe &egrave; solo <b>provvisoria</b>. Soglie da letteratura, non calibrate sull&rsquo;Italia; gelicidio e neve granulosa non classificati.</div>
-                    <div class="src-item"><b>Classificazione del rischio</b> (Nessuno / L2 Moderato / L3 Forte / L4 Estremo; L1 Attenzione solo badge/lista): combina pioggia, raffiche di vento, neve, gelo, nebbia, caldo e, in Sviluppo, gli indici convettivi sotto. Tabella unica RISK_LEVEL_THRESHOLDS: pioggia 24 h &gt;20/50/90/130 mm, 12 h &gt;20/45/80/110 mm, 1 h &gt;10/25/40/50 mm/h; raffiche 40/60/80/100 km/h uniformi per ogni quota; grandine esclusa dal Rischio complessivo. Dettagli nel «?» della legenda in Mappa dei rischi.</div>
+                    <div class="src-item"><b>Classificazione del rischio</b> (Nessuno / L1 Debole / L2 Moderato / L3 Forte / L4 Estremo; L1 Debole solo badge/lista, non colora la mappa): combina pioggia, raffiche di vento, neve, gelo, nebbia, caldo e, in Sviluppo, gli indici convettivi sotto. Tabella unica RISK_LEVEL_THRESHOLDS: pioggia 24 h &gt;20/50/90/130 mm, 12 h &gt;20/45/80/110 mm, 1 h &gt;10/25/40/50 mm/h; raffiche 40/60/80/100 km/h uniformi per ogni quota; nebbia visibilità &lt;1000/200/50/20 m (L1 WMO; L2/L3 fonti Met Office/KNMI/KMI/ARPAE; L4 scelta ingegneristica, dettagli nel «?»); grandine esclusa dal Rischio complessivo. Dettagli nel «?» della legenda in Mappa dei rischi.</div>
                 </div>
             </div>
             <div class="fl-section">
@@ -4979,7 +4979,8 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
    *    - Pioggia: 24 h >20/>50/>90/>130 mm; 12 h >20/>45/>80/>110 mm; 1 h >10/>25/>40/>50 mm/h.
    *    - Vento (raffiche): soglie UNIFORMI per tutte le quote 40/60/80/100 km/h
    *      (1.3.2.16; prima differenziate per fascia, troppo permissive in quota).
-   *    - Nebbia (visibilita'): <1000 m (L1 solo badge), <500, <50, <20 m.
+   *    - Nebbia (visibilita'): <1000 m (L1 Debole solo badge/lista), <200 m L2,
+   *      <50 m L3, <20 m L4 (fonti: WMO, Met Office, KNMI, KMI, ARPAE; L4 scelta ingegneristica).
    *    - Neve 24 h per quota: pianura/collina <=800 m 2/5/15/30 cm;
    *      montagna 800-1200 m 5/15/30/50 cm; alta montagna >1200 m 10/30/50/70 cm.
    *    - Gelo (asciutto) per quota: pianura/collina 0 / -8 / -12 / -20 C;
@@ -5004,7 +5005,7 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
       montagna: [40, 60, 80, 100]
     },
     windBandsM: { pianuraMax: 300, collinaMax: 800 },
-    fogVisM: [1000, 500, 50, 20],
+    fogVisM: [1000, 200, 50, 20],
     snowByBand: {
       low: [2, 5, 15, 30],
       high: [5, 15, 30, 50],
@@ -6241,9 +6242,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.40';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
-    const APP_RELEASE_DATE = '2026-12-30';
+    const APP_VERSION = '1.3.2.41';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_RELEASE_DATE = '2026-12-31';
     const APP_CHANGELOG = [
+{ version: '1.3.2.41', date: '2026-12-31', changes: [
+"CLIENT (1.3.2.41, BUILD 304): LEGENDA CON L1 DEBOLE E NEBBIA RICALIBRATA (L1 <1000 m, L2 <200 m, L3 <50 m, L4 <20 m). (1) LEGENDA: il Rischio complessivo torna a mostrare L1 Debole (chip lime #a3e635 fra Nessuno e L2 Moderato), con nota nel «?» che L1 resta solo badge/lista e non colora la mappa; le scale per pericolo usano lo stesso nome L1 Debole (prima L1 Attenzione); aggiornati anche guida, Fonti e RISK_DEFS. (2) NEBBIA: RISK_LEVEL_THRESHOLDS.fogVisM da [1000,500,50,20] a [1000,200,50,20]: L1 Debole <1000 m (nebbia WMO, solo badge), L2 Moderato <200 m (Met Office/KNMI giallo/KMI giallo/ARPAE nebbia spessa), L3 Forte <50 m (Met Office disagio severo/Météo-France/KNMI molto densa/KMI arancione/Codice della Strada retronebbia), L4 Estremo <20 m (scelta ingegneristica; KNMI arancione/rosso <10 m, ARPAE densa <40 m, MeteoSvizzera <30 m). Fonti nella legenda «?»: WMO, Met Office, KNMI, KMI, DWD (150 m), NWS (1/4 miglio), Environment Canada, Météo-France, ARPAE, ARPA Piemonte/ARPAV/ARPA Liguria, MeteoAlarm (soglie nazionali variabili). Nebbia 200-1000 m = L1 Debole (solo badge, non colora); il resto del sistema rischi (temporali L2 non validati, grandine esclusa dal complessivo, note Verde != allerta ufficiale) resta invariato. Test: nuovo test_13241_nebbia_legenda.mjs e test_13241_release.mjs; aggiornati test_legenda_compatta_13216, test_soglie_rischi_1329, test_fix_rischi_ui_13217, test_indici_rischio_metriche_13215, test_risk_audit e pinned. File: mri-light-1.3.2.41.html (rimosso mri-light-1.3.2.40.html), VERSION BUILD=304, sw.js CACHE_NAME=mri-1.3.2.41."
+] },
 { version: '1.3.2.40', date: '2026-12-30', changes: [
 "CLIENT (1.3.2.40, BUILD 303): CHIUSURA DEI 4 FINDING CLIENT APERTI (C F11, C F14, D F3, D F12). (1) C F11: rimosso client/dpc_zones_module.js (22.270 B, copia stale del modulo inline priva di computeRisksForDualAgg, 0 riferimenti in HTML/test/workflow, non copiato in _site); il modulo DPC attivo resta quello inline nell'HTML. (2) C F14: fogScoreC ha una sola definizione gia' dalla 1.3.2.28 (dedup); aggiunto test di regressione su definizione unica e formula invariata. (3) D F3: dal 1.3.2.37 il nowcast N1 nel browser non viene piu' calcolato ne' mostrato (solo server); worker e core restano come libreria e la config N1 viene allineata al server con motionScale 0.8 (prima default 1.0) in HTML e worker. (4) D F12: con la timeline FM2 attiva il selettore run resta visibile: elenca le run presenti nella timeline (corrente + code precedenti), la scelta porta al primo frame della run, il valore segue il frame mostrato e la completezza mostra frame nella timeline/attesi della run. Test: nuovo test_13240_findings.mjs e test_13240_release.mjs. File: mri-light-1.3.2.40.html (rimosso mri-light-1.3.2.39.html), VERSION BUILD=303, sw.js CACHE_NAME=mri-1.3.2.40."
 ] },
@@ -9528,7 +9532,7 @@ function enabledLightningSourceIds() {
                         potentialTitle: 'Ambiente favorevole a convezione organizzata SENZA alcun innesco previsto nella stessa ora' },
         vorticosi:    { label: 'Ambiente favorevole a vortici (NWP)', color: '#7d93a8', title: 'Condizioni del modello NWP favorevoli a fenomeni vorticosi: informazione ambientale, non un vortice previsto come evento' },
         downburst:    { label: 'Downburst / raffiche (potenziale NWP)', color: '#f43f5e', title: 'Possibile downburst con raffiche convettive intense secondo il modello' },
-        fog:          { label: 'Nebbia', color: '#94a3b8', title: 'Nebbia prevista dal modello: visibilità < 1000 m (definizione WMO; L1 solo badge/lista, non colora la mappa), <500 m fitta, <50 m densa, <20 m molto densa. Fallback codice WMO 45/48 dove la visibilità non è disponibile. Previsione del modello, non misura osservata.' },
+        fog:          { label: 'Nebbia', color: '#94a3b8', title: 'Nebbia prevista dal modello: visibilità < 1000 m (definizione WMO; L1 Debole solo badge/lista, non colora la mappa), <200 m fitta (L2; Met Office/KNMI/KMI/ARPAE), <50 m densa (L3; Met Office/Météo-France/Codice della Strada), <20 m molto densa (L4; scelta ingegneristica). Fallback codice WMO 45/48 dove la visibilità non è disponibile. Previsione del modello, non misura osservata.' },
     };
 
     function riskIconSvg(id) {
@@ -10095,8 +10099,8 @@ function enabledLightningSourceIds() {
             threshold: riskWindThresholdsFor(_elevAgg)[windLevel - 1] });
         // 1.3.1.11 - NEBBIA DA VISIBILITA' (WMO), visibile di default (non piu'
         // dietro Sviluppo). Livello dal campo visibility previsto ALLA STESSA ORA:
-        // L1 <1000 m (nebbia, WMO), L2 <500 m, L3 <200 m, L4 <50 m. Fallback:
-        // codice WMO 45/48 (L1) SOLO dove visibility non e' disponibile.
+        // L1 <1000 m (nebbia, WMO; solo badge/lista), L2 <200 m, L3 <50 m, L4 <20 m
+        // (RISK_LEVEL_THRESHOLDS.fogVisM). Fallback: codice WMO 45/48 (L1) SOLO dove visibility non e' disponibile.
         if (agg.fog && agg.fog.level >= 1) {
             risks.push({ id: 'fog', level: agg.fog.level,
                          visibility: (agg.fog.source === 'visibility') ? agg.fog.visibility : null,
@@ -10385,8 +10389,8 @@ function enabledLightningSourceIds() {
             // 1.2.4.46: la nebbia non aveva il caso e cadeva nel default vuoto, quindi il
             // riepilogo provinciale stampava "Nebbia - ." senza alcuna descrizione.
             case 'fog': {
-                // 1.3.2.9 - nebbia da visibilita' (tabella unica): <1000 m (L1 solo
-                // badge), <500 m fitta, <50 m densa, <20 m molto densa.
+                // 1.3.2.41 - nebbia da visibilita' (tabella unica): <1000 m (L1 Debole
+                // solo badge/lista), <200 m fitta (L2), <50 m densa (L3), <20 m molto densa (L4).
                 var _fT = riskThresholds().fogVisM;
                 var fogByLvl = [
                     'Nebbia prevista: visibilit\u00e0 < ' + _fT[0] + ' m (solo badge, non colora la mappa)',
@@ -42329,10 +42333,10 @@ function renderModelComparison() {
     // 1.3.2.9 - SOGLIE DEI RISCHI: UNICA TABELLA (RISK_LEVEL_THRESHOLDS,
     // definita nel modulo SnowIceBadge e esposta come globale). Badge, fill,
     // pannello, legenda e testi leggono SOLO questa tabella.
-    //   pioggia 24 h >20/50/90/130 mm; 1 h >10/25/40/60 mm/h
+    //   pioggia 24 h >20/50/90/130 mm; 12 h >20/45/80/110 mm; 1 h >10/25/40/50 mm/h
     //   vento (raffiche): soglie uniformi 40/60/80/100 km/h per tutte le quote
     //     (1.3.2.16: rimossa la differenziazione per fascia)
-    //   nebbia <1000 (solo badge) / 200 / 50 / 20 m
+    //   nebbia <1000 (L1 Debole solo badge/lista) / <200 (L2) / <50 (L3) / <20 (L4) m
     //   neve 24 h: pianura-collina <=800 m 2/5/15/30 cm; montagna >800 m 5/15/30/50
     //   gelo: pianura-collina 0/-8/-12/-20 C; montagna -5/-12/-20/-25 C
     //   caldo 35/38/39/40 C + persistenza 2 giorni a 37/38/39 C
@@ -43955,7 +43959,7 @@ function renderModelComparison() {
         var dev = (typeof isSviluppoActive !== 'undefined' && isSviluppoActive);
         var items = [
             ['#22c55e', 'Nessuno'],
-            ['#a3e635', 'L1 Attenzione'],
+            ['#a3e635', 'L1 Debole'],
             ['#eab308', 'L2 Moderato'],
             ['#f97316', 'L3 Forte'],
             ['#ef4444', 'L4 Estremo']
@@ -43981,7 +43985,7 @@ function renderModelComparison() {
             case 'risk_freeze_thaw': return 'Soglie disgelo-rigelo (L1\u2192L4): ' + j(R.freezeThawH) + ' h.';
             case 'risk_cold': return 'Soglie gelo (L1\u2192L4) su Tmin: pianura/collina \u2264800 m ' + j(R.coldByBand.low) + ' \u00b0C; montagna >800 m ' + j(R.coldByBand.high) + ' \u00b0C.' + (R.coldTmedByBand ? (' Media Tmed (L2\u2192L4): \u2264800 m <' + j(R.coldTmedByBand.low) + ' \u00b0C; >800 m <' + j(R.coldTmedByBand.high) + ' \u00b0C.') : '');
             case 'risk_heat': return 'Soglie caldo (L1\u2192L4): ' + j(R.heatC) + ' \u00b0C; persistenza ' + R.heatPersistDays + ' giorni a ' + j(R.heatPersistThresholds) + ' \u00b0C.';
-            case 'risk_fog': return 'Soglie nebbia (L1\u2192L4): visibilit\u00e0 <' + j(R.fogVisM) + ' m.';
+            case 'risk_fog': return 'Soglie nebbia (L1\u2192L4): visibilit\u00e0 <' + j(R.fogVisM) + ' m. L1 <1000 m = nebbia (WMO; solo badge/lista); L2 <200 m = nebbia fitta (Met Office, KNMI giallo, KMI giallo, ARPAE nebbia spessa); L3 <50 m = nebbia densa (Met Office disagio severo, M\u00e9t\u00e9o-France, KNMI molto densa, KMI arancione, Codice della Strada retronebbia); L4 <20 m = visibilit\u00e0 quasi nulla (scelta ingegneristica; KNMI arancione/rosso <10 m, ARPAE densa <40 m, MeteoSvizzera <30 m). Altre fonti: DWD <150 m (livello 1), NWS <400 m (1/4 miglio, Dense Fog Advisory), Environment Canada <1/2 miglio in osservazione e allerte per impatto; soglie nazionali MeteoAlarm variabili (giallo/arancione/rosso).';
             case 'risk_supercell': return 'Convezione organizzata: indicatore NWP non validato' + ((typeof isSviluppoActive !== 'undefined' && isSviluppoActive) ? '; L5 solo in Sviluppo.' : '.');
             default: return '';
         }
@@ -44456,14 +44460,18 @@ function renderModelComparison() {
         var hum = Math.max(0, Math.min(1, (rh - FOG_RH_LOW) / (FOG_RH_HIGH - FOG_RH_LOW)));
         return Math.round(100 * (0.55 * sat + 0.25 * calm + 0.20 * hum));
     }
-    // 1.3.1.11 - NEBBIA DA VISIBILITA' (WMO). Definizione WMO: nebbia = visibilita'
-    // < 1000 m. Gradazione di densita' (soglie da prassi di allerta pubblica,
-    // Met Office/KNMI; SCELTA INGEGNERISTICA da validare su METAR):
-    //   L1 < 1000 m (nebbia), L2 < 500 m (fitta), L3 < 200 m (densa), L4 < 50 m (molto densa).
+    // 1.3.1.11 / 1.3.2.41 - NEBBIA DA VISIBILITA' (WMO). Definizione WMO: nebbia =
+    // visibilita' < 1000 m. Soglie da riferimenti pubblici (vedi nota legenda):
+    //   L1 < 1000 m (nebbia; solo badge/lista), L2 < 200 m (Met Office/KNMI giallo/
+    //   KMI giallo/ARPAE nebbia spessa), L3 < 50 m (Met Office disagio severo/
+    //   Meteo-France/KNMI molto densa/KMI arancione/Codice della Strada retronebbia),
+    //   L4 < 20 m (scelta ingegneristica: KNMI arancione/rosso <10 m, ARPAE densa <40 m,
+    //   MeteoSvizzera <30 m).
     // Fonte primaria = visibility (m) prevista ALLA STESSA ORA; il codice WMO 45/48
     // e' SOLO il fallback (L1) dove visibility non e' disponibile.
-    // 1.3.2.9 - soglie nebbia dalla TABELLA UNICA RISK_LEVEL_THRESHOLDS.fogVisM:
-    // <1000 m (L1 solo badge/lista, NON colora), <500 m L2 (1.3.2.17), <50 m L3, <20 m L4.
+    // 1.3.2.41 - soglie nebbia dalla TABELLA UNICA RISK_LEVEL_THRESHOLDS.fogVisM:
+    // <1000 m L1 Debole (solo badge/lista, NON colora), <200 m L2 (Met Office/KNMI/KMI/ARPAE),
+    // <50 m L3 (Met Office/Meteo-France/KNMI/KMI/Codice della Strada), <20 m L4 (scelta ingegneristica).
     function fogLevelFromVisibility(vis) {
         if (vis === null || vis === undefined || !isFinite(vis)) return 0;
         var T = riskThresholds().fogVisM;
@@ -46818,8 +46826,8 @@ function renderContinuousOverlay() {
         var _isDev = (typeof isSviluppoActive !== 'undefined' && isSviluppoActive);
         const legends = {
             risk: (_isDev
-                ? [['#22c55e','Nessuno'],['#eab308','L2 Moderato'],['#f97316','L3 Forte'],['#ef4444','L4 Estremo'],['#a855f7','L5 Mesociclone']]
-                : [['#22c55e','Nessuno'],['#eab308','L2 Moderato'],['#f97316','L3 Forte'],['#ef4444','L4 Estremo']]),
+                ? [['#22c55e','Nessuno'],['#a3e635','L1 Debole'],['#eab308','L2 Moderato'],['#f97316','L3 Forte'],['#ef4444','L4 Estremo'],['#a855f7','L5 Mesociclone']]
+                : [['#22c55e','Nessuno'],['#a3e635','L1 Debole'],['#eab308','L2 Moderato'],['#f97316','L3 Forte'],['#ef4444','L4 Estremo']]),
             tempmax: [['#3b82f6','≤-10°C'],['#38bdf8','-10/-5°C'],['#22c55e','-5/5°C'],['#84cc16','5-15°C'],['#bef264','15-18°C'],['#eab308','18-22°C'],['#f59e0b','22-25°C'],['#f97316','25-28°C'],['#fb923c','28-30°C'],['#ef4444','30-35°C'],['#dc2626','35-38°C'],['#92400e','38-40°C'],['#a21caf','40-42°C'],['#7c1d6f','42-45°C'],['#3b0764','>45°C']],
             tempmin: [['#7c3aed','≤-10°C'],['#3b82f6','-10/-5°C'],['#38bdf8','-5/0°C'],['#22c55e','0-5°C'],['#84cc16','5-10°C'],['#eab308','10-15°C'],['#f59e0b','15-20°C'],['#f97316','20-25°C'],['#ef4444','25-30°C'],['#a21caf','>30°C']],
             humidity: [['#22c55e','<40%'],['#eab308','40-65%'],['#f97316','65-85%'],['#ef4444','>85%']],
@@ -46871,9 +46879,10 @@ function renderContinuousOverlay() {
         var _helpParas = [];
         if (currentMetric === 'risk') {
             _legendTitle = 'Rischio complessivo';
-            _helpParas.push('<p>' + ('Il colore della mappa \u00e8 il rischio PI\u00d9 ALTO fra i pericoli (massimo, non somma) con livello \u22652; il livello L1 (Attenzione) resta solo nel badge/lista e non colora la mappa. Il colore non \u00e8 un\u0027allerta ufficiale: \u00e8 un indicatore sintetico MeteoRisk. Verde \u2260 nessuna allerta ufficiale: il verde indica solo assenza di livello \u22652 nel modello MeteoRisk. Rischio complessivo = sintesi di pericolo (massimo fra i pericoli), non rischio socioeconomico.') + '</p>');
+            _helpParas.push('<p>' + ('Il colore della mappa \u00e8 il rischio PI\u00d9 ALTO fra i pericoli (massimo, non somma) con livello \u22652; il livello L1 (Debole) resta solo nel badge/lista e non colora la mappa. Il colore non \u00e8 un\u0027allerta ufficiale: \u00e8 un indicatore sintetico MeteoRisk. Verde \u2260 nessuna allerta ufficiale: il verde indica solo assenza di livello \u22652 nel modello MeteoRisk. Rischio complessivo = sintesi di pericolo (massimo fra i pericoli), non rischio socioeconomico.') + '</p>');
             var _RTl = riskThresholds();
-            _helpParas.push('<p>' + ('Soglie (tabella unica): pioggia 24 h &gt;' + _RTl.rainDaily.join('/') + ' mm, 12 h &gt;' + _RTl.rain12h.join('/') + ' mm, 1 h &gt;' + _RTl.rainHourly.join('/') + ' mm/h \u00b7 nebbia &lt;' + _RTl.fogVisM.join('/') + ' m (L1 solo badge) \u00b7 neve 24 h ' + _RTl.snowByBand.low.join('/') + ' cm (pianura/collina \u2264800 m), ' + _RTl.snowByBand.high.join('/') + ' cm (montagna 800-1200 m) e ' + _RTl.snowByBand.veryhigh.join('/') + ' cm (alta montagna &gt;1200 m) \u00b7 gelo pianura/collina ' + _RTl.coldByBand.low.join('/') + ' \u00b0C, montagna ' + _RTl.coldByBand.high.join('/') + ' \u00b0C \u00b7 caldo ' + _RTl.heatC.join('/') + ' \u00b0C + persistenza 2 giorni \u00b7 disgelo-rigelo ' + _RTl.freezeThawH.join('/') + ' h \u00b7 ghiaccio su strada ' + _RTl.iceMm24h.join('/') + ' mm/24 h (liquida a T\u22640) \u00b7 gelicidio ' + _RTl.freezingRainMmH.join('/') + ' mm/h (T\u22640 stessa ora) \u00b7 gelo' + (_RTl.coldTmedByBand ? (' media Tmed ' + _RTl.coldTmedByBand.low.join('/') + ' \u00b0C (\u2264800 m) / ' + _RTl.coldTmedByBand.high.join('/') + ' \u00b0C (>800 m, L2\u2192L4)') : '') + '.') + '</p>');
+            _helpParas.push('<p>' + ('Soglie (tabella unica): pioggia 24 h &gt;' + _RTl.rainDaily.join('/') + ' mm, 12 h &gt;' + _RTl.rain12h.join('/') + ' mm, 1 h &gt;' + _RTl.rainHourly.join('/') + ' mm/h \u00b7 nebbia &lt;' + _RTl.fogVisM.join('/') + ' m (L1 Debole solo badge; fonti nella nota sotto) \u00b7 neve 24 h ' + _RTl.snowByBand.low.join('/') + ' cm (pianura/collina \u2264800 m), ' + _RTl.snowByBand.high.join('/') + ' cm (montagna 800-1200 m) e ' + _RTl.snowByBand.veryhigh.join('/') + ' cm (alta montagna &gt;1200 m) \u00b7 gelo pianura/collina ' + _RTl.coldByBand.low.join('/') + ' \u00b0C, montagna ' + _RTl.coldByBand.high.join('/') + ' \u00b0C \u00b7 caldo ' + _RTl.heatC.join('/') + ' \u00b0C + persistenza 2 giorni \u00b7 disgelo-rigelo ' + _RTl.freezeThawH.join('/') + ' h \u00b7 ghiaccio su strada ' + _RTl.iceMm24h.join('/') + ' mm/24 h (liquida a T\u22640) \u00b7 gelicidio ' + _RTl.freezingRainMmH.join('/') + ' mm/h (T\u22640 stessa ora) \u00b7 gelo' + (_RTl.coldTmedByBand ? (' media Tmed ' + _RTl.coldTmedByBand.low.join('/') + ' \u00b0C (\u2264800 m) / ' + _RTl.coldTmedByBand.high.join('/') + ' \u00b0C (>800 m, L2\u2192L4)') : '') + '.') + '</p>');
+            _helpParas.push('<p>' + ('Nebbia (1.3.2.41): L1 Debole <1000 m (nebbia, WMO; solo badge/lista), L2 Moderato <200 m (Met Office, KNMI giallo, KMI giallo, ARPAE nebbia spessa), L3 Forte <50 m (Met Office disagio severo, Météo-France, KNMI molto densa, KMI arancione, Codice della Strada retronebbia), L4 Estremo <20 m (scelta ingegneristica: KNMI arancione/rosso <10 m, ARPAE densa <40 m, MeteoSvizzera <30 m). Altre fonti: DWD <150 m (livello 1), NWS <400 m (1/4 miglio, Dense Fog Advisory), Environment Canada <1/2 miglio in osservazione e allerte per impatto; soglie nazionali MeteoAlarm variabili (giallo/arancione/rosso).') + '</p>');
             _helpParas.push('<p>' + ('Vento (raffiche), soglie valide per ogni quota: ' + _RTl.windByBand.pianura.join('/') + ' km/h (L1\u2192L4, soglie strette &gt;). Temporali: L2 codice 95-99, L3 solo ambiente organizzato (WMS\u2265800 o SRH\u226580+CAPE\u2265150 o SCP\u22651), nessun L4 pubblico. Grandine e convezione organizzata restano indicatori NWP non validati; la grandine resta badge/indicatore (e metrica dedicata) ma non entra nel Rischio complessivo.') + '</p>');
             _helpParas.push('<p>' + ('Temporali possibili L2 (1.3.2.15, indici convettivi sperimentali, anche con Sviluppo OFF): rovescio convettivo + almeno 2 fra K-index &ge;30, Total Totals &ge;50, SWEAT &ge;250 + umidit&agrave; (PWAT &ge;25 mm o theta-e 850 &ge;330 K) + lapse (850-700 &ge;5,5 o 700-500 &ge;6,0 &deg;C/km); CIN |&gt;150 inibisce. BRN resta descrittore. Soglie ingegneristiche non validate sul Mediterraneo.') + '</p>');
             _helpParas.push('<p>' + ('Nota: la regola &laquo;temporali possibili&raquo; L2 basata sugli indici convettivi (K-index, Total Totals, SWEAT, PWAT, theta-e, lapse rate) usa soglie ingegneristiche non validate sul Mediterraneo: non &egrave; una calibrazione locale.') + '</p>');
@@ -46881,7 +46890,7 @@ function renderContinuousOverlay() {
         } else if (_hazard) {
             var _hzLab = riskHazardLabel(currentMetric);
             _legendTitle = 'Pericolo ' + String(_hzLab || '').toLowerCase();
-            _helpParas.push('<p>Mappa del pericolo selezionato: <b>' + _esc(_hzLab) + '</b>. Colore e badge mostrano lo stesso livello (L0-L4). L1 colora solo quando selezioni il pericolo: nel Rischio complessivo L1 resta solo badge/lista. Il tooltip elenca tutti i rischi.' + (_isDev ? ' In Sviluppo \u00e8 attivo anche L5 Mesociclone (solo convezione organizzata).' : '') + '</p>');
+            _helpParas.push('<p>Mappa del pericolo selezionato: <b>' + _esc(_hzLab) + '</b>. Colore e badge mostrano lo stesso livello (L0-L4). L1 (Debole) colora solo quando selezioni il pericolo: nel Rischio complessivo L1 (Debole) resta solo badge/lista. Il tooltip elenca tutti i rischi.' + (_isDev ? ' In Sviluppo \u00e8 attivo anche L5 Mesociclone (solo convezione organizzata).' : '') + '</p>');
             if (typeof riskHazardThresholdNote === 'function') {
                 var _hzThr = riskHazardThresholdNote(currentMetric);
                 if (_hzThr) _helpParas.push('<p>' + _esc(_hzThr) + '</p>');
@@ -46892,7 +46901,7 @@ function renderContinuousOverlay() {
             }
         } else if (currentMetric === 'fog') {
             _legendTitle = 'Indice nebbia';
-            _helpParas.push('<p>' + ('Indice ambientale euristico basato su T−Td, vento e umidità: <b>non</b> è una probabilità e non misura la visibilità. Il badge Nebbia usa la visibilità prevista alla stessa ora (WMO <1000 m = L1 solo badge; densità <500/<50/<20 m = L2/L3/L4); fallback codice WMO 45/48 dove la visibilità non è disponibile. Nel dataset la visibilità di ECMWF IFS coincide con best_match: la nebbia è di fatto mono-fonte.') + '</p>');
+            _helpParas.push('<p>' + ('Indice ambientale euristico basato su T−Td, vento e umidità: <b>non</b> è una probabilità e non misura la visibilità. Il badge Nebbia usa la visibilità prevista alla stessa ora (WMO <1000 m = L1 Debole solo badge; densità <200/<50/<20 m = L2/L3/L4; fonti nella nota del Rischio complessivo); fallback codice WMO 45/48 dove la visibilità non è disponibile. Nel dataset la visibilità di ECMWF IFS coincide con best_match: la nebbia è di fatto mono-fonte.') + '</p>');
         } else {
             var _legendTitles = {
                 tempmax: 'Temperatura massima', tempmin: 'Temperatura minima', humidity: 'Umidit\u00e0',
@@ -46995,8 +47004,8 @@ function renderContinuousOverlay() {
         heat: [1,2,3,4], cold: [1,2,3], snow: [1,2,3,4], snow_possible: [],
         freezing_rain: [1,2,3,4], ice: [1,2,3,4], freeze_thaw: [1,2,3,4], extreme_cold: [4],
         generic: [2,3],
-        // 1.3.1.11 - nebbia da visibilita' (WMO): 4 livelli di densita'
-        // (<1000 m L1, <500 m L2, <200 m L3, <50 m L4). Tutti raggiungibili.
+        // 1.3.2.41 - nebbia da visibilita' (WMO): 4 livelli di densita'
+        // (<1000 m L1 Debole, <200 m L2, <50 m L3, <20 m L4). Tutti raggiungibili.
         fog: [1,2,3,4],
         supercell: [3,4], vorticosi: [], downburst: [1,2,3,4]
     };
@@ -59601,14 +59610,15 @@ window.MRIStale = { track: track, render: render, ageText: ageText, refresh: ref
             </div>
             <div class="help-sec">
                 <h3>2. Che cosa significa il colore delle province</h3>
-                <p>Il colore e' il <b>rischio piu' alto fra i pericoli previsti dal modello</b>, non un temporale in corso. La scala della legenda e': <b>Nessuno</b> (verde), <b>L2 Moderato</b> (giallo), <b>L3 Forte</b> (arancione), <b>L4 Estremo</b> (rosso); il livello <b>L1 (Attenzione)</b> resta solo nel badge/lista e non colora la mappa. Il viola (<b>L5 Mesociclone</b>) compare solo con Sviluppo ON. Il tooltip dice quale rischio guida il colore.</p>
+                <p>Il colore e' il <b>rischio piu' alto fra i pericoli previsti dal modello</b>, non un temporale in corso. La scala della legenda e': <b>Nessuno</b> (verde), <b>L1 Debole</b> (lime; solo badge/lista, non colora la mappa), <b>L2 Moderato</b> (giallo), <b>L3 Forte</b> (arancione), <b>L4 Estremo</b> (rosso); il livello <b>L1 (Debole)</b> resta solo nel badge/lista e non colora la mappa. Il viola (<b>L5 Mesociclone</b>) compare solo con Sviluppo ON. Il tooltip dice quale rischio guida il colore.</p>
                 <ul class="help-scale">
                     <li><span class="hs-dot" style="background:#22c55e;"></span><span><b>Nessuno</b>: condizioni stabili, nessun livello &ge; L2 nel modello.</span></li>
+                    <li><span class="hs-dot" style="background:#a3e635;"></span><span><b>L1 Debole</b>: segnale presente ma sotto il livello di allerta (es. nebbia 200-1000 m, pioggia 24 h 20-50 mm, raffiche 40-60 km/h): solo badge/lista, non colora la mappa.</span></li>
                     <li><span class="hs-dot" style="background:#eab308;"></span><span><b>L2 Moderato</b>: pioggia 24 h oltre 20 mm (12 h oltre 20, 1 h oltre 10 mm/h) o raffiche oltre 40 km/h, oppure altri pericoli alla soglia L2.</span></li>
                     <li><span class="hs-dot" style="background:#f97316;"></span><span><b>L3 Forte</b>: pioggia 24 h oltre 50 mm (12 h oltre 45, 1 h oltre 25 mm/h) o raffiche oltre 60 km/h.</span></li>
                     <li><span class="hs-dot" style="background:#ef4444;"></span><span><b>L4 Estremo</b>: pioggia 24 h oltre 90 mm (12 h oltre 80, 1 h oltre 40 mm/h) o raffiche oltre 80 km/h; la fascia massima arriva a 130/110/50 e raffiche 100 km/h.</span></li>
                 </ul>
-                <p class="help-note">Tabella unica RISK_LEVEL_THRESHOLDS: pioggia 24 h &gt;20/50/90/130 mm, 12 h &gt;20/45/80/110 mm, 1 h &gt;10/25/40/50 mm/h; raffiche 40/60/80/100 km/h uguali per ogni quota. Grandine e convezione organizzata restano indicatori NWP e non entrano nel Rischio complessivo.</p>
+                <p class="help-note">Tabella unica RISK_LEVEL_THRESHOLDS: pioggia 24 h &gt;20/50/90/130 mm, 12 h &gt;20/45/80/110 mm, 1 h &gt;10/25/40/50 mm/h; raffiche 40/60/80/100 km/h uguali per ogni quota; nebbia visibilità &lt;1000/200/50/20 m (L1 WMO; L2/L3 fonti Met Office/KNMI/KMI/ARPAE; L4 scelta ingegneristica, fonti nel «?» della legenda). Grandine e convezione organizzata restano indicatori NWP e non entrano nel Rischio complessivo.</p>
                 <p class="help-note"><b>Potenziale alto non significa temporale in corso.</b> Celle, grandine e struttura convettiva vengono dal radar osservato; il colore delle province viene dal modello. Se un valore manca (n/d) il livello non lo usa.</p>
             </div>
             <div class="help-sec">
