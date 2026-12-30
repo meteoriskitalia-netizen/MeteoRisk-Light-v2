@@ -2,7 +2,7 @@ VERSION=1.3.2.32
 BUILD=295
 DATE=2026-12-30
 APP_FILE=mri-light-1.3.2.32.html
-MeteoRisk Light - 1.3.2.32 - P2 performance Fase 0: boot senza render continuo inutile, virtuali dual riusati da best_match. (BUILD=295, release)
+MeteoRisk Light - 1.3.2.32 - P2 performance Fase 0 (boot senza render continuo inutile, virtuali dual riusati) + badge stato dato cliccabile con popover. (BUILD=295, release)
 VERSION=1.3.2.32
 MAJOR=1
 MINOR=3
@@ -10,7 +10,7 @@ PATCH=2
 BUILD=295
 RELEASE_TYPE=release
 DATE=2026-12-30
-NOTE=Release 1.3.2.32 BUILD=295 (bump dalla 1.3.2.31 BUILD=294): P2 PERFORMANCE FASE 0, solo client. (1) applyStaticDataset: rimossa la chiamata incondizionata a renderContinuousOverlay(); updateMapColors disegna il gradiente quando Sfuma e ON e lo nasconde quando OFF; misurata 1 chiamata / 884 ms in meno al boot (CPU 1x), 0 chiamate con Sfuma OFF. (2) I 39 virtuali IDW del dual_best_ecmwf sono identici a quelli di best_match e vengono riusati invece di ricalcolarli: densifyVirtualPoints da 3 a 2 chiamate (-33%). Parita: 0 differenze su rawPointStores (3 modelli x 345 record), 107 province x 3 giorni x 25 stati ora x 3 modelli (aggregati, fill, badge), scheda 3 giorni, indici, weekly, copertura ECMWF, Sfuma ON (hash raster). Misure Edge 390x844: dataLoaded CPU1 4,26 -> 2,96 s, CPU4 11,99 -> 8,71 s, heap 47,6 -> 45,3 MB, DOM 3617 invariato. File: mri-light-1.3.2.32.html (rimosso mri-light-1.3.2.31.html), VERSION BUILD=295, sw.js CACHE_NAME=mri-1.3.2.32; nuovo test test_13232_fase0.mjs.
+NOTE=Release 1.3.2.32 BUILD=295 (bump dalla 1.3.2.31 BUILD=294): P2 PERFORMANCE FASE 0, solo client. (1) applyStaticDataset: rimossa la chiamata incondizionata a renderContinuousOverlay(); updateMapColors disegna il gradiente quando Sfuma e ON e lo nasconde quando OFF; misurata 1 chiamata / 884 ms in meno al boot (CPU 1x), 0 chiamate con Sfuma OFF. (2) I 39 virtuali IDW del dual_best_ecmwf sono identici a quelli di best_match e vengono riusati invece di ricalcolarli: densifyVirtualPoints da 3 a 2 chiamate (-33%). Parita: 0 differenze su rawPointStores (3 modelli x 345 record), 107 province x 3 giorni x 25 stati ora x 3 modelli (aggregati, fill, badge), scheda 3 giorni, indici, weekly, copertura ECMWF, Sfuma ON (hash raster). Misure Edge 390x844: dataLoaded CPU1 4,26 -> 2,96 s, CPU4 11,99 -> 8,71 s, heap 47,6 -> 45,3 MB, DOM 3617 invariato. File: mri-light-1.3.2.32.html (rimosso mri-light-1.3.2.31.html), VERSION BUILD=295, sw.js CACHE_NAME=mri-1.3.2.32; nuovo test test_13232_fase0.mjs. (3) Badge #product-data-status cliccabile/tappabile (role=button, tabindex=0, aria-expanded): popover con livello, motivi completi, evaluated_at, avviso >6 h e rimando a Fonti e metodologie, chiusura con secondo click/click fuori/Esc/pulsante; pill 70x19 invariata; test test_13232_badge_status.mjs.
 APP_FILE=mri-light-1.3.2.32.html
 VERSION=1.3.2.31
 BUILD=294

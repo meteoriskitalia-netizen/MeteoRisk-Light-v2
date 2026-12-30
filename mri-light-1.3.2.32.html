@@ -2868,6 +2868,38 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
   .hourly-cell .hourly-nc-time { font-size:11px; }
 }
 </style>
+<style id="ui-fix-1-3-2-32">
+/* 1.3.2.32 - badge #product-data-status cliccabile/tappabile: popover dettagli
+   (livello, motivi completi, evaluated_at, avviso >6 h, rimando a Fonti). Pill invariata. */
+#product-data-status { cursor:pointer; }
+#product-data-status .rel-badge[role="button"] { cursor:pointer; }
+#product-data-status .rel-badge[role="button"]:focus-visible { outline:2px solid #38bdf8; outline-offset:2px; }
+#pds-popover { position:fixed; left:8px; top:8px; z-index:72000; width:min(340px, calc(100vw - 16px));
+  max-height:calc(100vh - 16px); overflow-y:auto; box-sizing:border-box; background:#0f172a; color:#e2e8f0;
+  border:1px solid #334155; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.55); padding:10px 12px;
+  font-size:12px; line-height:1.45; text-align:left; }
+#pds-popover[hidden] { display:none !important; }
+#pds-popover:focus { outline:none; }
+.pds-pop-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
+.pds-pop-title { font-weight:700; font-size:12px; color:#f8fafc; }
+.pds-pop-close { background:transparent; border:1px solid #334155; color:#cbd5e1; border-radius:6px;
+  width:30px; height:30px; min-width:30px; line-height:1; cursor:pointer; font-size:14px; padding:0; }
+.pds-pop-level { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:4px 0 6px; }
+.pds-pop-note, .pds-pop-eval { margin:5px 0; overflow-wrap:anywhere; }
+.pds-pop-reasons { margin:4px 0 6px; padding-left:16px; }
+.pds-pop-reasons li { margin:3px 0; overflow-wrap:anywhere; }
+.pds-pop-stale { margin:6px 0; padding:5px 7px; border:1px solid #b45309; border-radius:6px;
+  background:rgba(180,83,9,.18); color:#fdba74; font-weight:600; }
+.pds-pop-src { display:inline-flex; align-items:center; min-height:32px; margin-top:4px; padding:4px 8px;
+  border:1px solid #38bdf8; border-radius:6px; background:rgba(56,189,248,.12); color:#7dd3fc;
+  font-size:12px; cursor:pointer; }
+.pds-pop-src:hover { background:rgba(56,189,248,.22); }
+@media (max-width:767px) {
+  .pds-pop-close { width:44px; height:44px; min-width:44px; font-size:16px; }
+  .pds-pop-src { min-height:44px; font-size:12px; }
+}
+</style>
+
 </head>
 <body class="radar-product-off">
 <a class="skip" href="#main-content">Salta al contenuto</a>
@@ -6069,7 +6101,7 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     const APP_RELEASE_DATE = '2026-12-30';
     const APP_CHANGELOG = [
 { version: '1.3.2.32', date: '2026-12-30', changes: [
-"CLIENT (1.3.2.32, BUILD 295): P2 PERFORMANCE FASE 0 - BOOT SENZA LAVORO INUTILE. (1) applyStaticDataset non chiama piu renderContinuousOverlay() incondizionata: con Sfuma OFF il raster continuo non veniva usato (updateMapColors lo nasconde) e con Sfuma ON updateMapColors lo disegna gia; misurato Edge headless 390x844 CPU 1x: 1 chiamata / 884 ms in meno al boot, 0 chiamate con Sfuma OFF, overlay e hash raster identici con Sfuma ON. (2) I virtuali IDW del dual_best_ecmwf sono identici ai 39 di best_match (rawPointStores dual e copia del primario): applyStaticDataset li riusa invece di ricalcolarli con una terza densificazione; densifyVirtualPoints da 3 a 2 chiamate, -33% di tempo. Parita verificata su rawPointStores 3 modelli x 345 record, 107 province x 3 giorni x 25 stati ora x 3 modelli (aggregati, fill, badge), scheda 3 giorni, indici, weekly, copertura ECMWF e Sfuma ON (hash raster identici): 0 differenze. Misure: dataLoaded CPU1 4,26 -> 2,96 s, CPU4 11,99 -> 8,71 s, heap 47,6 -> 45,3 MB, DOM 3617 invariato. File: mri-light-1.3.2.32.html (rimosso mri-light-1.3.2.31.html), VERSION BUILD=295, sw.js CACHE_NAME=mri-1.3.2.32; nuovo test test_13232_fase0.mjs."
+"CLIENT (1.3.2.32, BUILD 295): P2 PERFORMANCE FASE 0 - BOOT SENZA LAVORO INUTILE. (1) applyStaticDataset non chiama piu renderContinuousOverlay() incondizionata: con Sfuma OFF il raster continuo non veniva usato (updateMapColors lo nasconde) e con Sfuma ON updateMapColors lo disegna gia; misurato Edge headless 390x844 CPU 1x: 1 chiamata / 884 ms in meno al boot, 0 chiamate con Sfuma OFF, overlay e hash raster identici con Sfuma ON. (2) I virtuali IDW del dual_best_ecmwf sono identici ai 39 di best_match (rawPointStores dual e copia del primario): applyStaticDataset li riusa invece di ricalcolarli con una terza densificazione; densifyVirtualPoints da 3 a 2 chiamate, -33% di tempo. Parita verificata su rawPointStores 3 modelli x 345 record, 107 province x 3 giorni x 25 stati ora x 3 modelli (aggregati, fill, badge), scheda 3 giorni, indici, weekly, copertura ECMWF e Sfuma ON (hash raster identici): 0 differenze. Misure: dataLoaded CPU1 4,26 -> 2,96 s, CPU4 11,99 -> 8,71 s, heap 47,6 -> 45,3 MB, DOM 3617 invariato. File: mri-light-1.3.2.32.html (rimosso mri-light-1.3.2.31.html), VERSION BUILD=295, sw.js CACHE_NAME=mri-1.3.2.32; nuovo test test_13232_fase0.mjs. (3) BADGE STATO DATO #product-data-status CLICCABILE/TAPPABILE: il badge (es. LIMITATA) diventa role=button tabindex=0 con aria-expanded e al click/tap/Enter apre un popover accanto (posizione fixed, width min(340px, 100vw-16px), max-height 100vh-16px, nessun overflow anche a 390x360) con livello, motivi completi del documento, evaluated_at, avviso fotografia >6 h e rimando Apri Fonti e metodologie (sezione #data-reliability-section); si chiude con secondo click, click fuori, Esc o pulsante chiudi; pill 70x19 invariata; nuovo test test_13232_badge_status.mjs."
 ] },
 { version: '1.3.2.31', date: '2026-12-30', changes: [
 "CLIENT (1.3.2.31, BUILD 294): DESKTOP COME 1.3.2.27 + STATO DATO DISCRETO E CHIARITO. (1) FIX DESKTOP: le regole P1 touch/font di 1.3.2.28/1.3.2.29 (min-height/min-width 44 px, font 11 px, zoom Leaflet 44 px, slider 44 px, ecc.) erano globali e ingrandivano anche il desktop: ora valgono solo <=767 px. Su desktop 1440x950 tornano le misure 1.3.2.27: #product-select 173x28 font 11, #metric-select 210x28 font 12, 24h/48h/72h pillole 32.7x19 font 10 raggio 999 (non piu cerchi 44x44), day-btn 32, help 34x34, mp-switch 22, legend-chip 18.5, zoom 30x30; su mobile restano 48 px/16 px per i select, 44 px per i pulsanti 24h e tutti i target >=44 px/font >=11. (2) #product-data-status discreto: pillola compatta con il solo badge di livello (es. LIMITATA) e dettagli (motivi, completezza, eta) in title/aria-label e nel pannello Fonti; prima occupava 604-925 px in riga, ora ~70 px. (3) FORMULAZIONE CHIARITA: il motivo di forecast_openmeteo e la valutazione del dataset NWP (306 punti x 2 modelli x 52 campi x 72 h), non del punto selezionato: 67,17% valori presenti, 32,83% celle nulle (752.262 su 2.291.328), 34/104 serie mancanti (33 campi non forniti da ECMWF IFS + k_index di best_match; 3.174 nulli parziali in ECMWF convective_inhibition). reliability.py aggiornato e docs/DATA_RELIABILITY_STATUS.json rigenerato. (4) STRISCIA ORARIA NWP: la pioggia non mostra piu precipitation[nowIdx] come adesso; intervallo H-1..H esplicito (es. 10-11), prima finestra ancora aperta (nowIdx+1), cella adesso solo sull'intervallo in corso. (5) PRODOTTO NOWCAST: la striscia oraria e il nowcast puntuale campionato dai WebP server al punto selezionato (lead +5..+90, mm/h istantanei non cumulo, maschera copertura: fuori copertura radar dichiarato, mai 0.0; cache per slot; nessun NWP nel prodotto Nowcast). (6) DEFAULT PLAYER NOWCAST: primo lead con valid_time >= adesso (non slot+5 gia passato). File: mri-light-1.3.2.31.html (rimosso mri-light-1.3.2.30.html), VERSION BUILD=294, sw.js CACHE_NAME=mri-1.3.2.31; nuovi test test_13231_integrazione.mjs, test_13231_nowcast_strip.mjs, test_13231_backend.py."
@@ -33899,6 +33931,50 @@ function productStatusInlineHtml(doc, product, nowMs) {
   var full = productStatusTitle(doc, product, nowMs);
   return full || ('Affidabilit\u00E0 dato: ' + dataRelEsc(pick.level));
 }
+
+function productStatusPopoverData(doc, product, nowMs) {
+  var pick = productStatusPick(doc, product);
+  if (!pick) return null;
+  var age = dataRelAge(pick.evaluated_at, nowMs || Date.now());
+  var staleH = (typeof DATA_REL_STALE_H === 'number') ? DATA_REL_STALE_H : 6;
+  return {
+    level: pick.level,
+    reasons: (pick.reasons && pick.reasons.length) ? pick.reasons.slice() : [],
+    note: productStatusForecastNote(doc, pick),
+    evaluatedAt: pick.evaluated_at || '',
+    ageText: age.ageText,
+    stale: !!age.stale,
+    staleHours: staleH,
+    sourceId: pick.id,
+    title: productStatusTitle(doc, product, nowMs)
+  };
+}
+function productStatusPopoverHtml(doc, product, nowMs) {
+  var d = productStatusPopoverData(doc, product, nowMs);
+  if (!d) return '';
+  var esc = (typeof dataRelEsc === 'function') ? dataRelEsc : function (x) {
+    return String(x === null || x === undefined ? '' : x)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  };
+  var badge = (typeof dataRelBadgeHtml === 'function') ? dataRelBadgeHtml(d.level)
+    : ('<span class="rel-badge">' + esc(d.level) + '</span>');
+  var h = '<div class="pds-pop-head"><span class="pds-pop-title">Affidabilit\u00E0 del dato</span>' +
+    '<button type="button" class="pds-pop-close" data-pds-close="1" aria-label="Chiudi i dettagli sull\'affidabilit\u00E0 del dato">\u2715</button></div>';
+  h += '<div class="pds-pop-level">' + badge + '<span class="pds-pop-leveltxt">Livello: <b>' + esc(d.level) + '</b></span></div>';
+  if (d.note) h += '<p class="pds-pop-note"><b>Dataset NWP:</b> ' + esc(d.note) + '</p>';
+  if (d.reasons.length) {
+    h += '<ul class="pds-pop-reasons">';
+    for (var i = 0; i < d.reasons.length; i++) h += '<li>' + esc(d.reasons[i]) + '</li>';
+    h += '</ul>';
+  } else {
+    h += '<p class="pds-pop-note">Nessun motivo dichiarato.</p>';
+  }
+  h += '<p class="pds-pop-eval"><b>Valutazione QC:</b> ' + esc(d.evaluatedAt || 'n.d.') + ' (' + esc(d.ageText) + ')</p>';
+  if (d.stale) h += '<p class="pds-pop-stale" role="alert">\u26A0 Fotografia vecchia (&gt; ' + esc(d.staleHours) + ' h): i dati potrebbero non essere attuali.</p>';
+  h += '<button type="button" class="pds-pop-src" data-pds-src="1">Apri Fonti e metodologie \u2192 tabella completa</button>';
+  return h;
+}
 //#pure# END productStatus
 function syncProductDataStatus() {
   if (typeof document === 'undefined') return;
@@ -33907,7 +33983,7 @@ function syncProductDataStatus() {
   var sel = document.getElementById('product-select');
   var prod = sel ? sel.value : '';
   var ids = productStatusSourceIds(prod);
-  if (!ids.length) { el.hidden = true; el.innerHTML = ''; el.removeAttribute('title'); el.removeAttribute('aria-label'); return; }
+  if (!ids.length) { el.hidden = true; el.innerHTML = ''; el.removeAttribute('title'); el.removeAttribute('aria-label'); if (typeof pdsPopClose === 'function') pdsPopClose(true); return; }
   var st = (typeof dataRelState !== 'undefined') ? dataRelState : null;
   var pick = (st && st.data) ? productStatusPick(st.data, prod) : null;
   if (pick) {
@@ -33916,6 +33992,18 @@ function syncProductDataStatus() {
     el.title = full;
     el.setAttribute('aria-label', full);
     el.hidden = false;
+    if (typeof pdsPopClose === 'function') pdsPopClose(true);
+    var badge = (el.querySelector) ? el.querySelector('.rel-badge') : null;
+    if (badge) {
+      badge.setAttribute('role', 'button');
+      badge.setAttribute('tabindex', '0');
+      badge.setAttribute('aria-expanded', 'false');
+      badge.setAttribute('aria-haspopup', 'dialog');
+      badge.setAttribute('aria-controls', 'pds-popover');
+      badge.setAttribute('aria-label', full + ' - clic per i dettagli');
+      badge.setAttribute('title', full);
+    }
+    if (typeof pdsPopBind === 'function') pdsPopBind();
   } else {
     var msg = 'Affidabilit\u00E0 dato: caricamento\u2026';
     el.innerHTML = '<span class="pds-msg">\u25C7 \u2026</span>';
@@ -33924,6 +34012,143 @@ function syncProductDataStatus() {
     el.hidden = false;
     if (st && !st.data && !st.promise && typeof dataRelEnsureLoaded === 'function') dataRelEnsureLoaded();
   }
+}
+// 1.3.2.32 - badge cliccabile/tappabile: popover con livello, motivi completi,
+// evaluated_at, avviso fotografia >6 h, rimando a Fonti e metodologie (tabella completa).
+var pdsPopBound = false, pdsPopOpenFor = null;
+function pdsPopClose(skipFocus) {
+  var pop = document.getElementById('pds-popover');
+  var wasOpen = !!(pop && !pop.hidden && pop.contains && pop.contains(document.activeElement));
+  if (pop) pop.hidden = true;
+  var el = document.getElementById('product-data-status');
+  var badge = el && el.querySelector ? el.querySelector('.rel-badge') : null;
+  if (badge) badge.setAttribute('aria-expanded', 'false');
+  pdsPopOpenFor = null;
+  if (!skipFocus && wasOpen && badge && badge.focus) { try { badge.focus(); } catch (e) {} }
+}
+function pdsPopEnsure() {
+  var pop = document.getElementById('pds-popover');
+  if (pop) return pop;
+  pop = document.createElement('div');
+  pop.id = 'pds-popover';
+  pop.className = 'pds-popover';
+  pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-label', 'Dettagli affidabilit\u00E0 del dato');
+  pop.setAttribute('tabindex', '-1');
+  pop.hidden = true;
+  document.body.appendChild(pop);
+  return pop;
+}
+function pdsPopPosition() {
+  var pop = document.getElementById('pds-popover');
+  var el = document.getElementById('product-data-status');
+  if (!pop || !el) return;
+  var badge = (el.querySelector && el.querySelector('.rel-badge')) || el;
+  var r = badge.getBoundingClientRect ? badge.getBoundingClientRect() : { left: 12, top: 80, bottom: 80 };
+  var vw = window.innerWidth || 390, vh = window.innerHeight || 360;
+  var margin = 8, gap = 6, minH = 110;
+  pop.style.maxHeight = Math.max(80, vh - 2 * margin) + 'px';
+  var pr = pop.getBoundingClientRect();
+  var w = pr.width || Math.min(340, vw - 2 * margin);
+  var left = Math.min(Math.max(margin, r.left), Math.max(margin, vw - w - margin));
+  var below = Math.max(0, vh - margin - (r.bottom + gap));
+  var above = Math.max(0, r.top - gap - margin);
+  var useBelow = below >= above;
+  var space = useBelow ? below : above;
+  if (space < minH) {
+    if (useBelow && above > space) { useBelow = false; space = above; }
+    else if (!useBelow && below > space) { useBelow = true; space = below; }
+  }
+  // Non coprire mai il badge: popover sopra o sotto, altezza limitata allo spazio
+  // disponibile (scroll interno) cosi' il secondo tap/click sul badge resta possibile.
+  pop.style.maxHeight = Math.max(60, Math.round(space)) + 'px';
+  var h2 = pop.getBoundingClientRect().height || 0;
+  var top = useBelow ? (r.bottom + gap) : Math.max(margin, r.top - gap - h2);
+  top = Math.min(Math.max(margin, top), Math.max(margin, vh - margin - Math.min(h2, vh - 2 * margin)));
+  pop.style.left = Math.round(left) + 'px';
+  pop.style.top = Math.round(top) + 'px';
+}
+function pdsPopOpen() {
+  var el = document.getElementById('product-data-status');
+  var st = (typeof dataRelState !== 'undefined') ? dataRelState : null;
+  var sel = document.getElementById('product-select');
+  var prod = sel ? sel.value : '';
+  if (!el || !st || !st.data) { if (st && typeof dataRelEnsureLoaded === 'function') dataRelEnsureLoaded(); return false; }
+  var html = (typeof productStatusPopoverHtml === 'function') ? productStatusPopoverHtml(st.data, prod, Date.now()) : '';
+  if (!html) return false;
+  var pop = pdsPopEnsure();
+  pop.innerHTML = html;
+  pop.hidden = false;
+  var badge = el.querySelector ? el.querySelector('.rel-badge') : null;
+  if (badge) badge.setAttribute('aria-expanded', 'true');
+  pdsPopOpenFor = prod;
+  pdsPopPosition();
+  try { pop.focus({ preventScroll: true }); } catch (e) { try { pop.focus(); } catch (e2) {} }
+  return true;
+}
+function pdsPopToggle() {
+  var pop = document.getElementById('pds-popover');
+  if (pop && !pop.hidden) { pdsPopClose(); return; }
+  pdsPopOpen();
+}
+function pdsPopBind() {
+  if (pdsPopBound) return;
+  pdsPopBound = true;
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var el = document.getElementById('product-data-status');
+    var pop = document.getElementById('pds-popover');
+    if (!pop || pop.hidden) return;
+    if (pop.contains && pop.contains(t)) return;
+    if (el && el.contains && el.contains(t)) return;
+    pdsPopClose();
+  }, false);
+  document.addEventListener('keydown', function (e) {
+    if (e && (e.key === 'Escape' || e.key === 'Esc')) {
+      var pop = document.getElementById('pds-popover');
+      if (pop && !pop.hidden) pdsPopClose();
+    }
+  });
+  window.addEventListener('resize', function () { var p = document.getElementById('pds-popover'); if (p && !p.hidden) pdsPopPosition(); });
+  var el0 = document.getElementById('product-data-status');
+  if (el0 && !el0.__pdsBound) {
+    el0.__pdsBound = true;
+    el0.addEventListener('click', function (e) {
+      var t = e.target;
+      var badge = el0.querySelector ? el0.querySelector('.rel-badge') : null;
+      if (!badge) return;
+      if (t === badge || (badge.contains && badge.contains(t))) pdsPopToggle();
+    });
+    el0.addEventListener('keydown', function (e) {
+      if (!e) return;
+      var badge = el0.querySelector ? el0.querySelector('.rel-badge') : null;
+      if (!badge) return;
+      if (e.target === badge && (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar')) {
+        e.preventDefault();
+        pdsPopToggle();
+      }
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('[data-pds-close]')) { e.preventDefault(); pdsPopClose(); return; }
+    if (t.closest('[data-pds-src]')) { e.preventDefault(); pdsPopOpenSources(); }
+  }, false);
+}
+function pdsPopOpenSources() {
+  pdsPopClose(true);
+  var sel = document.getElementById('product-select');
+  if (sel) sel.value = 'sources';
+  if (typeof selectProduct === 'function') selectProduct('sources');
+  var panel = document.getElementById('sources-panel');
+  if (panel) {
+    if (!panel.classList.contains('active')) { if (typeof toggleSourcesPanel === 'function') toggleSourcesPanel(); }
+    panel.classList.remove('collapsed');
+  }
+  if (typeof dataRelEnsureLoaded === 'function') dataRelEnsureLoaded();
+  var sec = document.getElementById('data-reliability-section');
+  if (sec && sec.scrollIntoView) { try { sec.scrollIntoView({ block: 'start' }); } catch (e) {} }
 }
 // 1.3.2.29 - N1/N2 navigazione mobile: barra inferiore + foglio "Altro".
 function mobNavSync() {

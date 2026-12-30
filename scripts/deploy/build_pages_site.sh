@@ -113,6 +113,7 @@ if [ -f docs/DATA_SOURCE_STATUS.json ]; then
   mkdir -p _site/data/latest
   cp docs/DATA_SOURCE_STATUS.json _site/data/latest/data_source_status.json
 fi
+# 1.3.2.32 - badge #product-data-status cliccabile con popover (solo client, nessuna copia _site).
 # 1.3.2.32 - P2 Fase 0: applyStaticDataset non chiama piu renderContinuousOverlay()
 # (lo fa updateMapColors quando Sfuma e ON) e riusa i 39 virtuali del dual da best_match.
 # Nessuna nuova copia in _site e nessuna modifica alla lista canonica di questo script.
