@@ -1,0 +1,1552 @@
+{
+ "declared": {
+  "live_check": {
+   "config_aggregate_weights": {
+    "base": 0.6,
+    "env": 0.0,
+    "hook": 0.15,
+    "lightning": 0.03,
+    "ot": 0.04,
+    "structure": 0.1
+   },
+   "config_matches_default": true,
+   "mesh_coeff": 2.54,
+   "mesh_dh_m": 1000.0,
+   "mesh_min_levels": 4,
+   "soi_v1_weights_match": true,
+   "soi_v2_default_weights_match": true,
+   "witt_calibration_constant_present": true
+  },
+  "mesh": {
+   "calibration_n_usa": 147,
+   "cappi_levels_km": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "coefficient_mm": 2.54,
+   "dh_m": 1000.0,
+   "formula": {
+    "E_Z": "5e-6 * 10^(0.084*Z) * W(Z)  [J m-2 s-1]",
+    "MEHS": "2.54 * sqrt(SHI)  [mm]",
+    "SHI": "0.1 * somma_i E(Z_i) * W_T(H_i) * dh, dh=1000 m",
+    "W_T": "0 se H<=H0; (H-H0)/(Hm20-H0); 1 se H>=Hm20",
+    "W_Z": "0 se Z<=40 dBZ; (Z-40)/10 fra 40 e 50; 1 se Z>=50"
+   },
+   "function": "mesh_from_cappi / hail_layer",
+   "min_levels": 4,
+   "module": "scripts/radar_engine/severe_stack.py",
+   "paper_rounding_step_mm": 6.35,
+   "reference": "Witt, Eilts, Stumpf, Johnson, Mitchell & Thomas (1998), Wea. Forecasting 13(2):286-303, eq. (1)-(3) p.288 ed eq. (6) p.293",
+   "reference_thresholds_mm": [
+    6.35,
+    19.05,
+    25.4,
+    31.75,
+    38.1,
+    45.8,
+    50.0
+   ],
+   "sentinels": {
+    "no_echo": -9998.0,
+    "out_of_coverage": -9999.0
+   },
+   "sri_in_mesh": false,
+   "threshold_in_code": false,
+   "validation_italy": "BLOCCATO DA DATI MANCANTI"
+  },
+  "soi_v1": {
+   "bands": [
+    [
+     0.0,
+     49.0,
+     "unorganized"
+    ],
+    [
+     50.0,
+     64.0,
+     "organized"
+    ],
+    [
+     65.0,
+     79.0,
+     "strong"
+    ],
+    [
+     80.0,
+     100.0,
+     "intense"
+    ]
+   ],
+   "candidate_gate": {
+    "candidate_soi": 65.0,
+    "intensity_core_dbz": 45.0,
+    "min_frames": 2,
+    "organization_floor": 56.0
+   },
+   "components": [
+    "intensity_core",
+    "organization",
+    "core_morphology",
+    "persistence",
+    "growth_sustained"
+   ],
+   "confidence_weights": {
+    "coverage": 0.2,
+    "gates": 0.5,
+    "persistence": 0.3
+   },
+   "function": "structural_organization_index / _components",
+   "module": "scripts/radar_engine/convective_structure.py",
+   "rotation_measurable": false,
+   "rotation_null_reason": "no_radial_velocity_in_dpc_2d_mosaic",
+   "weights": {
+    "core_morphology": 0.1,
+    "growth_sustained": 0.2,
+    "intensity_core": 0.25,
+    "organization": 0.3,
+    "persistence": 0.15
+   }
+  },
+  "soi_v2": {
+   "declared_default_weights": {
+    "base": 0.6,
+    "env": 0.0,
+    "hook": 0.15,
+    "lightning": 0.03,
+    "ot": 0.04,
+    "structure": 0.1
+   },
+   "declared_sum": 0.92,
+   "env_policy": "2026-11-21 (#4): env rimosso dal punteggio (peso 0.00); resta pubblicato e usato nel contesto NWP, escluso dalla confidenza radar",
+   "formula": "soi_v2 = min(100, round(sum_k w_used[k]*value[k])); pesi rinormalizzati sui componenti presenti (w_used = w / sum(w presenti)); None/NaN esclusi; 0.0 finito e' un valore misurato",
+   "function": "aggregate_ssi_v2",
+   "levels": [
+    [
+     0.0,
+     49.0,
+     "unorganized"
+    ],
+    [
+     50.0,
+     69.0,
+     "organized"
+    ],
+    [
+     70.0,
+     84.0,
+     "strong"
+    ],
+    [
+     85.0,
+     100.0,
+     "intense"
+    ]
+   ],
+   "module": "scripts/radar_engine/phase2/aggregate.py"
+  }
+ },
+ "inputs": {
+  "labels_branch": {
+   "by_type_qc": {
+    "funnel_cloud:B": 76,
+    "hail:B": 309,
+    "hail:C": 179,
+    "severe_wind:B": 2329,
+    "thunderstorm:B": 39494,
+    "tornado:B": 4
+   },
+   "bytes": 24999406,
+   "file": "data__validation__labels.jsonl",
+   "period": [
+    "2015-01-01T08:50:00Z",
+    "2026-10-23T16:55:00Z"
+   ],
+   "rows": 42391,
+   "rows_bad": 0,
+   "sha256": "5f8023f65e7d53937bb1487848fbd416e2d1170fcf6379d80497f8fbb5ded2c2",
+   "stations": 99,
+   "truth_by_type": {
+    "funnel_cloud": 76,
+    "hail": 309,
+    "severe_wind": 2329,
+    "thunderstorm": 39494,
+    "tornado": 4
+   },
+   "truth_hail": 309,
+   "truth_hail_2026": 12,
+   "truth_hail_last_ts": "2026-10-11T23:50:00Z",
+   "truth_last_ts": "2026-10-21T20:55:00Z",
+   "truth_total": 42212
+  },
+  "labels_extended": {
+   "by_type_qc": {
+    "funnel_cloud:B": 78,
+    "hail:B": 339,
+    "hail:C": 197,
+    "severe_wind:B": 3008,
+    "thunderstorm:B": 40953,
+    "tornado:B": 4
+   },
+   "bytes": 26325415,
+   "file": "labels_hourly_2015_20261211.jsonl",
+   "period": [
+    "2015-01-01T08:50:00Z",
+    "2026-11-28T14:50:00Z"
+   ],
+   "rows": 44579,
+   "rows_bad": 0,
+   "sha256": "0d4e6d9cd9f7e421c2c45a25634e9bff34f5ca0f361fe1af14601694e3dd3eb6",
+   "stations": 104,
+   "truth_by_type": {
+    "funnel_cloud": 78,
+    "hail": 339,
+    "severe_wind": 3008,
+    "thunderstorm": 40953,
+    "tornado": 4
+   },
+   "truth_hail": 339,
+   "truth_hail_2026": 12,
+   "truth_hail_last_ts": "2026-10-11T23:50:00Z",
+   "truth_last_ts": "2026-11-28T14:50:00Z",
+   "truth_total": 44382
+  },
+  "predictions_archive": {
+   "branch_meta": {
+    "branch": "predictions-archive",
+    "bytes": 119167076,
+    "commit_date": "2026-12-28T10:18:18Z",
+    "files": 66,
+    "sha": "e183d36a9597cd5b0470a6c5adba44a5f2051f15"
+   },
+   "by_day": {
+    "2026-10-23": 36,
+    "2026-10-24": 332,
+    "2026-10-25": 73,
+    "2026-10-26": 4,
+    "2026-10-28": 1,
+    "2026-10-29": 21,
+    "2026-10-30": 631,
+    "2026-10-31": 1060,
+    "2026-11-01": 820,
+    "2026-11-02": 253,
+    "2026-11-03": 26,
+    "2026-11-04": 485,
+    "2026-11-05": 307,
+    "2026-11-06": 105,
+    "2026-11-07": 102,
+    "2026-11-08": 12,
+    "2026-11-09": 7,
+    "2026-11-10": 339,
+    "2026-11-11": 721,
+    "2026-11-12": 173,
+    "2026-11-13": 611,
+    "2026-11-14": 743,
+    "2026-11-15": 1040,
+    "2026-11-16": 1125,
+    "2026-11-17": 314,
+    "2026-11-18": 970,
+    "2026-11-19": 485,
+    "2026-11-20": 411,
+    "2026-11-21": 779,
+    "2026-11-22": 1097,
+    "2026-11-23": 417,
+    "2026-11-24": 89,
+    "2026-11-25": 1736,
+    "2026-11-26": 1775,
+    "2026-11-27": 1079,
+    "2026-11-28": 367,
+    "2026-11-29": 148,
+    "2026-11-30": 143,
+    "2026-12-01": 528,
+    "2026-12-02": 711,
+    "2026-12-03": 376,
+    "2026-12-04": 56,
+    "2026-12-05": 31,
+    "2026-12-06": 97,
+    "2026-12-07": 225,
+    "2026-12-08": 630,
+    "2026-12-09": 1223,
+    "2026-12-10": 1599,
+    "2026-12-11": 2861,
+    "2026-12-12": 1064,
+    "2026-12-13": 885,
+    "2026-12-14": 1210,
+    "2026-12-15": 372,
+    "2026-12-16": 38,
+    "2026-12-17": 648,
+    "2026-12-18": 4881,
+    "2026-12-19": 4152,
+    "2026-12-20": 3134,
+    "2026-12-21": 2434,
+    "2026-12-22": 2082,
+    "2026-12-23": 779,
+    "2026-12-24": 371,
+    "2026-12-25": 459,
+    "2026-12-26": 161,
+    "2026-12-27": 93,
+    "2026-12-28": 84
+   },
+   "by_month": {
+    "2026-10": {
+     "mesh_ge_19_05": 3,
+     "mesh_nonnull": 876,
+     "rows": 2158,
+     "soi_max": 89.0,
+     "soi_median": 69.0,
+     "soi_min": 65.0
+    },
+    "2026-11": {
+     "mesh_ge_19_05": 13,
+     "mesh_nonnull": 4352,
+     "rows": 16679,
+     "soi_max": 95.0,
+     "soi_median": 70.0,
+     "soi_min": 65.0
+    },
+    "2026-12": {
+     "mesh_ge_19_05": 14,
+     "mesh_nonnull": 15810,
+     "rows": 31184,
+     "soi_max": 94.0,
+     "soi_median": 71.0,
+     "soi_min": 65.0
+    }
+   },
+   "correlations": {
+    "mesh_cape": {
+     "n": 21038,
+     "pearson": 0.2538,
+     "spearman": 0.2692
+    },
+    "mesh_shear": {
+     "n": 21038,
+     "pearson": -0.0206,
+     "spearman": -0.0898
+    },
+    "mesh_vil": {
+     "n": 12258,
+     "pearson": 0.8366,
+     "spearman": 0.824
+    },
+    "note": "descrittive, non validazione; coppie su righe con entrambi i valori non null",
+    "soi_cape": {
+     "n": 47376,
+     "pearson": 0.0864,
+     "spearman": 0.1025
+    },
+    "soi_mesh": {
+     "n": 21038,
+     "pearson": 0.0576,
+     "spearman": 0.0226
+    },
+    "soi_shear": {
+     "n": 47376,
+     "pearson": -0.0329,
+     "spearman": -0.0298
+    },
+    "soi_vil": {
+     "n": 17432,
+     "pearson": 0.0324,
+     "spearman": -0.0158
+    }
+   },
+   "days": 66,
+   "environment": {
+    "fields": {
+     "cape_jkg": {
+      "max": 1240.0,
+      "mean": 80.332,
+      "median": 20.0,
+      "min": 0.0,
+      "n": 47376,
+      "p10": 0.0,
+      "p90": 260.0,
+      "p95": 360.0,
+      "p99": 570.0
+     },
+     "cin_jkg": {
+      "max": 338.0,
+      "mean": 4.685,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 47376,
+      "p10": 0.0,
+      "p90": 11.0,
+      "p95": 22.0,
+      "p99": 68.0
+     },
+     "lcl_m": {
+      "max": 1750.0,
+      "mean": 284.055,
+      "median": 250.0,
+      "min": 0.0,
+      "n": 47376,
+      "p10": 50.0,
+      "p90": 562.5,
+      "p95": 675.0,
+      "p99": 962.5
+     },
+     "shear_0_6_ms": {
+      "max": 50.07,
+      "mean": 17.772,
+      "median": 17.21,
+      "min": 0.3,
+      "n": 47376,
+      "p10": 8.57,
+      "p90": 27.72,
+      "p95": 31.39,
+      "p99": 38.65
+     },
+     "srh_0_3_m2s2": {
+      "max": 416.0,
+      "mean": 71.605,
+      "median": 61.1,
+      "min": -129.1,
+      "n": 47376,
+      "p10": 4.7,
+      "p90": 154.4,
+      "p95": 184.0,
+      "p99": 243.325
+     },
+     "wmaxshear_ms2": {
+      "max": 1397.98,
+      "mean": 138.647,
+      "median": 85.432,
+      "min": 0.0,
+      "n": 47376,
+      "p10": 0.0,
+      "p90": 379.301,
+      "p95": 490.095,
+      "p99": 734.729
+     }
+    },
+    "present": 50021
+   },
+   "files": 66,
+   "files_sha256_digest": "cd7ec55691cf86a4d8998d13714afd35de881307e4de32c947ef71bde0f83ec4",
+   "keys": {
+    "cell_id": 50021,
+    "environment": 50021,
+    "h0_km": 30295,
+    "h_minus20_km": 30295,
+    "lat": 50021,
+    "lon": 50021,
+    "mesh": 50021,
+    "ot": 50021,
+    "soi": 50021,
+    "ts": 50021,
+    "v_cold_40_km3": 30295,
+    "v_cold_45_km3": 30295,
+    "v_cold_null_reason": 30295,
+    "v_cold_trend_km3_min": 30295,
+    "version": 50021,
+    "vil_cold_kg_m2": 30295,
+    "vil_density": 50021
+   },
+   "mesh": {
+    "fraction_above_19_05_of_present": 0.00143,
+    "null": 28983,
+    "present": 21038,
+    "present_fraction": 0.4206,
+    "reference_thresholds_note": "soglie di riferimento ingegneristiche, NON applicate dal codice (MESH pubblicato senza soglia)",
+    "stats": {
+     "max": 48.001,
+     "mean": 0.785,
+     "median": 0.0,
+     "min": 0.0,
+     "n": 21038,
+     "p10": 0.0,
+     "p90": 2.401,
+     "p95": 4.907,
+     "p99": 11.787
+    },
+    "thresholds_mm": {
+     "19.05": 30,
+     "25.4": 14,
+     "31.75": 4,
+     "38.1": 1,
+     "45.8": 1,
+     "50.0": 0,
+     "6.35": 747
+    }
+   },
+   "ot": {
+    "false": 45813,
+    "present": 45865,
+    "soi_mean_when_false": 71.752,
+    "soi_mean_when_true": 70.096,
+    "true": 52
+   },
+   "path": "predictions_archive",
+   "period": {
+    "first_ts": "2026-10-23T21:21:40Z",
+    "last_ts": "2026-12-28T10:17:48Z"
+   },
+   "registry_equal_archive_rows_in_period": true,
+   "registry_period_rows": 31327,
+   "registry_rows": 31327,
+   "rows": 50021,
+   "rows_bad": 0,
+   "soi": {
+    "max": 95.0,
+    "mean": 71.795,
+    "median": 71.0,
+    "min": 65.0,
+    "n": 50021,
+    "p10": 66.0,
+    "p90": 80.0,
+    "p95": 83.0,
+    "p99": 88.0
+   },
+   "soi_levels": {
+    "intense": 5188,
+    "organized": 0,
+    "strong": 44833,
+    "unorganized": 0
+   },
+   "v_cold_fields_present": 30295,
+   "versions": {
+    "0.3.0": 50021
+   },
+   "vil_density": {
+    "null": 32589,
+    "present": 17432,
+    "stats": {
+     "max": 10.552,
+     "mean": 1.027,
+     "median": 0.778,
+     "min": 0.0,
+     "n": 17432,
+     "p10": 0.151,
+     "p90": 2.183,
+     "p95": 2.867,
+     "p99": 4.618
+    }
+   }
+  },
+  "predictions_registry": {
+   "by_day": {
+    "2026-11-30": 143,
+    "2026-12-01": 528,
+    "2026-12-02": 711,
+    "2026-12-03": 376,
+    "2026-12-04": 56,
+    "2026-12-05": 31,
+    "2026-12-06": 97,
+    "2026-12-07": 225,
+    "2026-12-08": 630,
+    "2026-12-09": 1223,
+    "2026-12-10": 1599,
+    "2026-12-11": 2861,
+    "2026-12-12": 1064,
+    "2026-12-13": 885,
+    "2026-12-14": 1210,
+    "2026-12-15": 372,
+    "2026-12-16": 38,
+    "2026-12-17": 648,
+    "2026-12-18": 4881,
+    "2026-12-19": 4152,
+    "2026-12-20": 3134,
+    "2026-12-21": 2434,
+    "2026-12-22": 2082,
+    "2026-12-23": 779,
+    "2026-12-24": 371,
+    "2026-12-25": 459,
+    "2026-12-26": 161,
+    "2026-12-27": 93,
+    "2026-12-28": 84
+   },
+   "by_month": {
+    "2026-11": {
+     "mesh_ge_19_05": 0,
+     "mesh_nonnull": 20,
+     "rows": 143,
+     "soi_max": 90.0,
+     "soi_median": 70.0,
+     "soi_min": 65.0
+    },
+    "2026-12": {
+     "mesh_ge_19_05": 14,
+     "mesh_nonnull": 15810,
+     "rows": 31184,
+     "soi_max": 94.0,
+     "soi_median": 71.0,
+     "soi_min": 65.0
+    }
+   },
+   "bytes": 76606680,
+   "correlations": {
+    "mesh_cape": {
+     "n": 15830,
+     "pearson": 0.139,
+     "spearman": 0.156
+    },
+    "mesh_shear": {
+     "n": 15830,
+     "pearson": 0.018,
+     "spearman": -0.0754
+    },
+    "mesh_vil": {
+     "n": 8211,
+     "pearson": 0.7864,
+     "spearman": 0.7514
+    },
+    "note": "descrittive, non validazione; coppie su righe con entrambi i valori non null",
+    "soi_cape": {
+     "n": 30467,
+     "pearson": 0.1619,
+     "spearman": 0.1564
+    },
+    "soi_mesh": {
+     "n": 15830,
+     "pearson": 0.1027,
+     "spearman": 0.0635
+    },
+    "soi_shear": {
+     "n": 30467,
+     "pearson": -0.0901,
+     "spearman": -0.0829
+    },
+    "soi_vil": {
+     "n": 8433,
+     "pearson": 0.092,
+     "spearman": 0.0139
+    }
+   },
+   "days": 29,
+   "environment": {
+    "fields": {
+     "cape_jkg": {
+      "max": 1180.0,
+      "mean": 53.699,
+      "median": 10.0,
+      "min": 0.0,
+      "n": 30467,
+      "p10": 0.0,
+      "p90": 170.0,
+      "p95": 250.0,
+      "p99": 450.0
+     },
+     "cin_jkg": {
+      "max": 114.0,
+      "mean": 2.966,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 30467,
+      "p10": 0.0,
+      "p90": 8.0,
+      "p95": 14.0,
+      "p99": 42.0
+     },
+     "lcl_m": {
+      "max": 1637.5,
+      "mean": 271.606,
+      "median": 237.5,
+      "min": 0.0,
+      "n": 30467,
+      "p10": 37.5,
+      "p90": 537.5,
+      "p95": 650.0,
+      "p99": 950.0
+     },
+     "shear_0_6_ms": {
+      "max": 50.07,
+      "mean": 17.289,
+      "median": 16.76,
+      "min": 0.32,
+      "n": 30467,
+      "p10": 8.66,
+      "p90": 26.6,
+      "p95": 29.91,
+      "p99": 38.42
+     },
+     "srh_0_3_m2s2": {
+      "max": 416.0,
+      "mean": 75.261,
+      "median": 65.3,
+      "min": -128.5,
+      "n": 30467,
+      "p10": 4.7,
+      "p90": 160.44,
+      "p95": 189.3,
+      "p99": 245.934
+     },
+     "wmaxshear_ms2": {
+      "max": 1212.891,
+      "mean": 98.82,
+      "median": 43.133,
+      "min": 0.0,
+      "n": 30467,
+      "p10": 0.0,
+      "p90": 275.976,
+      "p95": 364.412,
+      "p99": 591.157
+     }
+    },
+    "present": 31327
+   },
+   "files": 1,
+   "files_sha256_digest": "1d354f46f8d58eae76b3a4df5fdf077bb366ff901c89d703a23a39abd855258b",
+   "keys": {
+    "cell_id": 31327,
+    "environment": 31327,
+    "h0_km": 30295,
+    "h_minus20_km": 30295,
+    "lat": 31327,
+    "lon": 31327,
+    "mesh": 31327,
+    "ot": 31327,
+    "soi": 31327,
+    "ts": 31327,
+    "v_cold_40_km3": 30295,
+    "v_cold_45_km3": 30295,
+    "v_cold_null_reason": 30295,
+    "v_cold_trend_km3_min": 30295,
+    "version": 31327,
+    "vil_cold_kg_m2": 30295,
+    "vil_density": 31327
+   },
+   "mesh": {
+    "fraction_above_19_05_of_present": 0.00088,
+    "null": 15497,
+    "present": 15830,
+    "present_fraction": 0.5053,
+    "reference_thresholds_note": "soglie di riferimento ingegneristiche, NON applicate dal codice (MESH pubblicato senza soglia)",
+    "stats": {
+     "max": 48.001,
+     "mean": 0.414,
+     "median": 0.0,
+     "min": 0.0,
+     "n": 15830,
+     "p10": 0.0,
+     "p90": 0.933,
+     "p95": 2.429,
+     "p99": 8.478
+    },
+    "thresholds_mm": {
+     "19.05": 14,
+     "25.4": 7,
+     "31.75": 2,
+     "38.1": 1,
+     "45.8": 1,
+     "50.0": 0,
+     "6.35": 246
+    }
+   },
+   "ot": {
+    "false": 27173,
+    "present": 27200,
+    "soi_mean_when_false": 72.051,
+    "soi_mean_when_true": 69.148,
+    "true": 27
+   },
+   "path": "severe_predictions.jsonl",
+   "period": {
+    "first_ts": "2026-11-30T00:07:31Z",
+    "last_ts": "2026-12-28T10:17:48Z"
+   },
+   "rows": 31327,
+   "rows_bad": 0,
+   "sha256": "ef18fabad27c90e90e7b64f87543fcf72ba53690e3529bfc971a00f75db8bcab",
+   "soi": {
+    "max": 94.0,
+    "mean": 72.08,
+    "median": 71.0,
+    "min": 65.0,
+    "n": 31327,
+    "p10": 66.0,
+    "p90": 80.0,
+    "p95": 84.0,
+    "p99": 89.0
+   },
+   "soi_levels": {
+    "intense": 3587,
+    "organized": 0,
+    "strong": 27740,
+    "unorganized": 0
+   },
+   "v_cold_fields_present": 30295,
+   "versions": {
+    "0.3.0": 31327
+   },
+   "vil_density": {
+    "null": 22894,
+    "present": 8433,
+    "stats": {
+     "max": 7.394,
+     "mean": 0.691,
+     "median": 0.478,
+     "min": 0.0,
+     "n": 8433,
+     "p10": 0.132,
+     "p90": 1.454,
+     "p95": 1.931,
+     "p99": 3.904
+    }
+   }
+  },
+  "structures_collaudo": {
+   "components_v1": {
+    "core_morphology": {
+     "declared_weight": 0.1,
+     "max": 0.9868,
+     "mean": 0.8376,
+     "mean_contribution_points": 8.376,
+     "mean_contribution_share": 0.113,
+     "median": 0.8858,
+     "min": 0.2556,
+     "missing": 0,
+     "nonzero": 69,
+     "p10": 0.6739,
+     "p90": 0.9744,
+     "present": 69,
+     "zero": 0
+    },
+    "growth_sustained": {
+     "declared_weight": 0.2,
+     "max": 1.0,
+     "mean": 0.5958,
+     "mean_contribution_points": 11.915,
+     "mean_contribution_share": 0.1608,
+     "median": 0.5167,
+     "min": 0.1704,
+     "missing": 0,
+     "nonzero": 69,
+     "p10": 0.3296,
+     "p90": 0.9962,
+     "present": 69,
+     "zero": 0
+    },
+    "intensity_core": {
+     "declared_weight": 0.25,
+     "max": 0.7822,
+     "mean": 0.641,
+     "mean_contribution_points": 16.025,
+     "mean_contribution_share": 0.2162,
+     "median": 0.6668,
+     "min": 0.375,
+     "missing": 0,
+     "nonzero": 69,
+     "p10": 0.484,
+     "p90": 0.7561,
+     "present": 69,
+     "zero": 0
+    },
+    "organization": {
+     "declared_weight": 0.3,
+     "max": 0.91,
+     "mean": 0.7687,
+     "mean_contribution_points": 23.061,
+     "mean_contribution_share": 0.3111,
+     "median": 0.78,
+     "min": 0.56,
+     "missing": 0,
+     "nonzero": 69,
+     "p10": 0.66,
+     "p90": 0.87,
+     "present": 69,
+     "zero": 0
+    },
+    "persistence": {
+     "declared_weight": 0.15,
+     "max": 1.0,
+     "mean": 0.9855,
+     "mean_contribution_points": 14.783,
+     "mean_contribution_share": 0.1995,
+     "median": 1.0,
+     "min": 0.4,
+     "missing": 0,
+     "nonzero": 69,
+     "p10": 1.0,
+     "p90": 1.0,
+     "present": 69,
+     "zero": 0
+    }
+   },
+   "components_v2": {
+    "env": {
+     "declared_weight": 0.0,
+     "max_present": null,
+     "mean_present": null,
+     "median_present": null,
+     "min_present": null,
+     "missing": 69,
+     "nonzero": 0,
+     "p90_present": null,
+     "present": 0,
+     "zero_measured": 0
+    },
+    "hook": {
+     "declared_weight": 0.15,
+     "max_present": 31.8,
+     "mean_present": 0.461,
+     "median_present": 0.0,
+     "min_present": 0.0,
+     "missing": 0,
+     "nonzero": 1,
+     "p90_present": 0.0,
+     "present": 69,
+     "zero_measured": 68
+    },
+    "lightning": {
+     "declared_weight": 0.03,
+     "max_present": null,
+     "mean_present": null,
+     "median_present": null,
+     "min_present": null,
+     "missing": 69,
+     "nonzero": 0,
+     "p90_present": null,
+     "present": 0,
+     "zero_measured": 0
+    },
+    "ot": {
+     "declared_weight": 0.04,
+     "max_present": 0.0,
+     "mean_present": 0.0,
+     "median_present": 0.0,
+     "min_present": 0.0,
+     "missing": 41,
+     "nonzero": 0,
+     "p90_present": 0.0,
+     "present": 28,
+     "zero_measured": 28
+    },
+    "structure": {
+     "declared_weight": 0.1,
+     "max_present": 100.0,
+     "mean_present": 52.712,
+     "median_present": 49.3,
+     "min_present": 0.0,
+     "missing": 0,
+     "nonzero": 67,
+     "p90_present": 88.34,
+     "present": 69,
+     "zero_measured": 2
+    }
+   },
+   "env_weight_correction_effect": {
+    "level_changes": 0,
+    "max_abs_delta_pts": 0.0,
+    "mean_delta_pts": null,
+    "note": "soi_v2 ricalcolato con env=0.00 (DEFAULT_WEIGHTS) vs soi_v2 registrato",
+    "records_changed": 0,
+    "records_compared": 0,
+    "records_with_env_present": 0
+   },
+   "files_distinct": 6,
+   "files_duplicates_skipped": 0,
+   "files_sha256_digest": "1941f9d3e4b455a69f720545811bff2cbe18325866700832e6db0120ec904dfa",
+   "files_with_records": 6,
+   "files_without_records": 0,
+   "generated_at_first": "2026-05-28T15:00:00Z",
+   "generated_at_last": "2026-10-11T23:55:00Z",
+   "leave_one_out": {
+    "core_morphology": {
+     "level_changes": 12,
+     "max_abs_delta_pts": 5.0,
+     "mean_abs_delta_pts": 1.696,
+     "mean_delta_pts": -1.116,
+     "n": 69,
+     "note": "SOI ricalcolato senza il componente (pesi rinormalizzati) meno SOI registrato"
+    },
+    "growth_sustained": {
+     "level_changes": 29,
+     "max_abs_delta_pts": 12.0,
+     "mean_abs_delta_pts": 5.797,
+     "mean_delta_pts": 3.652,
+     "n": 69,
+     "note": "SOI ricalcolato senza il componente (pesi rinormalizzati) meno SOI registrato"
+    },
+    "intensity_core": {
+     "level_changes": 17,
+     "max_abs_delta_pts": 13.0,
+     "mean_abs_delta_pts": 3.884,
+     "mean_delta_pts": 3.42,
+     "n": 69,
+     "note": "SOI ricalcolato senza il componente (pesi rinormalizzati) meno SOI registrato"
+    },
+    "organization": {
+     "level_changes": 13,
+     "max_abs_delta_pts": 7.0,
+     "mean_abs_delta_pts": 2.812,
+     "mean_delta_pts": -1.101,
+     "n": 69,
+     "note": "SOI ricalcolato senza il componente (pesi rinormalizzati) meno SOI registrato"
+    },
+    "persistence": {
+     "level_changes": 24,
+     "max_abs_delta_pts": 7.0,
+     "mean_abs_delta_pts": 4.391,
+     "mean_delta_pts": -4.246,
+     "n": 69,
+     "note": "SOI ricalcolato senza il componente (pesi rinormalizzati) meno SOI registrato"
+    }
+   },
+   "mesh_in_structures": {
+    "null_reasons": {
+     "thermal_levels_missing": 69
+    },
+    "records_total": 69,
+    "value_stats": {
+     "max": null,
+     "mean": null,
+     "median": null,
+     "min": null,
+     "n": 0,
+     "p10": null,
+     "p90": null,
+     "p95": null,
+     "p99": null
+    },
+    "values_null": 69,
+    "values_present": 0,
+    "vil_density_null_reasons": {},
+    "vil_density_present": 69,
+    "vil_density_stats": {
+     "max": 6.033,
+     "mean": 2.177,
+     "median": 1.876,
+     "min": 0.107,
+     "n": 69,
+     "p10": 0.316,
+     "p90": 4.338,
+     "p95": 4.575,
+     "p99": 5.562
+    }
+   },
+   "n_records_with_components": 69,
+   "period": [
+    "2026-05-28T15:00:00Z",
+    "2026-10-11T23:55:00Z"
+   ],
+   "reconstruction": {
+    "max_abs_mismatch_pts": 0,
+    "n_compared": 69,
+    "n_mismatch": 0,
+    "note": "SOI registrato vs 100*sum(peso*componente) sui 5 componenti"
+   },
+   "records": 69,
+   "soi": {
+    "levels": {
+     "intense": 13,
+     "organized": 0,
+     "strong": 56,
+     "unorganized": 0
+    },
+    "max": 88.0,
+    "mean": 74.116,
+    "median": 75.0,
+    "min": 65.0,
+    "n": 69,
+    "p10": 65.8,
+    "p90": 82.2,
+    "p95": 84.6,
+    "p99": 86.64
+   },
+   "soi_v2": {
+    "delta_vs_soi": {
+     "max": -5.0,
+     "mean": -16.58,
+     "min": -24.0,
+     "n": 69,
+     "note": "soi_v2 - soi; indici con bande diverse (50/65/80 vs 50/70/85), non comparabili"
+    },
+    "levels": {
+     "intense": 0,
+     "organized": 60,
+     "strong": 0,
+     "unorganized": 9
+    },
+    "max": 69.0,
+    "mean": 57.536,
+    "median": 58.0,
+    "min": 44.0,
+    "n": 69,
+    "p10": 49.0,
+    "p90": 65.0,
+    "p95": 66.6,
+    "p99": 68.32
+   },
+   "soi_v2_detail_observed": {
+    "components_missing_counts": {},
+    "mean_env_weight_when_present": null,
+    "records_with_detail": 0,
+    "records_with_env_weight_gt0": 0,
+    "sum_present_weights_counts": {}
+   },
+   "tracking_quality": {
+    "cell_count_buckets": {},
+    "confidence_counts": {
+     "high": 68,
+     "medium": 1
+    },
+    "motion_null_reason_counts": {},
+    "motion_reliable": {
+     "false": 0,
+     "missing": 69,
+     "true": 0
+    },
+    "n_points": {
+     "max": 6.0,
+     "mean": 5.88,
+     "median": 6.0,
+     "min": 2.0,
+     "n": 69,
+     "p10": 6.0,
+     "p90": 6.0,
+     "p95": 6.0,
+     "p99": 6.0
+    },
+    "track_coherent": {
+     "false": 0,
+     "missing": 69,
+     "true": 0
+    }
+   }
+  },
+  "structures_snapshots": {
+   "components_v1": {
+    "core_morphology": {
+     "declared_weight": 0.1,
+     "max": 1.0,
+     "mean": 0.7926,
+     "mean_contribution_points": 7.926,
+     "mean_contribution_share": 0.1091,
+     "median": 0.8557,
+     "min": 0.0234,
+     "missing": 0,
+     "nonzero": 1100,
+     "p10": 0.5432,
+     "p90": 0.9643,
+     "present": 1100,
+     "zero": 0
+    },
+    "growth_sustained": {
+     "declared_weight": 0.2,
+     "max": 1.0,
+     "mean": 0.5707,
+     "mean_contribution_points": 11.414,
+     "mean_contribution_share": 0.1571,
+     "median": 0.4677,
+     "min": 0.1704,
+     "missing": 0,
+     "nonzero": 1100,
+     "p10": 0.3727,
+     "p90": 1.0,
+     "present": 1100,
+     "zero": 0
+    },
+    "intensity_core": {
+     "declared_weight": 0.25,
+     "max": 0.9955,
+     "mean": 0.6512,
+     "mean_contribution_points": 16.28,
+     "mean_contribution_share": 0.2241,
+     "median": 0.6698,
+     "min": 0.3567,
+     "missing": 0,
+     "nonzero": 1100,
+     "p10": 0.4815,
+     "p90": 0.7879,
+     "present": 1100,
+     "zero": 0
+    },
+    "organization": {
+     "declared_weight": 0.3,
+     "max": 0.94,
+     "mean": 0.7648,
+     "mean_contribution_points": 22.944,
+     "mean_contribution_share": 0.3159,
+     "median": 0.77,
+     "min": 0.56,
+     "missing": 0,
+     "nonzero": 1100,
+     "p10": 0.67,
+     "p90": 0.86,
+     "present": 1100,
+     "zero": 0
+    },
+    "persistence": {
+     "declared_weight": 0.15,
+     "max": 1.0,
+     "mean": 0.9367,
+     "mean_contribution_points": 14.051,
+     "mean_contribution_share": 0.1934,
+     "median": 1.0,
+     "min": 0.4,
+     "missing": 0,
+     "nonzero": 1100,
+     "p10": 0.8,
+     "p90": 1.0,
+     "present": 1100,
+     "zero": 0
+    }
+   },
+   "components_v2": {
+    "env": {
+     "declared_weight": 0.0,
+     "max_present": 99.9,
+     "mean_present": 12.806,
+     "median_present": 3.4,
+     "min_present": 0.0,
+     "missing": 467,
+     "nonzero": 417,
+     "p90_present": 43.48,
+     "present": 633,
+     "zero_measured": 216
+    },
+    "hook": {
+     "declared_weight": 0.15,
+     "max_present": 73.5,
+     "mean_present": 0.34,
+     "median_present": 0.0,
+     "min_present": 0.0,
+     "missing": 10,
+     "nonzero": 9,
+     "p90_present": 0.0,
+     "present": 1090,
+     "zero_measured": 1081
+    },
+    "lightning": {
+     "declared_weight": 0.03,
+     "max_present": null,
+     "mean_present": null,
+     "median_present": null,
+     "min_present": null,
+     "missing": 1100,
+     "nonzero": 0,
+     "p90_present": null,
+     "present": 0,
+     "zero_measured": 0
+    },
+    "ot": {
+     "declared_weight": 0.04,
+     "max_present": 0.0,
+     "mean_present": 0.0,
+     "median_present": 0.0,
+     "min_present": 0.0,
+     "missing": 356,
+     "nonzero": 0,
+     "p90_present": 0.0,
+     "present": 744,
+     "zero_measured": 744
+    },
+    "structure": {
+     "declared_weight": 0.1,
+     "max_present": 100.0,
+     "mean_present": 17.109,
+     "median_present": 0.0,
+     "min_present": 0.0,
+     "missing": 8,
+     "nonzero": 476,
+     "p90_present": 65.0,
+     "present": 1092,
+     "zero_measured": 616
+    }
+   },
+   "env_weight_correction_effect": {
+    "level_changes": 100,
+    "max_abs_delta_pts": 5.0,
+    "mean_delta_pts": 1.7852,
+    "note": "soi_v2 ricalcolato con env=0.00 (DEFAULT_WEIGHTS) vs soi_v2 registrato",
+    "records_changed": 514,
+    "records_compared": 894,
+    "records_with_env_present": 633
+   },
+   "files_distinct": 170,
+   "files_duplicates_skipped": 154,
+   "files_sha256_digest": "3635b774484b8f28aa2bd517195d12a8355a2190de926244bbdb6f007d306951",
+   "files_with_records": 135,
+   "files_without_records": 35,
+   "generated_at_first": "2026-05-11T09:30:00Z",
+   "generated_at_last": "2026-12-30T00:07:05Z",
+   "leave_one_out": {
+    "core_morphology": {
+     "level_changes": 156,
+     "max_abs_delta_pts": 7.0,
+     "mean_abs_delta_pts": 1.76,
+     "mean_delta_pts": -0.755,
+     "n": 1100,
+     "note": "SOI ricalcolato senza il componente (pesi rinormalizzati) meno SOI registrato"
+    },
+    "growth_sustained": {
+     "level_changes": 323,
+     "max_abs_delta_pts": 12.0,
+     "mean_abs_delta_pts": 5.92,
+     "mean_delta_pts": 3.867,
+     "n": 1100,
+     "note": "SOI ricalcolato senza il componente (pesi rinormalizzati) meno SOI registrato"
+    },
+    "intensity_core": {
+     "level_changes": 191,
+     "max_abs_delta_pts": 13.0,
+     "mean_abs_delta_pts": 3.412,
+     "mean_delta_pts": 2.474,
+     "n": 1100,
+     "note": "SOI ricalcolato senza il componente (pesi rinormalizzati) meno SOI registrato"
+    },
+    "organization": {
+     "level_changes": 201,
+     "max_abs_delta_pts": 7.0,
+     "mean_abs_delta_pts": 2.563,
+     "mean_delta_pts": -1.679,
+     "n": 1100,
+     "note": "SOI ricalcolato senza il componente (pesi rinormalizzati) meno SOI registrato"
+    },
+    "persistence": {
+     "level_changes": 369,
+     "max_abs_delta_pts": 7.0,
+     "mean_abs_delta_pts": 4.127,
+     "mean_delta_pts": -3.735,
+     "n": 1100,
+     "note": "SOI ricalcolato senza il componente (pesi rinormalizzati) meno SOI registrato"
+    }
+   },
+   "mesh_in_structures": {
+    "null_reasons": {
+     "cappi_levels<4": 183,
+     "no_cappi_coverage_in_window": 115,
+     "no_hail_block": 8,
+     "pixel_coverage_below_4_levels": 46,
+     "thermal_levels_missing": 426
+    },
+    "records_total": 1100,
+    "value_stats": {
+     "max": 25.4,
+     "mean": 0.555,
+     "median": 0.0,
+     "min": 0.0,
+     "n": 322,
+     "p10": 0.0,
+     "p90": 0.857,
+     "p95": 3.395,
+     "p99": 10.517
+    },
+    "values_null": 778,
+    "values_present": 322,
+    "vil_density_null_reasons": {
+     "no_valid_vil_or_echo_top": 502
+    },
+    "vil_density_present": 590,
+    "vil_density_stats": {
+     "max": 6.033,
+     "mean": 1.496,
+     "median": 1.205,
+     "min": 0.052,
+     "n": 590,
+     "p10": 0.183,
+     "p90": 3.442,
+     "p95": 4.469,
+     "p99": 4.674
+    }
+   },
+   "n_records_with_components": 1100,
+   "period": [
+    "2026-05-11T09:30:00Z",
+    "2026-12-30T00:07:05Z"
+   ],
+   "reconstruction": {
+    "max_abs_mismatch_pts": 0,
+    "n_compared": 1100,
+    "n_mismatch": 0,
+    "note": "SOI registrato vs 100*sum(peso*componente) sui 5 componenti"
+   },
+   "records": 1100,
+   "soi": {
+    "levels": {
+     "intense": 134,
+     "organized": 0,
+     "strong": 966,
+     "unorganized": 0
+    },
+    "max": 92.0,
+    "mean": 72.642,
+    "median": 72.0,
+    "min": 65.0,
+    "n": 1100,
+    "p10": 66.0,
+    "p90": 80.0,
+    "p95": 83.0,
+    "p99": 90.01
+   },
+   "soi_v2": {
+    "delta_vs_soi": {
+     "max": -5.0,
+     "mean": -22.599,
+     "min": -35.0,
+     "n": 1092,
+     "note": "soi_v2 - soi; indici con bande diverse (50/65/80 vs 50/70/85), non comparabili"
+    },
+    "levels": {
+     "intense": 0,
+     "organized": 487,
+     "strong": 1,
+     "unorganized": 604
+    },
+    "max": 72.0,
+    "mean": 50.06,
+    "median": 48.0,
+    "min": 40.0,
+    "n": 1092,
+    "p10": 42.0,
+    "p90": 60.0,
+    "p95": 64.0,
+    "p99": 68.0
+   },
+   "soi_v2_detail_observed": {
+    "components_missing_counts": {
+     "env": 357,
+     "lightning": 894,
+     "ot": 279
+    },
+    "mean_env_weight_when_present": 0.082507,
+    "records_with_detail": 894,
+    "records_with_env_weight_gt0": 537,
+    "sum_present_weights_counts": {
+     "0.85": 274,
+     "0.89": 83,
+     "0.93": 5,
+     "0.97": 532
+    }
+   },
+   "tracking_quality": {
+    "cell_count_buckets": {
+     "1": 517,
+     "2-3": 301,
+     ">=4": 184
+    },
+    "confidence_counts": {
+     "high": 1071,
+     "medium": 29
+    },
+    "motion_null_reason_counts": {
+     "fit_not_used": 39,
+     "track_not_coherent": 76
+    },
+    "motion_reliable": {
+     "false": 115,
+     "missing": 109,
+     "true": 876
+    },
+    "n_points": {
+     "max": 19.0,
+     "mean": 6.36,
+     "median": 6.0,
+     "min": 2.0,
+     "n": 1100,
+     "p10": 4.0,
+     "p90": 10.0,
+     "p95": 14.0,
+     "p99": 19.0
+    },
+    "track_coherent": {
+     "false": 82,
+     "missing": 98,
+     "true": 920
+    }
+   }
+  }
+ },
+ "mesh_matching": {
+  "descriptive_cooccurrence_only": {
+   "labels_with_matched_prediction_nearest_km_median": 7.49,
+   "matched_labels_any_prediction": 6,
+   "matched_labels_any_prediction_mesh_ge_threshold": 0,
+   "matched_labels_by_type": {
+    "thunderstorm": 6
+   },
+   "matched_labels_mesh_ge_by_type": {},
+   "note": "co-occorrenza descrittiva con etichette NON-grandine; NON e' POD/FAR (nessun negativo campionato, nessuna etichetta grandine nel periodo)",
+   "prediction_rows_mesh_ge_threshold": 30,
+   "prediction_rows_mesh_ge_threshold_with_label": 0
+  },
+  "hail_labels_in_window": 0,
+  "hail_matches": null,
+  "hail_matches_mesh_ge_threshold": null,
+  "labels_in_prediction_window": 107,
+  "labels_in_window_by_type": {
+   "severe_wind": 16,
+   "thunderstorm": 91
+  },
+  "labels_total_truth": 44382,
+  "mesh_threshold_mm": 19.05,
+  "predictions_window": {
+   "first_ts": "2026-10-23T21:21:40Z",
+   "last_ts": "2026-12-28T10:17:48Z"
+  },
+  "radius_km": 10.0,
+  "reason": "no_hail_labels_in_prediction_window",
+  "status": "BLOCCATO DA DATI MANCANTI",
+  "window_min": 60.0
+ },
+ "mesh_matching_branch_labels": {
+  "descriptive_cooccurrence_only": {
+   "labels_with_matched_prediction_nearest_km_median": null,
+   "matched_labels_any_prediction": 0,
+   "matched_labels_any_prediction_mesh_ge_threshold": 0,
+   "matched_labels_by_type": {},
+   "matched_labels_mesh_ge_by_type": {},
+   "note": "co-occorrenza descrittiva con etichette NON-grandine; NON e' POD/FAR (nessun negativo campionato, nessuna etichetta grandine nel periodo)",
+   "prediction_rows_mesh_ge_threshold": 30,
+   "prediction_rows_mesh_ge_threshold_with_label": 0
+  },
+  "hail_labels_in_window": 0,
+  "hail_matches": null,
+  "hail_matches_mesh_ge_threshold": null,
+  "labels_in_prediction_window": 0,
+  "labels_in_window_by_type": {},
+  "labels_total_truth": 42212,
+  "mesh_threshold_mm": 19.05,
+  "predictions_window": {
+   "first_ts": "2026-10-23T21:21:40Z",
+   "last_ts": "2026-12-28T10:17:48Z"
+  },
+  "radius_km": 10.0,
+  "reason": "no_hail_labels_in_prediction_window",
+  "status": "BLOCCATO DA DATI MANCANTI",
+  "window_min": 60.0
+ },
+ "power": {
+  "n_required": 60,
+  "pod": 0.8,
+  "target_half_width": 0.1,
+  "wilson": [
+   0.6822,
+   0.8817
+  ],
+  "z": 1.959963984540054
+ },
+ "schema": "meteorisk.soi_mesh_audit/1",
+ "status_14": {
+  "matching": {
+   "collaudo_records": 69,
+   "hail_labels_in_window": 0,
+   "labels_branch_truth_hail": 309,
+   "labels_extended_truth_hail": 339,
+   "labels_in_window": 107,
+   "snapshot_records": 1100
+  },
+  "mesh_implementation": "VERIFICATA (formula Witt eq.1-3,6; gate e unita' coerenti)",
+  "mesh_proxy_only": true,
+  "mesh_validation_italy": "BLOCCATO DA DATI MANCANTI",
+  "mesh_validation_reason": [
+   "0 etichette di grandine nel periodo dell'archivio previsioni (ultima grandine METAR QC A/B: 2026-10-11T23:50:00Z)"
+  ],
+  "soi_calibration_reason": "0 etichette allineate a livello di struttura; solo 6 eventi di collaudo (5 hit/1 miss) e un registro previsioni privo di componenti; n=60 richiesto per POD +-0.10 (Wilson 95%)",
+  "soi_calibration_weights": "BLOCCATO DA DATI MANCANTI",
+  "soi_mesh_joint_validation": "BLOCCATO DA DATI MANCANTI",
+  "soi_v1": "MANTENUTO - pesi invariati (nessuna calibrazione possibile: dati insufficienti)",
+  "soi_v2_env_weight": "CORRETTO (coerenza, non calibrazione): config env 0.08 -> 0.00 come DEFAULT_WEIGHTS e test dal 2026-11-21",
+  "soi_v3": "NON IMPLEMENTATO (nessuna prova per cambiare i pesi; SOI v1 conservato)"
+ },
+ "tool_version": "1.1.0"
+}

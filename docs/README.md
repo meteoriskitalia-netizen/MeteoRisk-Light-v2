@@ -26,3 +26,7 @@ riga) del file stesso; i file non vengono modificati.
 - INDEX_VALIDATION_REPORT.md — Validazione preliminare misurata e cosa manca per validare (Intervento 3, §1.6)
 - NOWCAST_ARCHIVE_SPEC.md — Specifica dell'archivio previsioni+osservazioni a pari validità del nowcast (Intervento 4, §2.2)
 - NOWCAST_PERFORMANCE.json — Metriche storiche del nowcasting calcolate dal ledger (Intervento 4, §2; JSON)
+- SOI_CALIBRATION.md — Calibrazione SOI: componenti, pesi, disponibilita', sensibilita', limiti (Intervento 5, §3.1)
+- MESH_VALIDATION.md — Validazione MESH: implementazione Witt 1998, etichette, matching, limiti (Intervento 5, §3.2)
+- SOI_MESH_COMPARISON.md — Confronto SOI↔MESH: correlazioni, doppio conteggio, coesistenza (Intervento 5, §3)
+- SOI_MESH_AUDIT.json — Audit SOI/MESH macchina-leggibile (Intervento 5, §3; JSON)

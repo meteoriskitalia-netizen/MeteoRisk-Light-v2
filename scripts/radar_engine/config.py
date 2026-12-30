@@ -890,11 +890,17 @@ CONFIG = {
             # 2026-11-12: un 0.0 FINITO e' un valore MISURATO e conta con il
             # suo peso (non viene escluso). NaN/inf/non numerici sono ASSENTI
             # (prima diventavano 0.0 e contavano: dato mancante -> zero finto).
+            # 2026-12-30 (intervento 5, sez. 3): questo blocco e' passato a
+            # main.py via `weights=` e DEVE combaciare con
+            # aggregate.DEFAULT_WEIGHTS. Il peso `env` era rimasto 0.08 qui
+            # mentre DEFAULT_WEIGHTS (e il test test_soi_v2_env_removed.py)
+            # lo avevano portato a 0.00 il 2026-11-21: la produzione pesava
+            # ancora env. Allineato a 0.00 (coerenza, non calibrazione).
             "weights": {
                 "base": 0.60,          # SOI Fase 1 (convective_structure) — base
                 "hook": 0.15,
                 "structure": 0.10,
-                "env": 0.08,
+                "env": 0.00,
                 "ot": 0.04,
                 "lightning": 0.03,
             },
