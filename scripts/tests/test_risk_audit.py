@@ -235,7 +235,9 @@ def test_static_checks_reali():
     w = static["wording"]
     assert w["disclaimer_esposizione_vulnerabilita_effetti_esclusi"] == 1
     assert w["disclaimer_non_e_stima_di_rischio"] == 1
-    assert w["stringa_fenomeno_dominante"] == 0
+    # 1.3.2.29 G8: "FENOMENO DOMINANTE" e' intenzionale (definizione in Fonti,
+    # titolo del badge rischi con data-phenomenon, e 1 riga di changelog).
+    assert w["stringa_fenomeno_dominante"] == 3
     assert w["esposizione_maiuscolo"] == 0 and w["vulnerabilita_maiuscolo"] == 0
     assert w["nota_verde_non_allerta_ufficiale"] == 1
     assert w["nota_soglie_ingegneristiche_non_validate_mediterraneo"] >= 1

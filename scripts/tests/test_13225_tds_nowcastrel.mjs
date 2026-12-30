@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.30 (BUILD 293) - DUE INTERVENTI CLIENT.
+// TEST 1.3.2.31 (BUILD 294) - DUE INTERVENTI CLIENT.
 // A) Scheda 3 giorni compatta:
 //    - markup: una riga #tds-source-note + <details id="tds-help"> chiuso di
 //      default con summary "?" aria-label "Note e fonti"; CAPE, provenienza
@@ -20,7 +20,7 @@
 //      limiti (dal file) e definizioni;
 //    - null -> n.d. mai 0 (0 legittimo -> 0,000), righe mancanti -> n.d.;
 //    - fallback dichiarato su fetch fallita / schema errato, cache e force.
-// C) Release attiva 1.3.2.30 BUILD 293.
+// C) Release attiva 1.3.2.31 BUILD 294.
 'use strict';
 
 import fs from 'fs';
@@ -379,27 +379,27 @@ function parseRows(html) {
     /non disponibile: schema non riconosciuto\. Nessun valore mostrato\./.test(elSchema.innerHTML) && !/<table/.test(elSchema.innerHTML));
 }
 
-// ============ C. RELEASE 1.3.2.30 BUILD 293 ============
-console.log('\nC. RELEASE 1.3.2.30 (BUILD 293)');
+// ============ C. RELEASE 1.3.2.31 BUILD 294 ============
+console.log('\nC. RELEASE 1.3.2.31 (BUILD 294)');
 {
   const APP_VER = appVersion();
   const APP_FILE = appHtmlName();
-  ok('C1: versione attiva 1.3.2.30 BUILD 293 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog)',
-    APP_VER === '1.3.2.30' && APP_FILE === 'mri-light-1.3.2.30.html' &&
-    src.includes("const APP_VERSION = '1.3.2.30';") &&
+  ok('C1: versione attiva 1.3.2.31 BUILD 294 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog)',
+    APP_VER === '1.3.2.31' && APP_FILE === 'mri-light-1.3.2.31.html' &&
+    src.includes("const APP_VERSION = '1.3.2.31';") &&
     src.includes("const APP_RELEASE_DATE = '2026-12-30';") &&
-    /^VERSION=1\.3\.2\.30\nBUILD=293\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.30\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.30\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=293\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.30 BUILD=293/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.30', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.30, BUILD 293\): MOBILE P0\/P1/.test(src) &&
+    /^VERSION=1\.3\.2\.31\nBUILD=294\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.31\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.31\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=294\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.31 BUILD=294/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.31', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.31, BUILD 294\): DESKTOP COME 1\.3\.2\.27/.test(src) &&
     /tds-help/.test(src) && /Verifica operativa del nowcast/.test(src) && /nowcast_reliability_live\.json/.test(src));
-  ok('C2: sw.js CACHE_NAME = mri-1.3.2.30; mri-light-1.3.2.29.html rimosso; 1.3.2.30 presente; storico 1.3.2.29 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.30';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.29';") &&
-    !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.29.html')) &&
-    fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.30.html')) &&
-    /VERSION=1\.3\.2\.29\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=292/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.29', date: '2026-12-30', changes: \[/.test(src));
-  ok('C3: APP_CHANGELOG 1.3.2.30 conserva lo storico 1.3.2.29 e il file HTML apre senza BOM/CR',
+  ok('C2: sw.js CACHE_NAME = mri-1.3.2.31; mri-light-1.3.2.30.html rimosso; 1.3.2.31 presente; storico 1.3.2.30 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.31';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.30';") &&
+    !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.30.html')) &&
+    fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.31.html')) &&
+    /VERSION=1\.3\.2\.30\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=293/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.30', date: '2026-12-30', changes: \[/.test(src));
+  ok('C3: APP_CHANGELOG 1.3.2.31 conserva lo storico 1.3.2.30 e il file HTML apre senza BOM/CR',
     !fs.readFileSync(HTML_PATH, 'utf8').startsWith('\uFEFF') &&
     !fs.readFileSync(HTML_PATH, 'utf8').includes('\r'));
 }

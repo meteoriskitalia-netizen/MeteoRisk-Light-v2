@@ -341,7 +341,7 @@ const CM = 0; // placeholder per evitare variabili non usate
     if (_cs >= 0 && /^\s*\];\s*$/.test(_ls[_i])) { _ce = _i; break; }
   }
   const activeSrc = _ls.slice(0, _cs).concat(_ls.slice(_ce + 1)).join('\n');
-  ok('A15 (1.3.2.29): markup Aree dichiara macro-aree amministrative non pesate + title con estremi su tutti i punti dell\'area; #italia-synth-disclaimer rimosso (markup/runtime/CSS); zero "soglia Lieve/Moderato/Forte/Estremo" (codice attivo) e zero riferimento morto #italia-synth-sentence',
+  ok('A15 (1.3.2.30): markup Aree dichiara macro-aree amministrative non pesate + title con estremi su tutti i punti dell\'area; #italia-synth-disclaimer rimosso (markup/runtime/CSS); zero "soglia Lieve/Moderato/Forte/Estremo" (codice attivo) e zero riferimento morto #italia-synth-sentence',
     !/italia-synth-disclaimer/.test(activeSrc) && !/is-disclaimer/.test(activeSrc) && !/nonWeightedNote/.test(activeSrc) && !/non meteo-climatiche e non pesate/.test(activeSrc) &&
     /macro-aree amministrative \(non pesate\)/.test(activeSrc) &&
     /badge\.textContent = '6 macro-aree amministrative \(non pesate\)/.test(activeSrc) &&
@@ -358,7 +358,7 @@ const CM = 0; // placeholder per evitare variabili non usate
   const ctx = { Intl: Intl };
   vm.runInNewContext(pureBlock('//#pure# BEGIN dayMapping', '//#pure# END dayMapping') + '\n' + [
     'proRomeNowParts', 'proHourlyLen', 'proHourlyNowIndex', 'proHourlyDateKey', 'proHourlyDateLabel',
-    'proHourlyWindowFor', 'proHourlyChartLabels', 'proFmtNum', 'proHourlyStripBuild',
+    'proHourlyIntervalLabel', 'proHourlyWindowFor', 'proHourlyChartLabels', 'proFmtNum', 'proHourlyStripBuild',
   ].map(grab).join('\n'), ctx);
   const now = new Date('2026-12-28T10:30:00Z'); // 11:30 Europe/Rome (CET)
   const np = ctx.proRomeNowParts(now);
@@ -366,21 +366,21 @@ const CM = 0; // placeholder per evitare variabili non usate
     np.date === '2026-12-28' && np.hour === 11 && np.minute === 30 && np.hourLabel === '11:30', JSON.stringify(np));
   ok('H2: indice ora corrente nel dataset day0 28/12 len72 = 11', ctx.proHourlyNowIndex('2026-12-28', 72, now) === 11);
   let w = ctx.proHourlyWindowFor('2026-12-28', 72, 0, 24, now);
-  ok('H3: giorno 0, 24h -> da adesso (start=11, 24 ore, anchor now, nowIdx=11)',
-    w.start === 11 && w.end === 35 && w.indices.length === 24 && w.anchor === 'now' && w.nowIdx === 11 && !w.truncated,
+  ok('H3: giorno 0, 24h -> da adesso: prima finestra aperta idx 12 (11-12), 24 ore, anchor now, nowIdx=11',
+    w.start === 12 && w.end === 36 && w.indices.length === 24 && w.anchor === 'now' && w.nowIdx === 11 && !w.truncated,
     JSON.stringify({ s: w.start, e: w.end, a: w.anchor, t: w.truncated }));
   w = ctx.proHourlyWindowFor('2026-12-28', 72, 0, 48, now);
-  ok('H4: giorno 0, 48h -> start=11, end=59, 48 ore (attraversa la mezzanotte)', w.start === 11 && w.end === 59 && w.indices.length === 48 && w.anchor === 'now');
+  ok('H4: giorno 0, 48h -> start=12, end=60, 48 ore (attraversa la mezzanotte)', w.start === 12 && w.end === 60 && w.indices.length === 48 && w.anchor === 'now');
   w = ctx.proHourlyWindowFor('2026-12-28', 72, 0, 72, now);
-  ok('H5: giorno 0, 72h -> troncata a fine serie: 61 ore reali (11..71), truncated=true, nessuna ora inventata',
-    w.start === 11 && w.end === 72 && w.indices.length === 61 && w.truncated === true, JSON.stringify({ s: w.start, e: w.end, n: w.indices.length, tr: w.truncated }));
+  ok('H5: giorno 0, 72h -> troncata a fine serie: 60 ore reali (12..71), truncated=true, nessuna ora inventata',
+    w.start === 12 && w.end === 72 && w.indices.length === 60 && w.truncated === true, JSON.stringify({ s: w.start, e: w.end, n: w.indices.length, tr: w.truncated }));
   w = ctx.proHourlyWindowFor('2026-12-28', 72, 1, 24, now);
   ok('H6: giorno 1 (Domani) -> parte da 00:00 (start=24), anchor day, nessuna riga adesso', w.start === 24 && w.end === 48 && w.anchor === 'day' && w.indices.length === 24);
   w = ctx.proHourlyWindowFor('2026-12-28', 72, 2, 24, now);
   ok('H7: giorno 2 (Dopodomani) -> start=48, 24 ore fino a 72', w.start === 48 && w.end === 72 && w.anchor === 'day' && w.indices.length === 24);
   w = ctx.proHourlyWindowFor('2026-12-27', 72, 0, 24, now);
-  ok('H8: dataset vecchio (day0=ieri): giorno 0 non e\' oggi -> anchor day start=0; giorno 1 (oggi) -> anchor now idx=35',
-    w.start === 0 && w.anchor === 'day' && ctx.proHourlyWindowFor('2026-12-27', 72, 1, 24, now).start === 35 &&
+  ok('H8: dataset vecchio (day0=ieri): giorno 0 non e\' oggi -> anchor day start=0; giorno 1 (oggi) -> anchor now idx=36 (prima finestra aperta)',
+    w.start === 0 && w.anchor === 'day' && ctx.proHourlyWindowFor('2026-12-27', 72, 1, 24, now).start === 36 &&
     ctx.proHourlyWindowFor('2026-12-27', 72, 1, 24, now).anchor === 'now');
   const labels = ctx.proHourlyChartLabels('2026-12-28', 11, 15);
   ok('H9: etichette grafico: prima ora "28/12 11:00", mezzanotte "29/12 00:00", poi "01:00"',
@@ -393,22 +393,22 @@ const CM = 0; // placeholder per evitare variabili non usate
     windspeed_10m: Array.from({ length: 72 }, () => 12),
   };
   let sb = ctx.proHourlyStripBuild(hourly, '2026-12-28', 0, 24, now);
-  ok('H10: striscia giorno 0 24h: 24 celle, prima cella "is-now" con tag adesso e data 28/12',
-    sb.cells === 24 && /hourly-cell is-now" data-hour-idx="11"/.test(sb.html) && /<span class="now-tag">adesso<\/span>/.test(sb.html) &&
-    /hourly-date">28\/12</.test(sb.html) && /hourly-hh">11:00</.test(sb.html), sb.html.slice(0, 300));
-  ok('H11: cambio data gg/mm dentro la finestra: 29/12 alla mezzanotte (indice 24)',
+  ok('H10: striscia giorno 0 24h: 24 celle, prima cella is-now idx 12 con tag adesso, data 28/12, intervallo pioggia 11-12',
+    sb.cells === 24 && /hourly-cell is-now" data-hour-idx="12"/.test(sb.html) && /<span class="now-tag">adesso<\/span>/.test(sb.html) &&
+    /hourly-date">28\/12</.test(sb.html) && /hourly-hh">11\u201312</.test(sb.html) && !/hourly-cell is-now" data-hour-idx="11"/.test(sb.html), sb.html.slice(0, 300));
+  ok('H11: cambio data gg/mm dentro la finestra: 29/12 all indice 24 (intervallo 23-24) e 00-01 all indice 25',
     /hourly-date">29\/12</.test(sb.html) && /hourly-date">28\/12</.test(sb.html) &&
-    /hourly-cell" data-hour-idx="24"/.test(sb.html) && /hourly-hh">00:00</.test(sb.html));
-  ok('H12: caption "Da adesso (11:30 Europe/Roma) · 24 ore"', sb.caption === 'Da adesso (11:30 Europe/Roma) · 24 ore', sb.caption);
+    /data-hour-idx="24"[^>]*>[\s\S]*?hourly-hh">23\u201324/.test(sb.html) && /data-hour-idx="25"[^>]*>[\s\S]*?hourly-hh">00\u201301/.test(sb.html));
+  ok('H12: caption Da adesso 11:30 con intervallo H-1->H e T/vento all ora di fine, 24 ore', sb.caption === 'Da adesso (11:30 Europe/Roma) \u00B7 pioggia per intervallo H\u22121\u2192H, T/vento all\'ora di fine \u00B7 24 ore', sb.caption);
   sb = ctx.proHourlyStripBuild(hourly, '2026-12-28', 0, 72, now);
-  ok('H13: 72h troncata: 61 celle e caption dichiara fine serie (72 h totali)', sb.cells === 61 && /fine serie \(72 h totali\)/.test(sb.caption), sb.caption);
+  ok('H13: 72h troncata: 60 celle e caption dichiara fine serie (72 h totali)', sb.cells === 60 && /fine serie \(72 h totali\)/.test(sb.caption), sb.caption);
   sb = ctx.proHourlyStripBuild(hourly, '2026-12-28', 1, 24, now);
-  ok('H14: striscia giorno 1: 24 celle da 29/12 00:00, nessuna cella is-now, caption "Giorno selezionato 29/12"',
-    sb.cells === 24 && !/is-now/.test(sb.html) && /hourly-date">29\/12</.test(sb.html) && /hourly-hh">00:00</.test(sb.html) &&
-    sb.caption === 'Giorno selezionato 29/12 · 24 ore', sb.caption);
+  ok('H14: striscia giorno 1: 24 celle da idx 24 (29/12, intervallo 23-24), nessuna cella is-now, caption H-1->H',
+    sb.cells === 24 && !/is-now/.test(sb.html) && /hourly-date">29\/12</.test(sb.html) && /hourly-hh">23\u201324</.test(sb.html) &&
+    sb.caption === 'Giorno selezionato 29/12 \u00B7 pioggia per intervallo H\u22121\u2192H \u00B7 24 ore', sb.caption);
   sb = ctx.proHourlyStripBuild(hourly, '2026-12-28', 2, 24, now);
-  ok('H15: striscia giorno 2: 24 celle da 30/12 00:00, caption "Giorno selezionato 30/12"',
-    sb.cells === 24 && /hourly-date">30\/12</.test(sb.html) && sb.caption === 'Giorno selezionato 30/12 · 24 ore', sb.caption);
+  ok('H15: striscia giorno 2: 24 celle da idx 48 (30/12, intervallo 23-24), caption intervallo H-1->H',
+    sb.cells === 24 && /hourly-date">30\/12</.test(sb.html) && /hourly-hh">23\u201324</.test(sb.html) && sb.caption === 'Giorno selezionato 30/12 \u00B7 pioggia per intervallo H\u22121\u2192H \u00B7 24 ore', sb.caption);
   ok('H16: markup: pulsanti 24/48/72h, striscia #hourly-strip, caption, canvas; default 24h attivo',
     /id="hourly-win-24"[^>]*data-hours="24"[^>]*aria-pressed="true"/.test(src) && /id="hourly-win-48"[^>]*data-hours="48"/.test(src) &&
     /id="hourly-win-72"[^>]*data-hours="72"/.test(src) && /id="hourly-strip-caption"/.test(src) &&

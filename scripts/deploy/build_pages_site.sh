@@ -113,6 +113,9 @@ if [ -f docs/DATA_SOURCE_STATUS.json ]; then
   mkdir -p _site/data/latest
   cp docs/DATA_SOURCE_STATUS.json _site/data/latest/data_source_status.json
 fi
+# 1.3.2.31 - fix desktop: le regole P1 touch/font di 1.3.2.28/29 valgono solo <=767px;
+# #product-data-status diventa una pillola compatta con dettagli in title/aria-label.
+# Nessuna nuova copia in _site e nessuna modifica alla lista canonica di questo script.
 # 1.3.2.30 - G3/G4: data_status + fallback viaggiano dentro i payload dei produttori
 # (satellite manifest, marine*.json, teleconnessioni, meteorisk-points.json); nessuna
 # nuova copia in _site e nessuna modifica alla lista canonica di questo script.

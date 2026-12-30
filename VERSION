@@ -1,3 +1,17 @@
+VERSION=1.3.2.31
+BUILD=294
+DATE=2026-12-30
+APP_FILE=mri-light-1.3.2.31.html
+MeteoRisk Light - 1.3.2.31 - Fix desktop (regole P1 1.3.2.28/29 solo mobile), stato dato discreto e formulazione dataset NWP chiarita. (BUILD=294, release)
+VERSION=1.3.2.31
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=294
+RELEASE_TYPE=release
+DATE=2026-12-30
+NOTE=Release 1.3.2.31 BUILD=294 (bump dalla 1.3.2.30 BUILD=293): DESKTOP COME 1.3.2.27 + STATO DATO DISCRETO. (1) FIX DESKTOP: regole P1 touch/font di 1.3.2.28/1.3.2.29 (min-height/min-width 44, font 11, zoom Leaflet 44, slider 44) ora solo <=767px; su desktop tornano select prodotto 173x28 e metrica 210x28, 24h/48h/72h pillole 32.7x19 raggio 999, day-btn 32, help 34x34, ecc.; su mobile invariati select 48/16 e target >=44/font >=11. (2) #product-data-status pillola compatta (solo badge livello, ~70 px invece di 604-925 px) con dettagli in title/aria-label e Fonti. (3) Formulazione chiarita: valutazione del dataset NWP (306 punti x 2 modelli x 52 campi x 72 h), non del punto selezionato; 32,83% celle nulle (752.262/2.291.328), 34/104 serie mancanti (33 campi non forniti da ECMWF IFS + k_index best_match; 3.174 nulli parziali ECMWF convective_inhibition); reliability.py + docs/DATA_RELIABILITY_STATUS.json rigenerati. (4) Striscia oraria NWP: pioggia per intervallo H-1..H esplicito (prima finestra aperta nowIdx+1), adesso solo sull'intervallo in corso. (5) Prodotto Nowcast: striscia oraria = nowcast puntuale da WebP server (lead +5..+90, mm/h istantanei, non cumulo, copertura dalla maschera: fuori copertura radar dichiarato, mai 0.0; cache per slot; nessun NWP). (6) Default player nowcast: primo lead con valid_time >= adesso. File: mri-light-1.3.2.31.html (rimosso mri-light-1.3.2.30.html), VERSION BUILD=294, sw.js CACHE_NAME=mri-1.3.2.31; test test_13231_integrazione.mjs, test_13231_nowcast_strip.mjs, test_13231_backend.py.
+APP_FILE=mri-light-1.3.2.31.html
 VERSION=1.3.2.30
 BUILD=293
 DATE=2026-12-30

@@ -421,19 +421,26 @@ def audit_code(root: Path) -> dict:
         src = sources[fname]
         for needle in needles:
             snippets_present["%s:%s" % (fname, needle[:40])] = needle in src
-    # Le 5 classi di qualita' del disciplinare NON devono esistere nel motore.
+    # Le 5 classi di qualita' del disciplinare (G5, 1.3.2.29) vivono SOLO nel
+    # modulo dedicato tracking_quality.py: negli altri file del motore restano
+    # vietate (il campo quality_class e' un'etichetta derivata pubblicata, non
+    # un termine del tracking di base).
     terms = list(QUALITY_CLASSES)
     engine_hits = {t: 0 for t in terms}
+    quality_module_hits = {t: 0 for t in terms}
     for p in sorted(re_dir.rglob("*.py")):
         txt = p.read_text(encoding="utf-8", errors="replace")
+        target = quality_module_hits if p.name == "tracking_quality.py" else engine_hits
         for t in terms:
-            engine_hits[t] += txt.count(t)
+            target[t] += txt.count(t)
     return {
         "functions": funcs_present,
         "methods": methods_present,
         "snippets": snippets_present,
         "quality_class_terms_in_engine": engine_hits,
         "quality_class_terms_absent_in_engine": all(v == 0 for v in engine_hits.values()),
+        "quality_class_terms_allowed_module": "tracking_quality.py",
+        "quality_class_terms_in_allowed_module": quality_module_hits,
     }
 
 
@@ -1136,12 +1143,14 @@ def _resolve_app_html(root: Path) -> Path | None:
 
 
 def _fn_block(text: str, name: str) -> str:
-    marker = "    function " + name + "("
-    i = text.find(marker)
-    if i < 0:
+    # 1.3.2.31 - il client puo' avere funzioni a indentazione 0 o 4 spazi:
+    # si accetta qualunque indentazione e si chiude alla prossima `function`.
+    m = re.search(r"(?m)^[ \t]*function " + re.escape(name) + r"\(", text)
+    if not m:
         return ""
-    j = text.find("\n    function ", i + len(marker))
-    return text[i:j if j > 0 else i + 6000]
+    nxt = re.search(r"(?m)^[ \t]*function [A-Za-z0-9_$]+\(", text[m.end():])
+    j = (m.end() + nxt.start()) if nxt else min(len(text), m.start() + 12000)
+    return text[m.start():j]
 
 
 def audit_client(root: Path, html_path: Path | None = None) -> dict:
@@ -1188,7 +1197,8 @@ def audit_client(root: Path, html_path: Path | None = None) -> dict:
         "lightning_activity_displayed": ("lightning" in row or "lightningTxt" in row),
         "quality_per_track_displayed": any(
             k in row for k in ("motion_confidence", "tracking_confidence",
-                               "tracking_ambiguity", "tracking_quality")),
+                               "tracking_ambiguity", "tracking_quality",
+                               "scQualityText", "sc-row-quality")),
     }
     cells_popup_display = {
         "id_displayed": ("cella #" in popup),
@@ -1203,7 +1213,7 @@ def audit_client(root: Path, html_path: Path | None = None) -> dict:
         "quality_per_track_displayed": any(
             k in popup for k in ("motion_confidence", "tracking_confidence",
                                  "tracking_ambiguity", "tracking_quality",
-                                 "motion_quality")),
+                                 "motion_quality", "scQualityText", "quality_class")),
     }
     global_quality = {
         "global_tracking_quality_line_present": ("Qualità del tracking: " in text),

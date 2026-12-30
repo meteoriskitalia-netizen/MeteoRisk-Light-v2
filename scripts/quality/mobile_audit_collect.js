@@ -158,7 +158,8 @@
     const r = el.getBoundingClientRect();
     const w = Math.round(r.width * 10) / 10, h = Math.round(r.height * 10) / 10;
     const c = CS(el);
-    const inlineProse = el.tagName === 'A' && c.display === 'inline' && el.parentElement && textOf(el.parentElement).length > 40;
+    // 1.3.2.31 - i link di attribuzione Leaflet/OSM sono testo legale inline, non touch target
+    const inlineProse = el.tagName === 'A' && c.display === 'inline' && ((el.parentElement && textOf(el.parentElement).length > 40) || !!(el.closest && el.closest('.leaflet-control-attribution')));
     const small44 = w < 44 || h < 44, small32 = w < 32 || h < 32, small24 = w < 24 || h < 24;
     touch.total++;
     if (inlineProse) { touch.inlineProseExcluded++; continue; }

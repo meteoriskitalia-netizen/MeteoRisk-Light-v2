@@ -7,7 +7,9 @@ Copre, senza rete:
   kinematics.py/history.py/nwp_motion.py (gate 110 e 200 km/h, re-ID, coasting,
   cono, ensemble 200 -> 24);
 - inventario delle funzioni del motore e assenza delle 5 classi di qualita'
-  come campo del motore (0 termini OTTIMA/BUONA/INCERTA/INSTABILE/INTERROTTA);
+  come campo del motore fuori dal modulo dedicato (0 termini OTTIMA/BUONA/
+  INCERTA/INSTABILE/INTERROTTA in engine; presenti solo in tracking_quality.py,
+  G5 1.3.2.29);
 - sonda comportamentale della funzione reale history._apply_uids (35 km a
   5 min = 420 km/h, nessuna relazione split/merge, area/intensita' ignorate);
 - campioni reali congelati: fixture replay 1446 (49 celle + 15 storm object),
@@ -135,6 +137,9 @@ def test_code_inventory(audit):
     assert all(code["snippets"].values()), [k for k, v in code["snippets"].items() if not v]
     assert code["quality_class_terms_absent_in_engine"] is True
     assert all(v == 0 for v in code["quality_class_terms_in_engine"].values())
+    # 1.3.2.29 G5: le 5 classi di qualita' sono ammesse SOLO in tracking_quality.py
+    assert code["quality_class_terms_allowed_module"] == "tracking_quality.py"
+    assert all(v > 0 for v in code["quality_class_terms_in_allowed_module"].values())
 
 
 # --------------------------------------------------------------------------- #
@@ -374,27 +379,30 @@ def test_client_static_audit(audit):
     assert sr["last_observation_time_displayed"] is False
     assert sr["radar_intensity_value_displayed"] is False
     assert sr["lightning_activity_displayed"] is True
-    assert sr["quality_per_track_displayed"] is False
+    # 1.3.2.29 G5: la riga struttura mostra la qualita' (sc-row-quality / scQualityText)
+    assert sr["quality_per_track_displayed"] is True
     cp = c["cells_popup_display"]
     assert cp["id_displayed"] and cp["intensity_max_dbz_displayed"]
     assert cp["direction_speed_displayed"] and cp["last_observation_time_displayed"]
     assert cp["lightning_activity_displayed"] is False
-    assert cp["quality_per_track_displayed"] is False
+    # 1.3.2.29 G5: il popup cella mostra la qualita' (scQualityText)
+    assert cp["quality_per_track_displayed"] is True
     gq = c["global_quality"]
     assert gq["global_tracking_quality_line_present"] is True
     ct = c["cone_texts"]
-    assert ct["estrapolaz_occurrences"] == 0
-    assert ct["previsione_completa_occurrences"] == 0
-    assert ct["non_e_una_previsione_occurrences"] == 1
+    # 1.3.2.29 G5: dichiarazione esplicita "Estrapolazione cinematica ... non e' una previsione completa"
+    assert ct["estrapolaz_occurrences"] == 1
+    assert ct["previsione_completa_occurrences"] == 2
+    assert ct["non_e_una_previsione_occurrences"] == 2
     assert ct["non_e_una_previsione_in_cone_context"] is False
     assert ct["legend_proiezione_cinematica_del_track"] == 1
     assert ct["legend_24_traiettorie_simulate_non_calibrata"] is True
     ts = c["trajectory_separation"]
     assert ts["historical_trail_present"] and ts["current_motion_present"]
     assert ts["future_projection_present"] and ts["uncertainty_ensemble_present"]
-    assert ts["explicit_extrapolation_disclaimer_present"] is False
+    assert ts["explicit_extrapolation_disclaimer_present"] is True
     pc = c["per_cell_fields_8_5"]
-    assert pc["tracking_quality"] is False
+    assert pc["tracking_quality"] is True
     for k in ("track_id", "position", "direction", "speed", "track_age",
               "last_observation", "radar_intensity", "lightning_activity"):
         assert pc[k] is True

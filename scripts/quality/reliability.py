@@ -475,10 +475,27 @@ def _eval_completeness(src: dict) -> dict:
             all_null = int(m.get("all_null_series") or 0)
             level = _completeness_level(null_pct, all_null, series)
             all_ratio = (all_null / series) if series else 0.0
+            reason = (
+                "completezza serie orarie del dataset NWP (non del punto selezionato): "
+                "%.2f%% dei valori presenti, %.2f%% celle nulle" % (100.0 - null_pct, null_pct)
+            )
+            if _num(m.get("cells")) and _num(m.get("nulls")) and int(m["cells"]) > 0:
+                reason += " (%d/%d)" % (int(m["nulls"]), int(m["cells"]))
+            reason += ", %d/%d serie mancanti (%.2f%%" % (all_null, series, 100.0 * all_ratio)
+            if _num(m.get("cells_in_all_null_series")):
+                reason += ", %d celle" % int(m["cells_in_all_null_series"])
+            reason += ")"
+            partial_top = m.get("partial_null_top") or []
+            if isinstance(partial_top, list) and partial_top and isinstance(partial_top[0], dict):
+                pt = partial_top[0]
+                reason += "; %d serie parziale (%s: %s nulli)" % (
+                    int(m.get("partial_null_series") or len(partial_top)),
+                    pt.get("name") or "n.d.",
+                    pt.get("nulls"),
+                )
             add(
                 level,
-                "completezza serie orarie: %.2f%% celle nulle, %d/%d serie interamente nulle (%.2f%%)"
-                % (null_pct, all_null, series, 100.0 * all_ratio),
+                reason,
                 null_pct=_round(null_pct, 2),
                 all_null_series=all_null,
                 series=series,
