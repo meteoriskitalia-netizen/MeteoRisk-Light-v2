@@ -6,6 +6,9 @@ Stato: 2026-12-29. Base `main` 1.3.2.21 (BUILD 284), senza toccare HTML della Pr
 `t >= now - keep_past_minutes`, default 60 min) e trigger `workflow_run` dopo
 `marine.yml` (dettaglio §2; prima del filtro il manifest elencava 96+96+73=265
 passi con start 27/12 01Z e lo slider della Mappa dei rischi partiva giorni fa).
+Aggiornamento **C4 2026-12-30** (limiti e qualita' dati: summary compattato,
+orizzonte WMS misurato, datum SHYFEM canonico, check pilota boe RON, archivio
+giornaliero): dettaglio in §9.
 
 Feedback utente (29/12): «in più, per non intasare lato client le richieste,
 servirebbe un workflow dedicato» · «perchè mare sta qui sotto? deve essere una
@@ -25,7 +28,9 @@ Mappa dei rischi della Pro) e la descrizione del **lato dati/workflow**.
 | Manifest layer WebP | `main`: `data/latest/marine_layers.json` | `data/latest/marine_layers.json` | 24.523 B raw / 3.736 B gzip-9 (dopo il filtro 29/12) |
 | Immagini layer WebP (162) | branch orphan **`mare-map`**: `data/mare/layers/<layer_id>/<YYYYMMDDTHHMMZ>.webp` (ripristinato in `_site/data/mare/...` dai 4 workflow di deploy) | `data/mare/layers/<layer_id>/<YYYYMMDDTHHMMZ>.webp` | 1.636.966 B totali (~10,1 KB/passo) |
 | Punti compatti mappa | `main`: `data/latest/marine_points.json` | `data/latest/marine_points.json` | 84.524 B raw / 20.350 B gzip-9 |
-| Riepilogo mare (eventi+zone) | `main`: `data/latest/marine_summary.json` (aggiornato da `marine.yml`) | `data/latest/marine_summary.json` | 14.391 B raw / 2.792 B gzip-9 (con `lat`/`lon`) |
+| Riepilogo mare (eventi+zone) | `main`: `data/latest/marine_summary.json` (aggiornato da `marine.yml`) | `data/latest/marine_summary.json` | **14.736 B raw / 3.010 B gzip-9** dopo C4 (30/12; prima 16.247/3.086; 47 eventi, 12 zone, `lat/lon` per evento; v2 non pubblicato 6.732/2.622) |
+| Archivio giornaliero mare | `main`: `data/latest/mare_storico/YYYY-MM.jsonl` (una riga/giorno, C4) | `data/latest/mare_storico/YYYY-MM.jsonl` | 3.854 B raw / 1.457 B gzip-9 per riga (30/12, 64 punti + 12 zone); ~116 KB/mese, ~1,41 MB/anno raw |
+| Validazione boa RON (pilota) | `docs/MARE_VALIDAZIONE_RON.md` + `.json` | non servita su Pages | 7/8 confronti (4 boe x 2 mesi 2023) |
 | Serie orarie complete (on-demand) | `main`: `data/latest/marine.json` | `data/latest/marine.json` | 555.848 B raw / 108.037 B gzip-9 |
 | Manifest WMS per `/mare/` (invariato) | `main`: `data/latest/marine_map.json` | `data/latest/marine_map.json` | 14.176 B |
 | Pagina `/mare/` (NON toccata) | `mare/index.html` | `mare/` | — |
@@ -404,7 +409,13 @@ Note di contratto:
 Schema invariato `meteorisk.marine_summary/1`; **aggiunti** (additivi, dal
 restart di `marine.yml` con `marine_lib.build_summary` aggiornato):
 - `events[*].lat`, `events[*].lon`: coordinate del punto offshore che ha generato
-  l'episodio (`point_id`); `events[*].zone_name`: nome leggibile della zona.
+  l'episodio (`point_id`); `events[*].zone_name` **rimosso il 30/12/2026 (C4)**:
+  il nome della zona si ricava da `zones[]` (`id -> name`), come gia' fanno
+  `/mare/index.html` (`zoneNameFrom`) e il client Pro 1.3.2.39
+  (`ev.zone_name || mareZoneName(summary, ev.zone)`). Misurato: 16.247 ->
+  14.736 B raw (-9,3%), 3.086 -> 3.010 B gzip-9 (-2,5%), 47/47 eventi e
+  coordinate invariati. Il formato v2 (eventi come array + dizionario punti)
+  sarebbe 6.732 B raw / 2.622 B gzip-9, ma romperebbe il client Pro attuale.
   Gli altri campi restano: `point_id`, `point`, `zone`, `level` (`mareggiata` |
   `forte` | `estremo`), `start_h`, `end_h`, `hours` (indici di ora da
   `time_start`), `peak_hs`, `peak_time_h`, `peak_dir_deg`, `peak_period_s`,
@@ -447,13 +458,31 @@ quindi usare solo `marine_summary.json` (~14,4 KB raw / 2,8 KB gzip-9) senza
 
 ## 7. Limiti dichiarati
 
-- Orizzonte mappa WMS: **~2–4 giorni** (quanto pubblicato da MeteoHub), non 7
-  come Open-Meteo; `marine_layers.json` lo dichiara nei layer (`start`/`end`).
+- Orizzonte mappa WMS: **fonte non estendibile, misurato il 30/12/2026 ~22Z**
+  (evidenza `work_mare_c4/evidence/wms_measure.json`): GetCapabilities
+  429.898 B, 61 layer totali, **solo 5 layer mare** (`ww3_hs-hs`,
+  `ww3_t01-t01`, 3 `SHYFEM-*-wl`). WW3: **96 passi orari** 28/12 01Z ->
+  01/01 00Z (4 giorni di calendario, ~69 h di passato, ~26 h future residue
+  con run `2026122900`, lastUpdate 29/12 14:33Z); SHYFEM: **73 passi** 30/12
+  00Z -> 02/01 00Z (3 giorni, ~22 h passate, ~50 h residue con run `20261230`).
+  Un `TIME` fuori elenco risponde **HTTP 400** (GWC Error, provato su
+  03/01 00Z WW3 e 05/01 00Z SHYFEM): l'orizzonte non e' estendibile via WMS.
+  `marine_map.json` espone per layer `span_hours`, `cadence_hours`,
+  `hours_remaining_at_generation`, `hours_past_at_generation` e
+  `horizon_note`; `marine_layers.json` riporta `horizon_note`. Non 7 giorni
+  come Open-Meteo.
 - Nessuna **direzione onda** come layer mappa (non esiste un layer WMS MeteoHub
   per la direzione; solo vettori GeoJSON ~172 KB/file, non usati).
-- Livello mare SHYFEM: datum **non dichiarato** dal servizio → valore
-  informativo, non confrontabile con lo zero mareografico locale. Forzante
-  scelta: **ECMWF** (BOLAM/ICON restano su `/mare/`).
+- Livello mare SHYFEM: datum **non dichiarato dal servizio** (assente da
+  GetCapabilities e bundle; 0 occorrenze di `datum` nella capability) → valore
+  informativo, non confrontabile con lo zero mareografico locale (ZMPS) ne'
+  con soglie regionali di marea; non genera episodi. Dichiarazione unica in
+  `scripts/marine/marine_lib.py` (`DATUM_SHYFEM`, `DATUM_SHYFEM_NOTE`) usata da
+  `/mare/index.html` (paragrafo visibile `#wms-datum-note`, note legenda,
+  limiti) e dai manifest (`marine_map.json` campi `datum_shyfem`,
+  `datum_shyfem_note`, `layers[].datum` sui layer SHYFEM; `marine_layers.json`
+  stessi campi top-level e `layers[].datum`). Forzante scelta: **ECMWF**
+  (BOLAM/ICON restano su `/mare/`).
 - WebP lossless = pixel identici al PNG, ma la **palette** è quella MeteoHub
   (la legenda di `/mare/` è nostra, non ufficiale).
 - `marine_points.json`: copre marker, popup, bollettino istantaneo, righe
@@ -520,3 +549,88 @@ gh workflow run marine-map.yml --ref main   # oppure POST /actions/workflows/mar
   completa in copia locale: 2653 passed, 21 failed in moduli NON mare (synoptic,
   bootstrap, tooltips, render_fm_webp, nowcast mask…), fallimenti già presenti nella
   copia base (`test_radar_workflow_nowcast_mask` e gli altri verificati sulla base).
+
+
+---
+
+## 9. C4 - limiti e qualita' dati (2026-12-30)
+
+Evidenze locali in `work_mare_c4/evidence/` (riepilogo: `SUMMARY` in `work_mare_c4/REPORT.md`).
+
+### 9.1 `marine_summary.json`: compattazione e misura
+
+- **Prima** (base 30/12 19:35Z, 47 eventi, 12 zone): **16.247 B raw / 3.086 B gzip-9**.
+- **Dopo**: rimosso `events[].zone_name` (il nome e' in `zones[].name`; Pro
+  1.3.2.39 usa gia' il fallback `ev.zone_name || mareZoneName(summary, ev.zone)`,
+  `/mare/index.html` usa `zoneNameFrom`): **14.736 B raw / 3.010 B gzip-9**
+  (-1.511 B, -9,3% raw; -76 B, -2,5% gzip). Eventi 47/47 invariati, coordinate
+  `lat`/`lon` 47/47 presenti.
+- **Target 3-5 KB**: rispettato sul **gzip** (3.010 B), non sul **raw**. Con lo
+  schema v1 a oggetti per evento il raw non scende sotto ~14,7 KB (47 eventi x
+  ~230 B + 12 zone 2,4 KB + intestazione 1,4 KB). Un formato v2 (eventi come
+  array + dizionario dei 35 punti coinvolti, prototipo misurato) pesa
+  **6.732 B raw / 2.622 B gzip**: non pubblicato perche' richiede l'aggiornamento
+  contestuale del client Pro (oggi legge `ev.point`, `ev.lat`, ...) e di
+  `/mare/`; da fare in una release coordinata se si vuole il raw 3-5 KB.
+- Test aggiornati: `test_marine_builder.py`, `test_marine_data_contract.py`,
+  `test_mare_rischi_13219.mjs`, `test_mare_ui.mjs`.
+
+### 9.2 Orizzonte WMS MeteoHub (2-4 giorni): verificato, non estendibile
+
+Misura 2026-12-30 ~22:11Z (`work_mare_c4/evidence/wms_measure.json`):
+GetCapabilities 200, 429.898 B, 61 layer, 5 layer mare. WW3 96 passi
+(2026-12-28T01Z..2027-01-01T00Z), SHYFEM 73 passi (2026-12-30T00Z..2027-01-02T00Z).
+Run WW3 `2026122900` (lastUpdate 29/12 14:33Z, ~26 h residue), SHYFEM `20261230`
+(lastUpdate 30/12 13:17Z, ~50 h residue). `TIME` oltre l'ultimo passo ->
+HTTP 400 sia su WW3 (03/01) sia su SHYFEM (02/01+): la fonte non offre altri
+passi (nessun altro layer mare nelle capability). `fetch_marine_map.py` scrive
+nel manifest `horizon_note` + per-layer `span_hours`/`cadence_hours`/
+`hours_remaining_at_generation`/`hours_past_at_generation`; `/mare/` e
+`docs` dichiarano il limite con i numeri misurati (non piu' "2-4 giorni" e
+basta).
+
+### 9.3 Datum SHYFEM: dichiarazione allineata
+
+Capability WMS: 0 occorrenze di `datum`; il bundle non lo dichiara. Costanti
+uniche `DATUM_SHYFEM = "non_dichiarato_dal_servizio"` e `DATUM_SHYFEM_NOTE` in
+`marine_lib.py`, usate in `fetch_marine_map.py` e `build_marine_layers.py`;
+`/mare/index.html` ha il paragrafo visibile `#wms-datum-note` + note legenda +
+limiti; `docs/MARE_MAP.md` §7 e §9.3. I manifest esistenti hanno gia' il testo
+"non e' dichiarato"; i campi strutturati nuovi compaiono al prossimo run
+(`marine_map.json` aggiornato subito con i campi nuovi; `marine_layers.json` al
+prossimo `marine-map.yml`).
+
+### 9.4 Boe di confronto: check pilota ISPRA RON
+
+Vedi **`docs/MARE_VALIDAZIONE_RON.md`** + `docs/MARE_VALIDAZIONE_RON.json` +
+`scripts/marine/validate_ron.py` + `scripts/tests/test_marine_ron_validation.py`.
+Sintesi: RON LOD accessibile via SPARQL (16 stazioni con coordinate, 314 mesi
+1989-07..2023-10, CSV 30 min `UTC;Hm0;Dir;Tm;Tp`, CC BY 4.0). Pilota 4 boe
+(La Spezia, Monopoli, Ponza, Alghero) x 2 mesi (2023-01, 2023-10): **7/8
+confronti** (Monopoli 2023-01 CSV 404), 5.197 coppie orarie, r 0.927-0.985,
+bias -0.063..-0.179 m, MAE 0.133-0.271 m, RMSE 0.165-0.397 m. Non e'
+validazione operativa. EMODnet ERDDAP: raggiungibile a intermittenza (timeout
+TLS poi 200), nessuna boa italiana ondametrica individuata con query rapide.
+CMEMS in situ MED: STAC pubblico ma asset dati 403/404 senza account. ARPAE /
+OMIRL / mareografico: solo pagine web, nessun endpoint pubblico trovato.
+
+### 9.5 Storico: archivio giornaliero compatto
+
+Nuovo `scripts/marine/archive_marine_history.py` + step in `marine.yml`
+(dopo il fetch, prima dei test) + test `scripts/tests/test_marine_archive.py`.
+- File: `data/latest/mare_storico/YYYY-MM.jsonl` (su main, copiato su Pages da
+  `cp -R data/latest/.`); una riga per giorno civile Europe/Rome, upsert
+  idempotente per data (piu' run nello stesso giorno aggiornano la stessa riga;
+  gli altri giorni restano byte-identici).
+- Contenuto riga (`meteorisk.marine_history/1`): `date`, `generated_at`,
+  `time_start`, `hours_in_day`, `points` (64 id -> 8 valori: `hs_max`,
+  `hs_mean`, `peak_h` locale, `hdir`, `hp`, `sst_mean`, `sl_min`, `sl_max`),
+  `zones` (12 id -> 8 valori: `hs_max`, `hs_mean`, `hs_p90`, `sst_mean`,
+  `sl_min`, `sl_max`, `n_points`, `max_point_id`). Null mai sostituiti da zero.
+- Peso misurato: 1 riga = 3.854 B raw / 1.457 B gzip-9; ~116 KB/mese,
+  ~1,41 MB/anno raw (~0,53 MB/anno gzip). Nessun branch nuovo; su main pesa
+  ~0,25% di un solo `marine.json` (558.391 B) per anno.
+- Limite dichiarato: sono **previsioni** del run piu' recente del giorno (non
+  osservazioni); la riga del giorno viene sovrascritta dagli ultimi run del
+  giorno; se tutti i run di un giorno falliscono il giorno manca (nessun
+  riempimento inventato). Prima riga caricata: 2026-12-30.

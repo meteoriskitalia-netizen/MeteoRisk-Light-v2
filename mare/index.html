@@ -357,7 +357,7 @@ table.data tr.sel td.z{color:#e2e8f0}
     <div class="card">
       <h2>Mappa onde e livello del mare (WMS MeteoHub)</h2>
       <p class="sub">Layer MeteoHub / Agenzia ItaliaMeteo - CINECA (WW3 MEDITA: Hs e periodo T01; SHYFEM: livello del mare con forzante BOLAM, ECMWF o ICON-2I) — CC BY 4.0, tile non modificati.
-        Un layer alla volta. Orizzonte pubblicato dal servizio: circa 2–4 giorni (non 7). Il TIME inviato è sempre un passo esatto del manifest.</p>
+        Un layer alla volta. Orizzonte pubblicato dal servizio: WW3 96 passi orari (4 giorni di calendario, di cui ~1 giorno già trascorso), SHYFEM 73 passi (3 giorni); il TIME inviato è sempre un passo esatto del manifest. La fonte non è estendibile via WMS: un TIME oltre l'elenco risponde HTTP 400. Le ore future residue dipendono dall'ultima run (misurate il 30/12/2026 ~22Z: WW3 26 h, SHYFEM 50 h).</p>
       <div class="status" id="wms-status" role="status" aria-live="polite"></div>
       <div class="controls-row">
         <label for="wms-layer">Layer</label>
@@ -379,10 +379,11 @@ table.data tr.sel td.z{color:#e2e8f0}
           <h3>Legenda (nostra)</h3>
           <div id="wms-legend" class="legend-list"></div>
           <p class="sub" id="wms-legend-note"></p>
+          <p class="sub" id="wms-datum-note">Livello del mare SHYFEM: <b>datum non dichiarato dal servizio</b> (assente da GetCapabilities WMS e bundle). Valore solo informativo, non confrontabile con lo zero mareografico locale (es. ZMPS di Venezia) né con soglie regionali di marea; non genera episodi.</p>
           <details class="method">
             <summary>Note su legenda, colori e livello del mare</summary>
             <p class="sub">I tile WMS sono renderizzati da MeteoHub con la propria palette (per Hs: blu-azzurro-verde; per T01 e wl: scale proprie del servizio). La legenda qui sopra è la <b>nostra</b> classificazione di lettura (Douglas per Hs, classi indicative per T01, scala −0,7…+1,2 m per il livello come da legenda MeteoHub) e non sostituisce quella ufficiale del servizio.</p>
-            <p class="sub">Il livello del mare SHYFEM non dichiara il datum nelle capability né nel bundle: i valori non sono confrontabili con lo zero mareografico di Venezia (ZMPS) né con le soglie regionali di marea. È mostrato come informativo e non genera episodi.</p>
+            <p class="sub">Il livello del mare SHYFEM ha datum non dichiarato dal servizio (assente da GetCapabilities WMS e bundle): i valori non sono confrontabili con lo zero mareografico di Venezia (ZMPS) né con le soglie regionali di marea. È mostrato come informativo e non genera episodi.</p>
             <p class="sub">Per i valori puntuali e le serie orarie a 7 giorni usa la scheda <b>Bollettino coste</b> (Open-Meteo Marine). I due modelli (WW3/SHYFEM e Open-Meteo best_match) hanno griglie, modelli e datum diversi: non sommarli né confrontarli come lo stesso numero.</p>
             <p class="sub"><a href="https://maps.mistralportal.it/assets/images/legends/marine/hs.svg" target="_blank" rel="noopener">Legenda ufficiale MeteoHub Hs (SVG)</a> ·
               <a href="https://maps.mistralportal.it/assets/images/legends/marine/t01.svg" target="_blank" rel="noopener">T01 (SVG)</a> ·
@@ -399,7 +400,7 @@ table.data tr.sel td.z{color:#e2e8f0}
   <h2>Fonti, licenze e limiti</h2>
   <p><b>Dati punto (bollettino coste, episodi):</b> Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), <code>marine-api.open-meteo.com/v1/marine</code>, modello <code>best_match</code> (griglia ~0,083°, ~8 km; MFWAM/SMOC via Copernicus Marine e provider associati). Attribuzione e disclaimer sono salvati anche nei JSON <code>data/latest/marine.json</code> e <code>marine_summary.json</code>.</p>
   <p><b>Mappa onde/livello:</b> <a href="https://meteohub.agenziaitaliameteo.it/" target="_blank" rel="noopener">MeteoHub / Agenzia ItaliaMeteo - CINECA</a> — «Marine forecast map» (WW3 MEDITA, SHYFEM) CC BY 4.0; tile serviti da <code>maps.mistralportal.it/wms/cache</code> non modificati. Cartografia: OpenStreetMap (ODbL). Libreria mappe: Leaflet 1.9.4 locale (<code>data/geography/leaflet/</code>, BSD-2-Clause).</p>
-  <p><b>Limiti dichiarati:</b> stime da modello deterministico a fini informativi, non osservazioni e non un bollettino ufficiale di allerta; per la navigazione e l'emergenza rivolgersi a Guardia Costiera/Capitanerie di porto, Protezione Civile, Aeronautica Militare (Meteomar) e autorità locali. I 64 punti sono celle di griglia offshore (~8 km, offset medio ~3,5 km, max ~9,6 km), non la spiaggia. Le soglie 2,5 m / 6 h, 4 m / 3 h, 6 m / 3 h sono una scelta ingegneristica dichiarata e non sono validate con osservazioni. Il livello del mare (<code>sea_level_height_msl</code> rispetto al MSL globale; SHYFEM con datum non dichiarato) è solo informativo. La mappa WMS copre ~2–4 giorni (orizzonte pubblicato da MeteoHub), non 7. Le serie Open-Meteo coprono 7 giorni. Nessuna validazione con boe RON in questa versione.</p>
+  <p><b>Limiti dichiarati:</b> stime da modello deterministico a fini informativi, non osservazioni e non un bollettino ufficiale di allerta; per la navigazione e l'emergenza rivolgersi a Guardia Costiera/Capitanerie di porto, Protezione Civile, Aeronautica Militare (Meteomar) e autorità locali. I 64 punti sono celle di griglia offshore (~8 km, offset medio ~3,5 km, max ~9,6 km), non la spiaggia. Le soglie 2,5 m / 6 h, 4 m / 3 h, 6 m / 3 h sono una scelta ingegneristica dichiarata e non sono validate con osservazioni. Il livello del mare (<code>sea_level_height_msl</code> rispetto al MSL globale; SHYFEM con datum non dichiarato dal servizio) è solo informativo. La mappa WMS pubblica 96 passi WW3 (4 giorni di calendario, ~1 giorno di passato) e 73 passi SHYFEM (3 giorni): le ore future residue dipendono dall'ultima run (misurate il 30/12/2026 ~22Z: WW3 26 h, SHYFEM 50 h) e non è estendibile via WMS (TIME fuori elenco → HTTP 400). Le serie Open-Meteo coprono 7 giorni. Check pilota di confronto Hs con boe RON ISPRA (2023, non validazione operativa): <code>docs/MARE_VALIDAZIONE_RON.md</code>. Archivio giornaliero: <code>data/latest/mare_storico/YYYY-MM.jsonl</code>.</p>
   <p><b>Dati e codice:</b> <a href="../data/latest/marine_summary.json">marine_summary.json</a> (leggero) · <a href="../data/latest/marine.json">marine.json</a> (serie complete) · <a href="../data/latest/marine_map.json">marine_map.json</a> (manifest WMS). Pipeline: <code>scripts/marine/fetch_marine.py</code> e <code>fetch_marine_map.py</code>, workflow <code>marine.yml</code> ogni 6 h + dispatch.
     <b>Questa pagina non registra un Service Worker</b> (nessuna cache persistente dei tile WMS, che il server serve con <code>no-store</code>).</p>
   <p><a href="../index.html">← Torna all'app MeteoRisk Light</a> · <a href="../simple/index.html">Simple</a> · <a href="../">Home</a></p>
@@ -789,7 +790,7 @@ table.data tr.sel td.z{color:#e2e8f0}
   function legendNote(layerId) {
     if (layerId === 'ww3_hs') return 'Scala Douglas (classi della pagina) in metri. Soglie evidenziate: 2,5 m (mareggiata), 4 m (forte), 6 m (estremo). I tile del layer WMS usano la palette MeteoHub (blu-azzurro-verde).';
     if (layerId === 'ww3_t01') return 'Classi di periodo indicative nostre (secondi), non soglie ufficiali. I tile WMS usano la palette MeteoHub.';
-    return 'Livello del mare in metri (scala −0,7…+1,2 m come da legenda MeteoHub). Datum non dichiarato: valore informativo, non confrontabile con lo zero mareografico locale.';
+    return 'Livello del mare in metri (scala −0,7…+1,2 m come da legenda MeteoHub). Datum non dichiarato dal servizio: valore informativo, non confrontabile con lo zero mareografico locale; non genera episodi.';
   }
   function needsT01(level) { return level === 'mareggiata' || level === 'forte'; }
 
@@ -1126,7 +1127,7 @@ table.data tr.sel td.z{color:#e2e8f0}
     setText('wms-legend-note', M.legendNote(layerId));
     var firstMs = l.times && l.times.length ? M.parseMs(l.times[0]) : null;
     var lastMs = l.times && l.times.length ? M.parseMs(l.times[l.times.length - 1]) : null;
-    setText('wms-info', l.label + ' · ' + l.layer + ' · ' + l.count + ' passi orari · dal ' + M.fmtFull(firstMs) + ' al ' + M.fmtFull(lastMs) + ' (Europe/Rome) · orizzonte pubblicato da MeteoHub, non 7 giorni.');
+    setText('wms-info', l.label + ' — ' + l.layer + ' · ' + l.count + ' passi orari · dal ' + M.fmtFull(firstMs) + ' al ' + M.fmtFull(lastMs) + ' (Europe/Rome) · orizzonte pubblicato da MeteoHub (non 7 giorni, non estendibile; ore future residue dipendono dall\'ultima run).');
     var slider = q('wms-time');
     var defIdx = 0;
     if (state.wmsTimes.length) {

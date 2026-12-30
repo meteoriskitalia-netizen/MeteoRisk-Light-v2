@@ -250,7 +250,8 @@ function makeEnv(opts = {}) {
   ok('B1c: popup evento con orari Europe/Rome, durata, picco Hs, classe Douglas, direzione/periodo, SL, link punto',
     mks.every((mk, i) => {
       const e = evs[i];
-      return mk.popupHtml.includes(e.point) && mk.popupHtml.includes(e.zone_name) && mk.popupHtml.includes('Europe/Rome') &&
+      const zone = e.zone_name || (D.summary.zones.find((z) => z.id === e.zone) || {}).name || e.zone;
+      return mk.popupHtml.includes(e.point) && mk.popupHtml.includes(zone) && mk.popupHtml.includes('Europe/Rome') &&
         mk.popupHtml.includes(String(e.hours) + ' h') && mk.popupHtml.includes(e.peak_hs.toFixed(2).replace('.', ',') + ' m') &&
         mk.popupHtml.includes('Direzione / periodo') && mk.popupHtml.includes('Livello mare al picco') &&
         mk.popupHtml.includes('mareOpenPointFromEvent(' + e.point_id + ')');
@@ -596,8 +597,9 @@ console.log('\nC. DATI REALI');
   const pts = D.points.points || [];
   const ls = D.layers.layers || [];
   const steps = ls.reduce((a, l) => a + (l.steps || []).length, 0);
-  ok('C1: marine_summary.json: schema, eventi tutti con lat/lon e zone_name', D.summary.schema === 'meteorisk.marine_summary/1' &&
-    ev.length > 0 && ev.every((e) => typeof e.lat === 'number' && typeof e.lon === 'number' && e.zone_name && e.level && typeof e.peak_hs === 'number'));
+  ok('C1: marine_summary.json: schema, eventi tutti con lat/lon e zona risolvibile da zones[]', D.summary.schema === 'meteorisk.marine_summary/1' &&
+    ev.length > 0 && ev.every((e) => typeof e.lat === 'number' && typeof e.lon === 'number' &&
+      (e.zone_name || (D.summary.zones.find((z) => z.id === e.zone) || {}).name) && e.level && typeof e.peak_hs === 'number'));
   ok('C2: marine_points.json: schema, 64 punti, 12 zone, now + daily 7 + h72 25 valori', D.points.schema === 'meteorisk.marine_points/1' &&
     pts.length === 64 && D.points.point_count === 64 && (D.points.zones || []).length === 12 &&
     pts.every((p) => p.now && p.now.hs !== undefined && (p.daily || []).length === 7 && p.h72 && p.h72.hs.length === 25));

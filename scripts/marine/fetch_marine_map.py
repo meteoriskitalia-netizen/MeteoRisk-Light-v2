@@ -154,6 +154,25 @@ def parse_status(obj):
     return out
 
 
+def _horizon_fields(times, generated_at):
+    """Metadati oggettivi dell'orizzonte pubblicato (non inventati)."""
+    first = ML.parse_iso_utc(times[0])
+    last = ML.parse_iso_utc(times[-1])
+    gen = ML.parse_iso_utc(generated_at)
+    steps = [ML.parse_iso_utc(t) for t in times]
+    cadence = None
+    if len(steps) > 1:
+        diffs = {b - a for a, b in zip(steps, steps[1:])}
+        if len(diffs) == 1:
+            cadence = round(diffs.pop() / 3600.0, 2)
+    return {
+        "span_hours": round((last - first) / 3600.0, 1),
+        "cadence_hours": cadence,
+        "hours_remaining_at_generation": round(max(0.0, (last - gen) / 3600.0), 1),
+        "hours_past_at_generation": round(max(0.0, (gen - first) / 3600.0), 1),
+    }
+
+
 def build_manifest(caps_by_layer, statuses, generated_at):
     layers = []
     for d in LAYER_DEFS:
@@ -166,7 +185,7 @@ def build_manifest(caps_by_layer, statuses, generated_at):
             raise ValueError("layer %s: formato time inatteso" % d["name"])
         if times != sorted(times) or len(set(times)) != len(times):
             raise ValueError("layer %s: elenco time non ordinato/duplicato" % d["name"])
-        layers.append({
+        entry = {
             "id": d["id"],
             "name": d["name"],
             "layer": d["layer"],
@@ -181,7 +200,11 @@ def build_manifest(caps_by_layer, statuses, generated_at):
             "end": times[-1],
             "count": len(times),
             "bbox": src.get("bbox"),
-        })
+        }
+        entry.update(_horizon_fields(times, generated_at))
+        if d["group"] == "shyfem":
+            entry["datum"] = ML.DATUM_SHYFEM
+        layers.append(entry)
     return {
         "schema": ML.MAP_SCHEMA,
         "generated_at": generated_at,
@@ -192,10 +215,16 @@ def build_manifest(caps_by_layer, statuses, generated_at):
                          "TIME esatto obbligatorio (un TIME non in elenco -> HTTP 400)"),
         "attribution": ATTRIBUTION,
         "license": LICENSE,
+        "datum_shyfem": ML.DATUM_SHYFEM,
+        "datum_shyfem_note": ML.DATUM_SHYFEM_NOTE,
+        "horizon_note": ML.HORIZON_NOTE,
         "note": ("Dati/tile MeteoHub non modificati; legenda e UI sono nostre. "
-                 "Orizzonte limitato ai passi pubblicati (~2-4 giorni, non 7). "
-                 "Il datum del livello mare SHYFEM non e' dichiarato: valore informativo, "
-                 "non confrontabile con lo zero mareografico locale."),
+                 "Orizzonte limitato ai passi pubblicati dalla GetCapabilities "
+                 "(WW3 96 passi = 4 giorni di calendario con ~23 h di passato; "
+                 "SHYFEM 73 passi = 3 giorni; non 7) e non estendibile via WMS: "
+                 "un TIME fuori elenco risponde HTTP 400. Il datum del livello mare "
+                 "SHYFEM non e' dichiarato dal servizio: valore informativo, non "
+                 "confrontabile con lo zero mareografico locale."),
         "layers": layers,
         "status": statuses,
         # 1.3.2.30 - G3/G4: contratto data_status + fallback (additivo).

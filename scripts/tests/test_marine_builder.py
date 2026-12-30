@@ -349,7 +349,10 @@ def test_build_summary_counts_zones_and_hour_indices():
     assert e["level"] == "forte" and e["point"] == "Punto A"
     assert "peak_class" not in e
     # coordinate per marcare l'evento sulla mappa (1.3.2.x - Mappa dei rischi)
-    assert e["lat"] == 44.0 and e["lon"] == 9.0 and e["zone_name"] == "Mar Ligure"
+    assert e["lat"] == 44.0 and e["lon"] == 9.0
+    # C4 (2026-12-30): zone_name rimosso dall'evento (ridondante: nome in zones[])
+    assert "zone_name" not in e
+    assert next(z["name"] for z in s["zones"] if z["id"] == e["zone"]) == "Mar Ligure"
     assert "points" not in s  # i punti/serie stanno in marine.json (on-demand)
     zl = next(z for z in s["zones"] if z["id"] == "ligure")
     za = next(z for z in s["zones"] if z["id"] == "adriatico_nord")
@@ -371,6 +374,32 @@ def test_build_summary_clamps_now_index():
     s0 = ML.build_summary(m, ML.parse_iso_utc("2026-12-20T00:00:00Z"))
     s1 = ML.build_summary(m, ML.parse_iso_utc("2027-02-01T00:00:00Z"))
     assert s0["now_h"] == 0 and s1["now_h"] == 23
+
+
+def test_build_map_manifest_horizon_and_datum():
+    import fetch_marine_map as FMP
+    from datetime import datetime, timedelta, timezone
+    t0 = datetime(2026, 12, 28, 1, 0, tzinfo=timezone.utc)
+    ww3_times = [(t0 + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M:%S.000Z") for i in range(96)]
+    s0 = datetime(2026, 12, 30, 0, 0, tzinfo=timezone.utc)
+    shy_times = [(s0 + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M:%S.000Z") for i in range(73)]
+    caps = {}
+    for d in FMP.LAYER_DEFS:
+        caps[d["name"]] = {"title": d["label"], "bbox": [6.0, 35.0, 19.5, 47.0],
+                           "times": shy_times if d["group"] == "shyfem" else ww3_times}
+    m = FMP.build_manifest(caps, {"ww3": {"status": "ready"}, "shyfem": {"status": "ready"}},
+                           "2026-12-30T22:00:00Z")
+    assert m["datum_shyfem"] == ML.DATUM_SHYFEM == "non_dichiarato_dal_servizio"
+    assert "HTTP 400" in m["horizon_note"] and "non e' estendibile" in m["horizon_note"]
+    assert "datum" in m["datum_shyfem_note"].lower()
+    ww3 = next(l for l in m["layers"] if l["id"] == "ww3_hs")
+    sh = next(l for l in m["layers"] if l["id"] == "shyfem_ecmwf_wl")
+    assert ww3["hours_remaining_at_generation"] == 26.0
+    assert ww3["hours_past_at_generation"] == 69.0
+    assert ww3["span_hours"] == 95.0 and ww3["cadence_hours"] == 1.0
+    assert "datum" not in ww3 and sh["datum"] == ML.DATUM_SHYFEM
+    assert sh["hours_remaining_at_generation"] == 50.0
+    assert sh["hours_past_at_generation"] == 22.0 and sh["count"] == 73
 
 
 def test_summary_is_light_on_synthetic_full_dataset():

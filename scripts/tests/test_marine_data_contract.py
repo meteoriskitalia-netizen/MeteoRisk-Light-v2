@@ -5,6 +5,7 @@ Verifica schema, unita', copertura, coerenza degli episodi ricalcolati dalla
 serie, summary leggero, manifest WMS. Se i file non ci sono (copia senza dati)
 i test vengono SALTATI, mai finti verdi.
 """
+import glob
 import gzip
 import json
 import os
@@ -24,6 +25,7 @@ SUMMARY = os.path.join(LATEST, "marine_summary.json")
 MAP = os.path.join(LATEST, "marine_map.json")
 LAYERS = os.path.join(LATEST, "marine_layers.json")
 PTS = os.path.join(LATEST, "marine_points.json")
+HIST_DIR = os.path.join(LATEST, "mare_storico")
 
 
 def _load(path):
@@ -138,9 +140,13 @@ def test_marine_summary_contract():
         if z["hs_now"] is not None:
             assert z["cls"] == ML.douglas_class(z["hs_now"])
         assert z["points"] >= 4
-    # dimensione: leggero (target 3-5 KB gzip; raw resta < 20 KB)
+    # C4 (2026-12-30): zona derivabile da zones[].name -> niente zone_name per evento
+    for e in s["events"]:
+        assert "zone_name" not in e
+        assert e["zone"] in {z["id"] for z in s["zones"]}
+    # dimensione: gzip nel target 3-5 KB; raw compattato ma non 3-5 KB in schema v1
     raw = _raw(SUMMARY)
-    assert len(raw) <= 20000, len(raw)
+    assert len(raw) <= 16000, len(raw)
     assert len(gzip.compress(raw, 9)) <= 5000
     # il disclaimer e l'attribuzione viaggiano anche nel file leggero
     assert "non è un bollettino di allerta" in s["disclaimer"].lower()
@@ -174,6 +180,16 @@ def test_marine_map_manifest_contract():
     sh = next(l for l in mp["layers"] if l["id"] == "shyfem_icon_wl")
     assert ww3["count"] >= sh["count"] - 30
     assert "status" in mp and isinstance(mp["status"], dict)
+    # C4: limite orizzonte e datum SHYFEM dichiarati nel manifest
+    assert mp.get("datum_shyfem") == "non_dichiarato_dal_servizio"
+    assert "datum" in mp.get("datum_shyfem_note", "").lower()
+    assert "HTTP 400" in mp.get("horizon_note", "")
+    for l in mp["layers"]:
+        assert l["hours_remaining_at_generation"] >= 0
+        assert l["hours_past_at_generation"] >= 0
+        assert l["span_hours"] > 0 and l["cadence_hours"] == 1.0
+        if l["group"] == "shyfem":
+            assert l["datum"] == "non_dichiarato_dal_servizio"
 
 
 def test_marine_layers_manifest_contract():
@@ -242,3 +258,33 @@ def test_marine_points_contract():
     raw = _raw(PTS)
     assert len(raw) < 120000, len(raw)
     assert len(gzip.compress(raw, 9)) < 30000
+
+
+def test_marine_history_contract():
+    """Archivio giornaliero C4: JSONL mensile in data/latest/mare_storico."""
+    files = sorted(glob.glob(os.path.join(HIST_DIR, "*.jsonl")))
+    if not files:
+        pytest.skip("archivio mare_storico assente")
+    for path in files:
+        stem = os.path.basename(path)[:-len(".jsonl")]
+        dates = []
+        for line in _raw(path).decode("utf-8").splitlines():
+            if not line.strip():
+                continue
+            rec = json.loads(line)
+            assert rec["schema"] == "meteorisk.marine_history/1"
+            assert rec["date"].startswith(stem + "-") and len(rec["date"]) == 10
+            assert rec["hours_in_day"] in (23, 24, 25)
+            assert rec["point_fields"] == ["hs_max", "hs_mean", "peak_h", "hdir", "hp", "sst_mean", "sl_min", "sl_max"]
+            assert rec["zone_fields"] == ["hs_max", "hs_mean", "hs_p90", "sst_mean", "sl_min", "sl_max", "n_points", "max_point_id"]
+            assert len(rec["points"]) == 64 and len(rec["zones"]) == 12
+            for pid, row in rec["points"].items():
+                assert len(row) == 8, pid
+                assert row[0] is None or 0.0 <= row[0] <= 20.0
+                assert row[2] is None or 0 <= row[2] <= 23
+                assert row[5] is None or -2.0 <= row[5] <= 35.0
+            for zid, row in rec["zones"].items():
+                assert len(row) == 8, zid
+                assert row[6] >= 0
+            dates.append(rec["date"])
+        assert dates == sorted(set(dates))

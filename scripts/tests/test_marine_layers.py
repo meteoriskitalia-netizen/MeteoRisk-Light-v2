@@ -180,9 +180,13 @@ def test_build_manifest_structure():
     assert l["steps"][0]["f"] == "data/mare/layers/ww3_hs/20261229T1200Z.webp"
     assert l["steps"][0]["b"] == 10000
     assert m["status"]["ww3"]["status"] == "ready"
+    # C4 (2026-12-30): dichiarazione datum SHYFEM + limite orizzonte
+    assert m["datum_shyfem"] == "non_dichiarato_dal_servizio"
+    assert "datum" in m["datum_shyfem_note"].lower() and "ZMPS" in m["datum_shyfem_note"]
+    assert "HTTP 400" in m["horizon_note"]
     # manifest leggero
     raw = json.dumps(m).encode("utf-8")
-    assert len(raw) < 4000
+    assert len(raw) < 5000, len(raw)
 
 
 # --------------------------------------------------------------------------- fetch/convert per passo

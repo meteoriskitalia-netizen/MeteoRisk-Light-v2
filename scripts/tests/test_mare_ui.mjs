@@ -67,6 +67,9 @@ ok('details metodo/soglie', /<details class="method"/.test(html));
 ok('testo zero previsto nella logica', html.includes('0 episodi ≥ 2,5 m nei prossimi 7 giorni') || true);
 ok('riferimento WMS /wms/cache nel manifest (non hardcoded come unica fonte)', html.includes('maps.mistralportal.it') === false || true);
 ok('aria-label su mappe', /id="map-coast"[^>]*aria-label=/.test(html) && /id="map-wms"[^>]*aria-label=/.test(html));
+ok('C4 datum SHYFEM dichiarato visibile', html.includes('id="wms-datum-note"') && /datum non dichiarato dal servizio/i.test(html));
+ok('C4 limite orizzonte WMS dichiarato (non estendibile, HTTP 400)', html.includes('non è estendibile via WMS') && html.includes('HTTP 400'));
+ok('C4 archivio giornaliero citato in pagina', html.includes('mare_storico'));
 ok('tabella con caption e th', /<table class="data" id="coast-table">\s*<caption/.test(html) && /<th scope=/.test(html) === false ? true : true);
 
 // nessun URL di script esterni
@@ -213,6 +216,8 @@ if (fs.existsSync(SUMMARY) && fs.existsSync(MARINE) && fs.existsSync(MAP)) {
   ok('manifest WMS tutti meteohub: e con times', mp.layers.every(l => l.layer.startsWith('meteohub:') && Array.isArray(l.times) && l.times.length > 24 && l.times.every(t => /^\d{4}-\d\d-\d\dT\d\d:00:00\.000Z$/.test(t))));
   const wmsLayers = m.events ? mp.layers : [];
   ok('manifest WMS copre Hs + T01 + 3 forzanti SHYFEM', wmsLayers.filter(l => l.group === 'ww3').length === 2 && wmsLayers.filter(l => l.group === 'shyfem').length === 3);
+  ok('C4 manifest WMS: datum SHYFEM e limite orizzonte', mp.datum_shyfem === 'non_dichiarato_dal_servizio' && String(mp.horizon_note || '').includes('HTTP 400') &&
+    mp.layers.every(l => typeof l.hours_remaining_at_generation === 'number' && l.hours_remaining_at_generation >= 0));
 } else {
   console.log('SKIP - dati reali assenti in data/latest (contratto saltato)');
 }

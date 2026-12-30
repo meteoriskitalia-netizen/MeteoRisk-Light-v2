@@ -53,6 +53,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import fetch_marine_map as FMM  # noqa: E402  (parse_capabilities, parse_status)
+import marine_lib as ML  # noqa: E402  (DATUM_SHYFEM, HORIZON_NOTE)
 _SCRIPTS_DIR = os.path.dirname(HERE)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
@@ -294,7 +295,7 @@ def build_manifest(generated_at, input_hash, bbox_geo, width, height, layers_out
     for lo in layers_out:
         steps = lo["steps"]
         files = ["data/mare/" + s["f"] for s in steps]
-        layers.append({
+        layer_entry = {
             "id": lo["id"], "name": lo["name"], "wms_layer": lo["name"],
             "group": lo["group"], "model": lo["model"], "variable": lo["variable"],
             "unit": lo["unit"], "label": lo["label"], "forcing": lo.get("forcing"),
@@ -306,7 +307,10 @@ def build_manifest(generated_at, input_hash, bbox_geo, width, height, layers_out
             "start": steps[0]["t"] if steps else None,
             "end": steps[-1]["t"] if steps else None,
             "steps": [{"t": s["t"], "f": "data/mare/" + s["f"], "b": s["b"]} for s in steps],
-        })
+        }
+        if lo["group"] == "shyfem":
+            layer_entry["datum"] = ML.DATUM_SHYFEM
+        layers.append(layer_entry)
         total_steps += len(steps)
         total_bytes += sum(s["b"] for s in steps)
     return {
@@ -333,16 +337,21 @@ def build_manifest(generated_at, input_hash, bbox_geo, width, height, layers_out
         "license": LICENSE,
         "attribution": ATTRIBUTION,
         "license_note": LICENSE_NOTE,
+        "datum_shyfem": ML.DATUM_SHYFEM,
+        "datum_shyfem_note": ML.DATUM_SHYFEM_NOTE,
+        "horizon_note": ML.HORIZON_NOTE,
         "status": statuses,
         "build": build_stats,
         "total_steps": total_steps,
         "total_bytes": total_bytes,
         "layers": layers,
         "note": ("Layer MeteoHub non modificati nel contenuto (solo PNG->WebP lossless). "
-                 "Orizzonte = passi pubblicati dal servizio (~2-4 giorni, non 7); la direzione "
+                 "Orizzonte = passi pubblicati dal servizio (WW3 96 passi = 4 giorni di "
+                 "calendario, SHYFEM 73 passi = 3 giorni; non 7) e non estendibile via WMS "
+                 "(TIME fuori elenco -> HTTP 400); la direzione "
                  "dell'onda non e' un layer WMS MeteoHub; il datum del livello mare SHYFEM non "
-                 "e' dichiarato (valore informativo, non confrontabile con lo zero mareografico "
-                 "locale). Filtro temporale: tenuti SOLO i passi con t >= now - keep_past_minutes "
+                 "e' dichiarato dal servizio (valore informativo, non confrontabile con lo zero mareografico "
+                 "locale; non genera episodi). Filtro temporale: tenuti SOLO i passi con t >= now - keep_past_minutes "
                  "(default 60 min; cutoff e range grezzo della sorgente in status.filter e "
                  "status.source_ranges), quindi start e' al massimo ~1 h nel passato. Esiste "
                  "anche data/latest/marine_map.json (manifest WMS per la pagina /mare/, tile "

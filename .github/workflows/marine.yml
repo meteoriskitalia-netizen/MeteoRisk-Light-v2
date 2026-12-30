@@ -13,6 +13,9 @@
 #   data/latest/marine.json          serie orarie 64 punti x 11 variabili x 168 h
 #   data/latest/marine_summary.json   riepilogo leggero (zone, episodi, classi)
 #   data/latest/marine_map.json       manifest layer/TIME WMS MeteoHub (best effort)
+#   data/latest/mare_storico/YYYY-MM.jsonl  archivio giornaliero compatto (C4,
+#                                     una riga per giorno Europe/Rome: statistiche
+#                                     per punto e zona; upsert idempotente)
 #
 # FONTI E LICENZE:
 #   * Open-Meteo Marine API (CC BY 4.0) - attribuzione salvata nei JSON;
@@ -66,6 +69,17 @@ jobs:
             --out data/latest/marine.json \
             --summary-out data/latest/marine_summary.json
 
+      # Archivio storico compatto (C4): dal marine.json appena scritto ricava
+      # la riga giornaliera (punto+zona) e la inserisce/aggiorna nel JSONL
+      # mensile data/latest/mare_storico/YYYY-MM.jsonl (stessa data = upsert).
+      - name: Archivio giornaliero mare (JSONL mensile)
+        id: history
+        run: |
+          set -euo pipefail
+          python -u scripts/marine/archive_marine_history.py \
+            --marine data/latest/marine.json \
+            --history-dir data/latest/mare_storico
+
       # Manifest WMS (5 layer, elenchi TIME esatti): best effort. Se il server
       # MeteoHub non risponde resta l'ultimo marine_map.json valido e i dati
       # punto vengono pubblicati comunque (la pagina ha il fallback dichiarato).
@@ -82,16 +96,18 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --quiet pytest
-          python -m pytest scripts/tests/test_marine_builder.py scripts/tests/test_marine_data_contract.py -q --capture=sys
+          python -m pytest scripts/tests/test_marine_builder.py scripts/tests/test_marine_data_contract.py \
+            scripts/tests/test_marine_archive.py scripts/tests/test_marine_ron_validation.py \
+            -q --capture=sys
 
-      - name: Commit dei tre JSON mare
+      - name: Commit dei JSON mare e dell'archivio giornaliero
         id: commit_json
         run: |
           set -euo pipefail
           # identita' configurata per commit E rebase (main riceve commit ogni pochi minuti)
           git config user.name "meteorisk-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add -- data/latest/marine.json data/latest/marine_summary.json data/latest/marine_map.json
+          git add -- data/latest/marine.json data/latest/marine_summary.json data/latest/marine_map.json data/latest/mare_storico
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "NO-OP: marine*.json invariati, nessun commit"

@@ -41,6 +41,24 @@ DISCLAIMER = ("Stime automatiche da modello marino a fini informativi: NON è un
               "bollettino di allerta. Per la navigazione e l'emergenza rivolgersi "
               "alle autorità (Guardia Costiera, Protezione Civile).")
 
+# Dichiarazione unica (pagina /mare/, manifest marine_map.json e marine_layers.json,
+# docs/MARE_MAP.md): il servizio MeteoHub non pubblica il datum del livello mare
+# SHYFEM ne' nella GetCapabilities ne' nel bundle; la verifica e' del 2026-12-30
+# (vedi work_mare_c4/evidence e docs/MARE_MAP.md sezione 9).
+DATUM_SHYFEM = "non_dichiarato_dal_servizio"
+DATUM_SHYFEM_NOTE = ("Livello del mare SHYFEM: datum NON dichiarato dal servizio "
+                     "(assente da GetCapabilities WMS e bundle); valori informativi, non "
+                     "confrontabili con lo zero mareografico locale (es. ZMPS di Venezia) "
+                     "ne' con soglie regionali di marea. Non genera episodi.")
+# Limite di fonte misurato il 2026-12-30: la GetCapabilities pubblica solo 96 passi
+# orari WW3 (28/12 01Z..01/01 00Z, ~23 h di passato) e 73 passi SHYFEM (30/12 00Z..
+# 02/01 00Z); un TIME fuori elenco risponde HTTP 400 (GWC Error): non estendibile.
+HORIZON_NOTE = ("Limite di fonte: la GetCapabilities MeteoHub pubblica solo 96 passi "
+                "orari WW3 (4 giorni di calendario, ~23 h di passato) e 73 passi SHYFEM "
+                "(3 giorni). Un TIME fuori elenco risponde HTTP 400 (GWC Error): "
+                "l'orizzonte non e' estendibile via WMS. Le ore future residue dipendono "
+                "dall'ultima run pubblicata (per-layer hours_remaining_at_generation).")
+
 # (chiave API Open-Meteo, chiave breve nel JSON, decimali)
 VARIABLES = [
     ("wave_height", "hs", 2),
@@ -394,16 +412,19 @@ def build_summary(marine, now_epoch):
     # marine.json, 555 KB). Le coordinate dell'evento sono quelle del punto
     # offshore che lo ha generato (nessuna interpolazione spaziale).
     point_by_id = {p["id"]: p for p in points}
-    zone_name_by_id = {z["id"]: z["name"] for z in zones}
 
     events = []
     for e in marine.get("events", []):
         src_pt = point_by_id.get(e["point_id"]) or {}
+        # C4 (2026-12-30): rimosso `zone_name` dall'evento (ridondante: e' in
+        # zones[].name, gia' nel summary; i client Pro 1.3.2.39 e /mare/
+        # risolvono il nome con fallback su zones[].id -> name). Misurato:
+        # 16.247 -> 14.736 B raw (-9,3%), 3.086 -> 3.010 B gzip-9.
+        # Restano tutti gli eventi e le coordinate (lat/lon per ogni evento).
         events.append({
             "point_id": e["point_id"],
             "point": e["point"],
             "zone": e["zone"],
-            "zone_name": zone_name_by_id.get(e["zone"], e["zone"]),
             "lat": src_pt.get("lat"),
             "lon": src_pt.get("lon"),
             "level": e["level"],
