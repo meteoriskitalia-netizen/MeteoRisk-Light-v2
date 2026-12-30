@@ -1548,10 +1548,15 @@ i derivati ridistribuiti restino CC BY-SA 4.0 con la stessa attribuzione
 
 ## Trigger
 
-Ogni workflow parte da `workflow_dispatch` e `repository_dispatch`:
+Ogni workflow parte da `workflow_dispatch` (manuale); i workflow operativi
+accettano anche `repository_dispatch`:
 
 - `ci-run` -> radar-engine + satellite-engine (dispatch esterno ogni 5 min);
 - `ci-weather` -> update-weather-data (dispatch esterno ogni 10 min).
+
+Eccezione: il monolite legacy `forecast-maps-v2.yml` ha SOLO `workflow_dispatch`:
+il trigger `repository_dispatch` [ci-run] e' stato rimosso con il commit `f3c093e3`
+(P0.1, 2026-12-29, "disarm forecast-maps-v2 monolith").
 
 Il dispatch esterno e' **best-effort**: se non arriva, l'unico recupero e' un
 trigger manuale via `workflow_dispatch`. Nessuna garanzia di latenza fissa sui dati.

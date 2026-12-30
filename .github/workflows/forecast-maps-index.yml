@@ -30,17 +30,17 @@ name: Forecast Maps Index (index.json aggregato su fm2-rendered)
 #   ricostruttore CANONICO (retention 3 run, head-trim, verifica) e gira dopo il
 #   `repository_dispatch` `LAST=1`: non e' piu' sul percorso critico del client.
 #
-# COESISTENZA COL MONOLITE (STATO AL 2026-12-29):
-#   Il vecchio `forecast-maps-v2.yml` e' ANCORA PRESENTE ma NON ha piu' alcuno
-#   schedule nativo: e' raggiungibile solo via `workflow_dispatch` manuale e
-#   `repository_dispatch` [ci-run] (trigger legacy ancora armato). Scrive tutto
-#   su `fm2-cache` (branch che il client, dopo la 1.2.4.12, usa solo come
-#   FALLBACK per i domini ignoti) e NON aggiorna `fm2-rendered`: l'indice che il
-#   client legge e' scritto da questo workflow (scrittore canonico) e, per il
-#   publish incrementale, dai 5 per-fornitore su path disgiunti. Un dispatch
+# COESISTENZA COL MONOLITE (STATO AL 2026-12-30):
+#   Il vecchio `forecast-maps-v2.yml` e' ANCORA PRESENTE ma DISARMATO: ha SOLO
+#   `workflow_dispatch` manuale (input `force_update`), senza schedule nativo e
+#   senza `repository_dispatch` [ci-run] (rimosso dal commit f3c093e3, P0.1,
+#   2026-12-29: "disarm forecast-maps-v2 monolith"). Scrive tutto su
+#   `fm2-cache` (branch che il client, dopo la 1.2.4.12, usa solo come FALLBACK
+#   per i domini ignoti) e NON aggiorna `fm2-rendered`: l'indice che il client
+#   legge e' scritto da questo workflow (scrittore canonico) e, per il publish
+#   incrementale, dai 5 per-fornitore su path disgiunti. Un dispatch manuale
 #   legacy farebbe girare 13 job senza gate `changed` e riscriverebbe il ref di
-#   `fm2-cache` anche a contenuto invariato. Il disarmo del trigger resta una
-#   decisione utente aperta (P0.1); qui non e' stato toccato.
+#   `fm2-cache` anche a contenuto invariato: non va lanciato.
 #
 # COME LEGGE I 5 BRANCH (checkout dei soli path necessari, non un merge):
 #   `--index-only` (rebuild_index) legge dal FILESYSTEM LOCALE, non dagli artifact:
