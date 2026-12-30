@@ -356,3 +356,19 @@
 - **Report degli interventi:** `work_next_1_qc/REPORT.md` … `work_next_11_mobile/REPORT.md`, `work_next_12_integr/REPORT.md`; evidenze in `work_next_*/evidence/`.
 - **Comando di verifica:** `python -m scripts.quality.disciplinare_audit --root . --check` (exit 0 = 25/25 presenti, JSON coerenti, README completo, documenti §12/§14 completi; esito in chiusura **21/21 check OK**); test `python -m pytest scripts/tests/test_disciplinare_report.py -q` (**9/9 passed**).
 - **Nessun push force, nessun commit su branch diversi da `main`; nessuna modifica a HTML/VERSION/sw.js/TODO_1.3.md/dati.**
+
+---
+
+## Aggiornamento 2026-12-30 — Master Scientific Validation & Quality Assurance (34/34 deliverable)
+
+> Nota aggiunta in coda; il report soprastante resta lo stato di chiusura del disciplinare al client 1.3.2.27.
+
+Il ciclo *Master Scientific Validation & Quality Assurance* (snapshot `main` `9bbbe294434bf7c5653a3b05f59b80a0ad9c3`, client 1.3.2.33 BUILD 296) ha prodotto i 10 deliverable che completano il set di **34/34** documenti del Master (§3–§14 + §21): `SOI_VALIDATION_REPORT.md`, `SOI_VERSION_COMPARISON.md`, `MESH_DATA_QUALITY.md`, `MESH_COMPARISON.json`, `MODEL_DATA_COVERAGE.md`, `METEORISK_FINAL_AUDIT.md`, `CHANGELOG.md`, `REGRESSION_TEST_REPORT.md`, `SCIENTIFIC_VALIDATION_STATUS.json`, `FEATURE_PRESERVATION_REPORT.md` (i 24 preesistenti sono elencati in `scripts/quality/disciplinare_audit.py`, dict `SCIENTIFIC`).
+
+- `scripts/quality/disciplinare_audit.py`: aggiunti `SCIENTIFIC` (34 file), 2 schemi JSON attesi (`MESH_COMPARISON.json`, `SCIENTIFIC_VALIDATION_STATUS.json`), 4 stati §17 ammessi, 6 nuovi check (`scientific_34_presenti`, `scientific_readme_elenca`, `scientific_eol_lf_senza_bom`, `scientific_json_validi`, `scientific_json_schema`, `scientific_validation_status`) e il blocco `scientific_deliverables` in `docs/DISCIPLINARE_AUDIT.json`; i check dei 25 nominali restano invariati.
+- `scripts/tests/test_disciplinare_report.py`: aggiunti `test_scientific_34_deliverable` e `test_scientific_rileva_mancante`.
+- `docs/UNCERTAINTY_VISUALIZATION.md`, `docs/UNCERTAINTY_FRAMEWORK.md`, `docs/INTEGRAZIONE_INTERVENTI.md`: sezione «Aggiornamento 2026-12-30» in coda (le affermazioni «0 consumatori / 404» e «G1–G10 non implementate» sono superate: vedi i documenti).
+- `docs/README.md`: aggiunte le 10 voci.
+- **Nessuna modifica a HTML, `VERSION`, `sw.js`, workflow, dati, test `.mjs`, `TODO_1.3.md`.**
+
+Stato §17 al 2026-12-30 in `docs/SCIENTIFIC_VALIDATION_STATUS.json`: 21 aree, **0 VALIDATO**, 14 IMPLEMENTATO NON VALIDATO, 3 SPERIMENTALE, 4 NON DISPONIBILE. Test misurati: suite `.mjs` 103 file → 90 PASS / 13 FAIL (preesistenti, stessi nomi); check statici (`compileall`, YAML 26/26, `node --check sw.js`, `test_html_js_syntax`) OK; suite pytest completa non ri-misurata (ultima misura 1.3.2.27: 2.926 passed / 26 failed / 13 skipped) — dettaglio in `docs/REGRESSION_TEST_REPORT.md`.

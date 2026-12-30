@@ -1,0 +1,331 @@
+{
+ "app_version": "1.3.2.33",
+ "areas": [
+  {
+   "evidence": "44 indici catalogati in scripts/quality/index_catalog.py (schema meteorisk.index_catalog/1) con schede in docs/INDEX_FORMULAS.md (44 voci, 931 righe) e audit in docs/SCIENTIFIC_INDEX_AUDIT.md (46.923 B); ancore 109/109; verifiche numeriche su 22.032 righe x 306 punti (theta-e, EHI, SCP, STP, SHIP, SWEAT, geopotenziale, PWAT); 2 fix reali in scripts/radar_engine/phase2/environment.py (stp_env magnitudine CIN; wind_profile_nodes quote AGL/elevation)",
+   "id": "index_formulas",
+   "limits": "Nessuna validazione di skill (ROC/PR/F1/POD) contro osservazioni; nessuna validazione delle soglie sul Mediterraneo; citazioni interne non tutte verificate.",
+   "master_section": "§3",
+   "name": "Formule e catalogo dei 44 indici meteorologici",
+   "sources": [
+    "docs/SCIENTIFIC_INDEX_AUDIT.md",
+    "docs/INDEX_FORMULAS.md",
+    "docs/INDEX_VALIDATION_REPORT.md",
+    "work_next_3_indici/REPORT.md"
+   ],
+   "state": "IMPLEMENTATO NON VALIDATO"
+  },
+  {
+   "evidence": "Valori presi direttamente da Open-Meteo (best_match 100% su CAPE/CIN/LI; ecmwf_ifs CAPE 100%, CIN 85,3%, LI 0% perche' non fornito); non ricalcolati; 22.032 celle per campo",
+   "id": "cape_cin_li",
+   "limits": "Dipendono dal modello/fonte; nessun confronto con sounding; parcel CAPE/LFC/EL/DCAPE non calcolabili (dati mancanti).",
+   "master_section": "§3",
+   "name": "CAPE, CIN, Lifted Index (campi diretti del modello)",
+   "sources": [
+    "docs/INDEX_FORMULAS.md",
+    "docs/INDEX_VALIDATION_REPORT.md",
+    "docs/MODEL_COMPARISON.md"
+   ],
+   "state": "IMPLEMENTATO NON VALIDATO"
+  },
+  {
+   "evidence": "Showalter non implementato; LFC/EL/DCAPE non calcolabili: profilo verticale solo a 3 livelli (850/700/500 hPa) e solo best_match; ECMWF 0/22.032 ore-punto con livelli",
+   "id": "showalter_and_parcel_diagnostics",
+   "limits": "Servono profili verticali completi e indipendenti (sounding/rianalisi).",
+   "master_section": "§3",
+   "name": "Showalter Index, LFC, EL, DCAPE, parcel CAPE/CIN/LI",
+   "sources": [
+    "docs/SCIENTIFIC_INDEX_AUDIT.md",
+    "docs/SNOW_PROFILE_AUDIT.json"
+   ],
+   "state": "NON DISPONIBILE"
+  },
+  {
+   "evidence": "Shear 0-6 km con livelli 600/450 hPa in radar_engine/environment.py (fino a ~6,2-6,5 km) e proxy 10 m-500 hPa nel client; BRN dichiarato PROXY (shear 10 m-500 hPa, non 0-6 km, 1.3.2.28); SRH integrale discreto su 4 nodi (flags.srh_profile_nodes=4, esempio -12,6 m2/s2); WMAXSHEAR = sqrt(2*CAPE)*shear",
+   "id": "shear_brn_srh",
+   "limits": "Profilo standard si ferma a 850 hPa (~1,5 km) per SRH; approssimazioni dichiarate; nessuna verifica contro sounding (Pucik 2015, Taszarek 2017 solo riferimento).",
+   "master_section": "§3",
+   "name": "Shear 0-6 km, BRN, SRH 0-3 km, WMAXSHEAR",
+   "sources": [
+    "docs/INDEX_FORMULAS.md",
+    "docs/INDEX_VALIDATION_REPORT.md",
+    "docs/SCIENTIFIC_INDEX_AUDIT.md"
+   ],
+   "state": "IMPLEMENTATO NON VALIDATO"
+  },
+  {
+   "evidence": "Formule in index_formulas.py e nel client (indici sperimentali, 8 in Sviluppo da 1.3.2.14); fix 1.3.2.28: gate EHI (null sotto soglia), Heat Index null <27 C, MWPI null <CAPE 600, note SCP/STP/SHIP/PWAT, SWEAT senza gate 15 kt dichiarato, ensThetaE su Magnus 17.67/243.5; confronti: EHI client max 0,311 vs canonico 0,291; SCP>=1 0/248 vs 17/248; SWEAT cambiato 11.791/22.032 (53,5%); PWAT identico fra modelli 22.032/22.032",
+   "id": "stp_scp_ship_ehi",
+   "limits": "Soglie USA non validate in Italia; varianti client vs canonico documentate; nessuna validazione su etichette; PWAT non indipendente fra modelli.",
+   "master_section": "§3",
+   "name": "STP, SCP, SHIP, EHI, SWEAT, K-index, Total Totals, Theta-e, MWPI, Lapse Rate",
+   "sources": [
+    "docs/INDEX_FORMULAS.md",
+    "docs/SCIENTIFIC_INDEX_AUDIT.md",
+    "docs/INDEX_VALIDATION_REPORT.md"
+   ],
+   "state": "IMPLEMENTATO NON VALIDATO"
+  },
+  {
+   "evidence": "Ledger 37 giorni UTC (2026-11-23T00:25Z -> 2026-12-29T22:40Z), 5.390 record; casi verificati +15 4.724, +30 4.690, +60 4.693; POD/FAR/CSI/bias/FSS per 3 lead x 3 soglie (+15/0,5 mm/h: POD 0,7847, FAR 0,2035, CSI 0,6536, bias 0,9851, FSS 9/25/49 km 0,8302/0,9044/0,9298; +60/0,5 CSI 0,3853); sweep soglie 0,1-20 mm/h; coerenza 9/9 col live",
+   "id": "nowcast_verification",
+   "limits": "Non indipendente (un solo prodotto, nessun holdout); +45 non verificato; +90 solo backtest statico (24 casi/12 gg); MAE/RMSE storici non disponibili (0/9.723 righe); nessuna geografia; persistenza assente nel ledger v1.",
+   "master_section": "§4",
+   "name": "Verifica storica del nowcast del campo di pioggia",
+   "sources": [
+    "docs/NOWCAST_VERIFICATION.md",
+    "docs/NOWCAST_PERFORMANCE.json",
+    "work_next_4_nowcast/REPORT.md"
+   ],
+   "state": "IMPLEMENTATO NON VALIDATO"
+  },
+  {
+   "evidence": "Archivio 37 giorni con algorithm_version (sha256 di nowcast_field.py) e parameters (1.3.2.29/Intervento 4); 5.390 record; specifica in docs/NOWCAST_ARCHIVE_SPEC.md",
+   "id": "nowcast_archive",
+   "limits": "Archivio corto (37 giorni, retention 7 gg per la verifica live); niente validazione prospettica indipendente; campi float/oss non conservati integralmente (dichiarato).",
+   "master_section": "§4",
+   "name": "Archivio previsioni/osservazioni a pari validita' del nowcast",
+   "sources": [
+    "docs/NOWCAST_ARCHIVE_SPEC.md",
+    "docs/NOWCAST_PERFORMANCE.json"
+   ],
+   "state": "IMPLEMENTATO NON VALIDATO"
+  },
+  {
+   "evidence": "20 membri, 5 soglie (0,5/2/5/10/20 mm/h) x 18 lead = 90 WebP; metodo motion_perturbation+nonparametric_band_noise; etichetta 'frequenza ensemble, non probabilita' calibrata' in payload e client; probability_calibrated=false; palette dedicata 1.3.2.29; spread/p10/p50/p90 mostrati in pannello",
+   "id": "nowcast_probabilistic_ensemble",
+   "limits": "Probabilita' non calibrata (configurazione 1,5/0,0 non certificata prospetticamente); nessuna validazione prospettica; 90 WebP di sola probabilita'.",
+   "master_section": "§4/§12",
+   "name": "Nowcast probabilistico a 20 membri (frequenza ensemble)",
+   "sources": [
+    "docs/NOWCAST_VERIFICATION.md",
+    "docs/UNCERTAINTY_AUDIT.json",
+    "docs/UNCERTAINTY_VISUALIZATION.md"
+   ],
+   "state": "SPERIMENTALE"
+  },
+  {
+   "evidence": "Formula verificata e ricostruita: 1.169/1.169 record con 0 mismatch (69 collaudo + 1.100 snapshot); 5 componenti sempre presenti; bande 0-49/50-64/65-79/80-100; gate soi>=65, max_dbz>=45, min_frames=2, organization>=56; rotazione rotation_measurable=false; 0 etichette a livello di struttura; 6 eventi di collaudo (5 hit/1 miss) vs n=60 richiesto (Wilson 95% [0,6822,0,8817])",
+   "id": "soi_v1",
+   "limits": "Descrittore morfologico composito (contiene intensita' 25% e crescita 20%), non pura organizzazione; non e' probabilita' ne' prova di rotazione; nessuna validazione di skill; calibrazione pesi bloccata.",
+   "master_section": "§5",
+   "name": "SOI v1 (Structural Organization Index, 5 componenti)",
+   "sources": [
+    "docs/SOI_CALIBRATION.md",
+    "docs/SOI_VALIDATION_REPORT.md",
+    "docs/SOI_VERSION_COMPARISON.md",
+    "docs/SOI_MESH_AUDIT.json"
+   ],
+   "state": "IMPLEMENTATO NON VALIDATO"
+  },
+  {
+   "evidence": "Pesi base 0,60 / hook 0,15 / structure 0,10 / env 0,00 / ot 0,04 / lightning 0,03 (somma 0,92, rinormalizzata sui presenti); fix coerenza config.py env 0,08->0,00 (commit 9b034c70; 514/894 record cambiati, media +1,79, max 5, 100 cambi livello); disponibilita': hook >0 9/1.090, ot >0 0/744, lightning 0/1.100, structure >0 476/1.092; media 50,06 (snapshot) vs SOI v1 72,64",
+   "id": "soi_v2",
+   "limits": "Descrittori Fase 2 in gran parte assenti/zero; bande diverse (50/70/85) non comparabili con v1; nessuna validazione.",
+   "master_section": "§5",
+   "name": "soi_v2 (versione sperimentale, mappata a SOI v3)",
+   "sources": [
+    "docs/SOI_CALIBRATION.md",
+    "docs/SOI_VERSION_COMPARISON.md",
+    "docs/SOI_MESH_AUDIT.json"
+   ],
+   "state": "SPERIMENTALE"
+  },
+  {
+   "evidence": "0 etichette allineate a livello di struttura; 0 negativi nel registro (solo candidati soi>=65); 6 eventi di collaudo vs n=60 richiesti per POD 0,8 +/-0,10 (10% del minimo); tasso 0,0382 grandini/giorno -> ~1.574 giorni (~2030) a tasso costante",
+   "id": "soi_calibration",
+   "limits": "Serve archivio per candidato con componenti e negativi, etichette METAR/SPECI allineate al footprint, split temporale pre-registrato.",
+   "master_section": "§5",
+   "name": "Calibrazione dei pesi SOI / nuovi pesi",
+   "sources": [
+    "docs/SOI_CALIBRATION.md",
+    "docs/SOI_VALIDATION_REPORT.md"
+   ],
+   "state": "NON DISPONIBILE"
+  },
+  {
+   "evidence": "Formula e coefficienti verificati (esempio 55 dBZ a 4 km, h0=3 km, h20=6 km, dh=1000 m -> SHI 6,947823, MEHS 6,695116 mm); 10 CAPPI DPC 1-10 km a 1 km, sentinelle -9999/-9998, gate >=4 livelli, null_reason; archivio 66 gg: 50.021 righe, MESH non-null 21.038 (42,06%), max 48,001 mm, >=19,05 mm 30 righe (0,143%); nessuna soglia nel codice",
+   "id": "mesh_witt",
+   "limits": "Proxy del diametro massimo atteso (calibrazione USA 147 segnalazioni), non misura; dh=1000 m fisso; H0/H(-20) da NWP Open-Meteo (~11 km, 3 livelli, solo best_match; 227 warm nose/22.032 = 1,03%; 850 hPa sotto suolo 2.268 ore-punto/38 punti); nessuna correzione per distanza radar/attenuazione/beam broadening/bright band/mixing; 69/69 strutture di collaudo con MESH null thermal_levels_missing.",
+   "master_section": "§6",
+   "name": "MESH (Witt et al. 1998 eq. 1-3, 6) come stima radar della grandine",
+   "sources": [
+    "docs/MESH_VALIDATION.md",
+    "docs/MESH_DATA_QUALITY.md",
+    "docs/MESH_COMPARISON.json",
+    "docs/SOI_MESH_AUDIT.json"
+   ],
+   "state": "SPERIMENTALE"
+  },
+  {
+   "evidence": "0 etichette di grandine nella finestra dell'archivio previsioni (ultima grandine METAR QC A/B 2026-10-11T23:50Z; archivio dal 2026-10-23T21:21:40Z); 309 etichette branch / 339 estese QC A/B mai accoppiabili; hail_labels_in_window=0 -> matching BLOCCATO; MESH<->VIL density rho 0,8366/0,8240 (n=12.258) e SOI<->MESH 0,0576/0,0226 (n=21.038), descrittivi e non validazione",
+   "id": "mesh_validation_italy",
+   "limits": "Nessuna validazione italiana ne' ricalibrazione della costante 2,54; nessuna dimensione verificata al suolo.",
+   "master_section": "§6",
+   "name": "Validazione e calibrazione italiana di MESH",
+   "sources": [
+    "docs/MESH_VALIDATION.md",
+    "docs/MESH_COMPARISON.json",
+    "docs/SOI_MESH_COMPARISON.md"
+   ],
+   "state": "NON DISPONIBILE"
+  },
+  {
+   "evidence": "19 sorgenti, 265 check (snapshot 2026-12-30T06:53:48Z: 241 PASS, 15 INFO, 8 WARN, 0 FAIL, 1 N/A; 14 OK, 3 DEGRADED forecast_openmeteo/stations_meteohub/satellite_engine, 2 REFERENCE); checks.py/catalog.py/audit.py; test_quality_engine.py 19 casi; workflow data-quality.yml; gate non bloccante (solo lettura)",
+   "id": "data_quality_engine",
+   "limits": "Soglie di plausibilita'/freschezza ingegneristiche non validate; artefatti raster/WebP non su main; niente blocco a monte; unita' forecast implicite.",
+   "master_section": "§7",
+   "name": "Motore centralizzato di controllo qualita' dei dati",
+   "sources": [
+    "docs/DATA_QUALITY_ENGINE.md",
+    "docs/DATASET_AUDIT.md",
+    "docs/DATA_SOURCE_STATUS.json",
+    "work_next_1_qc/REPORT.md"
+   ],
+   "state": "IMPLEMENTATO NON VALIDATO"
+  },
+  {
+   "evidence": "5 livelli OTTIMA/BUONA/LIMITATA/INSUFFICIENTE/NON DISPONIBILE; regola del componente peggiore; palette blu->viola->grigio (green_used=false, risk_palette_distinct=true); snapshot 06:53:48Z: OTTIMA 3, BUONA 7, LIMITATA 9, INSUFFICIENTE 0, NON DISPONIBILE 0; 19/19 con reasons non vuoti; 37 test; pubblicato su Pages 200 in data/latest/data_reliability.json e mostrato in Fonti (1.3.2.28)",
+   "id": "data_reliability",
+   "limits": "Soglie ingegneristiche non validate; non e' probabilita' ne' pericolo; motori di calcolo non lo consumano come input (solo client/status); copertura continua non misurata.",
+   "master_section": "§8",
+   "name": "Indicatore di affidabilita' del dato (5 livelli, 19 sorgenti)",
+   "sources": [
+    "docs/DATA_RELIABILITY_ENGINE.md",
+    "docs/RELIABILITY_THRESHOLDS.md",
+    "docs/DATA_RELIABILITY_STATUS.json",
+    "work_next_2_reliability/REPORT.md"
+   ],
+   "state": "IMPLEMENTATO NON VALIDATO"
+  },
+  {
+   "evidence": "6/9 prodotti indipendenti (Pioggia intensa e Vento+Raffiche accorpati; Grandine fuori dal complessivo); coerenza mappe per pericolo 1.836/1.836, R_ 1.836/1.836; 10 pericoli + Mare, 26 metriche in #metric-select; rischio complessivo = massimo spiegato con componente dominante e 'Altri rischi'; 1.3.2.29 'Pericolo/Rischio' + driverPhenomenon",
+   "id": "risk_engine",
+   "limits": "Soglie ingegneristiche non validate statisticamente; nessun dato di esposizione/vulnerabilita' (solo pericolo, non rischio socioeconomico); cattura di verifica risk_skill.json disallineata dal motore (7 mismatch R_, 12 livello, 6/13 pericoli) non rimisurata.",
+   "master_section": "§9",
+   "name": "Motore dei rischi per fenomeno (pericoli separati)",
+   "sources": [
+    "docs/RISK_ENGINE.md",
+    "docs/RISK_METHODOLOGY.md",
+    "docs/RISK_METHODOLOGY.json",
+    "work_next_6_rischi/REPORT.md"
+   ],
+   "state": "IMPLEMENTATO NON VALIDATO"
+  },
+  {
+   "evidence": "Dataset puntuale: best_match 51/52 campi, ecmwf_ifs 19/52 (63,7% celle nulle, 33 campi vuoti); FM2 7 domini, 17-41 var pubblicate, 16-35 renderizzate in italia, 1 comune a 7; 22 equivalenze punto<->FM2 (19 stessa unita', 3 km/h->m/s); area comune 7 domini = 35,59% Italia (D2); valid_times comuni ai 7 = 10; diff temperature_2m bias +0,661 C, MAE 1,296, RMSE 1,899, r 0,953; precipitation MAE 0,1438, RMSE 0,4472, r 0,643; composito pioggia/neve 5/7 domini",
+   "id": "model_comparison",
+   "limits": "Fotografia singola (01:06Z, 3 giorni, 306 punti), non climatologia; visibilita'/PWAT identici fra modelli (non accordo); modalita' A/B non implementate; verifica storica/skill bloccata; run 18Z/21Z/00Z non simultanee.",
+   "master_section": "§10",
+   "name": "Confronto simultaneo dei modelli (copertura, unita', tempi, diff)",
+   "sources": [
+    "docs/MODEL_COMPARISON.md",
+    "docs/MODEL_DATA_COVERAGE.md",
+    "docs/MODEL_COMPARISON.json",
+    "work_next_7_confronto/REPORT.md",
+    "work_snow_multi/REPORT.md"
+   ],
+   "state": "IMPLEMENTATO NON VALIDATO"
+  },
+  {
+   "evidence": "Tracking multi-layer con gate 110 km/h, split/merge intra-run, re-ID, coasting su buco, seed archivio, gate 200 km/h, cono 24 traiettorie; 1.3.2.29 quality_class 5 classi in tracks/storm_tracks/strutture con declassamento su sorgente in ritardo; validazione misurata: fixture 1446 celle 49 (2 merge, 2 split, p50 15 min, 25/49 reliable), storm 15; gate 200 su 21 casi: valida 0,8376, max validata 189,5 vs raw 12.265,9 km/h; phase17 45 storm (119 salti >110 km/h)",
+   "id": "tracking",
+   "limits": "Nessuna verita' di riferimento (ground truth); fixture max 30 min; persistenza cross-run split/merge e uid cross-run (35 km/5 min = 420 km/h su sonda sintetica) non risolti; qualita' 5 classi proposta non validata; campione live notturno 1+1 track.",
+   "master_section": "§11",
+   "name": "Tracking temporalesco (celle e strutture convettive)",
+   "sources": [
+    "docs/TRACKING_ENGINE.md",
+    "docs/TRACKING_VALIDATION.md",
+    "docs/TRACKING_AUDIT.json",
+    "work_next_8_tracking/REPORT.md"
+   ],
+   "state": "IMPLEMENTATO NON VALIDATO"
+  },
+  {
+   "evidence": "Tassonomia 7 tipi A-G; audit macchina UNCERTAINTY_AUDIT.json (app 1.3.2.33); 16 blocchi di incertezza nel nowcast; 573 null_reason selezionati; 1.3.2.29 palette dedicata viola (min RGB 70,43 vs intensita', 85,01 vs rischio), spread/p10/p50/p90 nel pannello, ensemble puntuale mediana/p10/p90/spread, accordo modelli; 1.3.2.28 affidabilita' dato in Fonti; batch prob_0.5/90 WebP",
+   "id": "uncertainty_framework",
+   "limits": "U1 (ensemble NWP su griglia/mappa) NON IMPLEMENTATO; U8 (intervalli temporali/spaziali quantitativi) NON IMPLEMENTATO; WebP dedicati spread/percentili non pubblicati; probabilita' calibrate non disponibili; NOWCAST_RELIABILITY.md stantio; ensemble solo a punto.",
+   "master_section": "§12",
+   "name": "Framework di incertezza (tassonomia A-G, visualizzazione)",
+   "sources": [
+    "docs/UNCERTAINTY_FRAMEWORK.md",
+    "docs/UNCERTAINTY_VISUALIZATION.md",
+    "docs/UNCERTAINTY_AUDIT.json",
+    "work_next_9_incertezza/REPORT.md"
+   ],
+   "state": "IMPLEMENTATO NON VALIDATO"
+  },
+  {
+   "evidence": "Modulo scripts/quality/snow_profile.py (T/Td/RH/Tw Stull, zero termico, strati caldi/warm nose, fase snow/mixed/rain/uncertain con certezza e motivi); 22.032 ore-punto x 306 punti; best_match 3 livelli 19.764 (89,7%), 2 livelli 2.196, 1 livello 72; ECMWF 0/22.032 livelli; 227 profili con warm nose (1,03%), T max mediana 0,8 C, spessore mediano 560,9 m; 850 hPa sotto suolo 2.268 ore-punto (38 punti); fase best_match snow 712, mixed 80, rain 2.978, uncertain 109; 46 test; client 1.3.2.28 fase neve nel riquadro 3 giorni + SVG 1.3.2.29",
+   "id": "snow_profile_phase",
+   "limits": "Soglie Tw 0,5/1,5 C e snow_fraction 0,5 non calibrate; Stull 2011 fuori range (RH=100%: 890 Tw superficie, 3.533 nodi in quota); profilo completo 925/800/600/400 e livelli ECMWF bloccati; validazione contro METAR/neve al suolo bloccata (4/4 etichette verificate); zero termico confrontato con la stessa fonte.",
+   "master_section": "§13",
+   "name": "Profilo verticale neve e classificazione della fase",
+   "sources": [
+    "docs/SNOW_PROFILE_ENGINE.md",
+    "docs/PRECIPITATION_PHASE_METHOD.md",
+    "docs/SNOW_PROFILE_AUDIT.json",
+    "work_next_10_neve/REPORT.md"
+   ],
+   "state": "IMPLEMENTATO NON VALIDATO"
+  },
+  {
+   "evidence": "0 occorrenze di 'Scientific Diagnostics'/'diagnostica scientifica'/'scientific-diagnostics' nell'HTML 1.3.2.33; il fabbisogno informativo e' coperto solo in parte da Fonti (affidabilita' dato), docs/UNCERTAINTY_AUDIT.json e JSON di audit statici, non da un pannello che legga lo stato effettivo dell'applicazione",
+   "id": "scientific_diagnostics_module",
+   "limits": "Modulo non implementato; una UI statica non soddisfarebbe il requisito §15 (deve leggere lo stato reale).",
+   "master_section": "§15",
+   "name": "Modulo interno 'MeteoRisk Scientific Diagnostics' (§15 A-G)",
+   "sources": [
+    "verifica statica su mri-light-1.3.2.33.html (work_master_fase1/tools/peek.py)"
+   ],
+   "state": "NON DISPONIBILE"
+  }
+ ],
+ "build": 296,
+ "cross_refs": {
+  "feature_preservation": "docs/FEATURE_PRESERVATION_REPORT.md",
+  "final_audit": "docs/METEORISK_FINAL_AUDIT.md",
+  "mesh": [
+   "docs/MESH_VALIDATION.md",
+   "docs/MESH_DATA_QUALITY.md",
+   "docs/MESH_COMPARISON.json"
+  ],
+  "models": [
+   "docs/MODEL_COMPARISON.md",
+   "docs/MODEL_DATA_COVERAGE.md"
+  ],
+  "regression_tests": "docs/REGRESSION_TEST_REPORT.md",
+  "soi": [
+   "docs/SOI_CALIBRATION.md",
+   "docs/SOI_VALIDATION_REPORT.md",
+   "docs/SOI_VERSION_COMPARISON.md"
+  ]
+ },
+ "date": "2026-12-30",
+ "reproduce": "Documento redatto da work_master_fase1/tools/gen_scientific_status.py sui report/JSON citati; verifica: python -m scripts.quality.disciplinare_audit --root . --check",
+ "schema": "meteorisk.scientific_validation_status/1",
+ "snapshot_main": "9bbbe294434bf7c5653a3b05f59b80a0ad9c3",
+ "states_allowed": [
+  "VALIDATO",
+  "IMPLEMENTATO NON VALIDATO",
+  "SPERIMENTALE",
+  "NON DISPONIBILE"
+ ],
+ "states_definition": {
+  "IMPLEMENTATO NON VALIDATO": "Il calcolo e' implementato e verificato (formula/test), ma manca una verifica empirica adeguata.",
+  "NON DISPONIBILE": "Mancano dati o condizioni necessarie (o il modulo non esiste).",
+  "SPERIMENTALE": "Algoritmo o metodologia ancora in valutazione.",
+  "VALIDATO": "Esistono verifiche empiriche adeguate e documentate per lo specifico utilizzo (§17). Il superamento dei test software non basta."
+ },
+ "summary": {
+  "areas_total": 21,
+  "by_state": {
+   "IMPLEMENTATO NON VALIDATO": 14,
+   "NON DISPONIBILE": 4,
+   "SPERIMENTALE": 3,
+   "VALIDATO": 0
+  },
+  "note": "Nessuna area scientifica raggiunge lo stato VALIDATO ai sensi del §17: esistono verifiche di implementazione/formula e misure descrittive, non verifiche empiriche indipendenti adeguate per lo specifico utilizzo.",
+  "validated_count": 0
+ }
+}

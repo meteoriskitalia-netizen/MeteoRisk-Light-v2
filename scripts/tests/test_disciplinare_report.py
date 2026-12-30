@@ -138,6 +138,46 @@ def test_rileva_stato_non_ammesso(tmp_path):
     assert "report_12_interventi_stati" in res["summary"]["failed"]
 
 
+def test_scientific_34_deliverable():
+    files = [f for sec in da.SCIENTIFIC.values() for f in sec]
+    assert len(files) == 34
+    assert len(set(files)) == 34
+    assert sorted(da.SCIENTIFIC, key=int) == [str(i) for i in range(3, 15)] + ["21"]
+    assert set(da.SCIENTIFIC_JSON_SCHEMAS) == {"MESH_COMPARISON.json", "SCIENTIFIC_VALIDATION_STATUS.json"}
+    assert da.SCIENTIFIC_STATES == ["VALIDATO", "IMPLEMENTATO NON VALIDATO", "SPERIMENTALE", "NON DISPONIBILE"]
+    res = da.audit(ROOT)
+    sd = res["scientific_deliverables"]
+    assert sd["expected_total"] == 34 and sd["present_total"] == 34
+    assert sd["missing"] == []
+    for f in sd["files"]:
+        assert f["exists"] is True and f["bytes"] > 0, f["file"]
+        assert f["readme_listed"] is True, f["file"]
+        assert f["has_bom"] is False and f["has_cr"] is False, f["file"]
+    by_id = {c["id"]: c for c in res["coherence"]["checks"]}
+    for cid in ("scientific_34_presenti", "scientific_readme_elenca",
+                "scientific_eol_lf_senza_bom", "scientific_json_validi",
+                "scientific_json_schema", "scientific_validation_status"):
+        assert by_id[cid]["ok"] is True, (cid, by_id[cid]["detail"])
+    svs = json.loads(open(os.path.join(ROOT, "docs", "SCIENTIFIC_VALIDATION_STATUS.json"), encoding="utf-8").read())
+    assert svs["schema"] == "meteorisk.scientific_validation_status/1"
+    assert len(svs["areas"]) >= 20
+    assert all(a["state"] in da.SCIENTIFIC_STATES for a in svs["areas"])
+    mesh = json.loads(open(os.path.join(ROOT, "docs", "MESH_COMPARISON.json"), encoding="utf-8").read())
+    assert mesh["schema"] == "meteorisk.mesh_comparison/1"
+    assert mesh["italy_validation"]["status_17"] == "SPERIMENTALE"
+
+
+def test_scientific_rileva_mancante(tmp_path):
+    dst = tmp_path / "docs"
+    shutil.copytree(os.path.join(ROOT, "docs"), dst)
+    os.remove(dst / "SOI_VALIDATION_REPORT.md")
+    res = da.audit(str(tmp_path))
+    assert res["summary"]["ok"] is False
+    assert "SOI_VALIDATION_REPORT.md" in res["scientific_deliverables"]["missing"]
+    assert res["scientific_deliverables"]["present_total"] == 33
+    assert "scientific_34_presenti" in res["summary"]["failed"]
+
+
 def test_cli_check_e_out(tmp_path):
     out = tmp_path / "audit.json"
     rc = da.main(["--root", ROOT, "--out", str(out), "--check"])

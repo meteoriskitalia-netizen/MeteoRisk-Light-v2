@@ -317,3 +317,34 @@ citate; nessuna modifica ai workflow o al motore.
 
 Riproduzione delle misure: `python -m scripts.quality.uncertainty_audit --out
 docs/UNCERTAINTY_AUDIT.json`; dettaglio completo in `docs/UNCERTAINTY_FRAMEWORK.md`.
+---
+
+## Aggiornamento 2026-12-30 — stato dopo le release 1.3.2.28–1.3.2.33
+
+> Il documento soprastante fotografa lo stato al **2026-12-30T05:28Z (client 1.3.2.27)**. Questo aggiornamento porta lo stato al client **1.3.2.33 (BUILD 296, `main` `9bbbe294434bf7c5653a3b05f59b80a0ad9c3`)**, senza riscrivere le sezioni storiche. Fonti: `docs/UNCERTAINTY_AUDIT.json` rigenerato (app 1.3.2.33), verifica live del 2026-12-30T12:07Z (`work_master_fase1/evidence/live_probe.json`), NOTE di `VERSION` 1.3.2.28–1.3.2.33.
+
+### Cosa è stato implementato (proposte P*/gap U* del disciplinare)
+
+| Proposta / gap del documento | Stato al 2026-12-30 | Evidenza misurata |
+| :--- | :--- | :--- |
+| **P5 / G1** Affidabilità del dato nel client | **IMPLEMENTATO** (1.3.2.28) | `scripts/deploy/build_pages_site.sh` copia `docs/DATA_RELIABILITY_STATUS.json` in `_site/data/latest/data_reliability.json`; live **HTTP 200**, 105.926 B, sha256 `0ec82bcb…`; il client (`DATA_REL_URL`, `dataRelBuildHtml`, caricamento lazy all'apertura di Fonti) mostra i 19 sorgenti per livello (5 livelli blu→viola→grigio, mai verde), motivi, età, fonte, limiti, `evaluated_at`, avviso se la fotografia è più vecchia di 6 h. |
+| **P2 / G7** Palette dedicata all'incertezza | **IMPLEMENTATO lato palette** (1.3.2.29) | `scripts/radar_engine/nowcast_ensemble.py`: `PROB_PALETTE` sequenziale viola chiaro→scuro a 5 stop (nessun verde); distanze minime RGB misurate **70,43** vs legenda intensità e **85,01** vs palette rischio (soglia ≥60 soddisfatta, 0/5 stop <60). Il documento di audit rigenerato classifica U3 ancora «PARZIALMENTE IMPLEMENTATO» per il criterio multihue, ma le distanze misurate ora rispettano il requisito §9.3. |
+| **P1/G7** Spread e percentili del nowcast nel pannello | **PARZIALMENTE IMPLEMENTATO** (1.3.2.29) | Il client legge `stats.spread_mean_mmh`/`stats.spread_max_mmh` e `stats.quantiles.p10/p50/p90` (max sul dominio) e li mostra con la nota «Non è una probabilità calibrata» (`ncProbStatsHtml`); **restano non pubblicati** i WebP dedicati p10/p50/p90/spread (i 90 WebP restano di sola probabilità). |
+| **G7** Ensemble puntuale: mediana/p10/p90/spread | **PARZIALMENTE IMPLEMENTATO** (1.3.2.29) | Il client calcola e mostra mediana, p10/p90 e spread (dev. std) dai membri; barre di superamento solo per `snowfall`; nessuno storico dei payload ensemble (0 snapshot). |
+| **G7/P8** Accordo fra modelli come accordo | **IMPLEMENTATO** (1.3.2.29) | `docs/MODEL_COMPARISON.json` pubblicato su Pages in `data/latest/model_comparison.json` (live HTTP 200, 176.886 B, sha256 `161272b8…`) e mostrato come «accordo», non come affidabilità. |
+| **G3/G4** Contratto `data_status` + fallback | **IMPLEMENTATO** (1.3.2.29–1.3.2.30) | `scripts/quality/status_contract.py` usato dai produttori; `data_status`+`fallback` in radar/nowcast/punti/satellite/mare/teleconnessioni (non ancora in tutti i payload). |
+| **G5/G6/G8** Tracking 5 classi, heartbeat, Pericolo/Rischio | **IMPLEMENTATO** (1.3.2.29) | `quality_class` in tracks/storm_tracks/strutture; `data/phenomena/heartbeat.json` live HTTP 200; «Pericolo/Rischio» e `driverPhenomenon` in UI. |
+| **G2/G9** Soglie stallo unificate, `evaluated_at` | **IMPLEMENTATO** (1.3.2.28) | Soglia radar unica 45 min chip/banner + meteo nel banner; avviso fotografia vecchia >6 h. |
+| **G10** Mobile/accessibilità | **IMPLEMENTATO** (1.3.2.28–1.3.2.31) | Fix overflow/touch/contrasto, barra inferiore + bottom sheet, header compatto, legenda a foglio, tooltip touch; regole P1 confinate a ≤767 px in 1.3.2.31. |
+| Polling staleness nowcast/radar | **IMPLEMENTATO** (1.3.2.33) | `MRIStale` rilegge ogni 5 min `nowcast.json`/`latest.json`/`metadata.json` con `cache:'no-store'`; soglia nowcast da `generated_at`. |
+
+### Cosa resta aperto (stato misurato in `docs/UNCERTAINTY_AUDIT.json`, app 1.3.2.33)
+
+- **U1 — ensemble NWP su griglia / mappa di incertezza: NON IMPLEMENTATO** (nessun payload ensemble nel repo; modulo solo puntuale).
+- **U6 — spread/percentili su mappa: NON IMPLEMENTATO** (mostrati nel pannello, non come WebP dedicati).
+- **U8 — intervalli temporali/spaziali quantitativi: NON IMPLEMENTATO** (nessun intervallo di arrivo/spaziale).
+- **U4 — ensemble puntuale: statistiche complete ma payload non archiviati** (PARZIALMENTE IMPLEMENTATO).
+- **U5/U9 — probabilità nowcast e classificazione: IMPLEMENTATO MA NON VALIDATO** (calibrazione prospettica bloccata da dati; `probability_calibrated=false`).
+- **U7 — `docs/NOWCAST_RELIABILITY.md` ancora disallineato** dal JSON (CSI +30: 0,5522 nel JSON vs 0,518 nel doc storico); lead +90 non misurato dalla verifica operativa.
+- **P6/P7** (ensemble su griglia, probabilità calibrate, intervalli) restano **BLOCCATI DA DATI MANCANTI**.
+- Nota di coerenza: nel JSON di audit rigenerato U10 risulta ancora «PARZIALMENTE IMPLEMENTATO» perché il controllo conta token statici (`DATA_RELIABILITY` 5 occorrenze, `level_color` 0) mentre l'implementazione 1.3.2.28 usa nomi diversi (`DATA_REL_URL`, `DATA_REL_LEVELS`): la funzionalità è presente e verificata nel codice e live (P5/G1 sopra).

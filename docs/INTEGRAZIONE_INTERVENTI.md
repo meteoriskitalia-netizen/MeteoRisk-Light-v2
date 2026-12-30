@@ -305,3 +305,32 @@ python -m scripts.quality.disciplinare_audit --root . --check
 ```
 
 **Riferimenti incrociati:** `docs/DISCIPLINARE_REPORT.md` (report conclusivo §14-§16), `docs/DATA_RELIABILITY_ENGINE.md` §7 e §9, `docs/DATA_QUALITY_ENGINE.md`, `docs/UNCERTAINTY_VISUALIZATION.md` §2.4 e P5, `docs/TRACKING_ENGINE.md` §8.4, `docs/MOBILE_UX_AUDIT.md` §2-§6, `docs/DISCIPLINARE_AUDIT.json`.
+---
+
+## Aggiornamento 2026-12-30 — stato dopo 1.3.2.28–1.3.2.33
+
+> Il documento sopra fotografa la catena al **2026-12-30T05:35Z (client 1.3.2.27)**: in particolare «0 consumatori / 404» per `DATA_RELIABILITY_STATUS.json` e «proposte G1-G10 NON IMPLEMENTATE» sono **superati**. Stato al client **1.3.2.33 (BUILD 296, `main` `9bbbe294434bf7c5653a3b05f59b80a0ad9c3`)**.
+
+### Proposte G1–G10: cosa è stato chiuso
+
+| Proposta | Stato | Release / evidenza |
+| :--- | :--- | :--- |
+| G1 — affidabilità del dato su Pages e in Fonti | **CHIUSA** | 1.3.2.28: `build_pages_site.sh` copia `docs/DATA_RELIABILITY_STATUS.json` in `_site/data/latest/data_reliability.json`; live 2026-12-30T12:07Z **HTTP 200**, 105.926 B, sha256 `0ec82bcb…`; il client (1.3.2.33) ha `DATA_REL_URL='data/latest/data_reliability.json'`, `DATA_REL_LEVELS` (5 livelli blu→viola→grigio, mai verde), `dataRelBuildHtml` in Fonti (lazy, motivi/età/fonte/limiti/evaluated_at, avviso >6 h) |
+| G2 — soglie stallo unificate + meteo nel banner | **CHIUSA** | 1.3.2.28 (soglia radar 45' unica chip/banner, meteo nel banner); 1.3.2.33 (polling globale 5', età nowcast da `generated_at`, banner con pubblicazione e slot) |
+| G3 — contratto `data_status` nei payload | **CHIUSA (parziale copertura)** | 1.3.2.29 `scripts/quality/status_contract.py`: `data_status`+`fallback` in radar latest/tracks/structures, nowcast, rain_intense, snow_est, metadata; 1.3.2.30 esteso a satellite, marine*, teleconnections/ao/nao; `meteorisk-points.json`; non tutti i payload |
+| G4 — fallback dichiarato uniforme | **CHIUSA (parziale copertura)** | come G3; `fallback` presente nei payload dove il produttore lo pubblica |
+| G5 — tracking qualità 5 classi + stato sorgente | **CHIUSA** | 1.3.2.29 `quality_class` in tracks/storm_tracks/strutture, declassamento su sorgente in ritardo, qualità in riga struttura/popup, incertezza cono 4 righe |
+| G6 — heartbeat fenomeni | **CHIUSA** | 1.3.2.29 `data/phenomena/heartbeat.json` scritto a ogni run di `phenomena-verify.yml` (live HTTP 200); QC `phenomena_events` misura la freschezza da `heartbeat.run_at` |
+| G7 — palette incertezza, spread/percentili, accordo modelli | **CHIUSA (con residui)** | 1.3.2.29 palette dedicata in `nowcast_ensemble.py` (min RGB 70,4 vs intensità, 85,0 vs rischio), spread/p10/p50/p90 nel pannello nowcast, ensemble puntuale mediana/p10/p90/spread, accordo da `MODEL_COMPARISON.json` (pubblicato in `data/latest/model_comparison.json`, live 200, 176.886 B); restano non pubblicati i WebP dedicati spread/percentili e l'ensemble su mappa |
+| G8 — stato input mappe di pericolo e Pericolo/Rischio | **CHIUSA (con residui)** | 1.3.2.29 «Pericolo/Rischio», `driverPhenomenon`, definizioni in Fonti, stato/età input; resta il tema coerenza di `risk_skill.json`/cattura di verifica (non misurata in questo ciclo) |
+| G9 — freschezza QC e `evaluated_at` in UI | **CHIUSA (con residuo operativo)** | 1.3.2.28 `evaluated_at` in Fonti + avviso fotografia vecchia >6 h; il workflow `data-quality.yml` committa i 2 JSON; la frequenza dei run schedulati non è stata ri-misurata qui |
+| G10 — fix mobile/accessibilità | **CHIUSA** | 1.3.2.28 (overflow Mare 0, touch ≥44, font ≥11, contrasto WCAG, skip-link/focus, badge stale nascosto su mobile), 1.3.2.29–30 (barra inferiore, bottom sheet, header compatto, legenda a foglio, tooltip touch), 1.3.2.31 (regole P1 solo ≤767 px: desktop ripristinato) |
+
+### Correzioni puntuali alle affermazioni del documento (storiche)
+
+- «`DATA_RELIABILITY_STATUS.json` … 0 consumatori (0 occorrenze in HTML, 0 nei motori; `docs/` non copiato in `_site`, URL Pages 404)»: **non più vero**. Il documento è pubblicato su Pages come `data/latest/data_reliability.json` (HTTP 200) ed è consumato dal client in Fonti; i **motori** di calcolo continuano a non usarlo come input (0 riferimenti nei moduli di produzione fuori da `scripts/quality`).
+- «Proposte G1–G10 NON IMPLEMENTATE»: **superato** (tabella sopra).
+- «al 05:35Z solo 2 run di `data-quality.yml`, entrambi `workflow_dispatch`»: stato operativo puntuale al 1.3.2.27; non ri-misurato in questo aggiornamento (il JSON su `main` in `work_master_fase1` ha `generated_at 2026-12-30T06:53:48Z`).
+- Il resto della catena (anelli 1–8) resta come descritto: il collegamento dati→UI è migliorato con `data_status`/`fallback`, affidabilità in Fonti, quality_class e palette incertezza, ma **non è una propagazione bloccante** del livello di affidabilità fino ai prodotti di calcolo.
+
+Evidenze: `work_master_fase1/evidence/live_probe.json`, `docs/CHANGELOG.md` (1.3.2.28–1.3.2.33), `docs/UNCERTAINTY_VISUALIZATION.md` (Aggiornamento 2026-12-30).

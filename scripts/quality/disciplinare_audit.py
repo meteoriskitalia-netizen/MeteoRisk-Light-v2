@@ -62,6 +62,32 @@ EXTRA: dict[str, str] = {
 
 CLOSING = ["INTEGRAZIONE_INTERVENTI.md", "DISCIPLINARE_REPORT.md", "DISCIPLINARE_AUDIT.json"]
 
+# 34 deliverable del Master «Scientific Validation & Quality Assurance»
+# (sezioni §3-§14 + §21). I 24 preesistenti + i 10 prodotti il 2026-12-30.
+SCIENTIFIC: dict[str, list[str]] = {
+    "3": ["SCIENTIFIC_INDEX_AUDIT.md", "INDEX_FORMULAS.md", "INDEX_VALIDATION_REPORT.md"],
+    "4": ["NOWCAST_VERIFICATION.md", "NOWCAST_ARCHIVE_SPEC.md", "NOWCAST_PERFORMANCE.json"],
+    "5": ["SOI_CALIBRATION.md", "SOI_VALIDATION_REPORT.md", "SOI_VERSION_COMPARISON.md"],
+    "6": ["MESH_VALIDATION.md", "MESH_DATA_QUALITY.md", "MESH_COMPARISON.json"],
+    "7": ["DATA_QUALITY_ENGINE.md", "DATASET_AUDIT.md", "DATA_SOURCE_STATUS.json"],
+    "8": ["DATA_RELIABILITY_ENGINE.md", "RELIABILITY_THRESHOLDS.md"],
+    "9": ["RISK_ENGINE.md", "RISK_METHODOLOGY.md"],
+    "10": ["MODEL_COMPARISON.md", "MODEL_DATA_COVERAGE.md"],
+    "11": ["TRACKING_ENGINE.md", "TRACKING_VALIDATION.md"],
+    "12": ["UNCERTAINTY_FRAMEWORK.md", "UNCERTAINTY_VISUALIZATION.md"],
+    "13": ["SNOW_PROFILE_ENGINE.md", "PRECIPITATION_PHASE_METHOD.md"],
+    "14": ["MOBILE_UX_AUDIT.md", "RESPONSIVE_TESTS.md"],
+    "21": ["METEORISK_FINAL_AUDIT.md", "CHANGELOG.md", "REGRESSION_TEST_REPORT.md",
+           "SCIENTIFIC_VALIDATION_STATUS.json", "FEATURE_PRESERVATION_REPORT.md"],
+}
+
+SCIENTIFIC_JSON_SCHEMAS = {
+    "MESH_COMPARISON.json": "meteorisk.mesh_comparison/1",
+    "SCIENTIFIC_VALIDATION_STATUS.json": "meteorisk.scientific_validation_status/1",
+}
+
+SCIENTIFIC_STATES = ["VALIDATO", "IMPLEMENTATO NON VALIDATO", "SPERIMENTALE", "NON DISPONIBILE"]
+
 STATES = [
     "COMPLETATO E VERIFICATO",
     "IMPLEMENTATO MA NON VALIDATO",
@@ -175,6 +201,26 @@ def audit(root: str) -> dict[str, Any]:
             info["has_cr"] = False
     missing_extra = [f["file"] for f in extra_files if not f["exists"]]
     missing_closing = [f["file"] for f in closing_files if not f["exists"]]
+
+    # --- deliverable del Master Scientific Validation (§3-§14 + §21) --------
+    scientific_files: list[dict[str, Any]] = []
+    scientific_missing: list[str] = []
+    scientific_readme_missing: list[str] = []
+    scientific_bad_fmt: list[str] = []
+    scientific_bad_json: list[str] = []
+    for sec, files in SCIENTIFIC.items():
+        for name in files:
+            info = _file_info(docs, name, sec, readme)
+            scientific_files.append(info)
+            if not info["exists"] or not info.get("bytes"):
+                scientific_missing.append(name)
+                continue
+            if not info.get("readme_listed"):
+                scientific_readme_missing.append(name)
+            if info.get("has_cr") or info.get("has_bom"):
+                scientific_bad_fmt.append(name)
+            if name.endswith(".json") and info.get("json_valid") is not True:
+                scientific_bad_json.append(name)
 
     checks: list[dict[str, Any]] = []
 
@@ -334,11 +380,50 @@ def audit(root: str) -> dict[str, Any]:
     missing_names_report = [n for n in all25_names if n not in report]
     chk("report_cita_25_deliverable", not missing_names_report, "deliverable non citati nel report=%s" % missing_names_report)
 
+    # --- Master Scientific Validation: 34 deliverable -----------------------
+    expected_scientific = sum(len(v) for v in SCIENTIFIC.values())
+    sci_names = [f["file"] for f in scientific_files]
+    chk("scientific_34_presenti",
+        expected_scientific == 34 and len(set(sci_names)) == 34 and not scientific_missing,
+        "presenti %d/%d; mancanti=%s" % (expected_scientific - len(scientific_missing),
+                                         expected_scientific, scientific_missing))
+    chk("scientific_readme_elenca", not scientific_readme_missing,
+        "non elencati in docs/README.md=%s" % scientific_readme_missing)
+    chk("scientific_eol_lf_senza_bom", not scientific_bad_fmt,
+        "file con CR o BOM=%s" % scientific_bad_fmt)
+    chk("scientific_json_validi", not scientific_bad_json,
+        "json non validi=%s" % scientific_bad_json)
+    sci_schema_bad = []
+    for name, want_schema in SCIENTIFIC_JSON_SCHEMAS.items():
+        p = os.path.join(docs, name)
+        data, err = _load_json(p) if os.path.isfile(p) else (None, "assente")
+        if err or not isinstance(data, dict) or data.get("schema") != want_schema:
+            sci_schema_bad.append(name)
+    chk("scientific_json_schema", not sci_schema_bad,
+        "schema mancante/errato=%s" % sci_schema_bad)
+    svs_states_bad: list[str] = []
+    svs_areas = 0
+    svs_path = os.path.join(docs, "SCIENTIFIC_VALIDATION_STATUS.json")
+    if os.path.isfile(svs_path):
+        svs, _ = _load_json(svs_path)
+        if isinstance(svs, dict):
+            areas = svs.get("areas") or []
+            svs_areas = len(areas) if isinstance(areas, list) else 0
+            for a in areas if isinstance(areas, list) else []:
+                if not isinstance(a, dict) or a.get("state") not in SCIENTIFIC_STATES or not a.get("evidence"):
+                    svs_states_bad.append(str(a.get("id") if isinstance(a, dict) else a))
+        else:
+            svs_states_bad.append("documento non oggetto")
+    else:
+        svs_states_bad.append("assente")
+    chk("scientific_validation_status", not svs_states_bad and svs_areas > 0,
+        "aree=%d; stati/evidenze non ammessi=%s" % (svs_areas, svs_states_bad))
+
     failed = [c["id"] for c in checks if not c["ok"]]
     return {
         "schema": SCHEMA,
         "tool": TOOL,
-        "scope": "disciplinare tecnico-scientifico degli interventi prioritari (§1-§16)",
+        "scope": "disciplinare tecnico-scientifico degli interventi prioritari (§1-§16) + Master Scientific Validation & QA (§3-§14, §21)",
         "nominal_deliverables": {
             "expected_total": expected_total,
             "present_total": expected_total - len(missing_nominal),
@@ -348,6 +433,14 @@ def audit(root: str) -> dict[str, Any]:
         },
         "extra_deliverables": extra_files,
         "closing_deliverables": closing_files,
+        "scientific_deliverables": {
+            "expected_total": expected_scientific,
+            "present_total": expected_scientific - len(scientific_missing),
+            "missing": scientific_missing,
+            "by_section": SCIENTIFIC,
+            "files": scientific_files,
+            "allowed_states": SCIENTIFIC_STATES,
+        },
         "readme": {"listed_missing": not_in_readme},
         "coherence": {"checks": checks},
         "documents": {

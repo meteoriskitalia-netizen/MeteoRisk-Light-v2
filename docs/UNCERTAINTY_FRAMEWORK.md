@@ -575,3 +575,23 @@ L'audit e' deterministico (due run byte-identiche, 70.301 B, sha256
 I riferimenti di riga a codice e HTML sono nel blocco `references` del JSON.
 Vedi anche `docs/UNCERTAINTY_VISUALIZATION.md` per le proposte di rappresentazione con
 costi e rischi.
+---
+
+## Aggiornamento 2026-12-30 — stato dei gap U1–U10 dopo 1.3.2.28–1.3.2.33
+
+> Le sezioni soprastanti sono lo stato al client 1.3.2.27. Dopo le release 1.3.2.28–1.3.2.33 (`main` `9bbbe294434bf7c5653a3b05f59b80a0ad9c3`) il quadro misurato in `docs/UNCERTAINTY_AUDIT.json` (rigenerato, app 1.3.2.33) è il seguente:
+
+| Gap | Stato aggiornato | Nota (evidenza) |
+| :--- | :--- | :--- |
+| U1 | **NON IMPLEMENTATO** | nessun ensemble NWP su griglia/mappa (0 payload ensemble nel repo; modulo solo puntuale) |
+| U2 | **PARZIALMENTE IMPLEMENTATO** | blocchi di incertezza nowcast (16 presenti: bias, clouds, decay, domain_mask, ensemble, evolution, reliability_by_lead, …), `null_reason` 573 sui payload selezionati; non un blocco `uncertainty` uniforme per ogni prodotto |
+| U3 | **PARZIALMENTE IMPLEMENTATO** | palette dedicata viola a 5 stop in `nowcast_ensemble.py` (`PROB_PALETTE`), mai verde; distanze min RGB 70,43 vs intensità e 85,01 vs rischio (≥60); l'audit mantiene «parziale» per il criterio multihue |
+| U4 | **PARZIALMENTE IMPLEMENTATO** | statistiche client complete: min, max, p25, p75, p10, median, p90, stdev; barre superamento solo per `snowfall`; 0 payload ensemble archiviati |
+| U5 | **IMPLEMENTATO MA NON VALIDATO** | frequenza ensemble 20 membri, etichetta «non calibrata», `probability_calibrated=false`; configurazione 1,5/0,0 non certificata prospetticamente |
+| U6 | **PARZIALMENTE IMPLEMENTATO** (aggiornato) | spread e p10/p50/p90 letti dal payload e mostrati nel pannello nowcast (`ncProbStatsHtml`); nessun WebP dedicato spread/percentili (90 WebP di sola probabilità) |
+| U7 | **PARZIALMENTE IMPLEMENTATO** | `docs/NOWCAST_RELIABILITY.md` ancora stantio (CSI +30 0,5522 nel JSON vs 0,518 nel doc); +90 non misurato dalla verifica operativa; live 1.017 casi / 7 giorni |
+| U8 | **NON IMPLEMENTATO** | nessun intervallo quantitativo di arrivo/spazio |
+| U9 | **IMPLEMENTATO MA NON VALIDATO** | accordo weathercode 33,23% orario / 20,15% giornaliero; nessuna matrice di confusione |
+| U10 | **IMPLEMENTATO nel client** (aggiornato) | `DATA_RELIABILITY_STATUS.json` pubblicato su Pages (`data/latest/data_reliability.json`, live HTTP 200 105.926 B) e mostrato in Fonti (5 livelli, motivi, età, fonte, limiti, `evaluated_at`, avviso >6 h); l'audit JSON lo segna ancora parziale per conteggio token (`DATA_RELIABILITY` 5, `level_color` 0) |
+
+Dettaglio delle release e delle evidenze in `docs/UNCERTAINTY_VISUALIZATION.md` (sezione «Aggiornamento 2026-12-30») e `docs/CHANGELOG.md` (voci 1.3.2.28–1.3.2.33).
