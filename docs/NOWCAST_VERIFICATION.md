@@ -586,3 +586,23 @@ persistenza, `overall`, `case_wins`, `stau_beats_no_orog`, `decision`); il
 blocco viene aggiunto solo quando esistono righe `stau`. Con `--stau-ab` una
 coppia gia' verificata viene ricalcolata se le mancano le righe `stau`.
 Documentazione e limiti del metodo: `docs/NOWCAST_STAU_ORO.md`.
+
+### 10. Studio di associazione: convergenza dei venti e nascita/dissipazione (2026-12-30)
+
+Non e' un backtest del nowcast e non aggiunge varianti a `nowcast_verify.py`:
+e' uno studio pre-registrato di associazione fra la divergenza orizzontale
+del vento NWP a bassa quota (850/925 hPa, 10 m; 12:00 UTC) e la nascita di
+pioggia dove il radar SRI 2 km e' asciutto da 3 frame o la dissipazione di
+pioggia esistente, su 60 ancore (40 selezione / 20 confirm congelati).
+**Verdetto: NESSUN SEGNALE CONFERMATO** — nessun modulo o flag di produzione
+aggiunto (`wind_convergence` non esiste in `config.py`; produzione
+invariata). In confirm (20 gg) la nascita in forte convergenza Q1 vs forte
+divergenza Q5 ha RR 1,82 [1,14; 3,34] a +30 e 2,35 [1,59; 4,16] a +60, ma
+la dose-risposta non e' monotona (rho -0,40/-0,60), il segno per giornata
+non e' significativo (10/5/5; p=0,302; Holm sui 2 test primari p=0,604) e
+il contrasto non supera il controllo di 16 shift spaziali (p_null 0,353 a
++30). La dissipazione non e' confermata (RR Q5/Q1 0,99 a +30; 7/20 giornate
+informative, sotto la soglia di 15). Dettagli, numeri e limiti:
+`docs/NOWCAST_CONVERGENZA_VENTI.md`; protocollo e report completo in
+`work_nc_conv/` (locale). Il documento `docs/NOWCAST_VERIFICATION.md`
+continua a coprire solo la verifica del nowcast.
