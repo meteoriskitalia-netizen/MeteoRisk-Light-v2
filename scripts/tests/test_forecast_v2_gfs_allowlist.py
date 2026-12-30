@@ -365,6 +365,10 @@ def test_process_domain_gfs_warnings_zero(monkeypatch, tmp_path, domain,
     monkeypatch.setattr(ENGINE, "grid_guard", lambda d, g: [])
     monkeypatch.setattr(ENGINE, "load_frame", fake_load_frame)
     monkeypatch.setattr(ENGINE, "write_frame_om", fake_write_frame_om)
+    # Test offline: la quota companion (gfs013 <- gfs025) non e' oggetto di
+    # questo test; qui il frame gfs025 risulta non pubblicato (nessuna rete).
+    monkeypatch.setattr(ENGINE, "read_quota_fields_for_frame",
+                        lambda *a, **k: (None, ENGINE.QUOTA_MISSING_REASON, None))
 
     res = ENGINE.process_domain(domain, _args(tmp_path), str(tmp_path / "cache"),
                                 "", {}, False)
@@ -374,6 +378,22 @@ def test_process_domain_gfs_warnings_zero(monkeypatch, tmp_path, domain,
     assert man["var_order"] == expected_order
     assert len(man["var_order"]) == (22 if domain == "ncep_gfs025" else 17)
     assert len(man["frames"]) == len(VALID)
+    if domain == "ncep_gfs013":
+        # i 5 campi quota NON entrano in var_order/variables quando mancano;
+        # il manifest dichiara la sorgente e i valid_times senza quota.
+        qs = man["quota_source"]
+        assert qs["source_domain"] == "ncep_gfs025"
+        assert qs["resolution_deg"] == 0.25
+        assert qs["regrid"] == "bilinear"
+        assert qs["frames_with_quota"] == 0
+        assert qs["frames_missing_quota"] == VALID
+        assert qs["missing_reasons"] == {
+            v: ENGINE.QUOTA_MISSING_REASON for v in VALID}
+        st = json.loads((tmp_path / "out" / domain / "state.json")
+                        .read_text("utf-8"))
+        assert st["quota_missing_frames"] == len(VALID)
+    else:
+        assert "quota_source" not in man
 
     # `expected_absent` passato SOLO al frame T+0 di ncep_gfs013.
     for dom, vt, exp in calls:

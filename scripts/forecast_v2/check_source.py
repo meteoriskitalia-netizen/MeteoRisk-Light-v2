@@ -26,6 +26,10 @@ Decisione, per dominio:
     delle condizioni                   -> NO   (``same_run``)
   * state incompleto ma tetto
     ``completion_tries`` raggiunto      -> NO   (``completion_exhausted``)
+  * state con ``quota_missing_frames``
+    > 0 e ``quota_backfill_tries`` sotto
+    ``MAX_QUOTA_BACKFILL_TRIES``        -> GO   (``quota_backfill``)
+  * quota mancante ma tentativi al tetto-> NO   (``quota_backfill_exhausted``)
   * sorgente piu' vecchia dello state -> NO   (``source_behind``)
   * sorgente irraggiungibile/illeggibile -> GO (``source_unavailable``,
     fail-open: meglio un run in piu' che perdere un run nuovo).
@@ -91,6 +95,13 @@ def source_domain(domain):
 # motore devono fermarsi nello stesso momento, altrimenti il gate continuerebbe
 # a svegliare un motore che ha gia' smesso di riprovare.
 MAX_COMPLETION_TRIES = 3
+# Tetto dei tentativi di BACKFILL QUOTA (domini con sorgente companion, es.
+# ncep_gfs013 <- ncep_gfs025): deve restare UGUALE a
+# `forecast_v2_engine.QUOTA_BACKFILL_MAX_TRIES`. Finche' lo state dichiara
+# `quota_missing_frames > 0` e i tentativi sono sotto il tetto il gate
+# risveglia il workflow (`quota_backfill`), cosi' i frame rimasti senza quota
+# (gfs025 in ritardo) vengono riempiti quando i 5 campi arrivano su S3.
+MAX_QUOTA_BACKFILL_TRIES = 3
 
 
 def parse_dt(value):
@@ -150,6 +161,20 @@ def decide_one(source, state, domain=None, timeout=20.0):
         return True, "reference_unparsable"
     if source.get("completed") is True and state.get("source_completed") is not True:
         return True, "source_completed"
+
+    # --- BACKFILL QUOTA (domini con sorgente companion) --------------------
+    try:
+        _qmiss = int(state.get("quota_missing_frames") or 0)
+    except (TypeError, ValueError):
+        _qmiss = 0
+    if _qmiss > 0:
+        try:
+            _qtries = int(state.get("quota_backfill_tries") or 0)
+        except (TypeError, ValueError):
+            _qtries = 0
+        if _qtries < MAX_QUOTA_BACKFILL_TRIES:
+            return True, "quota_backfill"
+        return False, "quota_backfill_exhausted"
 
     # --- COMPLETAMENTO dello STESSO run -----------------------------------
     # Il difetto riparato: `same_run` guardava solo reference_time e

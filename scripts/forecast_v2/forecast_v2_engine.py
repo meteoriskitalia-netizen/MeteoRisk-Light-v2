@@ -631,6 +631,51 @@ DOMAIN_T0_DEFERRED_VARS = {
     }),
 }
 
+# ---------------------------------------------------------------------------
+# QUOTA NEVE COMPANION: i 5 campi di pressione di ncep_gfs025 per ncep_gfs013
+# (2026-12-30, richiesta utente: GFS 0.013 DEVE avere la quota neve).
+#
+# FATTO: ncep_gfs013 (data_spatial/ncep_gfs013) pubblica SOLO superfici (17
+# var, 0 dei 5 campi di pressione); ncep_gfs025 (stesso modello NOAA GFS,
+# stesso run e stessi 209 valid_times MISURATI sul run 2026-12-30T12Z) pubblica
+# T850/T500, Z1000/Z850/Z500. La griglia 0.25 (1440x721 globale) copre il 100%
+# della griglia 0.117 di gfs013 (470x239, 34.03..61.91N, -15..39.96E): i 5
+# campi si leggono dal frame SORGENTE gfs025 dello stesso run via HTTP Range
+# (MISURATO: 44 richieste, 74.461 byte per frame, ~3.5 s a cache indice calda,
+# contro 112 MB del frame intero e ~774 MB per l'intera run: NIENTE download
+# dei frame gfs025, NIENTE checkout del dominio fratello sul runner) e si
+# riproiettano BILINEARI sulla griglia di output di gfs013.
+#
+# I 5 campi NON entrano in `DOMAIN_PUBLISHED_VARS`/`var_order` (le 17 variabili
+# pubblicate del dominio restano tali): sono scritti come child in piu' del
+# `.om` di gfs013 (22 child quando la quota c'e', 17 quando manca) e descritti
+# in `variables[<vt>]` con source_domain=ncep_gfs025, regridded=true. Il
+# manifest porta `quota_source` con frames_with_quota / frames_missing_quota.
+#
+# LAG GFS025: se il frame gfs025 dello stesso valid_time non e' ancora su S3
+# (404 -> `gfs025_frame_missing`) o la lettura fallisce (`gfs025_read_error`),
+# il frame gfs013 si scrive COMUNQUE con le 17 variabili di superficie: il
+# renderer accumula pioggia/neve su tutti i frame e calcola la quota solo dove
+# c'e' (`snow_level_partial: true`). Al giro successivo il motore fa BACKFILL
+# dei soli valid_times mancanti (senza riscaricare nulla di gfs013: rilegge i
+# `.om` locali e aggiunge i 5 child) e il gate `check_source` risveglia il
+# workflow finche' `quota_missing_frames > 0` (tetto
+# QUOTA_BACKFILL_MAX_TRIES, allineato a check_source.MAX_QUOTA_BACKFILL_TRIES).
+# ---------------------------------------------------------------------------
+QUOTA_SOURCE_DOMAINS = {"ncep_gfs013": "ncep_gfs025"}
+QUOTA_SOURCE_FIELDS = (
+    "temperature_850hPa",
+    "temperature_500hPa",
+    "geopotential_height_1000hPa",
+    "geopotential_height_850hPa",
+    "geopotential_height_500hPa",
+)
+QUOTA_SOURCE_RESOLUTION_DEG = 0.25
+QUOTA_MISSING_REASON = "gfs025_frame_missing"
+QUOTA_READ_ERROR_REASON = "gfs025_read_error"
+QUOTA_BACKFILL_MAX_TRIES = 3
+_QUOTA_CHILD_MAP_CACHE = {}
+
 
 def domain_published_allowlist(domain):
     """Allowlist ESATTA delle variabili pubblicate per `domain` (o None)."""
@@ -2417,6 +2462,247 @@ def load_frame(url, domain, valid_name, cache_dir, frames_cache, risk_vars,
     return d
 
 
+# ---------------------------------------------------------------------------
+# QUOTA NEVE COMPANION: lettura RANGE dei 5 campi da ncep_gfs025 + regrid
+# BILINEARE sulla griglia di output di ncep_gfs013.
+# ---------------------------------------------------------------------------
+def bilinear_resample_window(window, jmin, imin, fy, fx, src_ny, src_nx):
+    """Regrid BILINEARE di una finestra sorgente su coordinate frazionarie.
+
+    ``window`` = array (h, w) del frame sorgente letto a ``[jmin:jmin+h,
+    imin:imin+w]``; ``fy``/``fx`` = indici frazionari (lat/lon) dei punti
+    target nella griglia sorgente; ``src_ny``/``src_nx`` = dimensioni della
+    griglia sorgente (per il mascheramento dei punti fuori dominio: restano
+    NaN, mai valori inventati). Per i punti interni e' il bilineare classico
+    sui 4 vicini: un campo lineare e' riprodotto esattamente (errore max
+    misurato 6,8e-13 sul frame reale).
+    """
+    win = np.asarray(window, dtype=np.float64)
+    h, w = win.shape
+    out = np.full((len(fy), len(fx)), np.nan, dtype=np.float64)
+    if h < 1 or w < 1 or not len(fy) or not len(fx):
+        return out
+    vy = (np.asarray(fy) >= 0.0) & (np.asarray(fy) <= src_ny - 1.0)
+    vx = (np.asarray(fx) >= 0.0) & (np.asarray(fx) <= src_nx - 1.0)
+    if not vy.any() or not vx.any():
+        return out
+    y = np.asarray(fy, dtype=np.float64) - jmin
+    x = np.asarray(fx, dtype=np.float64) - imin
+    j0 = np.clip(np.floor(y).astype(np.int64), 0, max(h - 2, 0))
+    i0 = np.clip(np.floor(x).astype(np.int64), 0, max(w - 2, 0))
+    j1 = np.minimum(j0 + 1, h - 1)
+    i1 = np.minimum(i0 + 1, w - 1)
+    ty = np.clip(y - j0, 0.0, 1.0)[:, None]
+    tx = np.clip(x - i0, 0.0, 1.0)[None, :]
+    # Pesi nulli NON devono moltiplicare un vicino NaN (altrimenti un nodo
+    # esatto accanto a una cella NaN diventerebbe NaN per 0*NaN): ogni termine
+    # entra solo se il suo peso e' > 0.
+    res = np.zeros((len(fy), len(fx)), dtype=np.float64)
+    for w, z in (
+            ((1.0 - ty) * (1.0 - tx), win[np.ix_(j0, i0)]),
+            ((1.0 - ty) * tx, win[np.ix_(j0, i1)]),
+            (ty * (1.0 - tx), win[np.ix_(j1, i0)]),
+            (ty * tx, win[np.ix_(j1, i1)])):
+        res = res + np.where(w > 0.0, w * z, 0.0)
+    res[~vy, :] = np.nan
+    res[:, ~vx] = np.nan
+    return res
+
+
+async def _quota_arrays_async(url, src_domain, tgt_lats, tgt_lons, cache_key):
+    """Legge i 5 campi quota dal frame sorgente remoto (range) e li regrida."""
+    fs = _new_http_fs()
+    try:
+        root = await OmFileReaderAsync.from_fsspec(fs, url)
+    except BaseException:  # noqa: BLE001
+        await _close_http_fs(fs)
+        raise
+    try:
+        cached = _QUOTA_CHILD_MAP_CACHE.get(cache_key)
+        children = {}
+        src_grid = None
+        if cached is not None:
+            try:
+                sem0 = asyncio.Semaphore(8)
+
+                async def _get_cached(nm):
+                    async with sem0:
+                        return await root.get_child_by_index(
+                            cached["indices"][nm])
+
+                got = await asyncio.gather(
+                    *[_get_cached(nm) for nm in QUOTA_SOURCE_FIELDS],
+                    return_exceptions=True)
+                ok = True
+                for nm, c in zip(QUOTA_SOURCE_FIELDS, got):
+                    if (isinstance(c, BaseException) or c is None
+                            or getattr(c, "name", None) != nm):
+                        ok = False
+                        break
+                    children[nm] = c
+                if ok:
+                    src_grid = cached["grid"]
+                else:
+                    children = {}
+                    _QUOTA_CHILD_MAP_CACHE.pop(cache_key, None)
+            except Exception:  # noqa: BLE001
+                children = {}
+                _QUOTA_CHILD_MAP_CACHE.pop(cache_key, None)
+        if not children:
+            allc = await asyncio.gather(
+                *[root.get_child_by_index(i) for i in range(root.num_children)],
+                return_exceptions=True)
+            byname = {}
+            shape = None
+            idx_map = {}
+            for i, c in enumerate(allc):
+                if isinstance(c, BaseException) or c is None:
+                    continue
+                byname[c.name] = c
+                idx_map[c.name] = i
+                if not getattr(c, "is_scalar", False) and shape is None:
+                    shp = getattr(c, "shape", None)
+                    if shp is not None and len(shp) == 2:
+                        shape = (int(shp[0]), int(shp[1]))
+            missing = [f for f in QUOTA_SOURCE_FIELDS if f not in byname]
+            if missing:
+                raise KeyError("campi quota assenti nel frame %s: %s"
+                               % (src_domain, ",".join(missing)))
+            if shape is None:
+                raise ValueError("shape sorgente quota non ricavabile")
+            crs = ""
+            if "crs_wkt" in byname:
+                try:
+                    crs = byname["crs_wkt"].read_scalar()
+                except Exception:  # noqa: BLE001
+                    crs = ""
+            src_grid = derive_grid(crs, shape[1], shape[0])
+            if src_grid is None:
+                raise ValueError("crs_wkt sorgente quota senza BBOX")
+            _QUOTA_CHILD_MAP_CACHE[cache_key] = {
+                "grid": src_grid, "indices": idx_map}
+            for f in QUOTA_SOURCE_FIELDS:
+                children[f] = byname[f]
+        fy = (np.asarray(tgt_lats, dtype=np.float64)
+              - float(src_grid["latMin"])) / float(src_grid["dy"])
+        fx = (np.asarray(tgt_lons, dtype=np.float64)
+              - float(src_grid["lonMin"])) / float(src_grid["dx"])
+        fy_c = np.clip(fy, 0.0, float(src_grid["ny"] - 1))
+        fx_c = np.clip(fx, 0.0, float(src_grid["nx"] - 1))
+        jmin = int(np.floor(fy_c.min()))
+        jmax = int(min(np.floor(fy_c.max()) + 1, src_grid["ny"] - 1))
+        imin = int(np.floor(fx_c.min()))
+        imax = int(min(np.floor(fx_c.max()) + 1, src_grid["nx"] - 1))
+        sel = (slice(jmin, jmax + 1), slice(imin, imax + 1))
+        sem = asyncio.Semaphore(8)
+
+        async def _read_one(name):
+            async with sem:
+                w = await children[name].read_array(sel)
+            return name, np.asarray(w, dtype=np.float64)
+
+        res = await asyncio.gather(*[_read_one(f)
+                                     for f in QUOTA_SOURCE_FIELDS])
+        arrays = {}
+        for name, w in res:
+            arrays[name] = bilinear_resample_window(
+                w, jmin, imin, fy, fx,
+                int(src_grid["ny"]), int(src_grid["nx"])).astype(np.float32)
+        return {"arrays": arrays, "source_grid": src_grid}
+    finally:
+        try:
+            root.close()
+        except Exception:  # noqa: BLE001
+            pass
+        await _close_http_fs(fs)
+
+
+def read_quota_fields_for_frame(src_domain, ref_time, valid_time_iso,
+                                tgt_lats, tgt_lons, dl=None, retries=2):
+    """5 campi quota di ``src_domain`` per lo STESSO run/valid_time, sulla
+    griglia target (``tgt_lats`` x ``tgt_lons``).
+
+    Ritorna ``(arrays | None, reason | None, source_grid | None)``:
+      * ``QUOTA_MISSING_REASON`` se il frame sorgente non e' ancora pubblicato
+        (HEAD 404: lag di pubblicazione, non un guasto);
+      * ``QUOTA_READ_ERROR_REASON`` se esiste ma la lettura fallisce dopo i
+        retry (rete/range); il frame gfs013 si scrive comunque senza quota.
+    """
+    url = s3_url(src_domain, ref_time, valid_time_iso)
+    if http_status(url) == 404:
+        return None, QUOTA_MISSING_REASON, None
+    stats = RangeStats()
+    last = None
+    cache_key = (src_domain, "quota")
+    for attempt in range(1, retries + 1):
+        try:
+            res = _selective_run(
+                _quota_arrays_async(url, src_domain, tgt_lats, tgt_lons,
+                                    cache_key), stats)
+            if dl is not None:
+                dl["quota_range_requests"] = (
+                    int(dl.get("quota_range_requests") or 0) + stats.requests)
+                dl["quota_range_bytes"] = (
+                    int(dl.get("quota_range_bytes") or 0) + stats.bytes)
+            return res["arrays"], None, res["source_grid"]
+        except FileNotFoundError:
+            if dl is not None:
+                dl["quota_range_requests"] = (
+                    int(dl.get("quota_range_requests") or 0) + stats.requests)
+                dl["quota_range_bytes"] = (
+                    int(dl.get("quota_range_bytes") or 0) + stats.bytes)
+            return None, QUOTA_MISSING_REASON, None
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+            if attempt < retries:
+                time.sleep(1.0 * attempt)
+    if dl is not None:
+        dl["quota_range_requests"] = (
+            int(dl.get("quota_range_requests") or 0) + stats.requests)
+        dl["quota_range_bytes"] = (
+            int(dl.get("quota_range_bytes") or 0) + stats.bytes)
+    print("%s [WARN] quota %s: lettura fallita per %s: %s: %s"
+          % (LOG, src_domain, valid_time_iso, type(last).__name__, last))
+    return None, QUOTA_READ_ERROR_REASON, None
+
+
+def quota_field_meta(src_domain, field, domain):
+    """Meta di provenienza di UN campo quota nel manifest del frame."""
+    return {"source_domain": src_domain, "source_var": field,
+            "derived": False, "proxy_for": domain,
+            "regridded": True, "regrid": "bilinear",
+            "source_resolution_deg": QUOTA_SOURCE_RESOLUTION_DEG}
+
+
+def read_existing_frame_arrays(path, var_names):
+    """Legge un `.om` locale esistente: (arrays, crs_wkt).
+
+    Tutti i riferimenti a reader/child sono locali a questa funzione e
+    rilasciati prima del return: su Windows un child ancora referenziato tiene
+    il file aperto e `os.replace` del frame riscritto fallirebbe.
+    """
+    rd = OmFileReader.from_path(path)
+    try:
+        crs_frame = ""
+        cobj = rd.get_child_by_name("crs_wkt")
+        if cobj is not None:
+            crs_frame = cobj.read_scalar()
+    finally:
+        rd.close()
+    arrays = {}
+    rd2 = OmFileReader.from_path(path)
+    try:
+        for nm in var_names:
+            ch = rd2.get_child_by_name(nm)
+            if ch is None:
+                continue
+            arrays[nm] = np.ascontiguousarray(np.asarray(
+                ch.read_array((slice(None), slice(None))), dtype=np.float32))
+    finally:
+        rd2.close()
+    return arrays, crs_frame
+
+
 def _read_native_local_frame(path, domain, plan, read_vars, out_grid,
                              expected_absent=frozenset()):
     """Legge un frame nativo Open-Meteo gia' LOCALE e lo mappa sulla griglia
@@ -2515,7 +2801,8 @@ STATE_VERSION = "fm2-state-1"
 def write_state_atomic(out_dir, domain, reference_time, generated_at,
                        frames_published, expected_frames, source_n_valid_times,
                        source_completed, source_name=None,
-                       completion_tries=0):
+                       completion_tries=0, quota_missing=None,
+                       quota_backfill_tries=0):
     """Scrive `data/fm2/<dominio>/state.json` (poche centinaia di byte).
 
     E' il file che il CHECK LEGGERO del workflow legge per sapere se il run
@@ -2543,6 +2830,12 @@ def write_state_atomic(out_dir, domain, reference_time, generated_at,
         "complete": bool(n_expected and n_frames >= n_expected),
         "completion_tries": int(completion_tries or 0),
     }
+    if quota_missing is not None:
+        # Solo per i domini con sorgente quota companion (ncep_gfs013): il
+        # gate `check_source` ri-sveglia il workflow finche' restano frame
+        # senza quota (tetto MAX_QUOTA_BACKFILL_TRIES).
+        state["quota_missing_frames"] = int(quota_missing or 0)
+        state["quota_backfill_tries"] = int(quota_backfill_tries or 0)
     write_json_atomic(os.path.join(out_dir, "state.json"), state)
     return state
 
@@ -2618,6 +2911,7 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
     # subito: serve a `completion_probe` per sapere quali frame abbiamo GIA'
     # (il `load_manifest` qui sopra e' invece il manifest della SORGENTE).
     published_before = None
+    quota_tries_state = 0
     try:
         with open(latest_path, "r", encoding="utf-8") as fh:
             published_before = json.load(fh)
@@ -2642,6 +2936,8 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
             tries_manifest = int(published_before.get("completion_tries") or 0)
             if tries_state > tries_manifest:
                 published_before["completion_tries"] = tries_state
+            quota_tries_state = int(
+                state_before.get("quota_backfill_tries") or 0)
 
     # --- RUN PARZIALE (P1): scoperta del run in corso (SOLO se abilitato) ---
     # Con il flag OFF questo blocco non esegue NESSUNA richiesta: `run_source`
@@ -2713,6 +3009,15 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
                     source_completed=published_before.get("source_completed") is True,
                     source_name=published_before.get("source"),
                     completion_tries=completion_tries,
+                    quota_missing=(
+                        len((published_before.get("quota_source") or {}).get(
+                            "frames_missing_quota") or [])
+                        if (domain in QUOTA_SOURCE_DOMAINS
+                            and published_before.get("quota_source")) else None),
+                    quota_backfill_tries=(
+                        int((published_before.get("quota_source") or {}).get(
+                            "backfill_tries") or 0)
+                        if domain in QUOTA_SOURCE_DOMAINS else 0),
                 )
             run_source = {
                 "name": disc["source"],
@@ -2810,7 +3115,108 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         "range_bytes": 0,
         "download_bytes": 0,
     }
+    if domain in QUOTA_SOURCE_DOMAINS:
+        dl["quota_range_requests"] = 0
+        dl["quota_range_bytes"] = 0
     res["download"] = dl
+
+    # ------------------------------------------------------------------
+    # QUOTA COMPANION (ncep_gfs013 <- ncep_gfs025): stato e BACKFILL
+    # ------------------------------------------------------------------
+    quota_src = QUOTA_SOURCE_DOMAINS.get(domain)
+
+    def _new_quota_source(prev=None):
+        prev = prev or {}
+        qs = {
+            "source_domain": quota_src,
+            "fields": list(QUOTA_SOURCE_FIELDS),
+            "resolution_deg": QUOTA_SOURCE_RESOLUTION_DEG,
+            "regrid": "bilinear",
+            "regridded": True,
+            "target": "domain_crop",
+            "frames_with_quota": int(prev.get("frames_with_quota") or 0),
+            "frames_missing_quota": list(
+                prev.get("frames_missing_quota") or []),
+            "missing_reasons": dict(prev.get("missing_reasons") or {}),
+            "backfill_tries": int(prev.get("backfill_tries") or 0),
+        }
+        return qs
+
+    quota_source = _new_quota_source(
+        (published_before or {}).get("quota_source")) if quota_src else None
+
+    def _try_quota_backfill(old):
+        """Riempie i frame SENZA quota del run gia' pubblicato.
+
+        Rilegge i `.om` locali (gia' nel checkout del job: nessun download
+        del frame gfs013) e aggiunge i 5 child letti via range da gfs025.
+        Ritorna (patched, still_missing, tries_new); aggiorna `old` in place
+        (quota_source, generated_at, frames/sizes/variables) se patched > 0.
+        """
+        qs_old = old.get("quota_source") or {}
+        missing = list(qs_old.get("frames_missing_quota") or [])
+        qs_new = _new_quota_source(qs_old)
+        qs_new["backfill_tries"] = max(
+            int(qs_old.get("backfill_tries") or 0), quota_tries_state) + 1
+        if not missing:
+            return 0, [], qs_new["backfill_tries"]
+        grid = old.get("grid")
+        if not isinstance(grid, dict):
+            return 0, missing, qs_new["backfill_tries"]
+        lats = (float(grid["latMin"]) + np.arange(int(grid["ny"]))
+                * float(grid["dy"]))
+        lons = (float(grid["lonMin"]) + np.arange(int(grid["nx"]))
+                * float(grid["dx"]))
+        var_order = [v for v in (old.get("var_order") or [])
+                     if isinstance(v, str)]
+        frames_list = old.get("frames") or []
+        by_vt = {f.get("valid_time"): f for f in frames_list
+                 if isinstance(f, dict)}
+        ref_unix = int(parse_iso(old.get("reference_time") or ref_time
+                                 ).timestamp())
+        patched = 0
+        still = []
+        for vt in missing:
+            fr = by_vt.get(vt) or {}
+            fname = fr.get("file") or (valid_time_to_filename(vt) + ".om")
+            fpath = os.path.join(out_dir, fname)
+            t_utc = parse_iso(vt)
+            if t_utc is None or not os.path.isfile(fpath):
+                still.append(vt)
+                qs_new["missing_reasons"][vt] = "frame_file_missing"
+                continue
+            arrays, reason, _sg = read_quota_fields_for_frame(
+                quota_src, old.get("reference_time") or ref_time, vt,
+                lats, lons, dl)
+            if arrays is None:
+                still.append(vt)
+                qs_new["missing_reasons"][vt] = reason
+                continue
+            old_arrays, crs_frame = read_existing_frame_arrays(
+                fpath, var_order)
+            arrays.update(old_arrays)
+            have = [n for n in var_order if n in arrays]
+            write_order = have + [f for f in QUOTA_SOURCE_FIELDS
+                                  if f in arrays]
+            size, nvars = write_frame_om(
+                fpath, write_order, arrays, crs_frame, "lat lon",
+                int(t_utc.timestamp()), ref_unix)
+            if isinstance(fr, dict):
+                fr["bytes"] = size
+                fr["variables"] = nvars
+            vmap = (old.setdefault("variables", {}) or {}).setdefault(vt, {})
+            for f in QUOTA_SOURCE_FIELDS:
+                vmap[f] = quota_field_meta(quota_src, f, domain)
+            (old.setdefault("sizes", {}) or {})[vt] = size
+            qs_new["frames_with_quota"] += 1
+            qs_new["missing_reasons"].pop(vt, None)
+            patched += 1
+        qs_new["frames_missing_quota"] = still
+        if patched:
+            old["quota_source"] = qs_new
+            old["generated_at"] = _now_iso()
+            write_json_atomic(latest_path, old)
+        return patched, still, qs_new["backfill_tries"]
 
     # --- DRY-RUN: pianifica SENZA scaricare (nx/ny da fallback GRIDS) ---
     if dry_run:
@@ -2848,6 +3254,16 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         # compaiono SOLO dove esiste `swe` (stessa allowlist).
         res["vars_window6h"] = [n for n in dry_risk if n in VARS_WINDOW6H_SET]
         res["vars_window6h_domain_allowed"] = domain_supports_window6h(domain)
+        if quota_src:
+            res["quota_source"] = {
+                "source_domain": quota_src,
+                "fields": list(QUOTA_SOURCE_FIELDS),
+                "resolution_deg": QUOTA_SOURCE_RESOLUTION_DEG,
+                "regrid": "bilinear",
+                "note": "campi letti via range dal frame sorgente "
+                        "dello stesso run/valid_time; non pubblicati in "
+                        "var_order",
+            }
         res["status"] = "ok"
         nx = grid["nx"] if grid else "?"
         ny = grid["ny"] if grid else "?"
@@ -2905,6 +3321,47 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
                 and bb_same
                 and not partial_open
                 and not completion_open):
+            # QUOTA BACKFILL: se il run e' pubblicato ma ha frame senza i 5
+            # campi di pressione (gfs025 era in ritardo), prima di dichiarare
+            # NO-OP si tenta il riempimento dei SOLI valid_times mancanti.
+            _qs_old = old.get("quota_source") or {}
+            _qmiss = list(_qs_old.get("frames_missing_quota") or [])
+            _q_tries = max(int(_qs_old.get("backfill_tries") or 0),
+                           quota_tries_state)
+            if quota_src and _qmiss:
+                _patched, _still, _q_tries = _try_quota_backfill(old)
+                if _patched:
+                    write_state_atomic(
+                        out_dir, domain,
+                        reference_time=old.get("reference_time") or ref_time,
+                        generated_at=old.get("generated_at") or _now_iso(),
+                        frames_published=len(old.get("frames") or []),
+                        expected_frames=int(old.get("expected_frames")
+                                            or expected_frames),
+                        source_n_valid_times=len(old.get("valid_times") or []),
+                        source_completed=(
+                            (old.get("run_source") or {}).get("completed")
+                            is True),
+                        source_name=(old.get("run_source") or {}).get("name"),
+                        completion_tries=int(old.get("completion_tries") or 0),
+                        quota_missing=len(_still),
+                        quota_backfill_tries=_q_tries,
+                    )
+                    if args.progress_manifest:
+                        progress = dict(old)
+                        progress["frames"] = list(old.get("frames") or [])
+                        progress.pop("noop", None)
+                        progress["complete"] = True
+                        write_json_atomic(args.progress_manifest, progress)
+                    print("%s QUOTA BACKFILL dominio '%s': %d frame riempiti, "
+                          "%d ancora senza quota (tentativo %d)"
+                          % (LOG, domain, _patched, len(_still), _q_tries))
+                    res["status"] = "ok"
+                    res["noop"] = False
+                    res["quota_backfilled"] = _patched
+                    res["quota_missing"] = _still
+                    res["reason"] = "quota backfill"
+                    return res
             if args.progress_manifest:
                 progress = dict(old)
                 progress["frames"] = []
@@ -2930,6 +3387,8 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
                 source_completed=m.get("completed") is True,
                 source_name=run_source.get("name"),
                 completion_tries=int(old.get("completion_tries") or 0),
+                quota_missing=(len(_qmiss) if quota_src else None),
+                quota_backfill_tries=(_q_tries if quota_src else 0),
             )
             print("%s NO-OP dominio '%s': manifest invariato "
                   "(reference_time/valid_times/bbox identici). Salto." % (LOG, domain))
@@ -3058,6 +3517,17 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
     window6h_null_events = {name: [] for name in VARS_WINDOW6H}
     run_ref_unix = int(parse_iso(ref_time).timestamp())
     anchor_dts = [parse_iso(a) for a in anchors]
+
+    if quota_source is not None:
+        # Passata fresca (run nuovo o completamento): i contatori si azzerano,
+        # restano solo i tentativi di backfill accumulati sullo stesso run.
+        _prev_qs = ((published_before or {}).get("quota_source") or {})
+        _same_ref = (isinstance(published_before, dict)
+                     and published_before.get("reference_time") == ref_time)
+        quota_source = _new_quota_source({})
+        quota_source["backfill_tries"] = (
+            max(int(_prev_qs.get("backfill_tries") or 0), quota_tries_state)
+            if _same_ref else 0)
 
     frames = []
     variables_map = {}
@@ -3196,6 +3666,16 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
             "warnings": all_warnings,
             "download": dl,
         }
+        if quota_source is not None:
+            # Provenienza della quota neve (solo domini con sorgente companion,
+            # es. ncep_gfs013 <- ncep_gfs025): quanti frame hanno i 5 campi,
+            # quali no e perche' (gfs025_frame_missing / gfs025_read_error).
+            qs_out = dict(quota_source)
+            qs_out["frames_missing_quota"] = list(
+                quota_source.get("frames_missing_quota") or [])
+            qs_out["missing_reasons"] = dict(
+                quota_source.get("missing_reasons") or {})
+            obj["quota_source"] = qs_out
         if allow_partial:
             obj["completion_tries"] = completion_tries
             obj["run_source"] = {
@@ -3275,6 +3755,10 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
             source_completed=m.get("completed") is True,
             source_name=run_source.get("name"),
             completion_tries=completion_tries,
+            quota_missing=(len(quota_source.get("frames_missing_quota") or [])
+                           if quota_source is not None else None),
+            quota_backfill_tries=(quota_source.get("backfill_tries", 0)
+                                  if quota_source is not None else 0),
         )
         run_publish_command(last=False)
 
@@ -3329,6 +3813,24 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         arrays = frame["arrays"]
         vmeta = frame["meta"]
         warns = frame["warnings"]
+
+        # QUOTA NEVE COMPANION (ncep_gfs013 <- ncep_gfs025): si legge il frame
+        # SORGENTE gfs025 dello STESSO run/valid_time via range e si regrida
+        # sulla griglia di output. Se manca (404/lag) o la lettura fallisce il
+        # frame gfs013 si scrive comunque (17 var): il renderer accumula e
+        # dichiara la quota parziale.
+        if quota_source is not None:
+            q_arrays, q_reason, _qgrid = read_quota_fields_for_frame(
+                quota_src, ref_time, anchor, tgt_lats, tgt_lons, dl)
+            if q_arrays is not None:
+                for _qf in QUOTA_SOURCE_FIELDS:
+                    arrays[_qf] = q_arrays[_qf]
+                    vmeta[_qf] = quota_field_meta(quota_src, _qf, domain)
+                quota_source["frames_with_quota"] += 1
+                quota_source["missing_reasons"].pop(anchor, None)
+            else:
+                quota_source["frames_missing_quota"].append(anchor)
+                quota_source["missing_reasons"][anchor] = q_reason
 
         # Cumulata stateful: il frame senza `precipitation` (reference_time)
         # contribuisce 0 e NON interrompe l'accumulo.
@@ -3391,8 +3893,15 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         ref_dt = parse_iso(ref_time)
         fname = vname + ".om"
         fpath_out = os.path.join(out_dir, fname)
+        # I 5 campi quota (proxy da ncep_gfs025) sono child EXTRA del `.om`:
+        # `ordered_names`/`var_order` resta l'allowlist pubblicata del dominio.
+        write_order = list(ordered_names)
+        if quota_source is not None:
+            for _qf in QUOTA_SOURCE_FIELDS:
+                if _qf in arrays and _qf not in write_order:
+                    write_order.append(_qf)
         size, nvars = write_frame_om(
-            fpath_out, ordered_names, arrays, crs_frame, coordinates,
+            fpath_out, write_order, arrays, crs_frame, coordinates,
             int(vt_dt.timestamp()), int(ref_dt.timestamp()))
         frames.append({"valid_time": anchor, "file": fname, "bytes": size,
                        "variables": nvars, "source_mode": frame["mode"]})
@@ -3527,6 +4036,10 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         source_completed=m.get("completed") is True,
         source_name=run_source.get("name"),
         completion_tries=completion_tries,
+        quota_missing=(len(quota_source.get("frames_missing_quota") or [])
+                       if quota_source is not None else None),
+        quota_backfill_tries=(quota_source.get("backfill_tries", 0)
+                              if quota_source is not None else 0),
     )
     publish_progress(complete=True)
     # ULTIMO BLOCCO: pubblica il manifest DEFINITIVO (con `complete` calcolato
@@ -3575,6 +4088,25 @@ def process_domain(domain, args, cache_dir, frames_cache, grid_cache, dry_run):
         for w in uniq_warn:
             print("%s     - %s" % (LOG, w))
 
+    if quota_source is not None:
+        res["quota_source"] = {
+            "source_domain": quota_source["source_domain"],
+            "fields": list(QUOTA_SOURCE_FIELDS),
+            "resolution_deg": QUOTA_SOURCE_RESOLUTION_DEG,
+            "regrid": "bilinear",
+            "frames_with_quota": quota_source["frames_with_quota"],
+            "frames_missing_quota": len(
+                quota_source.get("frames_missing_quota") or []),
+            "backfill_tries": quota_source.get("backfill_tries", 0),
+        }
+        print("%s   quota neve: %d frame con i 5 campi da %s (regrid bilineare "
+              "0.25 -> dominio), %d senza (%s)"
+              % (LOG, quota_source["frames_with_quota"],
+                 quota_source["source_domain"],
+                 len(quota_source.get("frames_missing_quota") or []),
+                 ", ".join(sorted(set(
+                     quota_source.get("missing_reasons", {}).values())))
+                 or "-"))
     res["status"] = "ok"
     res["n_frames"] = len(frames)
     res["bytes"] = total_bytes

@@ -19,9 +19,11 @@ risoluzione del dominio upscalato: 385×453 per ECMWF 0.25, 580×692 per
 - **isolinee della quota neve minima del giorno** (`FL − 500 m`, minimo per
   cella fra i passi del giorno) ogni 100 m, maggiori ogni 500 m, etichette
   `NNNN m` con la stessa politica dell'orario (`_draw_snow_level_contours`).
-  **Solo per i domini che pubblicano i 5 campi di pressione**
-  (`temperature_850/500hPa`, `geopotential_height_1000/850/500hPa`); per
-  `ncep_gfs013` non ci sono isolinee (`snow_level_available: false`).
+  Per i 5 domini storici i 5 campi di pressione vengono dallo STESSO frame;
+  per **`ncep_gfs013`** i 5 campi vengono da **`ncep_gfs025`** (stesso modello
+  NOAA GFS, stesso run/valid_time, riproiettati bilineari 0.25° → 0.117° dal
+  motore) e il manifest lo dichiara (`snow_level_source: "ncep_gfs025"`,
+  `snow_level_resolution_deg: 0.25`, `snow_level_regridded: true`).
 
 Vale anche per `__precip_snowlevel` (orario): stesse isolinee a 100 m
 (maggiori 500 m), etichette prioritarie maggiori→minori + ricerca esaustiva
@@ -29,32 +31,40 @@ ogni 3 px, clamp a 0 m («0 m = neve al livello del mare»). Il 50 m sotto
 1000 m è stato scartato (affollamento sui pendii alpini).
 
 Gate: regione `italia` e domini espliciti in `render_fm_webp.py`:
-`PRECIP_SNOW_LEVEL_DOMAINS` (= `PRECIP_SNOW_COMPOSITE_DOMAINS`) per
-`__precip_snowlevel`, `PRECIP_SNOW_DAILY_DOMAINS` per `__precip_snow_daily`.
-**Multimodello dal 2026-12-30**, **GFS 0.013 solo accumulo dal 2026-12-30**
-(verifica sui manifest live dei branch `fm2-*`, 8/8 campi presenti in ogni
-frame dal T+1 in poi per i 5 domini completi; 3/3 campi di superficie per
-`ncep_gfs013`):
+`PRECIP_SNOW_LEVEL_DOMAINS` (= `PRECIP_SNOW_COMPOSITE_DOMAINS` =
+`PRECIP_SNOW_DAILY_DOMAINS`) per `__precip_snowlevel` e `__precip_snow_daily`.
+**Multimodello dal 2026-12-30**, **GFS 0.013 con quota da GFS 0.025 dal
+2026-12-30** (verifica sui manifest live dei branch `fm2-*`, 8/8 campi presenti
+in ogni frame dal T+1 in poi per i 5 domini completi; per `ncep_gfs013` 3
+campi di superficie propri + 5 campi proxy dal motore):
 
-| dominio | branch | frame live | passo reale | `__precip_snowlevel` | `__precip_snow_daily` |
-| :--- | :--- | ---: | :--- | :--- | :--- |
-| `ecmwf_ifs025` | `fm2-ecmwf` | 85 | 3 h fino a T+144, poi 6 h | abilitato | abilitato |
-| `dwd_icon_eu` | `fm2-dwd` | 93 | 1 h fino a T+78, poi 3 h (81..120) | abilitato | abilitato |
-| `dwd_icon` | `fm2-dwdicon` | 71 | 1 h (T+1..70) | abilitato | abilitato |
-| `meteofrance_arpege_world025` | `fm2-meteofrance` | 57 | 1 h fino a T+48, poi 3 h (51..72) | abilitato | abilitato |
-| `dwd_icon_d2` | `fm2-dwd` | 49 | 1 h (T+1..48) | abilitato (maschera copertura) | abilitato (maschera copertura) |
-| `ncep_gfs013` | `fm2-ncep` | 209 | 1 h fino a T+120, poi 3 h | **escluso** (niente campi di pressione) | **abilitato SOLO ACCUMULO** (senza quota neve) |
-| `ncep_gfs025` | `fm2-ncep` | 209 | 1 h fino a T+120, poi 3 h | escluso (nessun campo di superficie) | escluso (nessun campo di superficie) |
+| dominio | branch | frame live | passo reale | sorgente quota | `__precip_snowlevel` | `__precip_snow_daily` |
+| :--- | :--- | ---: | :--- | :--- | :--- | :--- |
+| `ecmwf_ifs025` | `fm2-ecmwf` | 85 | 3 h fino a T+144, poi 6 h | same_frame | abilitato | abilitato |
+| `dwd_icon_eu` | `fm2-dwd` | 93 | 1 h fino a T+78, poi 3 h (81..120) | same_frame | abilitato | abilitato |
+| `dwd_icon` | `fm2-dwdicon` | 71 | 1 h (T+1..70) | same_frame | abilitato | abilitato |
+| `meteofrance_arpege_world025` | `fm2-meteofrance` | 57 | 1 h fino a T+48, poi 3 h (51..72) | same_frame | abilitato | abilitato |
+| `dwd_icon_d2` | `fm2-dwd` | 49 | 1 h (T+1..48) | same_frame | abilitato (maschera copertura) | abilitato (maschera copertura) |
+| `ncep_gfs013` | `fm2-ncep` | 209 | 1 h fino a T+120, poi 3 h | **ncep_gfs025** (regrid bilineare 0.25° → 0.117°) | **abilitato** (frame con quota) | **abilitato** (quota anche parziale) |
+| `ncep_gfs025` | `fm2-ncep` | 209 | 1 h fino a T+120, poi 3 h | — | escluso (nessun campo di superficie) | escluso (nessun campo di superficie) |
 
-`ncep_gfs013` (3 campi di superficie: `precipitation`,
-`snowfall_water_equivalent`, `snow_fraction`; nessuno dei 5 campi di quota):
-il giornaliero si produce con gli stessi colori/scale e le stesse regole di
-accumulo/fase, senza isolinee; manifest e `sectors.json` dichiarano
-`snow_level_available: false` e `snow_level_null_reason:
-"no_pressure_level_fields"`; tutti i campi `sl_*` sono `null` (mai 0) e
-`snow_min_altitude_m` (DEM della cella più bassa con neve, non è un livello
-di pressione) resta calcolato. Vedi §8; il perché non si usi `ncep_gfs025`
-come fonte quota è in §9.
+`ncep_gfs013`: il motore (`forecast_v2_engine.py`) legge i 5 campi di
+pressione dal frame SORGENTE `ncep_gfs025` dello stesso run/valid_time via
+HTTP Range (misurato: 44 richieste / 74 KB per frame, nessun download del
+frame gfs025 da 112 MB né checkout del dominio fratello), li regrida
+bilineari sulla griglia di output di gfs013 (112.330/112.330 punti coperti)
+e li scrive come **child extra** del `.om` di gfs013 (17+5 = 22 child;
+`var_order` e `variables` pubblicate restano 17, i 5 proxy compaiono in
+`variables[<vt>]` con `source_domain: "ncep_gfs025"`, `regridded: true`,
+`source_resolution_deg: 0.25`). La quota neve è calcolata con la STESSA
+formula FL−500 (`snow_level_grid`) degli altri domini → isolinee orarie e
+giornaliere, `sl_*` nei settori. Se un frame gfs025 dello stesso valid_time
+non c'è ancora (o la lettura fallisce) il frame gfs013 resta a 17 var e il
+renderer dichiara la quota parziale (`snow_level_partial: true`,
+`snow_level_missing_valid_times`, `snow_level_missing_days`,
+`snow_level_days_without_data`) o assente (`snow_level_available: false`,
+`snow_level_null_reason: "gfs025_frame_missing"`); il motore fa BACKFILL dei
+frame mancanti ai giri successivi. Vedi §8 e §9.
 
 `dwd_icon_d2`: il crop `italia` si ferma a 43,18N e la griglia nativa a rombo
 lascia celle NaN fuori dominio (misurato sul frame reale 2026-12-30T1000Z:
@@ -151,15 +161,25 @@ Oltre ai campi comuni (`frames`, `valid_times`, `bbox`, `bounds`, `grid`, ...):
               "rain_scale": "precipitation_24h", "snow_scale": "snow_solid",
               "snow_fraction_threshold": 0.5, "snow_level_offset_m": 500.0,
               "snow_min_mm": 0.05,
-              // campi .om realmente usati: 8 con quota, 3 di superficie per
-              // ncep_gfs013 (precipitation, snowfall_water_equivalent,
-              // snow_fraction)
+              // campi .om usati: 8 (per ncep_gfs013 i 5 di pressione sono i
+              // proxy scritti dal motore, source_domain ncep_gfs025)
               "fields": ["precipitation", "snowfall_water_equivalent",
                          "snow_fraction", "temperature_850hPa", ...],
-              // quota neve: true per i 5 domini con i campi di pressione;
-              // false per ncep_gfs013 con motivo e nessuna isolinea
+              // quota neve: true se almeno un giorno ha quota; fonte e regrid
               "snow_level_available": true,
-              "snow_level_null_reason": null,
+              "snow_level_null_reason": null,   // "gfs025_frame_missing" se
+                                                // GFS013 non ha quota in nessun
+                                                // giorno; "no_pressure_level_fields"
+                                                // per domini senza sorgente
+              "snow_level_partial": false,      // true se qualche passo/giorno
+                                                // e' senza quota (GFS013)
+              "snow_level_source": "same_frame", // "ncep_gfs025" per GFS013
+              "snow_level_resolution_deg": null, // 0.25 per GFS013
+              "snow_level_regridded": false,     // true per GFS013 (bilineare)
+              "snow_level_missing_valid_times": [], // GFS013: valid_time senza
+                                                    // i 5 campi (gfs025 mancante)
+              "snow_level_missing_days": [],        // giorni parzialmente senza
+              "snow_level_days_without_data": [],   // giorni senza quota
               "snow_level_fields": ["temperature_850hPa", "temperature_500hPa",
                                     "geopotential_height_1000hPa",
                                     "geopotential_height_850hPa",
@@ -171,8 +191,15 @@ Oltre ai campi comuni (`frames`, `valid_times`, `bbox`, `bounds`, `grid`, ...):
 "daily": {"schema": "meteorisk.precip_snow_daily/1",
           "timezone": "Europe/Rome", "window": "local_day",
           "sectors_file": "sectors.json", "sectors_available": true,
-          "snow_level_available": true,      // false per ncep_gfs013
-          "snow_level_null_reason": null,    // "no_pressure_level_fields"
+          "snow_level_available": true,      // come composite
+          "snow_level_null_reason": null,
+          "snow_level_partial": false,
+          "snow_level_source": "same_frame", // "ncep_gfs025" per GFS013
+          "snow_level_resolution_deg": null, // 0.25 per GFS013
+          "snow_level_regridded": false,
+          "snow_level_missing_valid_times": [],
+          "snow_level_missing_days": [],
+          "snow_level_days_without_data": [],
           "days": 12,
           "days_partial": ["2026-12-29", "2027-01-09"],
           "omitted_days": [{"date": "2027-01-13", "hours_covered": 1.0,
@@ -202,25 +229,44 @@ Per `ncep_gfs013` il crop 470×239 (0.117°) copre tutto il bbox italia:
 copertura e' calcolata simmetrica, `complete: true`), celle
 1000/397/193/450/189/189 (totale 2418), `sectors_outside_domain: []`.
 
-**Quota neve assente (GFS 0.013)**: `composite.snow_level_available: false`,
-`composite.snow_level_null_reason` e `daily.snow_level_null_reason` =
-`"no_pressure_level_fields"`, `snow_level_fields: []`, `fields` = i 3 campi
-di superficie, `isobar_unit/isobar_interval/isobar_major_interval/level_rule/
-label_unit` = `null`; il WebP non ha isolinee.
+**Quota neve GFS 0.013 (dal 2026-12-30)**: `fields` = gli 8 campi,
+`snow_level_fields` = i 5 di pressione, `isobar_*` / `level_rule` /
+`label_unit` valorizzati (le stesse costanti degli altri domini: 100 m,
+maggiori 500 m, unità `m`), `snow_level_source: "ncep_gfs025"`,
+`snow_level_resolution_deg: 0.25`, `snow_level_regridded: true`. Quota
+PARZIALE (alcuni frame gfs025 in ritardo): `snow_level_partial: true`,
+`snow_level_missing_valid_times`, `snow_level_missing_days`; i WebP dei
+giorni con almeno un passo quotato hanno le isolinee, la formula usa solo i
+passi con quota (i passi senza quota restano nell'accumulo pioggia/neve).
+Quota ASSENTE per l'intera run: `snow_level_available: false`,
+`snow_level_null_reason: "gfs025_frame_missing"`, `snow_level_fields: []`,
+`isobar_unit/isobar_interval/isobar_major_interval/level_rule/label_unit` =
+`null`, nessuna isolinea. `snow_level_available: false` con
+`"no_pressure_level_fields"` resta solo per un dominio fuori allowlist.
 
 ## 4. `sectors.json` — schema `meteorisk.precip_snow_daily/1`
 
 Chiavi: `schema`, `generated_at`, `reference_time`, `run_id`, `domain`,
 `region`, `timezone`, `window`, `snow_fraction_threshold`,
 `snow_level_offset_m`, `phase_rule`,
-`snow_level_available` (bool; false per `ncep_gfs013`),
-`snow_level_null_reason` (`null` oppure `"no_pressure_level_fields"`),
-`snow_level_rule`, `snow_min_altitude_rule`, `domain_coverage`, `sectors` (6 aree),
+`snow_level_available` (bool: almeno un giorno con quota),
+`snow_level_null_reason` (`null`, oppure `"gfs025_frame_missing"` se nessun
+giorno ha quota per GFS013, oppure `"no_pressure_level_fields"` per un dominio
+senza sorgente quota), `snow_level_source` (`"same_frame"` o `"ncep_gfs025"`),
+`snow_level_resolution_deg` (`null` o `0.25`), `snow_level_regridded` (bool),
+`snow_level_partial` (bool: almeno un passo/giorno senza quota),
+`snow_level_missing_valid_times` (lista di valid_time senza i 5 campi),
+`snow_level_missing_days` (giorni con almeno un passo senza quota),
+`snow_level_days_without_data` (giorni senza alcuna quota),
+`snow_level_steps_with_quota` / `snow_level_steps_without_quota` (conteggi
+passi), `snow_level_rule`, `snow_min_altitude_rule`, `domain_coverage`, `sectors` (6 aree),
 `sector_cell_counts` (celle del settore nel crop del dominio: 220/87/44/96/44/42
 = 533 sul crop ECMWF 0.25; per gli altri domini dipendono dalla risoluzione),
 `days` (per ogni giorno: `date`, `token`, `file`, `hours_covered`,
 `expected_hours`, `partial`, `steps` = `[[valid_time,
-ore_di_sovrapposizione], ...]`), `omitted_days`, `rows`.
+ore_di_sovrapposizione], ...]`, piu' `snow_level_available`,
+`snow_level_partial`, `snow_level_missing_steps`),
+`omitted_days`, `rows`.
 
 `rows`: una riga per **ogni giorno × ognuna delle 6 macro-aree**
 (`ITALIA_AREAS` del client: Nord, Centro Tirreno, Centro Adriatico, Sud,
@@ -280,13 +326,17 @@ c'è neve fra le celle osservate. Per i domini con crop completo e senza NaN
 | `lowest_snow_cell_dz_sl_minus_alt` | `SL@cella − altitudine`: **positivo = neve del modello sotto la stima statica** (es. 1/1 Nord: 680 − 160 = +520 m) |
 | `snow_cells_sl_undefined` | celle con neve in cui almeno un passo con neve ha quota non definita (`T1000*≤0` o nessun passaggio) |
 | `sl_min_sector_all_m` | minimo di `FL−500` su tutte le celle del settore (anche senza neve), contesto |
-| `snow_level_available` | true se il dominio ha la quota (5 domini); **false per `ncep_gfs013`** |
-| `snow_level_null_reason` | `null` se la quota è disponibile; `"no_pressure_level_fields"` se manca (GFS013) |
+| `snow_level_available` | true se il giorno ha almeno un passo con i 5 campi di pressione (tutti i 6 domini con sorgente quota); false se il giorno non ha quota |
+| `snow_level_null_reason` | `null` se `snow_level_available`; `"gfs025_frame_missing"` se il giorno GFS013 non ha quota (gfs025 assente); `"no_pressure_level_fields"` se il dominio non ha sorgente quota |
+| `snow_level_partial` | true se il giorno ha quota su alcuni passi e non su altri (solo GFS013) |
 
-Per `ncep_gfs013` (`snow_level_available: false`, `snow_level_null_reason:
-"no_pressure_level_fields"`, anche in cima al documento): TUTTI i campi
-`sl_*` e `snow_cells_sl_undefined` sono `null` (non 0: non significa «nessuna
-neve» né «quota definita»); accumuli, celle, `max_*`, `rain_*`, `snow_*` e
+Per `ncep_gfs013` con quota companion: i campi `sl_*` si calcolano sui passi
+che hanno i 5 campi di pressione (minimo fra i passi con quota); le celle con
+neve in un passo SENZA quota finiscono in `snow_cells_sl_undefined` (non
+sono «quota definita» né «nessuna neve»). Se un giorno non ha alcuna quota
+(`snow_level_available: false`, `snow_level_null_reason:
+"gfs025_frame_missing"`): TUTTI i campi `sl_*` e `snow_cells_sl_undefined`
+sono `null` (non 0), accumuli, celle, `max_*`, `rain_*`, `snow_*` e
 `snow_min_altitude_m` (DEM della cella più bassa con neve, non è un livello
 di pressione) restano calcolati. Il campo `null_reason` di riga resta dedicato
 alla copertura (`outside_domain`/`no_data`), non alla quota.
@@ -306,32 +356,38 @@ mista; neve, quote e celle sono identiche.
 ## 5. Come lo esporrà il client (passo successivo)
 
 - Costante `FM_SYNTH_PRECIP_SNOW_DAILY = '__precip_snow_daily'`, regione
-  `italy`. **Multimodello 2026-12-30**: il composito giornaliero esiste per
-  `ecmwf_ifs025`, `dwd_icon_eu`, `dwd_icon`, `meteofrance_arpege_world025`,
-  `dwd_icon_d2` **e `ncep_gfs013`** (solo accumulo, senza quota neve); non
-  per `ncep_gfs025`. `__precip_snowlevel` (orario) resta sui soli 5 domini
-  con gli 8 campi (niente GFS013, niente GFS025). `fmVarKnown`: riconosciuto
-  come il composito orario (basta il raster `precipitation` nel manifest
-  `.om`). Il client deve seguire il **dominio selezionato**: i file stanno in
-  `data/fm2-rendered/italia/<domain>/runs/<run_id>/__precip_snow_daily/`
-  (stesso schema di percorso delle altre variabili); leggere
-  `index.json -> domains.<domain>.variables.__precip_snow_daily` solo se
-  presente, altrimenti mostrare l'assenza per quel modello (non ricadere su
-  un altro dominio).
-- **GFS 0.013 = «solo accumulo, senza quota neve»** (opzione/modello nel
-  selettore): il manifest della variabile porta
-  `composite.snow_level_available: false`, `daily.snow_level_available:
-  false`, `snow_level_null_reason: "no_pressure_level_fields"`; il WebP ha
-  pioggia+neve accumulata senza isolinee e `sectors.json` ha `sl_*`/`snow_cells_sl_undefined`
-  null (con `snow_level_null_reason` per riga, `snow_level_available: false`).
-  Il client, quando `snow_level_available === false`, deve: mostrare la mappa
-  senza legenda/etichette di quota, non chiamare `sl_*` (mostrare accumuli,
-  `max_snow_mm`, `max_rate_mm_h`, celle, `snow_min_altitude_m` che è DEM),
-  non offrire la vista oraria `__precip_snowlevel` per GFS013 (assente:
-  nessun file), e dichiarare in UI «quota neve non disponibile per GFS 0.013
-  (modello senza livelli di pressione)». Se un futuro manifest avesse
-  `snow_level_available: true` (es. quota da altra sorgente), la stessa UI
-  può mostrare le quote: il flag è la fonte di verità, non il nome dominio.
+  `italy`. **Multimodello 2026-12-30**: il composito giornaliero E l'orario
+  `__precip_snowlevel` esistono per `ecmwf_ifs025`, `dwd_icon_eu`,
+  `dwd_icon`, `meteofrance_arpege_world025`, `dwd_icon_d2` **e
+  `ncep_gfs013`** (quota neve da `ncep_gfs025`, regrid bilineare 0.25° →
+  0.117°, dichiarata nel manifest); non per `ncep_gfs025`. `fmVarKnown`:
+  riconosciuto come il composito orario (basta il raster `precipitation` nel
+  manifest `.om`). Il client deve seguire il **dominio selezionato**: i file
+  stanno in `data/fm2-rendered/italia/<domain>/runs/<run_id>/<var>/` (stesso
+  schema di percorso delle altre variabili); leggere
+  `index.json -> domains.<domain>.variables.__precip_snow_daily` (e
+  `__precip_snowlevel`) solo se presente, altrimenti mostrare l'assenza per
+  quel modello (non ricadere su un altro dominio).
+- **GFS 0.013 ora ha la quota neve** (dal 2026-12-30, richiesta utente): nel
+  manifest `composite`/`daily` porta `snow_level_available: true`,
+  `snow_level_source: "ncep_gfs025"`, `snow_level_resolution_deg: 0.25`,
+  `snow_level_regridded: true`; il WebP orario e giornaliero ha le isolinee
+  (`label_unit: "m"`, `isobar_interval: 100`, maggiori 500) e `sectors.json`
+  ha `sl_*` come gli altri domini. Il client deve quindi trattare GFS013
+  come gli altri modelli con quota (niente più etichetta «solo accumulo,
+  senza quota neve»), ma **leggere i flag dal manifest** e gestire la quota
+  PARZIALE: se `snow_level_partial === true` (alcuni valid_time senza gfs025,
+  elencati in `snow_level_missing_valid_times` / `snow_level_missing_days`),
+  la mappa del giorno con quota ha le isolinee; se un giorno è in
+  `snow_level_days_without_data` o una riga ha `snow_level_available: false`
+  con `snow_level_null_reason: "gfs025_frame_missing"`, mostrare accumuli
+  senza quote per quel giorno/riga (sl_* null), mai 0. Il flag
+  `snow_level_available` resta la fonte di verità (se false: UI senza legenda
+  quota, non chiamare `sl_*`). `snow_level_available: false` con
+  `"no_pressure_level_fields"` non dovrebbe più comparire per GFS013.
+  Nota temporale: i giorni `partial` del giornaliero sono un concetto
+  distinto (`partial` = ore coperte < 24 locali) e restano mostrati come
+  «parziale».
 - Modalità **Giorni** (default della voce «Piogge previste»): nessuna
   animazione, play/slider/preload nascosti e `fmStartPreload`/`fmPreloadQueue`
   non accodano nulla per questo id; chip dei giorni da
@@ -346,7 +402,9 @@ mista; neve, quote e celle sono identiche.
   «quota FL−500 minima `sl_min_on_snow_m` m», e quando
   `lowest_snow_cell_dz_sl_minus_alt ≥ 200` e `max_rate_mm_h ≥ 2` l'avviso
   «neve N m sotto la stima statica» (solo se `snow_level_available`).
-  **GFS013**: accumuli + `snow_min_altitude_m` (DEM), nessuna quota.
+  **GFS013**: come gli altri quando `snow_level_available` è true (quota da
+  ncep_gfs025); se il giorno è senza quota, accumuli + `snow_min_altitude_m`
+  (DEM), nessuna quota.
   **D2**: usare `outside_domain` /
   `null_reason` (riga «fuori dominio del modello» o «senza dato», non «n.d. -
   nessuna neve») e `partial_domain` / `coverage_fraction` per i settori
@@ -432,137 +490,198 @@ bit-identici alla versione per-cella su 5 griglie (ecmwf 49x43, icon_eu
 DEM `array_equal`, 0 differenze) e tempi: D2 completa 536x606 **1,28 s**
 contro **71,8 s** della versione precedente; icon_eu 0,53 s contro 6,9 s.
 
-## 8. NCEP GFS 0.013 — solo accumulo, senza quota neve (2026-12-30)
+## 8. NCEP GFS 0.013 - quota neve da ncep_gfs025 (2026-12-30)
 
 `ncep_gfs013` pubblica 17 variabili fra cui i **3 campi di superficie** del
 composito (`precipitation`, `snowfall_water_equivalent`, `snow_fraction`) ma
-**nessuno dei 5 campi di pressione** (`temperature_850/500hPa`,
-`geopotential_height_1000/850/500hPa`): verificato sui frame live del run
-2026-12-30T12Z (`2026-12-30T1300.om`, 17 child, 0 dei 5 campi quota presenti;
-campi controllati anche sugli altri frame dal T+1). Per questo:
+**nessuno dei 5 campi di pressione**; `ncep_gfs025` (stesso modello NOAA GFS,
+stesso run, stessi 209 `valid_times` MISURATI sul run 2026-12-30T12Z) pubblica
+i 5 campi (`temperature_850hPa`, `temperature_500hPa`,
+`geopotential_height_1000/850/500hPa`). Dal 2026-12-30 la quota neve di GFS
+0.013 si calcola da quei 5 campi, senza dipendere dal leg/job gfs025:
 
-- **gate**: `PRECIP_SNOW_LEVEL_DOMAINS` (= `PRECIP_SNOW_COMPOSITE_DOMAINS`,
-  orario `__precip_snowlevel`) resta sui 5 domini con 8/8 campi;
-  `PRECIP_SNOW_DAILY_DOMAINS` aggiunge `ncep_gfs013` per il solo
-  `__precip_snow_daily`. `PRECIP_SNOW_DAILY_NO_SNOW_LEVEL_DOMAINS =
-  {"ncep_gfs013"}`; `precip_snow_daily_fields("ncep_gfs013")` = i 3 campi di
-  superficie; `precip_snow_snow_level_available(domain)` = True solo per i 5
-  domini con i livelli di pressione.
-- **regole**: accumulo, passo (differenza reale fra `valid_time` consecutivi:
-  1 h fino a T+120, poi 3 h), fase conservativa (`neve = SWE` se
-  `snow_fraction >= 0.5` e `SWE > 0`; `pioggia = P - neve`), ripartizione
-  oraria Europe/Rome, `hours_valid`, giorni parziali/omessi: **invariati**.
-  `precip_snow_daily_step` accetta i 5 campi quota `None`: in quel caso
-  `snow_level` è NaN ovunque e pioggia/neve/maschera sono identici al caso
-  completo (test dedicato).
-- **WebP**: stessi colori/scale (`precipitation_24h`, `snow_solid`), **nessuna
-  isolinea** (nessuna chiamata a `_draw_snow_level_contours`; `contour` del
-  post-pass = 0 livelli/0 etichette).
-- **flag manifest** (`latest.json`): `composite.snow_level_available: false`,
-  `composite.snow_level_null_reason: "no_pressure_level_fields"`,
-  `composite.snow_level_fields: []`, `composite.fields` = i 3 campi di
-  superficie, `isobar_unit/isobar_interval/isobar_major_interval/level_rule/
-  label_unit` = `null`; `daily.snow_level_available: false`,
-  `daily.snow_level_null_reason: "no_pressure_level_fields"`. Per i 5 domini
-  con quota i flag sono `true`/`null` e i campi esistenti non cambiano.
-- **flag `sectors.json`**: in cima `snow_level_available` /
-  `snow_level_null_reason`; per ogni riga gli stessi due campi. Con
-  `snow_level_available: false` **tutti** i campi `sl_*` e
-  `snow_cells_sl_undefined` sono `null` (mai 0); accumuli, celle, `max_*`,
-  `rain_*`, `snow_*` e `snow_min_altitude_m` (DEM della cella più bassa con
-  neve: non è un livello di pressione) restano calcolati; `null_reason`
-  (copertura) resta `null` se la riga è osservata.
-- **copertura**: la griglia GFS013 0.117° non ha un centro esattamente a
-  36.5N/6.5E; il primo centro del crop `italia` è 36.6092 (precedente 36.4920
-  fuori regione). `_grid_covers_italia` è stata resa **simmetrica** (anche
-  sotto il bordo inferiore vale il test sul centro precedente, come già sopra
-  il bordo superiore): `ncep_gfs013` risulta `domain_coverage.complete: true`
-  (2418 celle: Nord 1000, Centro Tirreno 397, Centro Adriatico 193, Sud 450,
-  Sicilia 189, Sardegna 189; `sectors_outside_bbox: []`,
-  `sectors_partial_bbox: []`). Per i 5 domini esistenti e per D2 il risultato
-  non cambia (verificato: complete già true/false come prima; test GFS013
-  aggiunto).
-- **workflow**: `forecast-maps-ncep.yml`, job `engine`, sparse-checkout +
-  `data/geography` (serve a `sectors.json`: `regions_data.json`,
-  `province_italiane.geojson`, `orography_it_0p05.json`). `render-merge`,
-  `forecast-maps-index.yml` e `publish_fm2_render_block.py` già per dominio:
-  nessuna modifica (verificato).
+- **Dove si legge**: nel **motore** (`forecast_v2_engine.py`,
+  `read_quota_fields_for_frame`), che per ogni frame di `ncep_gfs013` legge il
+  frame SORGENTE `data_spatial/ncep_gfs025/<run>/<valid_time>.om` da Open-Meteo
+  via HTTP Range (solo la finestra di griglia che serve al crop italia) e lo
+  regrida **bilineare** (`bilinear_resample_window`) sulla griglia di output di
+  gfs013 (470x239, 0.117°). Nessun checkout di `data/fm2/ncep_gfs025`, nessun
+  ordine fra i due leg, nessun download del frame gfs025 intero (112 MB).
+- **Dove finisce**: come **5 child extra** del `.om` di gfs013 accanto alle 17
+  variabili pubblicate (`var_order` resta 17; frame normali 22 child, T+0 14
+  perche' 5 campi di superficie T+0 sono assenti come sempre + 5 quota). In
+  `latest.json` ogni `variables[<vt>]` dei 5 campi ha `source_domain:
+  "ncep_gfs025"`, `source_var`, `proxy_for: "ncep_gfs013"`, `regridded: true`,
+  `regrid: "bilinear"`, `source_resolution_deg: 0.25`. Il manifest porta
+  `quota_source: {source_domain, fields, resolution_deg, regrid, target,
+  frames_with_quota, frames_missing_quota, missing_reasons, backfill_tries}`.
+- **Gate**: `PRECIP_SNOW_LEVEL_DOMAINS` (= `PRECIP_SNOW_COMPOSITE_DOMAINS` =
+  `PRECIP_SNOW_DAILY_DOMAINS`) ha **6 domini** (i 5 storici + `ncep_gfs013`);
+  `PRECIP_SNOW_DAILY_NO_SNOW_LEVEL_DOMAINS = frozenset()`;
+  `precip_snow_daily_fields(domain)` = gli 8 campi per tutti e 6;
+  `precip_snow_snow_level_available("ncep_gfs013")` = True;
+  `PRECIP_SNOW_QUOTA_OPTIONAL_DOMAINS = {"ncep_gfs013"}` (solo per GFS013 i 5
+  campi di pressione sono OPZIONALI per frame); `snow_level_source_info(dom)`
+  = `{source_domain: "ncep_gfs025", resolution_deg: 0.25, regridded: true,
+  regrid: "bilinear"}` per GFS013, `{source_domain: "same_frame",
+  resolution_deg: null, regridded: false, regrid: null}` per gli altri.
+  `ncep_gfs025` resta escluso (nessun campo di superficie).
+- **Lag/assenza gfs025 e BACKFILL**: se il frame gfs025 dello stesso
+  `valid_time` non e' ancora su S3 (HEAD 404 -> `gfs025_frame_missing`) o la
+  lettura fallisce dopo i retry (`gfs025_read_error`), il frame gfs013 si
+  scrive COMUNQUE con le sue 17 variabili (pioggia/neve accumulate regolari);
+  i valid_time mancanti finiscono in `quota_source.frames_missing_quota` /
+  `missing_reasons` e in `state.json` (`quota_missing_frames`,
+  `quota_backfill_tries`). `check_source.decide_one` risponde `go` con
+  `quota_backfill` finche' `quota_missing_frames > 0` e i tentativi sono sotto
+  `MAX_QUOTA_BACKFILL_TRIES = 3` (= `QUOTA_BACKFILL_MAX_TRIES`), poi
+  `quota_backfill_exhausted`. Al giro successivo il motore, nel ramo NO-OP
+  (stesso `reference_time`/`valid_times`/bbox), tenta il **backfill**: rilegge
+  i `.om` locali del run (gia' nel checkout del job) e aggiunge i 5 child
+  quota solo ai frame mancanti, aggiorna `latest.json`/`state.json`,
+  incrementa `backfill_tries` e scrive il progress manifest NON-noop
+  (`complete: true`, `frames` piena) cosi' il renderer rigenera le celle
+  orarie mancanti e il giornaliero. Se non ci sono frame nuovi il giro resta
+  NO-OP ma il tentativo viene contato (tetto lato gate). Il ramo e' coperto
+  da 11 test in `scripts/tests/test_forecast_v2_quota_companion.py` (incluso
+  il rilascio di reader/child prima di `os.replace` su Windows).
+- **Renderer e quota parziale**: `read_daily_steps_from_frames` per GFS013
+  richiede i 3 campi di superficie su TUTTI i passi (T+0 saltato come sempre)
+  e legge i 5 di pressione dove ci sono: passo con quota -> `snow_level`
+  calcolato e `has_snow_level: true`; passo senza -> `snow_level` NaN,
+  `has_snow_level: false`, pioggia/neve conteggiate comunque. Per gli altri 5
+  domini restano richiesti tutti gli 8 campi (passo senza 8 campi saltato).
+  `precip_snow_daily_step` restituisce `has_snow_level`; l'accumulatore conta
+  `steps_quota_ok`/`steps_quota_missing`/`no_quota_steps` per giorno e in cima
+  `snow_level_missing_valid_times`, `steps_with_snow_level`,
+  `steps_without_snow_level`. Un giorno con almeno un passo quotato ha
+  isolinee e `sl_*` calcolati su quei passi; le celle con neve in passi senza
+  quota finiscono in `snow_cells_sl_undefined`. Un giorno senza quota:
+  `snow_level_available: false`, `snow_level_null_reason:
+  "gfs025_frame_missing"`, nessuna isolinea, tutti i `sl_*` null;
+  accumuli/`max_*`/`snow_min_altitude_m` (DEM) restano calcolati.
+- **Flag manifest** (`latest.json`): `composite` e `daily` portano
+  `snow_level_available`, `snow_level_null_reason`, `snow_level_partial`,
+  `snow_level_source`, `snow_level_resolution_deg`, `snow_level_regridded`,
+  `snow_level_missing_valid_times`, `snow_level_missing_days`,
+  `snow_level_days_without_data`; `composite.snow_level_fields` = i 5 campi,
+  `isobar_unit/isobar_interval/isobar_major_interval/level_rule/label_unit`
+  valorizzati finche' `snow_level_available` (100 m, maggiori 500 m, unita'
+  `m`); `fields` = gli 8 campi per tutti e 6 i domini. Il manifest orario
+  `__precip_snowlevel` porta gli stessi campi sorgente nel `composite`.
+- **Flag `sectors.json`**: in cima le stesse chiavi (`snow_level_source`,
+  `resolution_deg`, `regridded`, `partial`, `missing_valid_times`,
+  `missing_days`, `days_without_data`, `steps_with_quota`,
+  `steps_without_quota`); ogni `days[i]` ha `snow_level_available`,
+  `snow_level_partial`, `snow_level_missing_steps`; ogni riga ha
+  `snow_level_available`, `snow_level_null_reason`, `snow_level_partial`.
+  Per i 5 domini senza quota companion: `source_domain: "same_frame"`,
+  `partial: false`, liste vuote; tutti i campi vecchi (doc, righe, giorni)
+  restano identici (vedi regressione sotto).
+- **Copertura**: invariata dal 2026-12-30 sera (`complete: true`, 2418 celle
+  italia, simmetria `_grid_covers_italia`).
+- **Workflow**: nessuna modifica. `forecast-maps-ncep.yml` resta con `engine`
+  matrice `[ncep_gfs025, ncep_gfs013]` e checkout sparse del solo
+  `data/fm2/${{ matrix.domain }}` + `data/geography`; il motore legge gfs025
+  da Open-Meteo (stesso run/valid_time) e scrive la quota nel frame gfs013.
+  Test YAML dedicato: `test_ncep_workflow_quota_from_s3_no_sibling_checkout`
+  (nessun `data/fm2/ncep_gfs025|013` nel workflow, niente `needs`, YAML valido).
+  `render-merge`, `forecast-maps-index.yml`, `publish_fm2_render_block.py`
+  invariati (per dominio).
 
-### Misure reali (host locale, frame live fm2-ncep, run 2026-12-30T12Z)
+### Misure reali (host locale, 2026-12-30, frame live run 2026-12-30T12Z)
 
-Script `work_snow_gfs/tools/measure_gfs013_real.py`, evidenze
-`work_snow_gfs/evidence/gfs013_real.json`. 25 frame reali
-`2026-12-30T23Z..2026-12-31T23Z` (16,19 MB), `render_domain --vars
-__precip_snow_daily --workers 1`:
+Script: `work_snow_gfs/tools/probe_gfs025_quota.py`,
+`probe_engine_quota_read.py`, `probe_quota_speed.py`, `measure_quota_real.py`;
+evidenze `work_snow_gfs/evidence/gfs025_quota_probe.json`,
+`engine_quota_read.json`, `quota_speed.json`, `live_engine_gfs013/`,
+`gfs013_quota_real.json`, `gfs013_quota_daily_extra.json`.
 
-- giorno **2026-12-31**: 24 passi da 1 h, **24/24 h complete** (non
-  parziale), 0 giorni omessi; WebP 613×729 **61.098 B** (sha256
-  `9daa81098d6d23967ae667e83700da9fd00d1f8279c271905133451aa53167ef`);
-  `sectors.json` **7.983 B**; tempi: read 0,128 s, accumulo 0,185 s,
-  render 1,024 s, settori 0,779 s, post-pass 2,115 s (parete `render_domain`
-  2,29 s).
-- verifica indipendente (lettura diretta dei 24 `.om`): max diff pioggia,
-  neve e totale = **0,0**; `rain + snow == ptotal` diff 0,0; `hours_valid`
-  24..24; totale pioggia 30.018,2 mm, neve 15.877,4 mm (max 53,8 mm).
-- settori (31/12): Nord 1000 celle, 344 con neve, 768 con pioggia,
-  `max_snow_mm` 53,8, `snow_min_altitude_m` 360; Centro Tirreno 9 neve /
-  397 pioggia, max 0,4, alt 833; Centro Adriatico 5 neve / 154 pioggia,
-  max 0,2, alt 1105; Sud/Sicilia/Sardegna 0 neve (`max_snow_mm` 0,0,
-  `snow_min_altitude_m` null); **tutte** le righe `snow_level_available:
-  false`, `snow_level_null_reason: "no_pressure_level_fields"`, `sl_*` null,
-  `sl_min_on_snow_m`/`sl_med_on_snow_m` null.
-- regressione `dwd_icon_eu` (24 frame reali 31/12, base vs build): WebP
+- **Geometria e regrid**: griglia gfs025 0.25° 1440x721 globale (bbox -90..90,
+  -180..179.75); griglia gfs013 470x239 crop (lat 34.0319..61.9134, lon
+  -15.0000..39.9609). Tutti i **112.330/112.330** punti gfs013 sono dentro la
+  griglia gfs025 (100%); bilineare esatto su campo lineare (errore max
+  6,8e-13). 5 campi presenti nel frame live gfs025 (22 child, 3.704.664 B) e
+  0/5 nel frame gfs013 (17 child); 3/3 campi di superficie in gfs013.
+- **Costo lettura quota** (range, 5 campi): 44 richieste / 74.461 B / 3,32 s
+  con handle gia' aperto (frame 2026-12-30T13Z); a indice child caldo
+  51-52 richieste / 80,3-81,7 KB / 3,35-4,23 s/frame (prima lettura 372 req /
+  115.410 B / 10,17 s per l'enumerazione dei child, memorizzata per processo);
+  confronto con il frame gfs025 pubblicato su `fm2-ncep` (stessa griglia
+  0.25): diff max **0,0483 °C** su T850/T500 (passo 0,1 °C) e **0,000 m** su
+  Z1000/Z850/Z500 (passo 1 m) = solo quantizzazione.
+- **Motore live, 26 frame** (`2026-12-30T12Z` T+0..T+25): 26/26 frame con 5
+  campi quota (tutti 22 child tranne T+0 14); 718,3 s wall (host lento: il solo
+  leg gfs013 fa 548 richieste/frame in range); quota = **1.664 req / 2.135.227
+  B** (64 req, 82,1 KB/frame) contro 14.235 req / 14.285.852 B del resto
+  (11,7% richieste, 14,9% byte); 0 frame senza quota; output 19.864.336 B
+  (467.584-806.664 B/frame).
+- **Renderer su 26 frame reali** (`render_domain --vars
+  __precip_snowlevel,__precip_snow_daily`, regione italia, workers 1):
+  41,14 s. Orario: **25 WebP** (T+1..T+25; T+0 saltato senza superficie)
+  = 7.325.894 B (272.708-324.950 B), manifest con `snow_level_source:
+  "ncep_gfs025"`, `0.25`, `regridded: true`, `isobar_interval: 100`,
+  maggiori 500, `label_unit: "m"`. Giornaliero: **2 WebP** (30/12 293.860 B,
+  11 h; 31/12 254.786 B, 14 h; entrambi `partial: true`, run corta) =
+  548.646 B, `sectors.json` 13.456 B; post-pass da solo 3,67 s (read 0,25,
+  accumulo 0,137, render 2,657, settori 0,618), `snow_level_partial: false`,
+  25 passi con quota / 0 senza. Isolinee: 30/12 **29 livelli / 43 etichette**
+  (livelli assenti nel campo 200, 400), 31/12 **25 livelli / 36 etichette**
+  (assente 2700).
+- **Verifica indipendente** (frame 2026-12-31T00Z, crop italia 91x103):
+  formula FL−500 ricalcolata con codice separato vs `snow_level_grid` max
+  diff **0,0 m**; 100% celle finite; quota 560,8 / mediana 1.750,4 / max
+  3.092,6 m; i 5 campi sul crop: T850 -2,4..11,2 °C, T500 -22,3..-11,2 °C,
+  Z1000 55..207 m, Z850 1383..1545 m, Z500 5471..5762 m; confronto con
+  rilettura fresca S3 gfs025: diff max 0,05 °C e 0,5 m (meta' passo di
+  quantizzazione). Settori 31/12: Nord 1000 celle, 295 neve / 733 pioggia,
+  `max_snow_mm` 40,0, `max_rain_mm` 52,4, `snow_min_altitude_m` 730,
+  `sl_min_on_snow_m` 554, `sl_med_on_snow_m` 844, `sl_min_sector_all_m` 554,
+  `snow_cells_sl_undefined` 0; Centro Adriatico 1 neve, quota 1821 (alt
+  1441); Centro Tirreno 0 neve, `sl_min_sector_all_m` 1282 (quota contesto
+  presente anche senza neve); tutte le 12 righe (2 giorni x 6 aree)
+  `snow_level_available: true`, `null_reason` di quota null. Nel giorno
+  30/12 (parziale 11 h) Nord: 220 neve, `max_snow_mm` 6,5, `snow_min_altitude_m`
+  772, `sl_min_on_snow_m` 310.
+- **Regressione `dwd_icon_eu`** (24 frame reali 31/12, base vs build): WebP
   **byte-identico** (sha256
   `483c4d4a11eb7730eadb341fd890982514206dc55ebf3d5bfe211e87ed0cf35b`),
-  record e telemetria isolinee identici, campi vecchi di tutte le righe di
-  `sectors.json` **0 differenze**; chiavi nuove solo additive
-  (`snow_level_available`, `snow_level_null_reason` in cima e per riga).
+  record e telemetria isolinee identici; campi vecchi delle righe di
+  `sectors.json` **0 differenze**, sotto-chiavi vecchie di `days[]` **0
+  differenze**; differenze solo additive: 9 chiavi nuove in cima
+  (`snow_level_source`, `snow_level_resolution_deg`, `snow_level_regridded`,
+  `snow_level_partial`, `snow_level_missing_valid_times`,
+  `snow_level_missing_days`, `snow_level_days_without_data`,
+  `snow_level_steps_with_quota`, `snow_level_steps_without_quota`), 1 per
+  riga (`snow_level_partial`), 3 per giorno (`snow_level_available`,
+  `snow_level_partial`, `snow_level_missing_steps`). **ECMWF sintetico**
+  (stessi passi sintetici, base vs build): WebP byte-identico, record e
+  isolinee identici, campi vecchi righe 0 differenze. I test
+  `test_precip_snow_daily.py` + `test_render_fm_webp_precip_snow.py` sono
+  **110/110 passati**; il file nuovo `test_forecast_v2_quota_companion.py`
+  ne aggiunge 11; `test_forecast_v2_gfs_allowlist.py` e
+  `test_model_horizon_and_check_source.py` coprono il ramo quota assente e il
+  gate `quota_backfill` (295 passati, 3 saltati sull'insieme mirato motore +
+  compositi).
 
-## 9. Perché GFS 0.013 NON usa i 5 campi di quota di GFS 0.025 (verificato 2026-12-30)
+## 9. Storia: perche' il 2026-12-30 mattina era "solo accumulo" e cosa e' cambiato
 
-Domanda: `ncep_gfs025` pubblica 22 variabili, fra cui i 5 campi di
-pressione; essendo lo stesso modello GFS a risoluzione diversa, si potrebbe
-calcolare `FL-500` per GFS 0.013 riproiettando i 5 campi di GFS 0.025 sulla
-griglia 0.013? **Verifica** (`work_snow_gfs/tools/probe_gfs025_quota.py`,
-`evidence/gfs025_quota_probe.json`):
-
-- **campi**: nel frame live `ncep_gfs025 2026-12-30T1300.om` (3.704.664 B,
-  22 child) i 5 campi quota **ci sono tutti** (`temperature_850hPa`,
-  `temperature_500hPa`, `geopotential_height_1000/850/500hPa`; c'è anche
-  `freezing_level_height`); nel frame `ncep_gfs013` omonimo (541.704 B,
-  17 child) 0/5 quota e 3/3 superficie.
-- **griglie**: gfs025 1440×281 a 0.25° (20..90N, −180..180);
-  gfs013 470×239 a 0.117° (lat 34.0319..61.9134, lon −15.0000..39.9609).
-  Tutti i **112.330/112.330** punti gfs013 cadono dentro la griglia gfs025
-  (100%); un regrid bilineare riproduce un campo lineare con errore max
-  6,8e-13. Demo FL−500 sul frame reale (non integrata): 99,86% di punti
-  finiti, min −554,2 m, mediana 767,5 m, max 3.119,8 m. Quindi **dal punto di
-  vista geometrico si può fare**.
-
-**Perché non è stato adottato (resta «solo accumulo»):**
-
-1. **Pipeline/Percorsi**: `ncep_gfs025` e `ncep_gfs013` sono due leg
-   separati della matrice sullo stesso workflow, su runner diversi, con
-   checkout sparse del **solo** `data/fm2/<dominio>`; il renderer legge solo
-   `domain_dir` (nessun path cross-dominio esiste: andrebbe aggiunto) e la
-   directory sorella sul runner non c'è (e, se ci fosse, sarebbe quella del
-   run precedente: il leg gfs025 pubblica su `fm2-ncep` in parallelo).
-2. **Allineamento/lag dei run (misurato)**: 2026-12-30T17:24Z stesso run 12Z
-   ma gfs025 **154/209** frame contro gfs013 **209/209** → 55 frame mancanti
-   (dal 2027-01-08T18Z, ~7 giorni); alle 11:07Z **30/209** contro **90/209**.
-   Il giornaliero copre ~16 giorni: quei giorni resterebbero senza quota, e
-   il recupero del fratello dopo il post-pass non farebbe ripartire il
-   giornaliero (gate incrementale: `frames_done == 0` → riuso). Per l'orario
-   è peggio: il render è in streaming mentre gfs025 pubblica dopo.
-3. **Costo**: i frame gfs025 pesano 3,70 MB l'uno × 209 ≈ **774 MB** di
-   checkout extra per il leg gfs013 a ogni run (i 209 frame gfs013 sono
-   ~0,6 MB l'uno, nel campione 25 frame = 16,19 MB).
-4. **Accuratezza**: la quota FL−500 calcolata a 0,25° perde l'orografia
-   0,117° e non è validabile (GFS013 non pubblica upper-air): sarebbe da
-   dichiarare «stesso modello, regrid 0.25°» con copertura onesta per giorno.
-
-Adozione pulita in futuro (non un fix del renderer): far leggere i 5 campi
-dal **motore** per lo stesso `reference_time` da
-`data_spatial/ncep_gfs025`, regrid in engine, retry/completamento coordinato
-con la pubblicazione gfs025 e fallback «solo accumulo» per run/giorno; il
-client legge già `snow_level_available` (fonte di verità, non il dominio).
+La prima versione (commit 59e932c) teneva GFS013 in «solo accumulo» perche'
+vedeva gfs025 come dominio separato da leggere nel renderer: checkout sparse
+del solo `data/fm2/<dominio>`, leg paralleli su run diversi, orizzonti che
+al 2026-12-30T17:24Z davano gfs025 154/209 contro gfs013 209/209 (~7 giorni
+senza quota) e ~774 MB di frame gfs025 da scaricare per run. La domanda
+successiva dell'utente («perchè GFS 0.013 senza quota neve?») ha portato alla
+soluzione adottata: **leggere i 5 campi nel motore dal frame SORGENTE gfs025
+dello stesso run/valid_time via HTTP Range (82 KB/frame, non 112 MB ne' 774 MB
+di checkout), regridarli bilineari e scriverli nel frame gfs013**; il
+renderer non cambia sorgente (legge sempre e solo i `.om` del proprio
+dominio), la quota e' opzionale per frame con backfill lato motore/gate, e i
+limiti residui sono dichiarati: quota a **0.25°** (orografia piu' grossolana
+della griglia precipitazione 0.117°), **non validata** contro osservazioni
+(GFS013 non pubblica upper-air; e' lo stesso modello NOAA GFS, regrid
+dichiarato `snow_level_source: "ncep_gfs025"`, `regridded: true`), e i run
+gia' pubblicati prima di questo cambio (privi di `quota_source` nel manifest)
+restano senza quota finche' non arriva il run successivo. Nessuna quota
+inventata: dove i 5 campi non ci sono il livello e' NaN e il motivo e'
+`gfs025_frame_missing` / `gfs025_read_error`.

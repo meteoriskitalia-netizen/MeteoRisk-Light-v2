@@ -83,7 +83,8 @@ def test_the_composite_borrows_the_rain_palette():
     ("dwd_icon", "europa", False),
     ("meteofrance_arpege_world025", "europa", False),
     ("dwd_icon_d2", "europa", False),
-    ("ncep_gfs013", "italia", False),
+    ("ncep_gfs013", "italia", True),
+    ("ncep_gfs013", "europa", False),
     ("ncep_gfs025", "italia", False),
 ])
 def test_the_domain_and_region_gate_is_explicit(domain, region, expected):
@@ -91,16 +92,14 @@ def test_the_domain_and_region_gate_is_explicit(domain, region, expected):
 
 
 def test_multimodel_gate_is_the_same_for_hourly_and_daily():
-    # orario: 5 domini con gli 8/8 campi nello stesso frame (ncep_gfs013
-    # escluso: niente campi di pressione per frame; ncep_gfs025 escluso:
-    # nessun campo di superficie). Giornaliero: gli stessi 5 + ncep_gfs013
-    # in versione SOLO ACCUMULO (3 campi di superficie, nessuna quota neve).
+    # 6 domini con quota su orario e giornaliero: i 5 storici (8/8 campi
+    # nello stesso frame) + ncep_gfs013 (5 campi di pressione da ncep_gfs025,
+    # proxy regrid bilineare scritti dal motore nel frame). ncep_gfs025
+    # escluso (nessun campo di superficie).
     want = {"ecmwf_ifs025", "dwd_icon_eu", "dwd_icon",
-            "meteofrance_arpege_world025", "dwd_icon_d2"}
+            "meteofrance_arpege_world025", "dwd_icon_d2", "ncep_gfs013"}
     assert set(mod.COMPOSITE_DOMAINS["__precip_snowlevel"]) == want
-    assert set(mod.COMPOSITE_DOMAINS["__precip_snow_daily"]) == (
-        want | {"ncep_gfs013"})
-    assert "ncep_gfs013" not in mod.COMPOSITE_DOMAINS["__precip_snowlevel"]
+    assert set(mod.COMPOSITE_DOMAINS["__precip_snow_daily"]) == want
     assert "ncep_gfs025" not in mod.COMPOSITE_DOMAINS["__precip_snowlevel"]
     assert "ncep_gfs025" not in mod.COMPOSITE_DOMAINS["__precip_snow_daily"]
     # il composito orario resta sugli 8 campi di COMPOSITE_VARS

@@ -182,3 +182,49 @@ def test_run_fail_open_se_la_sorgente_non_risponde(monkeypatch):
     data = C.run(["ecmwf_ifs025"], "fm2-ecmwf", "owner/repo", timeout=1)
     assert data["go"] is True
     assert data["results"][0]["reason"] == "source_unavailable"
+
+
+# --------------------------------------------------------------------------- #
+# Quota neve companion (ncep_gfs013 <- ncep_gfs025): gate di backfill
+# --------------------------------------------------------------------------- #
+def _qstate(ref, missing, tries, complete=True):
+    st = _state(ref, source_completed=True, frames=209, expected=209,
+                complete=complete)
+    st["quota_missing_frames"] = missing
+    st["quota_backfill_tries"] = tries
+    return st
+
+
+def test_check_quota_backfill_go_finche_sotto_il_tetto():
+    ref = "2026-12-01T00:00:00Z"
+    src = _src(ref, True, 209)
+    for tries in range(0, C.MAX_QUOTA_BACKFILL_TRIES):
+        go, reason = C.decide_one(src, _qstate(ref, 5, tries))
+        assert go is True and reason == "quota_backfill", (tries, reason)
+
+
+def test_check_quota_backfill_esaurito_no():
+    ref = "2026-12-01T00:00:00Z"
+    src = _src(ref, True, 209)
+    st = _qstate(ref, 5, C.MAX_QUOTA_BACKFILL_TRIES)
+    go, reason = C.decide_one(src, st)
+    assert go is False and reason == "quota_backfill_exhausted"
+
+
+def test_check_quota_zero_resta_same_run():
+    ref = "2026-12-01T00:00:00Z"
+    src = _src(ref, True, 209)
+    go, reason = C.decide_one(src, _qstate(ref, 0, 0))
+    assert go is False and reason == "same_run"
+
+
+def test_check_quota_non_maschera_un_run_nuovo():
+    # con un run nuovo il motivo resta new_run (prima del controllo quota)
+    go, reason = C.decide_one(_src("2026-12-01T06:00:00Z", True, 209),
+                              _qstate("2026-12-01T00:00:00Z", 5, 0))
+    assert go is True and reason == "new_run"
+
+
+def test_max_quota_backfill_tries_allineato_al_motore():
+    E = _load("forecast_v2_engine")
+    assert C.MAX_QUOTA_BACKFILL_TRIES == E.QUOTA_BACKFILL_MAX_TRIES == 3

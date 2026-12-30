@@ -619,14 +619,15 @@ def contour_interval_for(var: str, region: str | None = None):
 
 
 # --------------------------------------------------------------------------- #
-# GATE DEI COMPOSITI "PIOGGE PREVISTE" (1.3.1.15; multimodello 2026-12-30)
+# GATE DEI COMPOSITI "PIOGGE PREVISTE" (1.3.1.15; multimodello 2026-12-30;
+# GFS 0.013 con quota da GFS 0.025 dal 2026-12-30)
 #
 # ``__precip_snowlevel`` (orario) e ``__precip_snow_daily`` (accumulo 24 h +
-# WebP + sectors.json) si producono SOLO per i domini che pubblicano TUTTI gli
-# 8 campi richiesti (precipitation, snowfall_water_equivalent, snow_fraction,
+# WebP + sectors.json) si producono per i domini che hanno TUTTI gli 8 campi
+# (precipitation, snowfall_water_equivalent, snow_fraction,
 # temperature_850hPa, temperature_500hPa, geopotential_height_1000/850/500hPa)
-# e SOLO per la regione Italia (385x453 sul crop 0.25): le altre regioni non
-# sono previste dal prodotto.
+# e SOLO per la regione Italia: le altre regioni non sono previste dal
+# prodotto.
 # Verifica sui manifest live dei branch fm2-* (2026-12-30, 8/8 campi e passo
 # reale per dominio):
 #   ecmwf_ifs025                85 frame  3 h -> 6 h (dopo T+144)
@@ -636,55 +637,54 @@ def contour_interval_for(var: str, region: str | None = None):
 #   dwd_icon_d2                 49 frame  1 h (T+1..T+48): griglia nativa a
 #       rombo -> celle NaN fuori dominio (crop italia 15,6% NaN) gestite da
 #       copertura/flag in sectors.json, mai contate come "nessuna neve"
-#   ncep_gfs013                 pubblica i 3 campi di superficie (precip, SWE,
-#       snow_fraction) ma NON i 5 campi di quota -> SOLO __precip_snow_daily
-#       in versione ACCUMULO (senza isolinee quota neve, sl_* null con
-#       snow_level_null_reason "no_pressure_level_fields"); l'orario
-#       __precip_snowlevel resta ESCLUSO (richiede i campi di pressione per
-#       frame).
+#   ncep_gfs013                 209 frame  1 h fino a T+120, poi 3 h:
+#       3 campi di superficie propri + i 5 campi di pressione PRESI DA
+#       ncep_gfs025 (stesso modello NOAA GFS, stesso run/valid_time,
+#       riproiettati BILINEARI 0.25 -> 0.117 sulla griglia di output) e
+#       scritti come child del frame .om dal MOTORE (forecast_v2_engine.py).
+#       Quota calcolata con la STESSA formula FL-500 (snow_level_grid) ->
+#       __precip_snowlevel + __precip_snow_daily + isolinee + sl_* settori.
 #   ncep_gfs025                 nessun campo di superficie      -> ESCLUSO
 # Il gate e' esplicito (dominio + regione) e vale sia per l'aggiunta automatica
 # del composito nel ciclo di render sia dentro il worker (seconda serratura).
 #
-# PERCHE' GFS 0.013 NON USA I 5 CAMPI DI QUOTA DI ncep_gfs025 (verificato
-# 2026-12-30, misure in work_snow_gfs/evidence/gfs025_quota_probe.json):
-#   * i 5 campi quota esistono davvero in ncep_gfs025 (T850/T500, Z1000/Z850/
-#     Z500, letti dal frame live 2026-12-30T1300.om) e la griglia 0.25
-#     (1440x281, 20..90N / -180..180) copre al 100% la griglia di gfs013
-#     (470x239, 34.03..61.91N / -15..39.96E): il regrid bilineare e' banale;
-#   * ma i due domini sono due leg matrix INDIPENDENTI (checkout sparse del
-#     solo data/fm2/<dominio>, niente directory sorella sul runner: il
-#     renderer legge solo domain_dir) e i due run pubblicano con orizzonti
-#     diversi: MISURATO 2026-12-30T17:24Z, stesso run 12Z, gfs025 154/209
-#     frame contro gfs013 209/209 (55 frame mancanti, dal 2027-01-08T18Z);
-#     alle 11:07Z 30/209 contro 90/209. Il composito giornaliero copre ~16
-#     giorni: ~7 giorni resterebbero senza quota, e il run fratello puo'
-#     arrivare dopo il post-pass (nessun ricalcolo incrementale);
-#   * per l'orario sarebbe peggio: il render e' in streaming mentre il leg
-#     gfs025 pubblica in parallelo, quindi il file del run corrente non e'
-#     nemmeno sul branch all'inizio;
-#   * in piu' la quota FL-500 a 0.25 gradi perderebbe l'orografia 0.117 gradi
-#     e non e' validabile (GFS013 non pubblica upper-air).
-# Quindi GFS013 resta "solo accumulo" con flag espliciti; l'eventuale quota
-# da gfs025 richiederebbe di spostare la lettura nel MOTORE (stesso run, da
-# S3) con retry/completamento coordinato fra i due domini: cambio di
-# architettura, non un fix del renderer.
+# QUOTA GFS013: fonte e limiti dichiarati (misure in work_snow_gfs/evidence/):
+#   * i 5 campi di ncep_gfs025 esistono (frame live 22 child) e la griglia
+#     0.25 (1440x721 globale) copre il 100% della 0.117 di gfs013
+#     (112.330/112.330 punti; bilineare esatto su campo lineare, err 6,8e-13);
+#   * il motore legge i 5 campi dal frame SORGENTE gfs025 via HTTP Range
+#     (74 KB/frame, non 112 MB ne' il checkout del dominio fratello) e li
+#     regrida sulla griglia di output; `snow_level_source: ncep_gfs025`,
+#     `snow_level_resolution_deg: 0.25`, `snow_level_regridded: true`;
+#   * LAG gfs025: se un frame gfs025 dello stesso valid_time non c'e' ancora
+#     (o la lettura fallisce) il frame gfs013 resta a 17 var (senza quota):
+#     il giornaliero accumula COMUNQUE pioggia/neve da quel frame (campi di
+#     superficie sempre richiesti) e calcola la quota solo sui passi che ce
+#     l'hanno, dichiarando `snow_level_partial`, `snow_level_missing_valid_times`,
+#     `snow_level_missing_days`, `snow_level_days_without_data`; una riga di un
+#     giorno senza quota ha `snow_level_available: false` e
+#     `snow_level_null_reason: "gfs025_frame_missing"`. Il motore fa BACKFILL
+#     dei frame mancanti ai giri successivi (il gate `check_source` risveglia
+#     finche' `quota_missing_frames > 0`, tetto 3 tentativi) e il render
+#     incrementale rigenera le celle orarie mancanti + il giornaliero;
+#   * la quota e' a 0.25 gradi (orografia piu' grossolana della griglia
+#     precip 0.117): dichiarato in manifest/sectors (`snow_level_source`).
 # --------------------------------------------------------------------------- #
-# Domini con gli 8/8 campi (stesso frame): __precip_snowlevel + daily completo.
+# Domini con gli 8/8 campi (stesso frame, oppure quota proxy dal motore):
+# __precip_snowlevel + daily completo.
 PRECIP_SNOW_LEVEL_DOMAINS = frozenset({
     "ecmwf_ifs025",
     "dwd_icon_eu",
     "dwd_icon",
     "meteofrance_arpege_world025",
     "dwd_icon_d2",
+    "ncep_gfs013",
 })
-# Alias storico: e' il gate del composito ORARIO (8/8 campi nello stesso frame).
+# Alias storico: e' il gate del composito ORARIO (8/8 campi nel frame).
 PRECIP_SNOW_COMPOSITE_DOMAINS = PRECIP_SNOW_LEVEL_DOMAINS
-# Domini del composito GIORNALIERO: gli stessi 5 + ncep_gfs013 (solo accumulo,
-# 3 campi di superficie; niente quota neve).
-PRECIP_SNOW_DAILY_NO_SNOW_LEVEL_DOMAINS = frozenset({"ncep_gfs013"})
-PRECIP_SNOW_DAILY_DOMAINS = (PRECIP_SNOW_LEVEL_DOMAINS
-                             | PRECIP_SNOW_DAILY_NO_SNOW_LEVEL_DOMAINS)
+# Giornaliero: stessi domini (storico: nessun dominio "senza quota").
+PRECIP_SNOW_DAILY_NO_SNOW_LEVEL_DOMAINS = frozenset()
+PRECIP_SNOW_DAILY_DOMAINS = PRECIP_SNOW_LEVEL_DOMAINS
 COMPOSITE_DOMAINS = {
     "__precip_snowlevel": PRECIP_SNOW_LEVEL_DOMAINS,
     "__precip_snow_daily": PRECIP_SNOW_DAILY_DOMAINS,
@@ -693,7 +693,7 @@ COMPOSITE_REGIONS = {
     "__precip_snowlevel": frozenset({"italia"}),
     "__precip_snow_daily": frozenset({"italia"}),
 }
-# Campi richiesti dal giornaliero senza quota (GFS013): solo superficie.
+# Campi di superficie sempre richiesti dal giornaliero.
 PRECIP_SNOW_DAILY_SURFACE_FIELDS = (
     "precipitation",
     "snowfall_water_equivalent",
@@ -708,29 +708,64 @@ PRECIP_SNOW_DAILY_LEVEL_FIELDS = (
     "geopotential_height_500hPa",
 )
 PRECIP_SNOW_NO_LEVEL_REASON = "no_pressure_level_fields"
+# Motivo quando la sorgente quota companion (es. gfs025) non ha il frame:
+PRECIP_SNOW_QUOTA_MISSING_REASON = "gfs025_frame_missing"
+# Domini la cui quota viene da un DOMINIO COMPANION (stesso modello, regrid
+# bilineare dal motore) e puo' mancare frame per frame (lag di pubblicazione):
+# il giornaliero li accetta anche senza i 5 campi in un frame, dichiarando la
+# copertura parziale (per gli altri 5 gli 8 campi servono in OGNI frame).
+PRECIP_SNOW_QUOTA_OPTIONAL_DOMAINS = frozenset({"ncep_gfs013"})
+SNOW_LEVEL_SOURCES = {
+    "ncep_gfs013": {
+        "source_domain": "ncep_gfs025",
+        "resolution_deg": 0.25,
+        "regridded": True,
+        "regrid": "bilinear",
+    },
+}
+
+
+def snow_level_source_info(domain) -> dict:
+    """Provenienza della quota neve per il dominio (manifest/sectors).
+
+    * ``ncep_gfs013``: ``source_domain='ncep_gfs025'``, ``resolution_deg=0.25``,
+      ``regridded=True`` (bilineare, dal motore);
+    * gli altri 5: ``source_domain='same_frame'`` (5 campi di pressione dello
+      stesso frame), ``resolution_deg=None``, ``regridded=False``.
+    """
+    src = SNOW_LEVEL_SOURCES.get(domain)
+    if src:
+        return {"source_domain": src["source_domain"],
+                "resolution_deg": float(src["resolution_deg"]),
+                "regridded": bool(src["regridded"]),
+                "regrid": src.get("regrid", "bilinear")}
+    return {"source_domain": "same_frame", "resolution_deg": None,
+            "regridded": False, "regrid": None}
 
 
 def precip_snow_snow_level_available(domain) -> bool:
-    """True se il dominio pubblica i 5 campi di pressione per la quota neve.
+    """True se il dominio ha una sorgente quota (propria o companion).
 
-    Positivo (allowlist): vale per i 5 domini di PRECIP_SNOW_LEVEL_DOMAINS;
-    ncep_gfs013 (e qualunque dominio non elencato) -> False: il composito
-    giornaliero resta "solo accumulo" con flag dichiarati.
+    Positivo (allowlist): i 5 domini con gli 8 campi piu' ncep_gfs013 (quota
+    da ncep_gfs025 via motore). Un dominio fuori elenco -> False: il
+    giornaliero resta accumulo-only con ``no_pressure_level_fields``.
     """
     return domain in PRECIP_SNOW_LEVEL_DOMAINS
 
 
-def precip_snow_daily_fields(domain):
-    """Campi .om richiesti dal giornaliero per ``domain`` (tuple ordinata).
+def precip_snow_quota_optional(domain) -> bool:
+    """True se la quota puo' mancare in singoli frame (dominio companion)."""
+    return domain in PRECIP_SNOW_QUOTA_OPTIONAL_DOMAINS
 
-    8 campi per i domini con quota (stessa tupla di COMPOSITE_VARS); per
-    ncep_gfs013 i soli 3 campi di superficie (precipitazione, SWE,
-    snow_fraction): i campi di pressione non esistono nel suo frame.
-    """
+
+def precip_snow_daily_fields(domain):
+    """Campi .om ``(precip, SWE, snow_fraction, 5 campi di pressione)`` usati
+    dal giornaliero: 8 per i domini di ``PRECIP_SNOW_LEVEL_DOMAINS`` (per
+    ncep_gfs013 i 5 sono i proxy scritti dal motore); i soli 3 di superficie
+    per un eventuale dominio senza sorgente quota (non previsto)."""
     comp = COMPOSITE_VARS[PRECIP_SNOW_DAILY_ID] or {}
-    full = tuple(comp.get("fields") or ())
     if precip_snow_snow_level_available(domain):
-        return full
+        return tuple(comp.get("fields") or ())
     return PRECIP_SNOW_DAILY_SURFACE_FIELDS
 
 
@@ -1344,13 +1379,18 @@ def precip_snow_daily_step(precip, swe, snow_fraction, t850=None, t500=None,
     mask = valid & (sf >= float(threshold)) & (sw > 0.0)
     snow = np.where(mask, sw, 0.0)
     rain = p - snow
-    if any(x is None for x in (t850, t500, z1000, z850, z500)):
+    has_levels = not any(x is None for x in (t850, t500, z1000, z850, z500))
+    if not has_levels:
         snow_level = np.full(p_raw.shape, np.nan, dtype=np.float64)
     else:
         snow_level = snow_level_grid(t850, t500, z1000, z850, z500, offset_m)
         snow_level = np.where(valid, snow_level, np.nan)
     return {"precip": p, "snow_step": snow, "rain_step": rain,
-            "snow_mask": mask, "snow_level": snow_level, "valid": valid}
+            "snow_mask": mask, "snow_level": snow_level, "valid": valid,
+            # True = i 5 campi di pressione c'erano in QUESTO passo (anche se
+            # la formula puo' dare NaN cella per cella); False = frame senza
+            # quota (proxy companion mancante): livello non calcolabile.
+            "has_snow_level": bool(has_levels)}
 
 
 def _new_day_accumulator(shape):
@@ -1370,6 +1410,12 @@ def _new_day_accumulator(shape):
         "sl_min": inf.copy(),
         "max_rate": np.zeros(shape, dtype=np.float64),
         "max_snow_rate": np.zeros(shape, dtype=np.float64),
+        # Copertura quota neve dei passi di QUESTO giorno (dominio con quota
+        # companion, es. GFS013 da GFS025): quanti passi avevano i 5 campi e
+        # quali valid_times ne erano privi.
+        "steps_quota_ok": 0,
+        "steps_quota_missing": 0,
+        "no_quota_steps": [],
     }
 
 
@@ -1381,8 +1427,19 @@ def accumulate_precip_snow_daily(steps, tz_name=PRECIP_SNOW_DAILY_TZ,
     Ritorna ``{"tz", "days": {date: accumulatore}, "omitted": [...]}``. I giorni
     con meno di ``min_day_hours`` ore coperte (es. l'1 h finale del 13/01 nel run
     completo) sono OMESSI e dichiarati in ``omitted``.
+
+    Per i domini con quota companion (frame senza i 5 campi di pressione) i
+    passi con ``has_snow_level: False`` restano nell'accumulo pioggia/neve ma
+    NON contribuiscono alla quota: ``days[d]["steps_quota_ok"]``,
+    ``steps_quota_missing``, ``no_quota_steps`` e in cima
+    ``snow_level_missing_valid_times`` / ``steps_with_snow_level`` /
+    ``steps_without_snow_level`` dichiarano la copertura. I passi sintetici
+    senza la chiave ``has_snow_level`` valgono come quota presente (storico).
     """
     days = {}
+    missing_vts = []
+    n_steps_sl = 0
+    n_steps_no_sl = 0
     for item in steps:
         vt, step_h, f = item
         t = parse_valid_time_utc(vt)
@@ -1392,6 +1449,13 @@ def accumulate_precip_snow_daily(steps, tz_name=PRECIP_SNOW_DAILY_TZ,
             continue
         if t is None or not np.isfinite(sh) or sh <= 0.0:
             continue
+        has_sl = bool(f.get("has_snow_level", True))
+        if has_sl:
+            n_steps_sl += 1
+        else:
+            n_steps_no_sl += 1
+            if vt not in missing_vts:
+                missing_vts.append(vt)
         t0 = t - _dt.timedelta(hours=sh)
         for day, ov in local_day_overlaps(t0, t, tz_name):
             w = ov / sh
@@ -1401,6 +1465,12 @@ def accumulate_precip_snow_daily(steps, tz_name=PRECIP_SNOW_DAILY_TZ,
             if D is None:
                 shape = np.asarray(f["precip"]).shape
                 D = days[day] = _new_day_accumulator(shape)
+            if has_sl:
+                D["steps_quota_ok"] += 1
+            else:
+                D["steps_quota_missing"] += 1
+                if vt not in D["no_quota_steps"]:
+                    D["no_quota_steps"].append(vt)
             p = np.asarray(f["precip"], dtype=np.float64)
             snow_step = np.asarray(f["snow_step"], dtype=np.float64)
             sl = np.asarray(f["snow_level"], dtype=np.float64)
@@ -1448,7 +1518,10 @@ def accumulate_precip_snow_daily(steps, tz_name=PRECIP_SNOW_DAILY_TZ,
                             "reason": "hours_covered<%g" % float(min_day_hours)})
             continue
         kept[day] = D
-    return {"tz": tz_name, "days": kept, "omitted": omitted}
+    return {"tz": tz_name, "days": kept, "omitted": omitted,
+            "snow_level_missing_valid_times": sorted(missing_vts),
+            "steps_with_snow_level": n_steps_sl,
+            "steps_without_snow_level": n_steps_no_sl}
 
 
 # --- geografia per i settori (stesse 6 macro-aree ITALIA_AREAS del client) --- #
@@ -1758,7 +1831,10 @@ def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
                                 region="italia", tz_name=PRECIP_SNOW_DAILY_TZ,
                                 files=None, snow_threshold=0.5,
                                 offset_m=500.0, coverage=None,
-                                snow_level_available=True):
+                                snow_level_available=True,
+                                snow_level_source="same_frame",
+                                snow_level_resolution_deg=None,
+                                snow_level_regridded=False):
     """Documento ``sectors.json``: per ogni giorno e ciascuna delle 6 aree, la
     quota neve piu' bassa dove il modello da' neve (alt. DEM della cella piu'
     bassa con neve + quota FL-500 li'), neve/pioggia accumulate, intensita' max.
@@ -1769,18 +1845,32 @@ def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
     ha ``outside_domain: true`` e statistiche ``null``; le celle con dato
     valido (``hours_valid > 0``) sono l'unica base delle statistiche.
 
-    ``snow_level_available=False`` (ncep_gfs013: nessun campo di pressione):
-    il documento lo dichiara in ``snow_level_available`` /
-    ``snow_level_null_reason: "no_pressure_level_fields"`` e in ogni riga;
-    tutti i campi ``sl_*`` e ``snow_cells_sl_undefined`` restano ``null``
-    (mai 0 = "nessuna neve" o "quota definita"), mentre accumuli, celle,
-    ``max_*`` e ``snow_min_altitude_m`` (DEM della cella piu' bassa con neve,
-    NON deriva dai livelli di pressione) restano calcolati.
+    Quota neve per-giorno (domini con quota companion, es. ncep_gfs013 da
+    ncep_gfs025): se il giorno ha almeno un passo con i 5 campi di pressione
+    (``D["steps_quota_ok"] > 0``) la quota si calcola su quei passi; la riga
+    porta ``snow_level_available``, ``snow_level_partial`` (true se qualche
+    passo del giorno era senza quota) e ``snow_level_null_reason``
+    (``None``, oppure ``"gfs025_frame_missing"`` se NESSUN passo del giorno
+    aveva la quota, oppure ``"no_pressure_level_fields"`` se il dominio non
+    ha proprio una sorgente quota). In cima al documento:
+    ``snow_level_available`` (almeno un giorno con quota),
+    ``snow_level_source`` (``"same_frame"`` o ``"ncep_gfs025"``),
+    ``snow_level_resolution_deg``, ``snow_level_regridded``,
+    ``snow_level_partial``, ``snow_level_missing_valid_times``,
+    ``snow_level_missing_days``, ``snow_level_days_without_data``,
+    ``snow_level_steps_with_quota`` / ``snow_level_steps_without_quota``.
+    ``snow_level_available=False`` (capability) mantiene il caso storico
+    "nessuna sorgente quota": null_reason ``no_pressure_level_fields``.
+    Accumuli, celle, ``max_*`` e ``snow_min_altitude_m`` (DEM della cella
+    piu' bassa con neve, NON deriva dai livelli di pressione) sono sempre
+    calcolati; i campi ``sl_*`` e ``snow_cells_sl_undefined`` sono ``null``
+    quando il giorno non ha quota (mai 0 = "nessuna neve"/"quota definita").
     """
-    snow_level_available = bool(snow_level_available)
+    capability = bool(snow_level_available)
     days_sorted = sorted(acc["days"])
     doc_days = []
     rows = []
+    day_flags = {}
     files = files or {}
     counts = {s: int((sector_grid == i).sum())
               for i, s in enumerate(DAILY_SECTORS)}
@@ -1800,6 +1890,25 @@ def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
         D = acc["days"][day]
         exp = float(D.get("expected_hours") or local_day_hours(day, tz_name))
         finfo = files.get(day) or {}
+        # Copertura quota del giorno: le chiavi steps_quota_ok/missing esistono
+        # per gli accumulatori reali; in quelli sintetici storici (assenti) il
+        # giorno vale come "quota presente" se il dominio ha capability.
+        _q_ok = D.get("steps_quota_ok")
+        _q_miss = D.get("steps_quota_missing")
+        if _q_ok is None and _q_miss is None:
+            day_sl_avail = capability
+            day_sl_partial = False
+            day_missing_steps = []
+        else:
+            _q_ok = int(_q_ok or 0)
+            _q_miss = int(_q_miss or 0)
+            day_sl_avail = bool(capability and _q_ok > 0)
+            day_sl_partial = bool(capability and _q_ok > 0 and _q_miss > 0)
+            day_missing_steps = list(D.get("no_quota_steps") or [])
+        day_reason = (None if day_sl_avail else
+                      (PRECIP_SNOW_NO_LEVEL_REASON if not capability
+                       else PRECIP_SNOW_QUOTA_MISSING_REASON))
+        day_flags[day] = (day_sl_avail, day_sl_partial, day_missing_steps)
         doc_days.append({
             "date": day,
             "token": finfo.get("valid_time") or ("%sT00:00Z" % day),
@@ -1808,6 +1917,9 @@ def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
             "expected_hours": round(exp, 2),
             "partial": bool(D["partial"]),
             "steps": list(D["steps"]),
+            "snow_level_available": day_sl_avail,
+            "snow_level_partial": day_sl_partial,
+            "snow_level_missing_steps": day_missing_steps,
         })
         rain = np.maximum(D["rain"], 0.0)
         snow = D["snow"]
@@ -1849,13 +1961,11 @@ def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
                 "partial_domain": bool(total > 0 and 0 < n_obs < total),
                 "null_reason": (("outside_domain" if n_cells == 0
                                  else "no_data") if outside else None),
-                # Quota neve (FL-500): disponibile solo se il dominio pubblica
-                # i 5 campi di pressione. Per ncep_gfs013 e' false e spiega
-                # perche' i campi sl_* sono null (distinto da null_reason, che
-                # riguarda la copertura della riga).
-                "snow_level_available": snow_level_available,
-                "snow_level_null_reason": (None if snow_level_available
-                                           else PRECIP_SNOW_NO_LEVEL_REASON),
+                # Quota neve (FL-500) del giorno: flag per riga, distinto da
+                # null_reason (che riguarda la copertura della riga).
+                "snow_level_available": day_sl_avail,
+                "snow_level_null_reason": day_reason,
+                "snow_level_partial": day_sl_partial,
                 "snow_cells": None,
                 "rain_cells": None,
                 "rain_mean_mm": None,
@@ -1880,7 +1990,7 @@ def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
                 rain_here = observed_mask & (rain > 1e-6)
                 row["snow_cells"] = int(snow_here.sum())
                 row["rain_cells"] = int(rain_here.sum())
-                if snow_level_available:
+                if day_sl_avail:
                     row["snow_cells_sl_undefined"] = 0
                 if n_obs:
                     row["rain_mean_mm"] = _round_or_none(
@@ -1897,7 +2007,7 @@ def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
                         float(D["max_rate"][observed_mask].max()), 2)
                     row["max_snow_rate_mm_h"] = _round_or_none(
                         float(D["max_snow_rate"][observed_mask].max()), 2)
-                    if snow_level_available:
+                    if day_sl_avail:
                         sla = D["sl_min"][observed_mask]
                         sla = sla[np.isfinite(sla)]
                         if sla.size:
@@ -1923,7 +2033,7 @@ def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
                     row["snow_min_altitude_m"] = int(round(alt))
                     row["snow_min_alt_lat"] = round(float(lats[jmin]), 2)
                     row["snow_min_alt_lon"] = round(float(lons[imin]), 2)
-                    if snow_level_available:
+                    if day_sl_avail:
                         vals = sl_snow[snow_here]
                         vals = vals[np.isfinite(vals)]
                         if vals.size:
@@ -1938,6 +2048,42 @@ def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
                             row["lowest_snow_cell_dz_sl_minus_alt"] = int(
                                 round(vlow - alt))
             rows.append(row)
+
+    # Aggregati di documento sulla quota.
+    avail_days = [d for d in days_sorted if day_flags[d][0]]
+    partial_days = [d for d in days_sorted if day_flags[d][1]]
+    missing_days = ([d for d in days_sorted if not day_flags[d][0]]
+                    if capability else [])
+    doc_sl_avail = bool(capability and avail_days)
+    doc_reason = (None if doc_sl_avail else
+                  (PRECIP_SNOW_NO_LEVEL_REASON if not capability
+                   else PRECIP_SNOW_QUOTA_MISSING_REASON))
+    has_gap = any(day_flags[d][1] or (capability and not day_flags[d][0])
+                  for d in days_sorted)
+    doc_sl_partial = bool(doc_sl_avail and has_gap)
+    missing_vts = []
+    if capability:
+        _mv = set(acc.get("snow_level_missing_valid_times") or [])
+        for d in days_sorted:
+            _mv.update(day_flags[d][2])
+        missing_vts = sorted(_mv)
+    steps_ok = acc.get("steps_with_snow_level")
+    steps_miss = acc.get("steps_without_snow_level")
+    rule_txt = ("FL - %.0f m; per cella minimo fra i passi con neve del giorno; "
+                "indefinita se T1000* <= 0 o nessun passaggio >0-><=0"
+                % float(offset_m))
+    if capability and snow_level_source and snow_level_source != "same_frame":
+        rule_txt += ("; fonte: 5 campi di pressione %s (stesso modello, run e "
+                     "valid_time corrispondenti) riproiettati bilineari %s "
+                     "gradi sulla griglia del dominio"
+                     % (snow_level_source,
+                        ("%g" % float(snow_level_resolution_deg))
+                        if snow_level_resolution_deg is not None else "?"))
+    no_level_txt = (
+        "non calcolabile: il dominio non pubblica i 5 campi di pressione "
+        "(temperature_850/500hPa, geopotential_height_1000/850/500hPa); "
+        "nessuna isolinea di quota neve e campi sl_* null "
+        "(snow_level_null_reason=%s)" % PRECIP_SNOW_NO_LEVEL_REASON)
     doc = {
         "schema": PRECIP_SNOW_DAILY_SCHEMA,
         "generated_at": _utcnow_iso(),
@@ -1949,21 +2095,24 @@ def build_daily_sector_document(acc, sector_grid, dem_mean, lats, lons,
                        "pioggia = precipitation - neve (conservativa); "
                        "accumulo per sovrapposizione oraria del passo"
                        % float(snow_threshold)),
-        "snow_level_available": snow_level_available,
-        "snow_level_null_reason": (None if snow_level_available
-                                   else PRECIP_SNOW_NO_LEVEL_REASON),
-        "snow_level_rule": (
-            ("FL - %.0f m; per cella minimo fra i passi con neve del giorno; "
-             "indefinita se T1000* <= 0 o nessun passaggio >0-><=0"
-             % float(offset_m)) if snow_level_available else
-            "non calcolabile: il dominio non pubblica i 5 campi di pressione "
-            "(temperature_850/500hPa, geopotential_height_1000/850/500hPa); "
-            "nessuna isolinea di quota neve e campi sl_* null "
-            "(snow_level_null_reason=%s)" % PRECIP_SNOW_NO_LEVEL_REASON),
+        "snow_level_available": doc_sl_avail,
+        "snow_level_null_reason": doc_reason,
+        "snow_level_source": snow_level_source,
+        "snow_level_resolution_deg": snow_level_resolution_deg,
+        "snow_level_regridded": bool(snow_level_regridded),
+        "snow_level_partial": doc_sl_partial,
+        "snow_level_missing_valid_times": missing_vts,
+        "snow_level_missing_days": partial_days,
+        "snow_level_days_without_data": missing_days,
+        "snow_level_steps_with_quota": (
+            int(steps_ok) if steps_ok is not None else None),
+        "snow_level_steps_without_quota": (
+            int(steps_miss) if steps_miss is not None else None),
+        "snow_level_rule": rule_txt if capability else no_level_txt,
         "snow_min_altitude_rule": (
             "DEM media (orography_it_0p05.json) della cella piu' bassa con "
             "neve nel modello"
-            + ("" if snow_level_available
+            + ("" if capability
                else " (non richiede i livelli di pressione)")),
         "domain_coverage": coverage,
         "sectors": list(DAILY_SECTORS),
@@ -1995,18 +2144,30 @@ def read_daily_steps_from_frames(domain_dir, frames, crop, reference_time=None,
     a T+48). Un frame senza i campi (T+0) viene saltato ma la sua posizione
     temporale resta (lo step successivo e' calcolato dal frame precedente).
 
-    ``fields`` esplicito vince; altrimenti il set dipende dal dominio
-    (``precip_snow_daily_fields``): 8 campi con quota per i 5 domini completi,
-    i soli 3 campi di superficie per ncep_gfs013 (``snow_level`` = NaN).
+    Campi richiesti:
+      * i 5 domini storici: TUTTI gli 8 campi (frame senza quota saltato);
+      * ``ncep_gfs013`` (quota companion da ncep_gfs025, ``PRECIP_SNOW_QUOTA_
+        OPTIONAL_DOMAINS``): SEMPRE i 3 campi di superficie; i 5 di pressione
+        sono OPZIONALI per frame: se presenti si calcola la quota, altrimenti
+        ``snow_level`` = NaN e il passo porta ``has_snow_level: False`` (la
+        pioggia/neve del passo resta nell'accumulo, la copertura quota e'
+        dichiarata a valle);
+      * ``fields`` esplicito vince (required = fld).
     """
     comp = composite_def(PRECIP_SNOW_DAILY_ID) or {}
     if fields:
         fld = tuple(fields)
+        required = fld
+    elif domain is not None and precip_snow_quota_optional(domain):
+        fld = tuple(comp.get("fields") or ()) or (
+            PRECIP_SNOW_DAILY_SURFACE_FIELDS + PRECIP_SNOW_DAILY_LEVEL_FIELDS)
+        required = PRECIP_SNOW_DAILY_SURFACE_FIELDS
     elif domain is not None:
         fld = precip_snow_daily_fields(domain)
+        required = fld
     else:
         fld = tuple(comp.get("fields") or ())
-    has_levels = all(f in fld for f in PRECIP_SNOW_DAILY_LEVEL_FIELDS)
+        required = fld
     row0, row1 = int(crop["row0"]), int(crop["row1"])
     col0, col1 = int(crop["col0"]), int(crop["col1"])
     sl = (slice(row0, row1), slice(col0, col1))
@@ -2032,10 +2193,16 @@ def read_daily_steps_from_frames(domain_dir, frames, crop, reference_time=None,
         reader = OmFileReader(path)
         try:
             names = set(frame_array_names(reader))
-            if not all(f in names for f in fld):
+            if not all(f in names for f in required):
                 continue
+            has_levels = all(f in names for f in PRECIP_SNOW_DAILY_LEVEL_FIELDS)
             arrs = {}
-            for f in fld:
+            read_names = list(required)
+            if has_levels:
+                for f in PRECIP_SNOW_DAILY_LEVEL_FIELDS:
+                    if f not in read_names:
+                        read_names.append(f)
+            for f in read_names:
                 child = reader.get_child_by_name(f)
                 arrs[f] = np.asarray(child.read_array(sl), dtype=np.float64)
         finally:
@@ -2069,14 +2236,17 @@ def render_precip_snow_daily_pass(domain_dir, out_root, region, domain, run_id,
     record per il manifest della variabile. Non scrive ``latest.json``: lo fa
     ``emit_manifests`` con l'unione dei record.
 
-    Per i domini senza i 5 campi di pressione (ncep_gfs013, vedi
-    ``precip_snow_snow_level_available``) il post-pass produce lo stesso WebP
-    pioggia/neve SENZA isolinee di quota neve e ritorna
-    ``snow_level_available: false`` / ``snow_level_null_reason:
-    "no_pressure_level_fields"``; il flag finisce in manifest e sectors.json.
+    Quota neve: per i domini con sorgente quota (i 5 storici con gli 8 campi
+    nello stesso frame + ncep_gfs013 con i 5 campi proxy da ncep_gfs025) si
+    disegnano le isolinee del giorno dove il giorno ha almeno un passo con
+    quota. Per ncep_gfs013 la quota puo' essere PARZIALE (frame gfs025 in
+    ritardo): ``snow_level_partial`` e ``snow_level_missing_valid_times``
+    dichiarano i passi senza quota; un giorno senza quota non ha isolinee,
+    ``sl_*`` null e ``snow_level_null_reason: "gfs025_frame_missing"``.
     """
     comp = COMPOSITE_VARS[PRECIP_SNOW_DAILY_ID]
-    snow_avail = precip_snow_snow_level_available(domain)
+    snow_cap = precip_snow_snow_level_available(domain)
+    src_info = snow_level_source_info(domain)
     t0 = time.perf_counter()
     threshold = float(comp.get("snow_fraction_threshold", 0.5))
     offset_m = float(comp.get("snow_level_offset_m", 500.0))
@@ -2087,12 +2257,23 @@ def render_precip_snow_daily_pass(domain_dir, out_root, region, domain, run_id,
     acc = accumulate_precip_snow_daily(steps, tz_name=tz_name,
                                        min_day_hours=min_day_hours)
     t_acc = time.perf_counter()
+    _steps_ok = int(acc.get("steps_with_snow_level") or 0)
+    _steps_miss = int(acc.get("steps_without_snow_level") or 0)
+    _avail_any = bool(snow_cap and _steps_ok > 0)
+    _null_reason = (None if _avail_any else
+                    (PRECIP_SNOW_NO_LEVEL_REASON if not snow_cap
+                     else PRECIP_SNOW_QUOTA_MISSING_REASON))
     base = {"records": [], "omitted": list(acc.get("omitted") or []),
             "sectors_doc": None, "sectors_bytes": 0, "webp_bytes": 0,
             "coverage": None, "steps": len(steps), "contour": {},
-            "snow_level_available": snow_avail,
-            "snow_level_null_reason": (None if snow_avail
-                                       else PRECIP_SNOW_NO_LEVEL_REASON),
+            "snow_level_available": _avail_any,
+            "snow_level_null_reason": _null_reason,
+            "snow_level_partial": bool(_avail_any and _steps_miss > 0),
+            "snow_level_source": src_info["source_domain"],
+            "snow_level_resolution_deg": src_info["resolution_deg"],
+            "snow_level_regridded": src_info["regridded"],
+            "snow_level_missing_valid_times": list(
+                acc.get("snow_level_missing_valid_times") or []),
             "timings": {"read_s": round(t_read - t0, 3),
                         "accumulate_s": round(t_acc - t_read, 3),
                         "render_s": 0.0, "sectors_s": 0.0,
@@ -2130,17 +2311,19 @@ def render_precip_snow_daily_pass(domain_dir, out_root, region, domain, run_id,
         rgba = np.where((m_out >= 0.5)[:, :, None], lk_snow(s_out),
                         lk_rain(r_out)).astype(np.uint8)
         day_stats = {}
-        if snow_avail:
+        _dq_ok = D.get("steps_quota_ok")
+        day_sl_avail = bool(snow_cap and (_dq_ok is None or int(_dq_ok) > 0))
+        if day_sl_avail:
             sl_field = np.where(np.isfinite(D["sl_min"]), D["sl_min"], np.nan)
+            if np.isfinite(sl_field).any():
+                def _draw_ov(draw, ss, _sl=sl_field, _rgba=rgba, _st=day_stats):
+                    _draw_snow_level_contours(
+                        draw, _sl, cgrid, cscale, ss=ss, font_px=base_font,
+                        bg_rgba=_rgba, label_unit=label_unit, stats=_st)
 
-            def _draw_ov(draw, ss, _sl=sl_field, _rgba=rgba, _st=day_stats):
-                _draw_snow_level_contours(
-                    draw, _sl, cgrid, cscale, ss=ss, font_px=base_font,
-                    bg_rgba=_rgba, label_unit=label_unit, stats=_st)
-
-            rgba = _apply_overlay(rgba, _draw_ov)
-        # Senza campi di pressione (ncep_gfs013) NESSUNA isolinea di quota:
-        # il raster pioggia/neve resta identico (stesse palette e soglie).
+                rgba = _apply_overlay(rgba, _draw_ov)
+        # Giorno senza quota (frame gfs025 mancanti): NESSUNA isolinea, il
+        # raster pioggia/neve resta identico (stesse palette e soglie).
         token = "%sT00:00Z" % day
         fname = valid_time_to_filename(token) + ".webp"
         wpath = os.path.join(vdir, fname)
@@ -2171,7 +2354,10 @@ def render_precip_snow_daily_pass(domain_dir, out_root, region, domain, run_id,
             reference_time=reference_time, run_id=run_id, domain=domain,
             region=region, tz_name=tz_name, files=files_map,
             snow_threshold=threshold, offset_m=offset_m, coverage=coverage,
-            snow_level_available=snow_avail)
+            snow_level_available=snow_cap,
+            snow_level_source=src_info["source_domain"],
+            snow_level_resolution_deg=src_info["resolution_deg"],
+            snow_level_regridded=src_info["regridded"])
         write_json(os.path.join(vdir, "sectors.json"), sectors_doc)
         sectors_bytes = os.path.getsize(os.path.join(vdir, "sectors.json"))
     except Exception as exc:
@@ -2179,18 +2365,36 @@ def render_precip_snow_daily_pass(domain_dir, out_root, region, domain, run_id,
               % (PRECIP_SNOW_DAILY_ID, exc), file=sys.stderr)
         sectors_doc = None
     t_end = time.perf_counter()
+    if sectors_doc is not None:
+        sl_flags = {k: sectors_doc.get(k) for k in (
+            "snow_level_available", "snow_level_null_reason",
+            "snow_level_partial", "snow_level_missing_valid_times",
+            "snow_level_missing_days", "snow_level_days_without_data",
+            "snow_level_steps_with_quota", "snow_level_steps_without_quota")}
+    else:
+        sl_flags = {
+            "snow_level_available": _avail_any,
+            "snow_level_null_reason": _null_reason,
+            "snow_level_partial": bool(_avail_any and _steps_miss > 0),
+            "snow_level_missing_valid_times": list(
+                acc.get("snow_level_missing_valid_times") or []),
+            "snow_level_missing_days": [], "snow_level_days_without_data": [],
+            "snow_level_steps_with_quota": _steps_ok,
+            "snow_level_steps_without_quota": _steps_miss,
+        }
     return {"records": records, "omitted": list(acc.get("omitted") or []),
             "sectors_doc": sectors_doc, "sectors_bytes": sectors_bytes,
             "webp_bytes": total_bytes, "coverage": coverage,
             "steps": len(steps), "contour": contour_tel,
-            "snow_level_available": snow_avail,
-            "snow_level_null_reason": (None if snow_avail
-                                       else PRECIP_SNOW_NO_LEVEL_REASON),
+            "snow_level_source": src_info["source_domain"],
+            "snow_level_resolution_deg": src_info["resolution_deg"],
+            "snow_level_regridded": src_info["regridded"],
             "timings": {"read_s": round(t_read - t0, 3),
                         "accumulate_s": round(t_acc - t_read, 3),
                         "render_s": round(t_webp - t_acc, 3),
                         "sectors_s": round(t_end - t_webp, 3),
-                        "total_s": round(t_end - t0, 3)}}
+                        "total_s": round(t_end - t0, 3)},
+            **sl_flags}
 
 
 # --------------------------------------------------------------------------- #
@@ -6101,6 +6305,7 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                             int(crops[rname].get("font_px") or LABEL_FONT_PX),
                             COMPOSITE_LABEL_FONT_PX)
                         if _comp.get("kind") == "precip_snowlevel":
+                            _src_h = snow_level_source_info(domain)
                             vmanifest["composite"] = {
                                 "kind": "precip_snowlevel",
                                 "raster": _comp["raster"],
@@ -6110,6 +6315,14 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                                     _comp["snow_fraction_threshold"],
                                 "snow_level_offset_m":
                                     _comp["snow_level_offset_m"],
+                                "snow_level_available": True,
+                                "snow_level_null_reason": None,
+                                "snow_level_source": _src_h["source_domain"],
+                                "snow_level_resolution_deg":
+                                    _src_h["resolution_deg"],
+                                "snow_level_regridded": _src_h["regridded"],
+                                "snow_level_fields":
+                                    list(PRECIP_SNOW_DAILY_LEVEL_FIELDS),
                                 "snow_level_formula": (
                                     "T1000*=T850+6.5*(Z850-Z1000)/1000 "
                                     "(ramo T850<=0); FL=primo passaggio "
@@ -6141,10 +6354,25 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                             }
                         elif _comp.get("kind") == "precip_snow_daily":
                             _dmeta = daily_meta or {}
-                            _snow_avail = precip_snow_snow_level_available(
-                                domain)
-                            _snow_reason = (None if _snow_avail
-                                            else PRECIP_SNOW_NO_LEVEL_REASON)
+                            _src_d = snow_level_source_info(domain)
+                            _snow_cap = precip_snow_snow_level_available(domain)
+                            _snow_avail = bool(_dmeta.get(
+                                "snow_level_available", _snow_cap))
+                            _snow_reason = _dmeta.get("snow_level_null_reason")
+                            if _snow_avail:
+                                _snow_reason = None
+                            elif _snow_reason is None:
+                                _snow_reason = (
+                                    PRECIP_SNOW_NO_LEVEL_REASON if not _snow_cap
+                                    else PRECIP_SNOW_QUOTA_MISSING_REASON)
+                            _snow_partial = bool(_dmeta.get(
+                                "snow_level_partial", False))
+                            _snow_mvts = list(_dmeta.get(
+                                "snow_level_missing_valid_times") or [])
+                            _snow_mdays = list(_dmeta.get(
+                                "snow_level_missing_days") or [])
+                            _snow_wo = list(_dmeta.get(
+                                "snow_level_days_without_data") or [])
                             _partial = [r.get("date") or r.get("valid_time")
                                         for r in merged_recs
                                         if r.get("partial")]
@@ -6161,18 +6389,25 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                                 "snow_min_mm":
                                     _comp.get("daily_snow_min_mm",
                                               PRECIP_SNOW_DAILY_SNOW_MIN_MM),
-                                # Campi .om realmente usati: 8 con quota,
-                                # 3 di superficie per ncep_gfs013.
+                                # Campi .om usati: 8 (per ncep_gfs013 i 5 di
+                                # pressione sono i proxy da ncep_gfs025).
                                 "fields": list(
                                     precip_snow_daily_fields(domain)),
-                                # Quota neve (FL-500): flag esplicito; per
-                                # ncep_gfs013 false + motivo e nessuna
-                                # isolinea (isobar_*/level_rule/label_unit null).
+                                # Quota neve (FL-500): disponibilita', fonte,
+                                # regrid e copertura parziale dei frame.
                                 "snow_level_available": _snow_avail,
                                 "snow_level_null_reason": _snow_reason,
+                                "snow_level_partial": _snow_partial,
+                                "snow_level_source": _src_d["source_domain"],
+                                "snow_level_resolution_deg":
+                                    _src_d["resolution_deg"],
+                                "snow_level_regridded": _src_d["regridded"],
+                                "snow_level_missing_valid_times": _snow_mvts,
+                                "snow_level_missing_days": _snow_mdays,
+                                "snow_level_days_without_data": _snow_wo,
                                 "snow_level_fields": (
                                     list(PRECIP_SNOW_DAILY_LEVEL_FIELDS)
-                                    if _snow_avail else []),
+                                    if _snow_cap else []),
                                 "isobar_unit": (_comp.get("isobar_unit", "m")
                                                 if _snow_avail else None),
                                 "isobar_interval": (
@@ -6225,11 +6460,19 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                                 "sectors_file": ("sectors.json"
                                                  if _sectors_ok else None),
                                 "sectors_available": _sectors_ok,
-                                # false solo dove il dominio non ha i 5 campi
-                                # di pressione (ncep_gfs013): WebP pioggia/neve
-                                # senza isolinee, sl_* null nei settori.
+                                # Quota neve: disponibilita', fonte (per
+                                # ncep_gfs013: ncep_gfs025, 0.25, bilineare),
+                                # copertura parziale dei passi/giorni.
                                 "snow_level_available": _snow_avail,
                                 "snow_level_null_reason": _snow_reason,
+                                "snow_level_partial": _snow_partial,
+                                "snow_level_source": _src_d["source_domain"],
+                                "snow_level_resolution_deg":
+                                    _src_d["resolution_deg"],
+                                "snow_level_regridded": _src_d["regridded"],
+                                "snow_level_missing_valid_times": _snow_mvts,
+                                "snow_level_missing_days": _snow_mdays,
+                                "snow_level_days_without_data": _snow_wo,
                                 "days": len(merged_recs),
                                 "days_partial": _partial,
                                 "omitted_days": list(_dmeta.get("omitted")
@@ -6817,6 +7060,19 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                         _dres.get("snow_level_available")),
                     "snow_level_null_reason": _dres.get(
                         "snow_level_null_reason"),
+                    "snow_level_partial": bool(
+                        _dres.get("snow_level_partial")),
+                    "snow_level_source": _dres.get("snow_level_source"),
+                    "snow_level_resolution_deg": _dres.get(
+                        "snow_level_resolution_deg"),
+                    "snow_level_regridded": bool(
+                        _dres.get("snow_level_regridded")),
+                    "snow_level_missing_valid_times": list(
+                        _dres.get("snow_level_missing_valid_times") or []),
+                    "snow_level_missing_days": list(
+                        _dres.get("snow_level_missing_days") or []),
+                    "snow_level_days_without_data": list(
+                        _dres.get("snow_level_days_without_data") or []),
                 }
                 if _records:
                     _n_part = sum(1 for r in _records if r.get("partial"))
@@ -6834,11 +7090,19 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                         _miss = sorted({int(m) for v in _ctel.values()
                                         for m in (v.get("missing_levels") or [])})
                         print("  [daily] isolinee quota neve: %d/%d giorni con "
-                              "etichette, livelli mancanti %s"
-                              % (_n_lab, len(_records), _miss or "-"))
+                              "etichette, livelli mancanti %s (fonte=%s)"
+                              % (_n_lab, len(_records), _miss or "-",
+                                 _dres.get("snow_level_source")))
+                        if _dres.get("snow_level_partial"):
+                            print("  [daily] quota neve PARZIALE: %d passi "
+                                  "senza quota, giorni senza dati %s"
+                                  % (len(_dres.get(
+                                      "snow_level_missing_valid_times") or []),
+                                     _dres.get("snow_level_days_without_data")
+                                     or "-"))
                     else:
                         print("  [daily] quota neve: NON disponibile (%s) - "
-                              "solo accumulo pioggia/neve, nessuna isolinea"
+                              "nessuna isolinea"
                               % _dres.get("snow_level_null_reason"))
                     bytes_written += int(_dres.get("webp_bytes") or 0) + int(
                         _dres.get("sectors_bytes") or 0)

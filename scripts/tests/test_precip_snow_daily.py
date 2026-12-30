@@ -111,42 +111,56 @@ def test_daily_gate_is_explicit(domain, region, expected):
 
 
 def test_multimodel_composite_domains_set():
-    """Gate distinti: l'orario richiede gli 8 campi per frame (5 domini), il
-    giornaliero aggiunge ncep_gfs013 (solo accumulo, senza quota neve)."""
-    five = frozenset({"ecmwf_ifs025", "dwd_icon_eu", "dwd_icon",
-                      "meteofrance_arpege_world025", "dwd_icon_d2"})
-    assert mod.PRECIP_SNOW_LEVEL_DOMAINS == five
-    assert mod.PRECIP_SNOW_COMPOSITE_DOMAINS == five
-    assert mod.COMPOSITE_DOMAINS["__precip_snowlevel"] == five
-    assert mod.COMPOSITE_DOMAINS["__precip_snow_daily"] == (
-        five | {"ncep_gfs013"})
-    assert mod.PRECIP_SNOW_DAILY_DOMAINS == (five | {"ncep_gfs013"})
-    assert mod.PRECIP_SNOW_DAILY_NO_SNOW_LEVEL_DOMAINS == \
-        frozenset({"ncep_gfs013"})
+    """6 domini con quota neve su orario e giornaliero: i 5 storici (8 campi
+    nello stesso frame) + ncep_gfs013 (5 campi di pressione proxy da
+    ncep_gfs025, regrid bilineare nel motore). ncep_gfs025 escluso."""
+    six = frozenset({"ecmwf_ifs025", "dwd_icon_eu", "dwd_icon",
+                     "meteofrance_arpege_world025", "dwd_icon_d2",
+                     "ncep_gfs013"})
+    assert mod.PRECIP_SNOW_LEVEL_DOMAINS == six
+    assert mod.PRECIP_SNOW_COMPOSITE_DOMAINS == six
+    assert mod.COMPOSITE_DOMAINS["__precip_snowlevel"] == six
+    assert mod.COMPOSITE_DOMAINS["__precip_snow_daily"] == six
+    assert mod.PRECIP_SNOW_DAILY_DOMAINS == six
+    assert mod.PRECIP_SNOW_DAILY_NO_SNOW_LEVEL_DOMAINS == frozenset()
+    assert mod.PRECIP_SNOW_QUOTA_OPTIONAL_DOMAINS == frozenset({"ncep_gfs013"})
     assert "ncep_gfs025" not in mod.PRECIP_SNOW_DAILY_DOMAINS
     assert mod.COMPOSITE_REGIONS["__precip_snow_daily"] == frozenset({"italia"})
     assert mod.COMPOSITE_REGIONS["__precip_snowlevel"] == frozenset({"italia"})
-    # l'orario (__precip_snowlevel) resta escluso per GFS013
+    # GFS013 ora ha quota: orario e giornaliero ammessi solo su italia
     assert mod.composite_allowed("__precip_snowlevel",
-                                 "ncep_gfs013", "italia") is False
+                                 "ncep_gfs013", "italia") is True
     assert mod.composite_allowed("__precip_snow_daily",
                                  "ncep_gfs013", "italia") is True
+    assert mod.composite_allowed("__precip_snowlevel",
+                                 "ncep_gfs013", "europa") is False
     assert mod.composite_allowed("__precip_snow_daily",
                                  "ncep_gfs025", "italia") is False
 
 
 def test_daily_fields_and_snow_level_availability_by_domain():
-    """8 campi per i 5 domini completi; 3 di superficie per ncep_gfs013
-    (nessun campo di pressione -> snow_level_available False)."""
-    assert mod.precip_snow_daily_fields("ecmwf_ifs025") == FIELDS
-    assert mod.precip_snow_daily_fields("dwd_icon_d2") == FIELDS
-    assert mod.precip_snow_daily_fields("ncep_gfs013") == (
-        "precipitation", "snowfall_water_equivalent", "snow_fraction")
-    assert mod.precip_snow_snow_level_available("ecmwf_ifs025") is True
-    assert mod.precip_snow_snow_level_available("dwd_icon_eu") is True
-    assert mod.precip_snow_snow_level_available("ncep_gfs013") is False
+    """8 campi per tutti i 6 domini con quota (GFS013: 5 campi proxy da
+    ncep_gfs025); flag di sorgente, quota opzionale per frame solo GFS013."""
+    for dom in ("ecmwf_ifs025", "dwd_icon_d2", "ncep_gfs013"):
+        assert mod.precip_snow_daily_fields(dom) == FIELDS
+    for dom in ("ecmwf_ifs025", "dwd_icon_eu", "dwd_icon_d2",
+                "ncep_gfs013"):
+        assert mod.precip_snow_snow_level_available(dom) is True
     assert mod.precip_snow_snow_level_available("ncep_gfs025") is False
+    assert mod.precip_snow_quota_optional("ncep_gfs013") is True
+    assert mod.precip_snow_quota_optional("ecmwf_ifs025") is False
+    assert mod.precip_snow_quota_optional("dwd_icon_d2") is False
+    src = mod.snow_level_source_info("ncep_gfs013")
+    assert src == {"source_domain": "ncep_gfs025", "resolution_deg": 0.25,
+                   "regridded": True, "regrid": "bilinear"}
+    for dom in ("ecmwf_ifs025", "dwd_icon_eu", "dwd_icon",
+                "meteofrance_arpege_world025", "dwd_icon_d2"):
+        s = mod.snow_level_source_info(dom)
+        assert s["source_domain"] == "same_frame"
+        assert s["resolution_deg"] is None
+        assert s["regridded"] is False
     assert mod.PRECIP_SNOW_NO_LEVEL_REASON == "no_pressure_level_fields"
+    assert mod.PRECIP_SNOW_QUOTA_MISSING_REASON == "gfs025_frame_missing"
 
 
 def test_daily_composite_ready_needs_all_eight_fields():
@@ -852,6 +866,37 @@ def test_sector_document_cell_with_only_nan_gets_no_data_reason():
     assert nord["snow_cells"] is None and nord["max_snow_mm"] is None
 
 
+def test_ncep_workflow_quota_from_s3_no_sibling_checkout():
+    """La quota di ncep_gfs013 arriva dal frame SORGENTE gfs025 (range HTTP,
+    stesso run/valid_time) letto dal motore: il workflow ncep NON deve
+    scaricare il dominio fratello nel checkout e la matrice resta con i due
+    domini indipendenti (nessun needs fra gfs013 e gfs025)."""
+    import yaml
+    path = os.path.join(REPO_ROOT, ".github", "workflows",
+                        "forecast-maps-ncep.yml")
+    txt = open(path, "r", encoding="utf-8").read()
+    doc = yaml.safe_load(txt)
+    assert isinstance(doc, dict) and "jobs" in doc
+    eng = txt.index("\n  engine:\n")
+    i = txt.index("sparse-checkout: |", eng)
+    block = txt[i:i + 400]
+    assert "data/fm2/${{ matrix.domain }}" in block
+    assert "data/geography" in block
+    # nessun checkout del dominio fratello: la quota si legge da Open-Meteo
+    assert "data/fm2/ncep_gfs025" not in txt
+    assert "data/fm2/ncep_gfs013" not in txt
+    jobs = doc["jobs"]
+    assert "engine" in jobs
+    # l'engine dipende SOLO dal gate (fonte), non da un altro dominio/leg
+    assert jobs["engine"].get("needs") in ("gate", ["gate"])
+    mat = (jobs["engine"].get("strategy") or {}).get("matrix") or {}
+    assert "ncep_gfs013" in mat.get("domain", []) and "ncep_gfs025" in mat.get("domain", [])
+    # il motore scrive i 5 campi quota nel frame .om; il renderer legge solo
+    # data/fm2/${{ matrix.domain }}
+    assert "forecast_v2_engine.py" in txt
+    assert "render_fm_webp.py" in txt
+
+
 @pytest.mark.parametrize("wf", [
     "forecast-maps-dwd.yml", "forecast-maps-dwdicon.yml",
     "forecast-maps-meteofrance.yml", "forecast-maps-ecmwf.yml",
@@ -1346,8 +1391,19 @@ def test_sector_document_without_snow_level_declares_null_reason():
     assert n2["snow_level_null_reason"] is None
 
 
-def _gfs013_frame_arrays(shape, name_only=None):
-    """Solo i campi di superficie che ncep_gfs013 pubblica davvero."""
+GFS013_QUOTA = {
+    "temperature_850hPa": 2.0,            # ramo caldo: T850>0, T500<=0
+    "temperature_500hPa": -18.0,
+    "geopotential_height_1000hPa": 100.0,
+    "geopotential_height_850hPa": 1500.0,
+    "geopotential_height_500hPa": 5500.0,  # FL=1900 -> quota 1400 m
+}
+GFS013_SL_M = 1400.0
+
+
+def _gfs013_frame_arrays(shape, name_only=None, with_quota=True):
+    """Frame ncep_gfs013 sintetico: i 3 campi di superficie + (se with_quota)
+    i 5 campi di pressione proxy da ncep_gfs025 (SL = 1400 m ovunque)."""
     p = np.zeros(shape, dtype=np.float32)
     p[2:6, 2:6] = 1.0
     swe = np.zeros(shape, dtype=np.float32)
@@ -1356,15 +1412,20 @@ def _gfs013_frame_arrays(shape, name_only=None):
     sf[2:6, 2:3] = 1.0
     arrs = {"precipitation": p, "snowfall_water_equivalent": swe,
             "snow_fraction": sf, "temperature_2m": np.zeros(shape, np.float32)}
+    if with_quota:
+        for k, v in GFS013_QUOTA.items():
+            arrs[k] = np.full(shape, v, dtype=np.float32)
     if name_only:
         return {k: v for k, v in arrs.items() if k in name_only}
     return arrs
 
 
-def test_read_daily_steps_from_frames_gfs013_three_fields(tmp_path):
-    """Il lettore del giornaliero per ncep_gfs013 chiede SOLO i 3 campi di
-    superficie: i frame col solo T2m (come il T+0 reale) vengono saltati,
-    quelli con P/SWE/SF producono passi con snow_level NaN."""
+def test_read_daily_steps_from_frames_gfs013_quota_optional(tmp_path):
+    """GFS013 (quota companion opzionale per frame): T+0 (solo T2m) saltato;
+    T+1/T+3 con gli 8 campi -> snow_level 1400 m; T+2 con i soli 3 campi di
+    superficie -> passo presente (pioggia/neve accumulate!) con snow_level NaN
+    e has_snow_level False. Per un dominio senza quota opzionale (ecmwf) i
+    frame senza 8 campi vengono saltati."""
     import datetime as dt
     shape = (9, 9)
     ddir = tmp_path / "ncep_gfs013"
@@ -1372,13 +1433,16 @@ def test_read_daily_steps_from_frames_gfs013_three_fields(tmp_path):
     ref = dt.datetime(2027, 1, 4, 23, 0, tzinfo=dt.timezone.utc)
     ref_unix = int(ref.timestamp())
     frames = []
+    with_q = {0: False, 1: True, 2: False, 3: True}
     for h in range(0, 4):
         t = ref + dt.timedelta(hours=h)
         vt = t.strftime("%Y-%m-%dT%H:%MZ")
         fn = mod.valid_time_to_filename(vt) + ".om"
         frames.append({"file": fn, "valid_time": vt})
-        arrs = (_gfs013_frame_arrays(shape, {"temperature_2m"}) if h == 0
-                else _gfs013_frame_arrays(shape))
+        if h == 0:
+            arrs = _gfs013_frame_arrays(shape, {"temperature_2m"})
+        else:
+            arrs = _gfs013_frame_arrays(shape, with_quota=with_q[h])
         _write_frame_om(str(ddir / fn), arrs, int(t.timestamp()), ref_unix)
     bbox = {"lat_min": 45.0, "lon_min": 8.0, "lat_max": 45.5, "lon_max": 8.5}
     grid = {"nx": 9, "ny": 9, "lonMin": 8.0, "latMin": 45.0,
@@ -1394,37 +1458,60 @@ def test_read_daily_steps_from_frames_gfs013_three_fields(tmp_path):
                                      "2027-01-05T01:00Z",
                                      "2027-01-05T02:00Z"]
     assert all(s[1] == 1.0 for s in steps)
-    for _vt, _h, f in steps:
-        assert np.isnan(f["snow_level"]).all()
+    f_full1, f_surf, f_full3 = [s[2] for s in steps]
+    assert f_full1["has_snow_level"] is True
+    assert f_surf["has_snow_level"] is False
+    assert f_full3["has_snow_level"] is True
+    for f in (f_full1, f_surf, f_full3):
         assert f["valid"].all()
-        assert f["snow_step"].max() == pytest.approx(1.0)
-    # gli stessi frame letti col set a 8 campi (default di dominio) non
-    # producono passi: i campi di quota non esistono nel frame
+        assert f["snow_step"].max() == pytest.approx(1.0)   # accumulo invariato
+        assert f["rain_step"].max() == pytest.approx(1.0)
+    assert float(f_full1["snow_level"].min()) == pytest.approx(GFS013_SL_M)
+    assert float(f_full3["snow_level"].max()) == pytest.approx(GFS013_SL_M)
+    assert np.isnan(f_surf["snow_level"]).all()
+    # dominio senza quota opzionale (ecmwf): richiede gli 8 campi -> solo T+1
+    # e T+3 (T+2 coi soli 3 campi di superficie viene saltato)
     steps8 = mod.read_daily_steps_from_frames(
         str(ddir), frames, crop,
         reference_time="2027-01-04T23:00:00.000Z", domain="ecmwf_ifs025")
-    assert steps8 == []
+    assert [s[0] for s in steps8] == ["2027-01-05T00:00Z",
+                                      "2027-01-05T02:00Z"]
 
 
-def test_render_precip_snow_daily_pass_ncep_gfs013_accumulo_only(
+def _gfs013_steps(shape, with_quota_flags):
+    """Passi sintetici 1 h (03Z..08Z del 5/1) per il post-pass GFS013."""
+    snow = np.zeros(shape)
+    snow[0, 0] = 2.0
+    p = np.zeros(shape)
+    p[0, 0] = 2.0
+    p[2, 3] = 3.0
+    base_sl = 900.0 + 60.0 * np.arange(shape[1])[None, :] + \
+        40.0 * np.arange(shape[0])[:, None]
+    steps = []
+    for i, h in enumerate(range(3, 9)):
+        has = bool(with_quota_flags[i])
+        f = {"precip": p, "snow_step": snow, "rain_step": p - snow,
+             "snow_mask": snow > 0,
+             "snow_level": base_sl if has else np.full(shape, np.nan),
+             "valid": np.ones(shape, dtype=bool),
+             "has_snow_level": has}
+        steps.append(("2027-01-05T%02d:00Z" % h, 1.0, f))
+    return steps
+
+
+def test_render_precip_snow_daily_pass_ncep_gfs013_partial_quota(
         tmp_path, monkeypatch):
-    """Post-pass GFS013: WebP pioggia/neve SENZA isolinee, sectors.json con
-    snow_level_available false e sl_* null, accumuli invariati."""
+    """Post-pass GFS013 con quota PARZIALE (3 passi con quota, 3 senza):
+    WebP con isolinee (calcolate sui passi con quota), sectors.json con
+    snow_level_available true, snow_level_partial true, fonte ncep_gfs025,
+    sl_* calcolati sui passi con quota, snow_cells_sl_undefined > 0."""
     cgrid = {"nx": 4, "ny": 3, "latMin": 45.0, "lonMin": 8.0,
              "dx": 0.25, "dy": 0.25}
     scale = 6
     crop = mod._finalise_crop({"row0": 0, "row1": 3, "col0": 0, "col1": 4,
                                "grid": cgrid, "scale": scale})
     shape = (3, 4)
-    snow = np.zeros(shape)
-    snow[0, 0] = 2.0
-    p = np.zeros(shape)
-    p[0, 0] = 2.0
-    p[2, 3] = 3.0
-    f = {"precip": p, "snow_step": snow, "rain_step": p - snow,
-         "snow_mask": snow > 0, "snow_level": np.full(shape, np.nan),
-         "valid": np.ones(shape, dtype=bool)}
-    steps = [("2027-01-05T%02d:00Z" % h, 1.0, f) for h in range(3, 9)]
+    steps = _gfs013_steps(shape, [True, False, True, False, True, False])
     monkeypatch.setattr(mod, "read_daily_steps_from_frames",
                         lambda *a, **k: steps)
     scales = mod.load_color_scales()
@@ -1433,43 +1520,116 @@ def test_render_precip_snow_daily_pass_ncep_gfs013_accumulo_only(
         str(tmp_path), str(out_root), "italia", "ncep_gfs013", "RUN_G13",
         [], crop, scales, 90, False, 4,
         reference_time="2027-01-05T00:00:00Z", font_px=16)
-    assert res["snow_level_available"] is False
-    assert res["snow_level_null_reason"] == "no_pressure_level_fields"
-    assert len(res["records"]) == 1
+    assert res["snow_level_available"] is True
+    assert res["snow_level_null_reason"] is None
+    assert res["snow_level_partial"] is True
+    assert res["snow_level_source"] == "ncep_gfs025"
+    assert res["snow_level_resolution_deg"] == 0.25
+    assert res["snow_level_regridded"] is True
+    assert res["snow_level_missing_valid_times"] == [
+        "2027-01-05T04:00Z", "2027-01-05T06:00Z", "2027-01-05T08:00Z"]
+    assert res["snow_level_missing_days"] == ["2027-01-05"]
+    assert res["snow_level_days_without_data"] == []
+    assert res["snow_level_steps_with_quota"] == 3
+    assert res["snow_level_steps_without_quota"] == 3
+    assert res["sectors_bytes"] > 0
     rec = res["records"][0]
     assert rec["hours_covered"] == pytest.approx(6.0)
-    for day_tel in res["contour"].values():
-        assert day_tel["levels"] == 0 and day_tel["labels"] == 0
+    # le isolinee ci sono (giorno con 3 passi quotati)
+    assert res["contour"]["2027-01-05"]["levels"] >= 1
     vdir = (out_root / "italia" / "ncep_gfs013" / "runs" / "RUN_G13"
             / DAILY_ID)
-    assert (vdir / rec["file"]).is_file()
-    from PIL import Image
-    with Image.open(vdir / rec["file"]) as im:
-        assert im.size == ((4 - 1) * scale + 1, (3 - 1) * scale + 1)
+    sec = json.loads((vdir / "sectors.json").read_text(encoding="utf-8"))
+    assert sec["snow_level_available"] is True
+    assert sec["snow_level_null_reason"] is None
+    assert sec["snow_level_partial"] is True
+    assert sec["snow_level_source"] == "ncep_gfs025"
+    assert sec["snow_level_resolution_deg"] == 0.25
+    assert sec["snow_level_regridded"] is True
+    assert sec["snow_level_missing_valid_times"] == [
+        "2027-01-05T04:00Z", "2027-01-05T06:00Z", "2027-01-05T08:00Z"]
+    assert sec["snow_level_missing_days"] == ["2027-01-05"]
+    assert sec["snow_level_steps_with_quota"] == 3
+    assert sec["snow_level_steps_without_quota"] == 3
+    assert "ncep_gfs025" in sec["snow_level_rule"]
+    day = sec["days"][0]
+    assert day["snow_level_available"] is True
+    assert day["snow_level_partial"] is True
+    assert day["snow_level_missing_steps"] == [
+        "2027-01-05T04:00Z", "2027-01-05T06:00Z", "2027-01-05T08:00Z"]
+    nord = [r for r in sec["rows"] if r["sector"] == "Nord"][0]
+    assert nord["snow_level_available"] is True
+    assert nord["snow_level_null_reason"] is None
+    assert nord["snow_level_partial"] is True
+    assert nord["snow_cells"] == 1
+    assert nord["max_snow_mm"] == pytest.approx(12.0)
+    assert nord["max_rain_mm"] == pytest.approx(18.0)
+    # quota del passo con quota nella cella di neve (base_sl[0,0] = 900)
+    assert nord["sl_min_on_snow_m"] == 900
+    assert nord["sl_med_on_snow_m"] == 900
+    assert nord["sl_min_at_lowest_snow_cell_m"] == 900
+    # 3 passi con neve SENZA quota -> la cella di neve resta "sl undefined"
+    assert nord["snow_cells_sl_undefined"] == 1
+    assert nord["sl_min_sector_all_m"] is not None
+    assert nord["snow_min_altitude_m"] is not None
+    assert not (out_root / "italia" / "ecmwf_ifs025").exists()
+
+
+def test_render_precip_snow_daily_pass_ncep_gfs013_no_quota_frames(
+        tmp_path, monkeypatch):
+    """GFS013 con TUTTI i passi senza quota (gfs025 assente per l'intera
+    giornata): accumulo regolare, nessuna isolinea, sl_* null, motivo
+    gfs025_frame_missing."""
+    cgrid = {"nx": 4, "ny": 3, "latMin": 45.0, "lonMin": 8.0,
+             "dx": 0.25, "dy": 0.25}
+    crop = mod._finalise_crop({"row0": 0, "row1": 3, "col0": 0, "col1": 4,
+                               "grid": cgrid, "scale": 6})
+    steps = _gfs013_steps((3, 4), [False] * 6)
+    monkeypatch.setattr(mod, "read_daily_steps_from_frames",
+                        lambda *a, **k: steps)
+    scales = mod.load_color_scales()
+    out_root = tmp_path / "out"
+    res = mod.render_precip_snow_daily_pass(
+        str(tmp_path), str(out_root), "italia", "ncep_gfs013", "RUN_NOQ",
+        [], crop, scales, 90, False, 4,
+        reference_time="2027-01-05T00:00:00Z", font_px=16)
+    assert res["snow_level_available"] is False
+    assert res["snow_level_null_reason"] == "gfs025_frame_missing"
+    assert res["snow_level_partial"] is False
+    assert res["snow_level_source"] == "ncep_gfs025"
+    assert res["snow_level_days_without_data"] == ["2027-01-05"]
+    assert res["snow_level_steps_with_quota"] == 0
+    assert res["snow_level_steps_without_quota"] == 6
+    for day_tel in res["contour"].values():
+        assert day_tel["levels"] == 0 and day_tel["labels"] == 0
+    vdir = (out_root / "italia" / "ncep_gfs013" / "runs" / "RUN_NOQ"
+            / DAILY_ID)
     sec = json.loads((vdir / "sectors.json").read_text(encoding="utf-8"))
     assert sec["snow_level_available"] is False
-    assert sec["snow_level_null_reason"] == "no_pressure_level_fields"
+    assert sec["snow_level_null_reason"] == "gfs025_frame_missing"
+    assert sec["snow_level_days_without_data"] == ["2027-01-05"]
     nord = [r for r in sec["rows"] if r["sector"] == "Nord"][0]
     assert nord["snow_level_available"] is False
-    assert nord["snow_level_null_reason"] == "no_pressure_level_fields"
+    assert nord["snow_level_null_reason"] == "gfs025_frame_missing"
+    assert nord["snow_level_partial"] is False
+    assert nord["null_reason"] is None
     assert nord["snow_cells"] == 1
-    assert nord["max_snow_mm"] == pytest.approx(12.0)   # 2 mm x 6 passi da 1 h
-    assert nord["max_rain_mm"] == pytest.approx(18.0)   # 3 mm x 6 passi
+    assert nord["max_snow_mm"] == pytest.approx(12.0)
+    assert nord["max_rain_mm"] == pytest.approx(18.0)
     assert nord["snow_min_altitude_m"] is not None
     for k in ("sl_min_on_snow_m", "sl_med_on_snow_m",
               "sl_min_at_lowest_snow_cell_m",
               "lowest_snow_cell_dz_sl_minus_alt",
               "snow_cells_sl_undefined", "sl_min_sector_all_m"):
         assert nord[k] is None, k
-    # nessuna scrittura fuori dal dominio
-    assert not (out_root / "italia" / "ecmwf_ifs025").exists()
 
 
-def test_render_domain_ncep_gfs013_daily_only_manifest(tmp_path):
-    """End-to-end ncep_gfs013 con frame .om veri (sintetici, soli campi di
-    superficie): il renderer NON crea __precip_snowlevel, il post-pass crea
-    __precip_snow_daily + sectors.json e il manifest dichiara
-    snow_level_available false / snow_level_null_reason."""
+def test_render_domain_ncep_gfs013_quota_partial_and_hourly(tmp_path):
+    """End-to-end ncep_gfs013: frame .om veri (sintetici) con 8 campi per
+    T+1..T+3 e soli 3 campi di superficie per T+4..T+7 (gfs025 in ritardo).
+    Il renderer produce __precip_snowlevel SOLO per i frame con quota (3),
+    il post-pass produce il giornaliero con snow_level_partial true, fonte
+    ncep_gfs025/0.25/bilineare, sl_* calcolati e giorni/giorni parziali."""
     import argparse
     import datetime as dt
     dom = "ncep_gfs013"
@@ -1483,20 +1643,28 @@ def test_render_domain_ncep_gfs013_daily_only_manifest(tmp_path):
     ref_unix = int(ref.timestamp())
     frames = []
     valid_times = []
+    quota_vts = []
+    missing_vts = []
     for h in range(0, 8):
         t = ref + dt.timedelta(hours=h)
         vt = t.strftime("%Y-%m-%dT%H:%MZ")
         fn = mod.valid_time_to_filename(vt) + ".om"
         valid_times.append(vt)
         frames.append({"file": fn, "valid_time": vt})
-        arrs = (_gfs013_frame_arrays((ny, nx), {"temperature_2m"}) if h == 0
-                else _gfs013_frame_arrays((ny, nx)))
+        if h == 0:
+            arrs = _gfs013_frame_arrays((ny, nx), {"temperature_2m"})
+        elif h <= 3:
+            arrs = _gfs013_frame_arrays((ny, nx), with_quota=True)
+            quota_vts.append(vt)
+        else:
+            arrs = _gfs013_frame_arrays((ny, nx), with_quota=False)
+            missing_vts.append(vt)
         _write_frame_om(str(ddir / fn), arrs, int(t.timestamp()), ref_unix)
+    all_fields = list(FIELDS)
     manifest = {"domain": dom, "bbox": bbox, "grid": grid,
                 "reference_time": ref.strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "frames": frames, "valid_times": valid_times,
-                "var_order": ["temperature_2m", "precipitation",
-                              "snowfall_water_equivalent", "snow_fraction"],
+                "var_order": all_fields + ["temperature_2m"],
                 "expected_frames": len(frames)}
     (ddir / "latest.json").write_text(json.dumps(manifest), encoding="utf-8")
     out = tmp_path / "out"
@@ -1513,26 +1681,48 @@ def test_render_domain_ncep_gfs013_daily_only_manifest(tmp_path):
     assert ok > 0
     run_id = mod._run_id(manifest["reference_time"])
     base_run = out / "italia" / dom / "runs" / run_id
-    # l'orario resta escluso; il giornaliero c'e'
-    assert not (base_run / "__precip_snowlevel").exists()
+    # ORARIO: solo i 3 frame con gli 8 campi (T+1..T+3)
+    hdir = base_run / "__precip_snowlevel"
+    assert hdir.is_dir()
+    hm = json.loads((hdir / "latest.json").read_text(encoding="utf-8"))
+    assert hm["valid_times"] == quota_vts
+    assert len(hm["frames"]) == 3
+    hc = hm["composite"]
+    assert hc["snow_level_source"] == "ncep_gfs025"
+    assert hc["snow_level_resolution_deg"] == 0.25
+    assert hc["snow_level_regridded"] is True
+    assert hc["snow_level_available"] is True
+    assert hc["snow_level_fields"] == list(mod.PRECIP_SNOW_DAILY_LEVEL_FIELDS)
+    # GIORNALIERO: tutti i 7 passi (T+1..T+7), quota parziale su 3
     vdir = base_run / DAILY_ID
     assert (vdir / "latest.json").is_file()
     assert (vdir / "sectors.json").is_file()
     vm = json.loads((vdir / "latest.json").read_text(encoding="utf-8"))
     assert vm["domain"] == dom
     assert vm["composite"]["kind"] == "precip_snow_daily"
-    assert vm["composite"]["snow_level_available"] is False
-    assert vm["composite"]["snow_level_null_reason"] == "no_pressure_level_fields"
-    assert vm["composite"]["snow_level_fields"] == []
-    assert vm["composite"]["fields"] == [
-        "precipitation", "snowfall_water_equivalent", "snow_fraction"]
-    assert vm["composite"]["isobar_interval"] is None
-    assert vm["composite"]["isobar_major_interval"] is None
-    assert vm["composite"]["level_rule"] is None
-    assert vm["composite"]["label_unit"] is None
-    assert "ncep_gfs013" in vm["composite"]["domains"]
-    assert vm["daily"]["snow_level_available"] is False
-    assert vm["daily"]["snow_level_null_reason"] == "no_pressure_level_fields"
+    assert vm["composite"]["snow_level_available"] is True
+    assert vm["composite"]["snow_level_null_reason"] is None
+    assert vm["composite"]["snow_level_partial"] is True
+    assert vm["composite"]["snow_level_source"] == "ncep_gfs025"
+    assert vm["composite"]["snow_level_resolution_deg"] == 0.25
+    assert vm["composite"]["snow_level_regridded"] is True
+    assert vm["composite"]["snow_level_missing_valid_times"] == missing_vts
+    assert vm["composite"]["snow_level_missing_days"] == ["2027-01-05"]
+    assert vm["composite"]["snow_level_days_without_data"] == []
+    assert vm["composite"]["snow_level_fields"] == list(
+        mod.PRECIP_SNOW_DAILY_LEVEL_FIELDS)
+    assert vm["composite"]["fields"] == list(FIELDS)
+    assert vm["composite"]["isobar_interval"] == 100.0
+    assert vm["composite"]["isobar_major_interval"] == 500.0
+    assert vm["composite"]["level_rule"] is not None
+    assert vm["composite"]["label_unit"] == "m"
+    assert vm["daily"]["snow_level_available"] is True
+    assert vm["daily"]["snow_level_partial"] is True
+    assert vm["daily"]["snow_level_source"] == "ncep_gfs025"
+    assert vm["daily"]["snow_level_resolution_deg"] == 0.25
+    assert vm["daily"]["snow_level_regridded"] is True
+    assert vm["daily"]["snow_level_missing_valid_times"] == missing_vts
+    assert vm["daily"]["snow_level_missing_days"] == ["2027-01-05"]
     assert vm["daily"]["sectors_file"] == "sectors.json"
     assert vm["daily"]["sectors_available"] is True
     assert len(vm["frames"]) == 1
@@ -1541,18 +1731,30 @@ def test_render_domain_ncep_gfs013_daily_only_manifest(tmp_path):
     assert vm["frames"][0]["partial"] is True
     sec = json.loads((vdir / "sectors.json").read_text(encoding="utf-8"))
     assert sec["domain"] == dom
-    assert sec["snow_level_available"] is False
-    assert sec["snow_level_null_reason"] == "no_pressure_level_fields"
+    assert sec["snow_level_available"] is True
+    assert sec["snow_level_null_reason"] is None
+    assert sec["snow_level_partial"] is True
+    assert sec["snow_level_source"] == "ncep_gfs025"
+    assert sec["snow_level_resolution_deg"] == 0.25
+    assert sec["snow_level_regridded"] is True
+    assert sec["snow_level_missing_valid_times"] == missing_vts
+    assert sec["snow_level_missing_days"] == ["2027-01-05"]
+    assert sec["snow_level_days_without_data"] == []
+    assert sec["snow_level_steps_with_quota"] == 3
+    assert sec["snow_level_steps_without_quota"] == 4
     nord = [r for r in sec["rows"] if r["sector"] == "Nord"
             and r["date"] == "2027-01-05"][0]
-    assert nord["snow_level_available"] is False
-    assert nord["snow_level_null_reason"] == "no_pressure_level_fields"
-    assert nord["snow_cells"] > 0 and nord["max_snow_mm"] is not None
+    assert nord["snow_level_available"] is True
+    assert nord["snow_level_null_reason"] is None
+    assert nord["snow_level_partial"] is True
+    assert nord["snow_cells"] > 0
+    assert nord["max_snow_mm"] is not None
+    assert nord["sl_min_on_snow_m"] == int(GFS013_SL_M)
+    assert nord["sl_med_on_snow_m"] == int(GFS013_SL_M)
+    assert nord["sl_min_at_lowest_snow_cell_m"] == int(GFS013_SL_M)
+    assert nord["sl_min_sector_all_m"] == int(GFS013_SL_M)
+    assert nord["snow_cells_sl_undefined"] > 0
     assert nord["snow_min_altitude_m"] is not None
-    for k in ("sl_min_on_snow_m", "sl_med_on_snow_m",
-              "sl_min_at_lowest_snow_cell_m",
-              "lowest_snow_cell_dz_sl_minus_alt", "sl_min_sector_all_m"):
-        assert nord[k] is None, k
 
 
 def test_daily_domain_coverage_gfs013_grid_phase_is_complete():
