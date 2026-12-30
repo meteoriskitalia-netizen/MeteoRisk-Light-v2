@@ -74,9 +74,9 @@ ok('APP_VERSION = versione attiva (' + APP_VER + ')', new RegExp("const APP_VERS
 ok('StoreResult attiva sempre il risultato e ricostruisce la timeline',
   /nowcastClient\.result = result;\s*\n\s*if \(nowcastState\.on && nowcastState\.timelineActive\) \{\s*\n\s*nowcastClientRebuildTimeline\(prevUnix\);/.test(src) &&
   !/if \(srv === null \|\| result\.slotMs === srv\)/.test(src));
-ok('nowcastClientImageFor non richiede piu\' slot client == source_slot server',
-  !/if \(srv !== null && r\.slotMs !== srv\) return null;/.test(src) &&
-  /if \(srv2 !== null && r\.slotMs \+ 600000 < srv2\) return null;/.test(src));
+ok('nowcastClientImageFor (1.3.2.36): immagine N1 solo se il suo slot e\' piu\' recente del payload',
+  /if \(srv2 !== null && r\.slotMs <= srv2\) return null;/.test(src) &&
+  !/if \(srv !== null && r\.slotMs !== srv\) return null;/.test(src));
 ok('nowcastLeads usa la lista combinata nowcastClientLeads',
   /function nowcastLeads\(\) \{[\s\S]*?if \(typeof nowcastClientLeads === 'function'\) return nowcastClientLeads\(base\);[\s\S]*?return base;/.test(src));
 ok('nowcastClientLeads rimappa i lead server > L+60 per valid_time',
@@ -93,8 +93,9 @@ ok('nowcastSrc e preload/refresh gestiscono i lead client senza WebP fittizi',
   /if \(item && item\.client\) \{\s*\n\s*var ci = \(typeof nowcastClientImageFor === 'function'\)/.test(src) &&
   /function nowcastPreload\(\) \{[\s\S]*?indexOf\('client:'\) === 0\)\) continue;/.test(src) &&
   /function nowcastRefreshImages\(cb\) \{[\s\S]*?serverLeads\.push\(leads\[si\]\);/.test(src));
-ok('stale > 2 slot: nowcastClientSyncToServerSlot scarta e ricalcola',
-  /function nowcastClientSyncToServerSlot\(\) \{[\s\S]*?nowcastClient\.result\.slotMs \+ 600000 < srv[\s\S]*?client_result_stale/.test(src));
+ok('server allineato o piu\' recente: nowcastClientSyncToServerSlot scarta il risultato N1',
+  /function nowcastClientSyncToServerSlot\(\) \{[\s\S]*?nowcastClient\.result\.slotMs <= srv[\s\S]*?client_not_newer_than_server/.test(src) &&
+  /function nowcastClientLeads\(baseLeads\) \{[\s\S]*?if \(srv !== null && L <= srv\) return baseLeads;/.test(src));
 ok('fallback silenzioso invariato (Server fallback, timeout 30000, coverage/leads incomplete)',
   /var NOWCAST_CLIENT_TIMEOUT_MS = 30000;/.test(src) &&
   /txt = 'Server \(fallback\)';/.test(src) &&
@@ -128,7 +129,7 @@ ok('lead server rimappati 65..80: immagine del lead server con lo stesso valid_t
   cl[65].image === 'nowcast_lead075.webp' && cl[65].valid.startsWith('2026-12-19T21:25:00') &&
   cl[80].image === 'nowcast_lead090.webp' && cl[80].valid.startsWith('2026-12-19T21:40:00') &&
   cl[65].client === undefined && cl[65].serverLead === 75 && cl[80].serverLead === 90);
-// 1.3.2.34 - B3: oltre +30 ri-ancorato (ancora = slot del frame mostrato)
+// 1.3.2.35 - B3: oltre +30 ri-ancorato (ancora = slot del frame mostrato)
 ok('client 5..30 standard, 35..60 ri-ancorati allo slot client 20:20 UTC',
   [5, 10, 15, 20, 25, 30].every(l => cl[l].reanchored === false && cl[l].anchored_at === null) &&
   [35, 40, 45, 50, 55, 60].every(l => cl[l].reanchored === true &&
@@ -178,17 +179,25 @@ ok('mapping S=L-5: +50 -> server 55, +65 -> server 70, +85 -> server 90',
   ctx.nowcastClientServerLeadFor(85) === 90);
 
 // ===========================================================================
-// 4) CASO ALLINEATO: S=L -> 18 frame 5..90, mapping identita'
+// 4) CASO ALLINEATO (1.3.2.36 server-first): S=L -> timeline del server (18
+//    WebP 5..90), N1 non mostrato; S>L idem.
 // ===========================================================================
 ST.data = makeBase('2026-12-19T20:20:00Z');
 NC.result = makeClient('2026-12-19T20:20:00Z');
 const combA = ctx.nowcastClientLeads(ctx.nowcastLeadList(ST.data));
-ok('combinata (S=L): 18 frame 5..90, tutti i 12 lead client + server 65..90',
-  combA.length === 18 && combA[12].lead === 65 && combA[12].image === 'nowcast_lead065.webp' &&
-  combA[17].lead === 90 && combA[17].image === 'nowcast_lead090.webp' &&
-  combA.slice(0, 12).every(x => x.client === true));
+ok('combinata (S=L): server-first -> 18 frame 5..90 tutti WebP del server (nessun lead client)',
+  combA.length === 18 && combA[0].lead === 5 && combA[17].lead === 90 &&
+  combA.every(x => !x.client && /^nowcast_lead\d+\.webp$/.test(x.image)),
+  combA.slice(0, 2).map(x => x.image).join(','));
+ok('S=L: immagine N1 non usata (nowcastClientImageFor null -> WebP server)',
+  ctx.nowcastClientImageFor({ lead: 5 }) === null && ctx.nowcastClientImageFor({ lead: 60 }) === null);
 ok('mapping S=L: identita\' (65 -> 65, 50 -> 50)',
   ctx.nowcastClientServerLeadFor(65) === 65 && ctx.nowcastClientServerLeadFor(50) === 50);
+ST.data = makeBase('2026-12-19T20:25:00Z');
+NC.result = makeClient('2026-12-19T20:20:00Z');
+const combB = ctx.nowcastClientLeads(ctx.nowcastLeadList(ST.data));
+ok('S>L (server piu\' recente del client): timeline del server 18 frame 5..90',
+  combB.length === 18 && combB.every(x => !x.client) && ctx.nowcastClientImageFor({ lead: 5 }) === null);
 
 // ===========================================================================
 // 5) STALE: payload server > 2 slot avanti al risultato client -> base server

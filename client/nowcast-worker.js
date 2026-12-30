@@ -47,17 +47,26 @@ if (typeof importScripts === 'function') {
     productDir: 'SRI',
     productFile: 'sri',
     zoom: 6,
-    bbox: { lon0: 4.53, lat0: 35.07, lon1: 19.07, lat1: 47.57 },
+    // 1.3.2.36 - bbox esteso al footprint del prodotto in EPSG:3857 (il raster
+    // SRI in Transverse Mercator sporge oltre il bbox lon/lat: a z7 serviva
+    // anche la colonna di tile x=71, altrimenti il bordo est veniva tagliato).
+    // A z6 il tile range resta 4x4 (32..35, 22..25): invariato.
+    bbox: { lon0: 4.4, lat0: 34.9, lon1: 20.6, lat1: 48.0 },
     frameWanted: 6,
     stepMin: 5,
     leads: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60],
     downscale: 1,            // 2 = griglia 4 km (dopo z6) per mobile
     // 1.3.2.2 - config B_FAST (4/3 iter, 2 coppie): numeri VAL validati
     // 0,4438/0,3137/0,2431/0,1555, compute ~meta' di B_LIVE (8/5, 3 coppie).
-    n1: { itersQ: 4, itersH: 3, pairs: 2, blurMethod: 'box', smoothKm: 8, capKmh: 110, persistenceFallback: true },
+    // 1.3.2.36 - resa allineata al server: warp unico cubico + mass cap +
+    // ripristino HF (sigma 4 px, livello 0.70, crescita 0.20/90min) e +5 =
+    // osservato esatto. Stessi parametri di nowcast_field.py.
+    n1: { itersQ: 4, itersH: 3, pairs: 2, blurMethod: 'box', smoothKm: 8, capKmh: 110, persistenceFallback: true,
+          hfRestore: true, hfSigmaPx: Core.HF_RESTORE_SIGMA_PX, hfLevel: Core.HF_RESTORE_LEVEL,
+          hfGrowth: Core.HF_RESTORE_GROWTH_PER_90MIN, firstLeadObserved: true },
     n2: null,                // opzionale: { postSmoothKm: 3, postGain: 1.1 }
-    stops: Core.DPC_SRI_STOPS,
-    alpha: { floor: Core.ALPHA_FLOOR_MMH, mid: Core.ALPHA_MID_MMH, midFraction: Core.ALPHA_MID_FRACTION, full: Core.ALPHA_FULL_MMH, max: Core.ALPHA_MAX },
+    stops: Core.PALETTE,
+    alpha: { floor: Core.ALPHA_FLOOR_MMH, low: Core.ALPHA_LOW_MMH, lowAlpha: Core.ALPHA_LOW_ALPHA, max: Core.ALPHA_MAX },
     tileBaseUrls: null,      // 1.3.2.2 - lista di origin S3 equivalenti (sharding deterministico)
     skipTiles: [],           // 1.3.2.2 - tile 'x,y' noti fuori copertura (403): non richiesti
     concurrency: 8,
@@ -266,11 +275,16 @@ if (typeof importScripts === 'function') {
   function fetchSlots(cfg, tr, slots, job) {
     var bases = tileBaseList(cfg);
     var skipSet = {};
-    (cfg.skipTiles || []).forEach(function (k) { skipSet[String(k)] = true; });
     var lz = cfg.zoom + ':';
+    // 1.3.2.36 - skipTiles con chiave '<zoom>:<x>,<y>' (o 'x,y' = zoom corrente):
+    // la lista z6 non deve saltare tile validi quando il worker gira a z7.
+    (cfg.skipTiles || []).forEach(function (k) {
+      var s = String(k);
+      skipSet[s.indexOf(':') >= 0 ? s : (cfg.zoom + ':' + s)] = true;
+    });
     for (var lk in state.learnedMissing) {
       if (Object.prototype.hasOwnProperty.call(state.learnedMissing, lk) && state.learnedMissing[lk] && lk.indexOf(lz) === 0) {
-        skipSet[lk.slice(lz.length)] = true;
+        skipSet[lk] = true;
       }
     }
     var records = {};
@@ -280,7 +294,7 @@ if (typeof importScripts === 'function') {
       records[sl] = rec;
       for (var iy = 0; iy < tr.ny; iy++) for (var ix = 0; ix < tr.nx; ix++) {
         var key = tr.xs[ix] + ',' + tr.ys[iy];
-        if (skipSet[key]) { rec.stats.skipped++; continue; }
+        if (skipSet[lz + key]) { rec.stats.skipped++; continue; }
         tasks.push({ slot: sl, rec: rec, x: tr.xs[ix], y: tr.ys[iy], ix: ix, iy: iy, key: key });
       }
     });
@@ -471,8 +485,8 @@ if (typeof importScripts === 'function') {
         var st = Core.fieldStats(f, res.valid, W, H);
         var rgba = Core.colorizeField(f, res.valid, W, H, {
           stops: cfg.stops,
-          alphaFloor: cfg.alpha.floor, alphaMid: cfg.alpha.mid, alphaMidFraction: cfg.alpha.midFraction,
-          alphaFull: cfg.alpha.full, alphaMax: cfg.alpha.max
+          alphaFloor: cfg.alpha.floor, alphaLow: cfg.alpha.low, alphaLowAlpha: cfg.alpha.lowAlpha,
+          alphaMax: cfg.alpha.max
         });
         var leadRec = { lead: L, validPx: st.validPx, max: st.max, px_ge05: st.px_ge05, px_ge2: st.px_ge2, px_ge5: st.px_ge5 };
         var entry = { lead: leadRec, rgba: rgba, W: W, H: H };
@@ -515,6 +529,9 @@ if (typeof importScripts === 'function') {
           meta: {
             engine: 'client-n1', coreVersion: Core.VERSION, source: 'DPC SRI WebP z' + cfg.zoom + (cfg.downscale > 1 ? ' -> ' + grid.pixel_km.toFixed(2) + ' km' : ''),
             framesUsed: fields.length, frameSlots: ts, n2: cfg.n2 || null,
+            transport: { mode: 'single_cubic', warpsPerLead: 1, firstLeadObserved: (cfg.n1 && cfg.n1.firstLeadObserved !== false), massCap: 'growth_only' },
+            hfRestore: { enabled: !(cfg.n1 && cfg.n1.hfRestore === false), sigmaPx: (cfg.n1 && cfg.n1.hfSigmaPx) || Core.HF_RESTORE_SIGMA_PX,
+                         level: (cfg.n1 && cfg.n1.hfLevel) || Core.HF_RESTORE_LEVEL, growthPer90min: (cfg.n1 && cfg.n1.hfGrowth) || Core.HF_RESTORE_GROWTH_PER_90MIN },
             pairs: res.pairs, capped: res.capped, rainPixels: res.rainPixels, persistenceFallback: res.persistenceFallback,
             timings: { fetchMs: timings.fetchMs, decodeMs: timings.decodeMs, computeMs: timings.computeMs, colorMs: timings.colorMs, totalMs: totalMs },
             tileStats: { requests: tileStats.requests, ok: tileStats.ok, noCoverage: tileStats.noCoverage, skippedKnown: tileStats.skippedKnown, errors: tileStats.errors, bytes: tileStats.bytes, framesSkipped: missingFrames, perFrame: tileStats.perFrame }

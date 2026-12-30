@@ -80,11 +80,13 @@ function loadCjs(file) {
 }
 const Core = loadCjs(corePath);
 const WMod = loadCjs(workerPath);
-ok('core: VERSION 1.0.0', Core.VERSION === '1.0.0', Core.VERSION);
-ok('core: DPC_SRI_STOPS = 6 stop 1/5/10/20/50/100', Core.DPC_SRI_STOPS.length === 6 &&
-  Core.DPC_SRI_STOPS.map(s => s[0]).join(',') === '1,5,10,20,50,100' &&
-  Core.DPC_SRI_STOPS[0][1].join(',') === '0,85,136' &&
-  Core.DPC_SRI_STOPS[5][1].join(',') === '193,0,0');
+ok('core: VERSION 1.1.0 (1.3.2.36: warp unico cubico + HF + palette a fasce)', Core.VERSION === '1.1.0', Core.VERSION);
+ok('core: PALETTE = 8 fasce 0,5/1/2/5/10/20/50/100 con RGB coerenti', Core.PALETTE.length === 8 &&
+  Core.PALETTE.map(s => s[0]).join(',') === '0.5,1,2,5,10,20,50,100' &&
+  Core.PALETTE[0][1].join(',') === '0,55,100' &&
+  Core.PALETTE[1][1].join(',') === '0,85,136' &&
+  Core.PALETTE[2][1].join(',') === '0,124,180' &&
+  Core.PALETTE[7][1].join(',') === '193,0,0');
 
 // decodeRGBA: R=255 -> 100 mm/h, R=128 -> 50.196, alpha 0 = non valido
 {
@@ -100,18 +102,24 @@ ok('core: DPC_SRI_STOPS = 6 stop 1/5/10/20/50/100', Core.DPC_SRI_STOPS.length ==
     d.valid[2] === 0 && d.valid[3] === 1 && d.field[2] === 0);
 }
 
-// colorizeField: palette DPC_SRI_STOPS + rampa alpha del server (0 @0.15,
-// 40% @0.5, piena @1.5, max 235); alpha 0 dove non valido o valore <= 0.
+// colorizeField 1.3.2.36: palette A FASCE + alpha a fasce del server (sotto
+// 0,5 trasparente; 0,5-1 alpha 165; >=1 alpha 235); alpha 0 se non valido.
 {
-  const field = new Float32Array([0.1, 0.5, 2.0, 5.0, 200.0]);
-  const valid = new Uint8Array([1, 1, 1, 1, 0]);
-  const rgba = Core.colorizeField(field, valid, 5, 1, {});
-  ok('colorizeField: valore <= 0.15 -> alpha 0', rgba[3] === 0);
-  ok('colorizeField: 0.5 mm/h -> alpha 94 (40% di 235)', rgba[7] === 94, String(rgba[7]));
-  ok('colorizeField: 2.0 mm/h -> alpha 235 (piena)', rgba[11] === 235, String(rgba[11]));
-  ok('colorizeField: 5 mm/h -> RGB stop 5 (0,163,224)', rgba[12] === 0 && rgba[13] === 163 && rgba[14] === 224,
-    [rgba[12], rgba[13], rgba[14]].join(','));
-  ok('colorizeField: non valido -> alpha 0', rgba[19] === 0);
+  const field = new Float32Array([0.1, 0.49, 0.5, 2.0, 5.0, 200.0]);
+  const valid = new Uint8Array([1, 1, 1, 1, 1, 0]);
+  const rgba = Core.colorizeField(field, valid, 6, 1, {});
+  ok('colorizeField: valore < 0,5 -> alpha 0 (RGB 0, niente velo)',
+    rgba[3] === 0 && rgba[7] === 0 && rgba[4] === 0 && rgba[0] === 0);
+  ok('colorizeField: 0.5 mm/h -> fascia 0,5 RGB (0,55,100) alpha 165',
+    rgba[8] === 0 && rgba[9] === 55 && rgba[10] === 100 && rgba[11] === 165,
+    [rgba[8], rgba[9], rgba[10], rgba[11]].join(','));
+  ok('colorizeField: 2.0 mm/h -> fascia 2 RGB (0,124,180) alpha 235 (piena)',
+    rgba[12] === 0 && rgba[13] === 124 && rgba[14] === 180 && rgba[15] === 235,
+    [rgba[12], rgba[13], rgba[14], rgba[15]].join(','));
+  ok('colorizeField: 5 mm/h -> RGB stop 5 (0,163,224) alpha 235',
+    rgba[16] === 0 && rgba[17] === 163 && rgba[18] === 224 && rgba[19] === 235,
+    [rgba[16], rgba[17], rgba[18], rgba[19]].join(','));
+  ok('colorizeField: non valido -> alpha 0', rgba[23] === 0);
 }
 
 // downsample2 media 2x2 su validi
@@ -177,7 +185,7 @@ ok('worker: messaggi config/ready e compute senza slot -> errore no_slot',
 ok('APP_VERSION = versione del file attivo (' + APP_VER + ')', new RegExp("const APP_VERSION = '" + APP_VER.replace(/\./g, '\\.') + "';").test(src));
 ok('HTML: badge #nowcast-client-badge nel markup della riga slot',
   /<span id="nowcast-slot"[^>]*>slot -<\/span>\s*\n\s*<span id="nowcast-client-badge" data-state="off" style="display:none;"/.test(src));
-// 1.3.2.34 - B3: badge del regime ri-ancorato accanto ai badge dello slot
+// 1.3.2.35 - B3: badge del regime ri-ancorato accanto ai badge dello slot
 ok('HTML: badge #nowcast-reanchor-badge nella riga slot e nota #nowcast-reanchor-note in legenda',
   /<span id="nowcast-client-badge"[^>]*><\/span>\s*\n\s*<span id="nowcast-reanchor-badge" data-state="standard" style="display:none;"/.test(src) &&
   /id="nowcast-reanchor-note"[^>]*>[^<]*ri-ancorato[^<]*non una previsione a 60\/90 min/.test(src));
@@ -202,7 +210,7 @@ ok('HTML: cancel client su nowcastProductOff e nowcastProductChanged',
   /function nowcastProductChanged\(\) \{[\s\S]*?nowcastClientCancel\(\)/.test(src));
 ok('HTML: nowcastApplyFreshData allinea il client al payload server',
   /nowcastCloudsRefresh\(\);[\s\S]{0,400}nowcastClientOnServerData\(d\);/.test(src));
-ok('HTML: fallback copertura (1.3.2.35: soglie min frame / max saltati / max errori vecchi / ultimo slot / errore ultimo frame) e lead incomplete',
+ok('HTML: fallback copertura (1.3.2.36: soglie min frame / max saltati / max errori vecchi / ultimo slot / errore ultimo frame) e lead incomplete',
   /NOWCAST_CLIENT_MIN_FRAMES = 4;/.test(src) && /NOWCAST_CLIENT_MAX_SKIPPED_FRAMES = 1;/.test(src) &&
   /NOWCAST_CLIENT_MAX_OLD_TILE_ERRORS = 2;/.test(src) && /function nowcastClientCoverageCheck\(meta, slotMs\)/.test(src) &&
   /nowcastClientCoverageCheck\(meta, slotMs\)/.test(src) && /leads_incomplete/.test(src) && /coverage_incomplete/.test(src));
@@ -261,21 +269,26 @@ ok('target slot: ne payload ne API -> arrotondato a 5 min',
   ctx.nowcastClientTargetSlot(null) % 300000 === 0);
 ST.data = { source_slot: '2026-12-19T19:05:00Z' };
 
-// immagine client solo per lead 5..60 con slot allineato
+// 1.3.2.36 - server-first: immagine client SOLO se lo slot N1 e' piu' recente
+// del payload server; con slot allineato restano i WebP del server.
 NC.result = { slotMs: SRV, bounds: { tag: 'B' }, urls: { '5': 'blob:5', '60': 'blob:60' }, slotIso: '2026-12-19T19:05:00Z' };
-ok('immagine client lead +5 con slot allineato', (() => {
-  const r = ctx.nowcastClientImageFor({ lead: 5 });
-  return r && r.url === 'blob:5' && r.bounds.tag === 'B';
-})());
-ok('immagine client lead +60 presente', (ctx.nowcastClientImageFor({ lead: 60 }) || {}).url === 'blob:60');
+ok('slot allineato (L == srv): immagine client null -> WebP del server per tutti i lead',
+  ctx.nowcastClientImageFor({ lead: 5 }) === null && ctx.nowcastClientImageFor({ lead: 60 }) === null);
+NC.result.slotMs = SRV - 300000;
+ok('client piu\' vecchio (L < srv): immagine client null (server-first)',
+  ctx.nowcastClientImageFor({ lead: 5 }) === null);
+NC.result.slotMs = SRV + 300000;
+ok('slot client piu\' recente del payload (+5 min) -> blob mostrato subito (1.3.2.36)',
+  (() => {
+    const r = ctx.nowcastClientImageFor({ lead: 5 });
+    return r && r.url === 'blob:5' && r.bounds.tag === 'B';
+  })());
+ok('slot client piu\' recente: lead +60 blob client', (ctx.nowcastClientImageFor({ lead: 60 }) || {}).url === 'blob:60');
 ok('lead +45 senza URL client -> null (resta server)', ctx.nowcastClientImageFor({ lead: 45 }) === null);
 ok('lead +65/+70 (fuori 5..60) -> null (resta server)', ctx.nowcastClientImageFor({ lead: 65 }) === null &&
   ctx.nowcastClientImageFor({ lead: 70 }) === null);
-NC.result.slotMs = SRV + 300000;
-ok('slot client piu\' recente del payload (+5 min) -> blob mostrato subito (1.3.2.1)',
-  (ctx.nowcastClientImageFor({ lead: 5 }) || {}).url === 'blob:5');
 NC.result.slotMs = SRV - 900000;
-ok('risultato client piu\' vecchio di 2 slot del payload (+15 min) -> null (stantio)',
+ok('risultato client piu\' vecchio del payload -> null (server-first)',
   ctx.nowcastClientImageFor({ lead: 5 }) === null);
 NC.result.slotMs = SRV;
 
@@ -293,13 +306,25 @@ ok('badge calcolo in corso', badgeEl.textContent === 'Calcolo nel browser (N1)\u
 ctx.nowcastClientBadgeUpdate('fallback');
 ok('badge fallback: «Server (fallback)»', badgeEl.textContent === 'Server (fallback)' &&
   badgeEl.attrs['data-state'] === 'fallback', badgeEl.textContent);
+ctx.nowcastClientBadgeUpdate('server');
+ok('badge server (1.3.2.36): «Server · slot 19:05 UTC» con data-state server',
+  badgeEl.textContent === 'Server \u00b7 slot 19:05 UTC' && badgeEl.attrs['data-state'] === 'server' &&
+  /WebP 1,5 km\/px/.test(badgeEl.title), badgeEl.textContent);
 ctx.nowcastClientBadgeUpdate('off');
 ok('badge spento: nascosto', badgeEl.style.display === 'none' && badgeEl.textContent === '');
 
-// updateState: active se result, computing se job, ready se risultato piu' recente
+// updateState: active se result piu' recente del payload, computing se job,
+// ready se risultato piu' recente in cache, server se allineato (1.3.2.36)
+ST.data = { source_slot: '2026-12-19T19:00:00Z' };
 NC.result = { slotMs: SRV, urls: {}, meta: {} };
 ctx.nowcastClientUpdateState();
-ok('updateState: result attivo -> badge attivo', NC.state === 'active' && badgeEl.attrs['data-state'] === 'active');
+ok('updateState: result piu\' recente del server (19:05 > 19:00) -> badge attivo',
+  NC.state === 'active' && badgeEl.attrs['data-state'] === 'active');
+ST.data = { source_slot: '2026-12-19T19:05:00Z' };
+ctx.nowcastClientUpdateState();
+ok('updateState: server allineato al risultato N1 -> stato server (N1 non mostrato)',
+  NC.state === 'server' && badgeEl.textContent === 'Server \u00b7 slot 19:05 UTC' &&
+  badgeEl.attrs['data-state'] === 'server', badgeEl.textContent);
 NC.result = null; NC.job = { jobId: 1, slotMs: SRV + 300000 };
 ctx.nowcastClientUpdateState();
 ok('updateState: job in corso -> computing', NC.state === 'computing' && badgeEl.attrs['data-state'] === 'computing');

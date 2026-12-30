@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.35 (BUILD 298) - F1 intervalli pioggia H-1..H + F2 striscia Nowcast puntuale (mm/h, copertura) + F4 default lead >= adesso.
+// TEST 1.3.2.36 (BUILD 299) - F1 intervalli pioggia H-1..H + F2 striscia Nowcast puntuale (mm/h, copertura) + F4 default lead >= adesso.
 'use strict';
 
 import fs from 'node:fs';
@@ -48,14 +48,15 @@ console.log('A. F2 DECODIFICA PIXEL / GRIGLIA / HTML');
   ok('A1: nowcastStripPixel(lat 45, lon 10) dentro la griglia EPSG:3857 (1183x1272)', p1 && p1.col > 0 && p1.col < 1183 && p1.row > 0 && p1.row < 1272, JSON.stringify(p1));
   ok('A2: fuori griglia -> null (lon -30, lat 20, input non numerico)', ctx.nowcastStripPixel(grid, 20, -30) === null && ctx.nowcastStripPixel(grid, null, 10) === null && ctx.nowcastStripPixel({}, 45, 10) === null);
   const leg = null; // fallback palette del renderer
-  ok('A3: alpha 0 -> 0 (sotto soglia/copertura decide la maschera); rampa alpha: 94->0.5, 235->1.5',
-    ctx.nowcastStripMmhFromRgba(0, 85, 136, 0, leg) === 0 &&
-    Math.abs(ctx.nowcastStripMmhFromRgba(0, 85, 136, 94, leg) - 0.5) < 0.001 &&
-    Math.abs(ctx.nowcastStripMmhFromRgba(0, 85, 136, 235, leg) - 1.5) < 0.001);
-  ok('A4: RGB interpolato (alpha pieno/full-alpha +5): nodo 1 mm/h -> 1.0; meta nodo 1-5 -> 3.0; meta 5-10 -> 7.5',
-    Math.abs(ctx.nowcastStripMmhFromRgba(0, 85, 136, 255, leg) - 1.0) < 0.05 &&
-    Math.abs(ctx.nowcastStripMmhFromRgba(0, 124, 180, 255, leg) - 3.0) < 0.1 &&
-    Math.abs(ctx.nowcastStripMmhFromRgba(68, 192, 231, 255, leg) - 7.5) < 0.1);
+  ok('A3: alpha 0 -> 0 (sotto 0,5 o fuori copertura); fascia 0,5-1 (alpha 165) -> 0,5',
+    ctx.nowcastStripMmhFromRgba(0, 55, 100, 0, leg) === 0 &&
+    Math.abs(ctx.nowcastStripMmhFromRgba(0, 55, 100, 165, leg) - 0.5) < 0.001 &&
+    Math.abs(ctx.nowcastStripMmhFromRgba(0, 85, 136, 165, leg) - 0.5) < 0.001);
+  ok('A4: palette a fasce (alpha 235): nodo 1 -> 1.0; nodo 2 -> 2.0; nodo 5 -> 5.0; nodo 10 -> 10.0',
+    Math.abs(ctx.nowcastStripMmhFromRgba(0, 85, 136, 235, leg) - 1.0) < 0.001 &&
+    Math.abs(ctx.nowcastStripMmhFromRgba(0, 124, 180, 235, leg) - 2.0) < 0.001 &&
+    Math.abs(ctx.nowcastStripMmhFromRgba(0, 163, 224, 235, leg) - 5.0) < 0.001 &&
+    Math.abs(ctx.nowcastStripMmhFromRgba(136, 221, 238, 235, leg) - 10.0) < 0.001);
   const items = [
     { lead: 5, valid: '2026-12-30T08:45:00Z', status: 'ok', mmh: 0.7 },   // 09:45 Roma, passato rispetto a 10:01
     { lead: 10, valid: '2026-12-30T08:50:00Z', status: 'dry', mmh: 0 },  // 09:50 passato
@@ -66,16 +67,29 @@ console.log('A. F2 DECODIFICA PIXEL / GRIGLIA / HTML');
   ];
   const now = Date.parse('2026-12-30T09:01:00Z');
   const idx = ctx.nowcastDefaultLeadIndex(items, now);
-  ok('A5: nowcastDefaultLeadIndex = primo valid >= now (indice 2, +20 min), non +5 gia passato', idx === 2, String(idx));
+  ok('A5: nowcastDefaultLeadIndex = valid piu\' vicino ad adesso (indice 2, +20 min a 4 min), non +5 gia passato', idx === 2, String(idx));
   ok('A6: tutti passati -> ultimo indice; lista vuota -> 0', ctx.nowcastDefaultLeadIndex(items.slice(0, 2), now) === 1 && ctx.nowcastDefaultLeadIndex([], now) === 0);
+  // 1.3.2.36 - orologio a :01 / :10 / :20 con slot 13:15 (lead +5 = osservato 13:15)
+  const slotLeads = [5, 10, 15, 20, 25, 30].map(l => ({ lead: l, valid: new Date(Date.UTC(2026, 11, 30, 13, 15 + l)).toISOString().replace(/\.\d{3}Z$/, 'Z') }));
+  const at = (hh, mm) => ctx.nowcastDefaultLeadIndex(slotLeads, Date.UTC(2026, 11, 30, hh, mm));
+  ok('A6b: slot 13:15, orologio 13:16 (:01) -> +5 (13:20, osservato non deformato)',
+    slotLeads[at(13, 16)].lead === 5, JSON.stringify(slotLeads[at(13, 16)]));
+  ok('A6c: slot 13:15, orologio 13:25 (:10) -> +10 (13:25, adesso)',
+    slotLeads[at(13, 25)].lead === 10, JSON.stringify(slotLeads[at(13, 25)]));
+  ok('A6d: slot 13:15, orologio 13:26 -> +10 (13:25, 1 min fa) NON +15 (13:30, 4 min avanti)',
+    slotLeads[at(13, 26)].lead === 10, JSON.stringify(slotLeads[at(13, 26)]));
+  ok('A6e: slot 13:15, orologio 13:30 (:20) -> +15 (13:30, adesso)',
+    slotLeads[at(13, 30)].lead === 15, JSON.stringify(slotLeads[at(13, 30)]));
+  ok('A6f: slot 13:15, orologio 13:34 -> +20 (13:35, 1 min avanti) e 13:31 -> +15 (13:30)',
+    slotLeads[at(13, 34)].lead === 20 && slotLeads[at(13, 31)].lead === 15);
   const html = ctx.nowcastStripBuildHtml({ items }, now);
   ok('A7: celle nowcast: lead/ora assoluta Europe/Roma, prossimo su +20, passati marcati, 0,7 e 1,2 mm/h',
     /data-lead="5"[\s\S]*?hourly-hh">\+5'/.test(html) && /hourly-nc-time">09:45</.test(html) &&
     /class="hourly-cell hourly-nc is-now" data-lead="20"[\s\S]*?now-tag">prossimo<\/span>[\s\S]*?hourly-nc-time">10:05</.test(html) &&
     /hourly-nc-past[\s\S]*?hourly-nc-val">0,7</.test(html) && /data-lead="20"[\s\S]*?hourly-nc-val">1,2</.test(html), html.slice(0, 300));
-  ok('A8: fuori copertura radar dichiarato (mai 0.0); secco coperto <0,2 mm/h; errore frame n.d.; maschera assente copertura n.d.',
+  ok('A8: fuori copertura radar dichiarato (mai 0.0); secco coperto <0,5 mm/h; errore frame n.d.; maschera assente copertura n.d.',
     /data-lead="25"[\s\S]*?fuori copertura radar/.test(html) && !/data-lead="25"[\s\S]*?0,0/.test(html) &&
-    /data-lead="10"[\s\S]*?&lt;0,2<\/div><div class="hourly-rain">mm\/h/.test(html) &&
+    /data-lead="10"[\s\S]*?&lt;0,5<\/div><div class="hourly-rain">mm\/h/.test(html) &&
     /data-lead="30"[\s\S]*?n\.d\. \(frame non letto\)/.test(html) &&
     /data-lead="35"[\s\S]*?copertura n\.d\./.test(html));
   ok('A9: tooltip dichiara intensita istantanea non cumulo e unita mm/h',
@@ -104,7 +118,7 @@ console.log('\nB. F1 / F2 / F4 WIRING NEL CLIENT');
     /renderHourlyStrip/.test(grabFunction('nowcastApplyFreshData')) &&
     /nowcastStripEnabled\(\)/.test(grabFunction('renderHourlyStrip')) &&
     /activeProductId === 'nowcast'/.test(grabFunction('nowcastStripEnabled')));
-  ok('B5: F4 default lead = primo valid >= adesso in buildNowcastTimeline, nowcastTimelineActivate e nowcastShow',
+  ok('B5: default lead = valid piu\' vicino ad adesso in buildNowcastTimeline, nowcastTimelineActivate e nowcastShow',
     /nowcastDefaultLeadIndex\(syncTimeline, Date\.now\(\)\)/.test(grabFunction('buildNowcastTimeline')) &&
     /applySyncFrame\(syncIndex\)/.test(grabFunction('nowcastTimelineActivate')) &&
     /nowcastDefaultLeadIndex\(leads, Date\.now\(\)\)/.test(grabFunction('nowcastShow')));

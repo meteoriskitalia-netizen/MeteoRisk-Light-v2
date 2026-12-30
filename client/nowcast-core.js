@@ -14,9 +14,19 @@
  *   6. smoother del moto sigma 8 km sulla maschera di pioggia (pioggia =
  *      dominio & latest >= 0.05 mm/h): gaussiana normalizzata, box-blur a 3
  *      passate equivalente (O(1)/px) di default
- *   7. trasporto semi-Lagrangiano del campo `latest`, 1 passo = 5 min,
- *      uscite ai lead richiesti (default 5..60 ogni 5; max 90 opzionale)
+ *   7. TRASPORTO (1.3.2.36, allineato al server nowcast_field.py):
+ *      - UN solo warp CUBICO (Catmull-Rom) per lead sullo spostamento TOTALE
+ *        (u * lead/5), non piu' lead/5 warp bilineari cumulativi (che
+ *        diffondevano: blob +75% a +15, HF -30%, massa +66%);
+ *      - mass cap della sola crescita (somma dopo <= somma osservato);
+ *      - ripristino HF: unsharp deterministico sigma 4 px, livello 0.70,
+ *        crescita 0.20/90min, lambda risolto in forma chiusa sul target di
+ *        varianza alto-pass dell'osservato (stessi parametri del server);
+ *      - il lead +5 e' l'osservato esatto (nessun warp, nessun HF).
  *   8. N2 opzionale: post-smoothing 3 km + guadagno 1.1
+ *
+ * Colore: palette A FASCE 0,5/1/2/5/10/20/50/100 mm/h; sotto 0,5 trasparente,
+ * alpha 165 in 0,5-1, 235 da 1 mm/h (stessa _rgba del server).
  *
  * Solo Float32Array/Uint8Array; nessuna dipendenza esterna.
  */
@@ -36,22 +46,29 @@
   var PAIR_DT_BAND_S = [240.0, 360.0];
   var MOTION_REF_S = 300.0;
   var DEFAULT_LEADS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
-  // Rampa alpha del nowcast di produzione (nowcast_field._rgba): 0 a 0.15,
-  // 40% a 0.5, piena a 1.5, max 235/255. Alpha 0 dove valore <= 0 o non valido.
-  var ALPHA_FLOOR_MMH = 0.15;
-  var ALPHA_MID_MMH = 0.5;
-  var ALPHA_MID_FRACTION = 0.40;
-  var ALPHA_FULL_MMH = 1.5;
-  var ALPHA_MAX = 235;
-  // Stessi RGB di DPC_SRI_STOPS del client (e PALETTE di nowcast_field).
-  var DPC_SRI_STOPS = [
+  // Palette A FASCE del nowcast (1.3.2.36, stessa PALETTE di nowcast_field.py):
+  // nodi 0,5/1/2/5/10/20/50/100 mm/h; 0,5 e 2 sono gradazioni coerenti della
+  // rampa DPC_SRI_STOPS (1 -> (0,85,136), 5 -> (0,163,224)).
+  var PALETTE = [
+    [0.5, [0, 55, 100]],
     [1, [0, 85, 136]],
+    [2, [0, 124, 180]],
     [5, [0, 163, 224]],
     [10, [136, 221, 238]],
     [20, [255, 238, 0]],
     [50, [255, 170, 0]],
     [100, [193, 0, 0]]
   ];
+  // Alpha a fasce (stessa _rgba del server): 0 sotto 0,5; 165/235 in 0,5-1;
+  // 235 (pieno) da 1 mm/h in su. Niente rampa 0,15-0,5.
+  var ALPHA_FLOOR_MMH = 0.5;
+  var ALPHA_LOW_MMH = 1.0;
+  var ALPHA_LOW_ALPHA = 165;
+  var ALPHA_MAX = 235;
+  // Ripristino HF (stessi parametri del server nowcast_field.py).
+  var HF_RESTORE_SIGMA_PX = 4.0;
+  var HF_RESTORE_LEVEL = 0.70;
+  var HF_RESTORE_GROWTH_PER_90MIN = 0.20;
 
   var now = (typeof performance !== 'undefined' && performance && performance.now)
     ? function () { return performance.now(); }
@@ -625,6 +642,291 @@
   }
 
   // ------------------------------------------------------------------
+  // 1.3.2.36 - trasporto a WARP UNICO CUBICO + mass cap + ripristino HF
+  // (stessi parametri del server nowcast_field.py: transport_mode single,
+  // order 3, hf sigma 4 px, level 0.70, growth 0.20/90min, primo lead
+  // osservato). Sostituisce i lead/5 warp bilineari cumulativi.
+  // ------------------------------------------------------------------
+  // Catmull-Rom (Keys a=-0.5): peso del tap a distanza |t| in [0, 2].
+  function cubicWeight(t) {
+    t = t < 0 ? -t : t;
+    if (t <= 1) return (1.5 * t - 2.5) * t * t + 1;
+    if (t < 2) return ((-0.5 * t + 2.5) * t - 4) * t + 2;
+    return 0;
+  }
+
+  // Un warp cubico: out[r,c] = src(r - v[r,c], c - u[r,c]) se dentro griglia
+  // e dominio, altrimenti 0; valori negativi (lobi del cubico) -> 0.
+  function warpCubic(src, u, v, domainU8, h, w) {
+    var out = new Float32Array(h * w);
+    var h1 = h - 1, w1 = w - 1;
+    for (var r = 0; r < h; r++) {
+      var base = r * w;
+      for (var c = 0; c < w; c++) {
+        var i = base + c;
+        if (!domainU8[i]) continue;
+        var rr = r - v[i], cc = c - u[i];
+        if (rr < 0 || rr > h1 || cc < 0 || cc > w1) continue;
+        var r0 = Math.floor(rr), c0 = Math.floor(cc);
+        var fr = rr - r0, fc = cc - c0;
+        var wr0 = cubicWeight(fr + 1), wr1 = cubicWeight(fr);
+        var wr2 = cubicWeight(1 - fr), wr3 = cubicWeight(2 - fr);
+        var wc0 = cubicWeight(fc + 1), wc1 = cubicWeight(fc);
+        var wc2 = cubicWeight(1 - fc), wc3 = cubicWeight(2 - fc);
+        var acc = 0;
+        for (var dr = -1; dr <= 2; dr++) {
+          var rr2 = r0 + dr;
+          if (rr2 < 0 || rr2 > h1) continue;
+          var rb = rr2 * w;
+          var rw = dr === -1 ? wr0 : (dr === 0 ? wr1 : (dr === 1 ? wr2 : wr3));
+          var line = 0;
+          if (c0 - 1 >= 0 && c0 - 1 <= w1) line += wc0 * src[rb + c0 - 1];
+          if (c0 >= 0 && c0 <= w1) line += wc1 * src[rb + c0];
+          if (c0 + 1 >= 0 && c0 + 1 <= w1) line += wc2 * src[rb + c0 + 1];
+          if (c0 + 2 >= 0 && c0 + 2 <= w1) line += wc3 * src[rb + c0 + 2];
+          acc += rw * line;
+        }
+        out[i] = acc > 0 ? acc : 0;
+      }
+    }
+    return out;
+  }
+
+  // Bounding box (inclusivo) dei valori > 0; null se il campo e' tutto nullo.
+  function nonzeroBBox(field, h, w) {
+    var r0 = h, r1 = -1, c0 = w, c1 = -1;
+    for (var r = 0; r < h; r++) {
+      var base = r * w;
+      for (var c = 0; c < w; c++) {
+        if (field[base + c] > 0) {
+          if (r < r0) r0 = r;
+          if (r > r1) r1 = r;
+          if (c < c0) c0 = c;
+          if (c > c1) c1 = c;
+        }
+      }
+    }
+    if (r1 < 0) return null;
+    return { r0: r0, c0: c0, r1: r1, c1: c1 };
+  }
+
+  function gaussianKernel(sigma, truncate) {
+    var r = Math.floor(truncate * sigma + 0.5);
+    var k = new Float32Array(2 * r + 1);
+    var sum = 0, i;
+    for (i = -r; i <= r; i++) { var v = Math.exp(-(i * i) / (2 * sigma * sigma)); k[i + r] = v; sum += v; }
+    for (i = 0; i < k.length; i++) k[i] /= sum;
+    return { r: r, k: k };
+  }
+
+  // G(src) separabile con zero fuori griglia, calcolata solo sul bbox dei
+  // valori non nulli espanso del raggio del kernel (fuori e' 0 per costruzione).
+  function gaussianBlurZero(src, h, w, sigma, truncate, bbox) {
+    var out = new Float32Array(h * w);
+    if (!bbox) return out;
+    var g = gaussianKernel(sigma, truncate === undefined ? 3.0 : truncate);
+    var r = g.r, k = g.k;
+    var r0 = Math.max(0, bbox.r0 - r), r1 = Math.min(h - 1, bbox.r1 + r);
+    var c0 = Math.max(0, bbox.c0 - r), c1 = Math.min(w - 1, bbox.c1 + r);
+    var rows = r1 - r0 + 1, cols = c1 - c0 + 1;
+    var tmp = new Float32Array(rows * cols);
+    var rr, cc, t, acc, lo, hi;
+    for (rr = r0; rr <= r1; rr++) {
+      var sb = rr * w, tb = (rr - r0) * cols;
+      for (cc = c0; cc <= c1; cc++) {
+        acc = 0;
+        lo = Math.max(-r, -cc); hi = Math.min(r, w - 1 - cc);
+        for (t = lo; t <= hi; t++) acc += src[sb + cc + t] * k[t + r];
+        tmp[tb + cc - c0] = acc;
+      }
+    }
+    for (rr = r0; rr <= r1; rr++) {
+      var ob = rr * w;
+      var vlo = Math.max(-r, r0 - rr), vhi = Math.min(r, r1 - rr);
+      for (cc = c0; cc <= c1; cc++) {
+        acc = 0;
+        var ci = cc - c0;
+        for (t = vlo; t <= vhi; t++) acc += tmp[(rr + t - r0) * cols + ci] * k[t + r];
+        out[ob + cc] = acc;
+      }
+    }
+    return out;
+  }
+
+  // Erosione 4-vicini (bordo = 0), come scipy.ndimage.binary_erosion default.
+  function erodeMask(maskU8, h, w, iters) {
+    var n = h * w;
+    var cur = new Uint8Array(n);
+    cur.set(maskU8);
+    var nxt = new Uint8Array(n);
+    for (var it = 0; it < iters; it++) {
+      for (var r = 0; r < h; r++) {
+        var base = r * w;
+        for (var c = 0; c < w; c++) {
+          var i = base + c;
+          if (!cur[i]) { nxt[i] = 0; continue; }
+          var ok = r > 0 && cur[i - w] && r < h - 1 && cur[i + w] &&
+                   c > 0 && cur[i - 1] && c < w - 1 && cur[i + 1];
+          nxt[i] = ok ? 1 : 0;
+        }
+      }
+      var sw = cur; cur = nxt; nxt = sw;
+    }
+    return cur;
+  }
+
+  // Varianza alto-pass (sigma) sul nucleo dell'eco (erosione 2 px di
+  // dominio & field > RAIN_MIN; fallback senza erosione). Come hf_stats().
+  function hfStats(field, domainU8, h, w, sigma) {
+    var n = h * w;
+    var rain = new Uint8Array(n);
+    var cnt = 0, i;
+    for (i = 0; i < n; i++) {
+      var d = (domainU8[i] && field[i] > RAIN_MIN_MMH) ? 1 : 0;
+      rain[i] = d; cnt += d;
+    }
+    if (cnt < 100) return null;
+    var core = erodeMask(rain, h, w, 2);
+    var cn = 0;
+    for (i = 0; i < n; i++) cn += core[i];
+    if (cn < 100) { core = rain; cn = cnt; }
+    var bbox = nonzeroBBox(field, h, w);
+    if (!bbox) return null;
+    var blur = gaussianBlurZero(field, h, w, sigma, 3.0, bbox);
+    var s = 0, s2 = 0;
+    for (i = 0; i < n; i++) {
+      if (!core[i]) continue;
+      var hp = field[i] - blur[i];
+      s += hp; s2 += hp * hp;
+    }
+    var mean = s / cn;
+    var varr = s2 / cn - mean * mean;
+    return varr > 0 ? varr : 0;
+  }
+
+  // Unsharp deterministico al target di varianza HF dell'analisi (restore_hf
+  // del server). lambda risolto in forma chiusa: con hp = a - G(a) e
+  // hpg = hp - G(hp), la varianza su core di a + lam*hp e' un quadratico in
+  // lam -> nessuna ricerca binaria (stesso risultato, 2 blur invece di 14).
+  function restoreHf(a, refVar, leadMin, domainU8, h, w, opts) {
+    opts = opts || {};
+    var sigma = opts.hfSigmaPx === undefined ? HF_RESTORE_SIGMA_PX : opts.hfSigmaPx;
+    var level = opts.hfLevel === undefined ? HF_RESTORE_LEVEL : opts.hfLevel;
+    var growth = opts.hfGrowth === undefined ? HF_RESTORE_GROWTH_PER_90MIN : opts.hfGrowth;
+    var n = h * w;
+    var info = { applied: false, null_reason: null, lambda: 0, hf_before: null, hf_after: null };
+    if (!(refVar > 0) || !(sigma > 0.01)) {
+      info.null_reason = 'hf_reference_unavailable';
+      return { field: a, info: info };
+    }
+    var target = refVar * level * (1 + growth * leadMin / 90.0);
+    var bbox = nonzeroBBox(a, h, w);
+    if (!bbox) { info.null_reason = 'rain_core_too_small'; return { field: a, info: info }; }
+    var ga = gaussianBlurZero(a, h, w, sigma, 3.0, bbox);
+    var hp = new Float32Array(n);
+    var i;
+    for (i = 0; i < n; i++) hp[i] = domainU8[i] ? (a[i] - ga[i]) : 0;
+    var ghp = gaussianBlurZero(hp, h, w, sigma, 3.0, nonzeroBBox(hp, h, w));
+    var hpg = new Float32Array(n);
+    for (i = 0; i < n; i++) hpg[i] = hp[i] - ghp[i];
+    var rain = new Uint8Array(n);
+    var cnt = 0;
+    for (i = 0; i < n; i++) {
+      var d = (domainU8[i] && a[i] > RAIN_MIN_MMH) ? 1 : 0;
+      rain[i] = d; cnt += d;
+    }
+    var core = erodeMask(rain, h, w, 2);
+    var cn = 0;
+    for (i = 0; i < n; i++) cn += core[i];
+    if (cn < 100) { core = rain; cn = cnt; }
+    if (cn < 100) { info.null_reason = 'rain_core_too_small'; return { field: a, info: info }; }
+    var m1 = 0, m2 = 0, s1 = 0, s12 = 0, s2 = 0;
+    for (i = 0; i < n; i++) {
+      if (!core[i]) continue;
+      var h1 = hp[i], h2 = hpg[i];
+      m1 += h1; m2 += h2; s1 += h1 * h1; s12 += h1 * h2; s2 += h2 * h2;
+    }
+    m1 /= cn; m2 /= cn; s1 /= cn; s12 /= cn; s2 /= cn;
+    var var0 = s1 - m1 * m1;
+    info.hf_before = var0;
+    if (var0 >= target) {
+      info.null_reason = 'already_above_target';
+      info.hf_after = var0;
+      return { field: a, info: info };
+    }
+    var A = s2 - m2 * m2;
+    var B = 2 * (s12 - m1 * m2);
+    var C = var0 - target;
+    var lam;
+    if (A > 1e-12) {
+      var disc = B * B - 4 * A * C;
+      if (disc < 0) disc = 0;
+      lam = (-B + Math.sqrt(disc)) / (2 * A);
+    } else if (B > 1e-12) {
+      lam = -C / B;
+    } else {
+      lam = 8;
+    }
+    if (!(lam > 0)) lam = 0;
+    if (lam > 8) lam = 8;
+    var out = new Float32Array(n);
+    for (i = 0; i < n; i++) {
+      if (!domainU8[i]) { out[i] = 0; continue; }
+      var v = a[i] + lam * hp[i];
+      out[i] = v > 0 ? v : 0;
+    }
+    info.applied = true;
+    info.lambda = lam;
+    info.hf_after = var0 + B * lam + A * lam * lam;
+    return { field: out, info: info };
+  }
+
+  // Lead a spostamento COMPOSTO: un warp cubico per lead su (u,v)*lead/5,
+  // mass cap della sola crescita, ripristino HF; lead +5 = osservato esatto.
+  function advectLeadsSingle(latest, domainU8, u, v, h, w, leads, opts) {
+    opts = opts || {};
+    var out = {};
+    var n = h * w;
+    var leadSet = {};
+    var i, li;
+    for (li = 0; li < leads.length; li++) {
+      var L0 = leads[li] | 0;
+      if (L0 > 0 && L0 % STEP_MIN === 0) leadSet[L0] = true;
+    }
+    var before = 0;
+    for (i = 0; i < n; i++) if (domainU8[i]) before += latest[i];
+    var hfOn = opts.hfRestore !== false;
+    var hfSigma = opts.hfSigmaPx === undefined ? HF_RESTORE_SIGMA_PX : opts.hfSigmaPx;
+    var refHf = hfOn ? hfStats(latest, domainU8, h, w, hfSigma) : null;
+    var firstObs = opts.firstLeadObserved !== false;
+    var tu = new Float32Array(n), tv = new Float32Array(n);
+    for (li = 0; li < leads.length; li++) {
+      var lead = leads[li] | 0;
+      if (!leadSet[lead]) continue;
+      if (firstObs && lead === 5) {
+        var obs = new Float32Array(n);
+        for (i = 0; i < n; i++) obs[i] = domainU8[i] ? latest[i] : 0;
+        out[lead] = obs;
+        continue;
+      }
+      var steps = lead / STEP_MIN;
+      for (i = 0; i < n; i++) { tu[i] = u[i] * steps; tv[i] = v[i] * steps; }
+      var f = warpCubic(latest, tu, tv, domainU8, h, w);
+      var cur = 0;
+      for (i = 0; i < n; i++) cur += f[i];
+      if (cur > before && before > 0) {
+        var sc = before / cur;
+        for (i = 0; i < n; i++) f[i] *= sc;
+      }
+      if (hfOn && refHf !== null && refHf > 0) {
+        f = restoreHf(f, refHf, lead, domainU8, h, w, opts).field;
+      }
+      out[lead] = f;
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------
   // N1 completo
   // fills: null -> persistenza (se persistenceFallback) altrimenti no_motion.
   // opts:
@@ -675,7 +977,9 @@
       for (i = 0; i < n; i++) { uu[i] = sm.u[i] * motionScale; vv[i] = sm.v[i] * motionScale; }
     }
     t0 = now();
-    leadsOut = advectLeads(latest, latestValid, uu, vv, h, w, leadsIn);
+    // 1.3.2.36: warp unico cubico + mass cap + ripristino HF (non piu'
+    // lead/5 warp bilineari cumulativi); +5 = osservato esatto.
+    leadsOut = advectLeadsSingle(latest, latestValid, uu, vv, h, w, leadsIn, opts);
     var postSmoothKm = opts.postSmoothKm || 0;
     var postGain = opts.postGain === undefined ? 1.0 : opts.postGain;
     if (postSmoothKm > 0.01 || postGain !== 1.0) {
@@ -708,52 +1012,33 @@
   }
 
   // ------------------------------------------------------------------
-  // colorazione: palette DPC_SRI_STOPS + rampa alpha (come _rgba produzione)
+  // colorazione: palette A FASCE + alpha a fasce (come _rgba produzione)
   // ------------------------------------------------------------------
-  function lerpStops(stops, v) {
-    var i, n = stops.length;
-    if (v <= stops[0][0]) return stops[0][1];
-    if (v >= stops[n - 1][0]) return stops[n - 1][1];
-    for (i = 1; i < n; i++) {
-      if (v <= stops[i][0]) {
-        var lo = stops[i - 1], hi = stops[i];
-        var span = hi[0] - lo[0];
-        var t = span > 0 ? (v - lo[0]) / span : 0;
-        return [
-          lo[1][0] + (hi[1][0] - lo[1][0]) * t,
-          lo[1][1] + (hi[1][1] - lo[1][1]) * t,
-          lo[1][2] + (hi[1][2] - lo[1][2]) * t
-        ];
-      }
-    }
-    return stops[n - 1][1];
-  }
-
-  // field/valid -> RGBA Uint8ClampedArray (4*w*h). Alpha 0 dove non valido o
-  // valore <= 0; altrimenti rampa 0 @0.15, 40% @0.5, piena @1.5, max 235.
+  // field/valid -> RGBA Uint8ClampedArray (4*w*h). Sotto 0,5 mm/h: alpha 0 e
+  // RGB 0; fascia 0,5-1: colore del nodo 0,5 e alpha 165; da 1 mm/h: colore
+  // del nodo piu' alto <= v (fasce 0,5/1/2/5/10/20/50/100) e alpha 235.
   function colorizeField(field, valid, w, h, opts) {
     opts = opts || {};
-    var stops = opts.stops || DPC_SRI_STOPS;
+    var stops = opts.stops || PALETTE;
     var aFloor = opts.alphaFloor === undefined ? ALPHA_FLOOR_MMH : opts.alphaFloor;
-    var aMid = opts.alphaMid === undefined ? ALPHA_MID_MMH : opts.alphaMid;
-    var aMidF = opts.alphaMidFraction === undefined ? ALPHA_MID_FRACTION : opts.alphaMidFraction;
-    var aFull = opts.alphaFull === undefined ? ALPHA_FULL_MMH : opts.alphaFull;
+    var aLow = opts.alphaLow === undefined ? ALPHA_LOW_MMH : opts.alphaLow;
+    var aLowA = opts.alphaLowAlpha === undefined ? ALPHA_LOW_ALPHA : opts.alphaLowAlpha;
     var aMax = opts.alphaMax === undefined ? ALPHA_MAX : opts.alphaMax;
+    var ns = stops.length;
     var n = w * h;
     var out = new Uint8ClampedArray(n * 4);
     for (var i = 0; i < n; i++) {
       var v = field[i];
-      if (!valid[i] || !(v > 0)) continue;
-      var rgb = lerpStops(stops, v);
-      out[i * 4] = Math.floor(rgb[0] + 0.5);
-      out[i * 4 + 1] = Math.floor(rgb[1] + 0.5);
-      out[i * 4 + 2] = Math.floor(rgb[2] + 0.5);
-      var ramp;
-      if (v <= aFloor) ramp = 0;
-      else if (v <= aMid) ramp = ((v - aFloor) / (aMid - aFloor)) * aMidF;
-      else if (v <= aFull) ramp = aMidF + ((v - aMid) / (aFull - aMid)) * (1 - aMidF);
-      else ramp = 1;
-      out[i * 4 + 3] = Math.floor(ramp * aMax + 0.5);
+      if (!valid[i] || !(v >= aFloor)) continue;
+      var k = 0;
+      for (var j = 1; j < ns; j++) {
+        if (v >= stops[j][0]) k = j; else break;
+      }
+      var rgb = stops[k][1];
+      out[i * 4] = rgb[0];
+      out[i * 4 + 1] = rgb[1];
+      out[i * 4 + 2] = rgb[2];
+      out[i * 4 + 3] = v >= aLow ? aMax : aLowA;
     }
     return out;
   }
@@ -775,19 +1060,21 @@
   }
 
   return {
-    VERSION: '1.0.0',
+    VERSION: '1.1.0',
     RAIN_MIN_MMH: RAIN_MIN_MMH,
     SPEED_CAP_KMH: SPEED_CAP_KMH,
     STEP_S: STEP_S,
     STEP_MIN: STEP_MIN,
     PIXEL_RAIN_MAX: PIXEL_RAIN_MAX,
     DEFAULT_LEADS: DEFAULT_LEADS,
-    DPC_SRI_STOPS: DPC_SRI_STOPS,
+    PALETTE: PALETTE,
     ALPHA_FLOOR_MMH: ALPHA_FLOOR_MMH,
-    ALPHA_MID_MMH: ALPHA_MID_MMH,
-    ALPHA_MID_FRACTION: ALPHA_MID_FRACTION,
-    ALPHA_FULL_MMH: ALPHA_FULL_MMH,
+    ALPHA_LOW_MMH: ALPHA_LOW_MMH,
+    ALPHA_LOW_ALPHA: ALPHA_LOW_ALPHA,
     ALPHA_MAX: ALPHA_MAX,
+    HF_RESTORE_SIGMA_PX: HF_RESTORE_SIGMA_PX,
+    HF_RESTORE_LEVEL: HF_RESTORE_LEVEL,
+    HF_RESTORE_GROWTH_PER_90MIN: HF_RESTORE_GROWTH_PER_90MIN,
     gaussianFilter: gaussianFilter,
     gaussianInto: gaussianInto,
     boxBlurInto: boxBlurInto,
@@ -804,6 +1091,11 @@
     smoothLevel: smoothLevel,
     semiLagrangian: semiLagrangian,
     advectLeads: advectLeads,
+    cubicWeight: cubicWeight,
+    warpCubic: warpCubic,
+    hfStats: hfStats,
+    restoreHf: restoreHf,
+    advectLeadsSingle: advectLeadsSingle,
     nowcastN1: nowcastN1,
     colorizeField: colorizeField,
     fieldStats: fieldStats

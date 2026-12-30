@@ -49,7 +49,7 @@ function loadCjs(file) {
 }
 const Core = loadCjs(corePath);
 const W = loadCjs(workerPath);
-ok('core: VERSION 1.0.0, core invariato', Core.VERSION === '1.0.0');
+ok('core: VERSION 1.1.0 (1.3.2.36: warp unico cubico + HF + palette a fasce)', Core.VERSION === '1.1.0');
 
 // ===========================================================================
 // 1) WORKER: config B_FAST + geometria/origin
@@ -178,15 +178,20 @@ ok('HTML head: preconnect API DPC e S3 canonico + dns-prefetch dualstack',
 ok('HTML: NOWCAST_CLIENT_TILE_ORIGINS = 4 origin S3 equivalenti',
   /var NOWCAST_CLIENT_TILE_ORIGINS = \[[\s\S]*?s3-prod-dpc-radar-webp-cache\.s3\.eu-south-1\.amazonaws\.com[\s\S]*?s3\.eu-south-1\.amazonaws\.com\/s3-prod-dpc-radar-webp-cache[\s\S]*?s3\.dualstack\.eu-south-1\.amazonaws\.com\/s3-prod-dpc-radar-webp-cache[\s\S]*?s3-prod-dpc-radar-webp-cache\.s3\.dualstack\.eu-south-1\.amazonaws\.com[\s\S]*?\];/.test(src) &&
   (src.match(/var NOWCAST_CLIENT_TILE_ORIGINS = \[([\s\S]*?)\];/) || ['', ''])[1].split(',').filter(x => /https:/.test(x)).length === 4);
-ok('HTML: NOWCAST_CLIENT_SKIP_TILES = 4 tile 403 z6 e CONCURRENCY 24',
-  /var NOWCAST_CLIENT_SKIP_TILES = \['32,24', '32,25', '33,25', '35,22'\];/.test(src) &&
+ok('HTML: NOWCAST_CLIENT_SKIP_TILES per zoom (4 tile 403 z6 + 17 z7, chiave z:x,y) e CONCURRENCY 24',
+  /var NOWCAST_CLIENT_SKIP_TILES = \['6:32,24', '6:32,25', '6:33,25', '6:35,22',/.test(src) &&
+  /'7:65,44', '7:70,44', '7:71,44'/.test(src) &&
+  /'7:71,50'\];/.test(src) &&
+  (src.match(/var NOWCAST_CLIENT_SKIP_TILES = \[([\s\S]*?)\];/) || ['', ''])[1].split("'").filter((x, i) => i % 2 === 1).length === 21 &&
   /var NOWCAST_CLIENT_CONCURRENCY = 24;/.test(src));
-ok('HTML: config worker B_FAST 4/3 iter 2 coppie (non piu\' 8/5 3)',
-  /n1: \{ itersQ: 4, itersH: 3, pairs: 2, blurMethod: 'box', smoothKm: 8, capKmh: 110, persistenceFallback: true \}/.test(src) &&
+ok('HTML: config worker B_FAST 4/3 iter 2 coppie + hfRestore/firstLeadObserved + zoom 7 (non piu\' 8/5 3)',
+  /n1: \{ itersQ: 4, itersH: 3, pairs: 2, blurMethod: 'box', smoothKm: 8, capKmh: 110, persistenceFallback: true,/.test(src) &&
+  /hfRestore: true, hfSigmaPx: 4\.0, hfLevel: 0\.70, hfGrowth: 0\.20, firstLeadObserved: true \}/.test(src) &&
+  /zoom: 7,\s*\n\s*downscale: nowcastClientMobile\(\) \? 2 : 1,/.test(src) &&
   !/n1: \{ itersQ: 8, itersH: 5, pairs: 3/.test(src));
 ok('HTML: worker config passa tileBaseUrls, skipTiles, concurrency 24',
   /tileBaseUrls: NOWCAST_CLIENT_TILE_ORIGINS\.slice\(\),\s*\n\s*skipTiles: NOWCAST_CLIENT_SKIP_TILES\.slice\(\),\s*\n\s*concurrency: NOWCAST_CLIENT_CONCURRENCY,/.test(src));
-ok('HTML: nowcastClientPreconnect chiamato in nowcastProductOn e Refresh; preload N1 lazy in nowcastProductOn (non piu\' in nowcastBoot, 1.3.2.35)',
+ok('HTML: nowcastClientPreconnect chiamato in nowcastProductOn e Refresh; preload N1 lazy in nowcastProductOn (non piu\' in nowcastBoot, 1.3.2.36)',
   /function nowcastProductOn\(\) \{[\s\S]*?nowcastClientPreconnect\(\)[\s\S]*?nowcastClientPreloadAssets\(\)[\s\S]*?nowcastLoad/.test(src) &&
   /function nowcastClientRefresh\(force\) \{[\s\S]*?nowcastClientPreconnect\(\)[\s\S]*?nowcastClientEnsureWorker\(\)[\s\S]*?nowcastClientFetchLatestSlot/.test(src) &&
   !/function nowcastBoot\(\) \{\s*\n\s*if \(typeof nowcastClientPreloadAssets === 'function'\) nowcastClientPreloadAssets\(\);/.test(src));
@@ -194,12 +199,12 @@ ok('HTML: nowcastClientPreloadAssets preload as=script di worker e core con ?v=A
   /function nowcastClientPreloadAssets\(\) \{[\s\S]*?var urls = \[NOWCAST_CLIENT_WORKER_URL \+ v, 'client\/nowcast-core\.js' \+ v\];[\s\S]*?l\.rel = 'preload'; l\.as = 'script'; l\.href = urls\[i\];/.test(src));
 ok('HTML: nowcastClientPreconnect crea link preconnect crossorigin per i 4 origin + API',
   /function nowcastClientPreconnect\(\) \{[\s\S]*?NOWCAST_CLIENT_TILE_ORIGINS\.concat\(\[NOWCAST_CLIENT_SLOT_API\]\)[\s\S]*?l\.rel = 'preconnect'; l\.href = origin; l\.crossOrigin = 'anonymous';/.test(src));
-ok('HTML: fallback silenzioso, timeout 30 s e badge invariati (1.3.2.35: soglie coperte da nowcastClientCoverageCheck)',
+ok('HTML: fallback silenzioso, timeout 30 s e badge invariati (1.3.2.36: soglie coperte da nowcastClientCoverageCheck)',
   /var NOWCAST_CLIENT_TIMEOUT_MS = 30000;/.test(src) &&
   /txt = 'Server \(fallback\)';/.test(src) &&
   /NOWCAST_CLIENT_MIN_FRAMES = 4;/.test(src) && /NOWCAST_CLIENT_MAX_SKIPPED_FRAMES = 1;/.test(src) &&
   /NOWCAST_CLIENT_MAX_OLD_TILE_ERRORS = 2;/.test(src) && /function nowcastClientCoverageCheck\(meta, slotMs\)/.test(src));
-// 1.3.2.34 - B3: i lead client 35..60 sono ri-ancorati allo slot client, non cambiano worker/core
+// 1.3.2.35 - B3: i lead client 35..60 sono ri-ancorati allo slot client, non cambiano worker/core
 ok('HTML: nowcastClientLeads marca i lead >30 ri-ancorati (ancora slot client / server)',
   /function nowcastClientLeads\(baseLeads\) \{[\s\S]*?reanchored: lead > win,[\s\S]*?anchored_at: lead > win \? \(res\.slotIso \|\| nowcastClientSlotIso\(L\)\) : null/.test(src) &&
   /serverLead: b\.lead, reanchored: true,\s*\n\s*anchored_at: srvIso \|\| nowcastClientSlotIso\(L\)/.test(src));

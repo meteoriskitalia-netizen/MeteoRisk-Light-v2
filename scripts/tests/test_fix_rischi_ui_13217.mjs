@@ -536,11 +536,11 @@ function badgeOf(res, id) { return ((res && res.badges) || []).find((b) => b.id 
 // G. VERSIONE / RELEASE
 // ===========================================================================
 {
-  ok('G1: versione 1.3.2.35 BUILD 298 (APP_FILE, APP_VERSION, VERSION head)',
-    APP_VER === '1.3.2.35' && APP_FILE === 'mri-light-1.3.2.35.html' && src.includes("const APP_VERSION = '1.3.2.35';") &&
-    /^VERSION=1\.3\.2\.35\nBUILD=298\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.35\.html\n/.test(versionSrc));
-  ok('G2: sw.js CACHE_NAME = mri-1.3.2.35 e nessun mri-light-1.3.2.34.html residuo nel build',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.35';") && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.34.html')));
+  ok('G1: versione 1.3.2.36 BUILD 299 (APP_FILE, APP_VERSION, VERSION head)',
+    APP_VER === '1.3.2.36' && APP_FILE === 'mri-light-1.3.2.36.html' && src.includes("const APP_VERSION = '1.3.2.36';") &&
+    /^VERSION=1\.3\.2\.36\nBUILD=299\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.36\.html\n/.test(versionSrc));
+  ok('G2: sw.js CACHE_NAME = mri-1.3.2.36 e nessun mri-light-1.3.2.35.html residuo nel build',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.36';") && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.35.html')));
   ok('G3: changelog 1.3.2.17 presente con i punti A-F',
     /\{ version: '1\.3\.2\.17', date: '2026-12-29', changes: \[/.test(src) &&
     /NEVE POSSIBILE CON QUOTA/.test(src) && /GHIACCIO SU STRADA/.test(src) && /Centraline/.test(src) &&

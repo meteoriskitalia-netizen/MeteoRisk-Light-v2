@@ -97,3 +97,38 @@ sotto 1).
 - Il confronto con l'osservato usa la stessa rampa alpha sul campo SRI; il
   client radar osservato ha una sua resa, quindi il confronto è
   like-for-like sulla geometria, non sui colori del client.
+
+## 7. Aggiornamento 1.3.2.36 (2026-12-30) — palette/alpha A FASCE, full_alpha
+
+`scripts/radar_engine/nowcast_field.py` (e `client/nowcast-core.js`):
+
+```
+PALETTE = (0.5 -> (0,55,100), 1 -> (0,85,136), 2 -> (0,124,180),
+           5 -> (0,163,224), 10 -> (136,221,238), 20 -> (255,238,0),
+           50 -> (255,170,0), 100 -> (193,0,0))   # fasce DISCRETE
+alpha = 0                 per v < 0,5 mm/h (RGB 0: non mostrato)
+alpha = 165/235 (70%)     per 0,5 <= v < 1 mm/h
+alpha = 235               per v >= 1 mm/h
+```
+
+- **Perché**: con la rampa continua 0,15..1,5 il 51-60% dei pixel bagnati
+  stava in 0,15-0,5 mm/h (alpha 10-94/255, RGB piatto (0,85,136)): un velo
+  bluastro senza contorni. Il lead +5 con `full_alpha` rendeva opachi TUTTI
+  i pixel >0 (28.898 px contro 4.424 km² >=0,5): macchia solida.
+- **Cosa cambia**: soglia di disegno 0,5 mm/h; fasce leggibili a
+  0,5/1/2/5/10/20/50/100 mm/h (0,5 e 2 sono gradazioni coerenti della rampa
+  DPC_SRI_STOPS: 1 e 5/10/20/50/100 restano gli RGB esistenti); alpha pieno
+  da 1 mm/h. `write_webp(full_alpha=True)` (lead +5) usa la STESSA rampa a
+  fasce, azzera RGB/alpha sotto 0,5 e salva lossless.
+- **Non tocca il campo**: `_rgba` legge soltanto; trasporto, deformazione e
+  verifica restano invariati. La legenda (`legend` nel payload) e la
+  decodifica della striscia nowcast (`nowcastStripMmhFromRgba`: alpha < 200
+  -> 0,5; altrimenti soglia inferiore della fascia) sono allineate.
+- **Stessa scena 13:15 (A/B)**: il lead +5 del nuovo N1 = osservato esatto;
+  il +15 ha HF(σ4) 0,304 contro 0,301 del server sugli stessi 6 frame,
+  max 2,80 vs 2,83, massa 2.298 vs 2.426, px>=0,5 1.863 vs 1.682; il
+  vecchio client aveva 93,7% dei pixel visibili con alpha < 200 (velo).
+  La crescita dell'area blob a +15 (562 -> 1.150 px) e' in gran parte
+  meteorologica (il server sugli stessi frame da' 773 px e l'osservato 13:30
+  e' 341 px: la cella si e' indebolita); il moto del client non e'
+  regolarizzato come quello del server (non toccato in questa release).

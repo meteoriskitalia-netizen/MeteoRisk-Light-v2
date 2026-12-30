@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.35 (BUILD 298) - MOBILE P0/P1 + G1/G2/G9 + INDICI ONESTI + FASE NEVE.
+// TEST 1.3.2.36 (BUILD 299) - MOBILE P0/P1 + G1/G2/G9 + INDICI ONESTI + FASE NEVE.
 'use strict';
 
 import fs from 'node:fs';
@@ -40,21 +40,21 @@ function grabBlock(begin, end) {
 }
 
 // ------------------------------------------------------------------ A. RELEASE
-console.log('A. RELEASE 1.3.2.35 (BUILD 298)');
+console.log('A. RELEASE 1.3.2.36 (BUILD 299)');
 {
   const APP_VER = appVersion();
-  ok('A1: versione attiva 1.3.2.35 BUILD 298 (APP_VERSION, APP_FILE, VERSION head, changelog)',
-    APP_VER === '1.3.2.35' && appHtmlName() === 'mri-light-1.3.2.35.html' &&
-    src.includes("const APP_VERSION = '1.3.2.35';") &&
-    /^VERSION=1\.3\.2\.35\nBUILD=298\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.35\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.35\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=298\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.35 BUILD=298/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.35', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.35, BUILD 298\): METEORISK SCIENTIFIC DIAGNOSTICS/.test(src));
-  ok('A2: sw.js CACHE_NAME mri-1.3.2.35; html 1.3.2.35 presente, 1.3.2.34 rimosso; storico 1.3.2.34 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.35';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.34';") &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.35.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.34.html')) &&
-    /VERSION=1\.3\.2\.34\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=297/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.34', date: '2026-12-30', changes: \[/.test(src));
+  ok('A1: versione attiva 1.3.2.36 BUILD 299 (APP_VERSION, APP_FILE, VERSION head, changelog)',
+    APP_VER === '1.3.2.36' && appHtmlName() === 'mri-light-1.3.2.36.html' &&
+    src.includes("const APP_VERSION = '1.3.2.36';") &&
+    /^VERSION=1\.3\.2\.36\nBUILD=299\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.36\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.36\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=299\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.36 BUILD=299/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.36', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.36, BUILD 299\): RESA DEL NOWCAST ALLINEATA AL SERVER E SORGENTE SERVER-FIRST/.test(src));
+  ok('A2: sw.js CACHE_NAME mri-1.3.2.36; html 1.3.2.36 presente, 1.3.2.35 rimosso; storico 1.3.2.35 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.36';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.35';") &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.36.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.35.html')) &&
+    /VERSION=1\.3\.2\.35\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=298/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.35', date: '2026-12-30', changes: \[/.test(src));
   ok('A3: html LF, nessun BOM; mare/simple LF', !src.includes('\r') && !src.startsWith('\ufeff') && !mare.includes('\r') && !simple.includes('\r'));
 }
 

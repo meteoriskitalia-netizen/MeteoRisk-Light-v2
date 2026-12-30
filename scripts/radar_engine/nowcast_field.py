@@ -299,34 +299,36 @@ VERIFICATION_FILE = "nowcast_verification.json"
 # ricalcolare nulla: un file assente -> null con motivo, niente numeri inventati.
 RELIABILITY_FILE = "nowcast_reliability.json"
 
-# Legenda (mm/h -> colore) ad ALTO CONTRASTO su fondo scuro (2026-11-26).
-# La vecchia rampa Universal Blue partiva da un blu notte con alpha pieno
-# gia' a 0,2 mm/h: su fondo scuro era quasi nero e l'intensita' illeggibile.
-# Ora la soglia di disegno e' 0,5 mm/h (sotto: trasparente), l'alpha arriva
-# al massimo a 2 mm/h e i nodi sono ciano -> azzurro -> verde -> giallo ->
-# arancio -> rosso -> magenta. La lista va nel JSON (`legend`) e il client
-# la usa per la rampa, cosi' previsto e osservato restano confrontabili.
-# STESSA RAMPA DEL RADAR DPC (DPC_SRI_STOPS): il +5 deve essere
-# indistinguibile dall'osservato, non solo "avere gli stessi mm/h".
+# Legenda (mm/h -> colore) A FASCE (1.3.2.36, 2026-12-30).
+# PERCHE': con la rampa continua 0,15..1,5 il 51-60% dei pixel bagnati stava
+# in 0,15-0,5 mm/h (alpha 10-94/255, RGB piatto (0,85,136)): un velo
+# bluastro senza contorni; il +5 full-alpha rendeva opachi TUTTI i pixel
+# >0 (28.898 px contro 4.424 km2 >=0,5). Ora:
+#   - soglia di disegno 0,5 mm/h: sotto -> trasparente (alpha 0, RGB 0);
+#   - fasce DISCRETE (colore costante in [soglia_i, soglia_{i+1})) leggibili
+#     a 0,5 / 1 / 2 / 5 / 10 / 20 / 50 / 100 mm/h;
+#   - alpha 165/235 (70%) nella fascia 0,5-1 mm/h, PIENO (235/255) da 1 mm/h;
+#   - 0,5 e 2 mm/h sono gradazioni coerenti della rampa DPC_SRI_STOPS
+#     (1 -> (0,85,136), 5 -> (0,163,224)): 0,5 piu' scuro, 2 intermedio.
+# La lista va nel JSON (`legend`) e il client la usa per legenda e
+# decodifica: previsto e osservato restano confrontabili.
 PALETTE = (
+    (0.5, (0, 55, 100)),
     (1.0, (0, 85, 136)),
+    (2.0, (0, 124, 180)),
     (5.0, (0, 163, 224)),
     (10.0, (136, 221, 238)),
     (20.0, (255, 238, 0)),
     (50.0, (255, 170, 0)),
     (100.0, (193, 0, 0)),
 )
-# ALPHA GRADUALE (2026-11-27): con 0 sotto 0,5 e pieno a 2,0 l'unica parte
-# visibile di un'area tutta debole (0,3-1,5 mm/h) era l'anello di
-# transizione: filamenti/graffi. Misurato sul run 01:45Z: il 34,0% dei
-# pixel bagnati del +30 sta in 0,5-2 mm/h e solo il 44% dei bagnati era
-# visibile. Ora: 0 a 0,15, 40% a 0,5, 100% a 1,5. La MASCHERA del dato non
-# cambia: l'alpha e' zero solo dove il valore e' 0 (o fuori dominio) e non
-# viene colorato nessun pixel asciutto.
-ALPHA_FLOOR_MMH = 0.15          # sotto: trasparente
-ALPHA_MID_MMH = 0.5             # a 0,5 l'alpha e' del 40%
-ALPHA_MID_FRACTION = 0.40
-ALPHA_FULL_MMH = 1.5            # da qui in su alpha pieno (235/255)
+# ALPHA A FASCE (1.3.2.36): 0 sotto 0,5; 165/235 (70%) in 0,5-1; 235 da 1.
+# La MASCHERA del dato non cambia: l'alpha e' zero solo dove il valore e'
+# sotto 0,5 (o fuori dominio) e non viene colorato nessun pixel asciutto.
+ALPHA_FLOOR_MMH = 0.5           # sotto: trasparente
+ALPHA_LOW_MMH = 1.0             # da qui in su alpha pieno (235/255)
+ALPHA_LOW_ALPHA = 165           # alpha della fascia 0,5-1 mm/h (70% di 235)
+ALPHA_FULL_MMH = 1.0            # alias storico: alpha pieno da 1 mm/h
 ALPHA_MAX = 235
 
 # Soglie di valutazione (CSI/POD/FAR) e regola di decisione dichiarata.
@@ -932,37 +934,28 @@ def reproject_to_grid(field, valid, rd, grid, resampling="bilinear",
 
 
 def _rgba(field):
-    """mm/h -> RGBA con alpha GRADUALE (0 a 0,15, 40% a 0,5, 100% a 1,5).
+    """mm/h -> RGBA A FASCE (1.3.2.36): soglia 0,5, alpha 165 in 0,5-1, 235 da 1.
 
-    La maschera del dato non viene toccata: l'alpha e' zero solo dove il
-    valore e' <= 0 (o non finito / fuori dominio). Sopra 0,15 mm/h l'eco
-    debole e' visibile come area tenue invece che come contorno.
+    Colore = nodo PALETTE piu' alto con soglia <= valore (fasce discrete:
+    0,5 / 1 / 2 / 5 / 10 / 20 / 50 / 100 mm/h). Sotto 0,5 mm/h il pixel e'
+    trasparente (RGB 0, alpha 0): niente velo 0,15-0,5. La maschera del dato
+    non viene toccata: `_rgba` legge soltanto e non colora pixel asciutti.
     """
     v = np.asarray(field, dtype=np.float32)
     shape = v.shape
     vv = np.where(np.isfinite(v), v, 0.0)
     out = np.zeros((shape[0], shape[1], 4), dtype=np.uint8)
     nodes = np.array([p[0] for p in PALETTE], dtype=np.float32)
-    cols = np.array([p[1] for p in PALETTE], dtype=np.float32)
+    cols = np.array([p[1] for p in PALETTE], dtype=np.uint8)
+    wet = np.isfinite(v) & (vv >= ALPHA_FLOOR_MMH)
+    # fascia i = nodo con soglia piu' alta <= v (searchsorted right - 1)
+    idx = np.searchsorted(nodes, vv, side="right") - 1
+    idx = np.clip(idx, 0, len(PALETTE) - 1)
     for ch in range(3):
-        # ROUND HALF UP: il client usa Math.round (104.5 -> 105). Il troncamento
-        # di astype(uint8) dava 104 a 2 mm/h, cioe' 1/255 di differenza su un
-        # punto medio esatto fra due stop.
-        out[:, :, ch] = np.clip(np.floor(
-            np.interp(vv, nodes, cols[:, ch]) + 0.5), 0, 255).astype(np.uint8)
-    # rampa a DUE tratti: floor..mid -> 0..mid_fraction; mid..full -> ..1
-    ramp = np.zeros_like(vv)
-    lo = (vv > ALPHA_FLOOR_MMH) & (vv <= ALPHA_MID_MMH)
-    hi = (vv > ALPHA_MID_MMH) & (vv <= ALPHA_FULL_MMH)
-    ramp[lo] = ((vv[lo] - ALPHA_FLOOR_MMH) /
-                (ALPHA_MID_MMH - ALPHA_FLOOR_MMH)) * ALPHA_MID_FRACTION
-    ramp[hi] = ALPHA_MID_FRACTION + ((vv[hi] - ALPHA_MID_MMH) /
-                                     (ALPHA_FULL_MMH - ALPHA_MID_MMH)) * (
-        1.0 - ALPHA_MID_FRACTION)
-    ramp[vv > ALPHA_FULL_MMH] = 1.0
-    alpha = (ramp * ALPHA_MAX).astype(np.uint8)
-    alpha[~np.isfinite(v)] = 0
-    alpha[vv <= 0.0] = 0
+        out[:, :, ch] = np.where(wet, cols[idx, ch], 0).astype(np.uint8)
+    alpha = np.zeros(shape, dtype=np.uint8)
+    alpha[wet] = ALPHA_LOW_ALPHA
+    alpha[wet & (vv >= ALPHA_LOW_MMH)] = ALPHA_MAX
     out[:, :, 3] = alpha
     return out
 
@@ -1314,7 +1307,15 @@ def _tint_snow(rgba, field, t2m, threshold_c):
 
 def write_webp(path, field, quality=WEBP_QUALITY, t2m=None,
                snow_threshold_c=None, full_alpha=False):
-    """Scrive il campo come WebP RGBA. Ritorna i byte scritti."""
+    """Scrive il campo come WebP RGBA. Ritorna i byte scritti.
+
+    1.3.2.36: `full_alpha=True` (lead +5, osservato) NON rende piu' opachi
+    tutti i pixel >0: usa la STESSA rampa a fasce delle altre immagini
+    (trasparente sotto 0,5; alpha 165 in 0,5-1; 235 da 1), azzera RGB e
+    alpha dove il valore e' < 0,5 mm/h (niente alone nei preview che
+    ignorano l'alpha) e salva lossless. Prima: 28.898 px opachi (0,85,136)
+    contro 4.424 km2 >=0,5 -> macchia solida.
+    """
     try:
         from PIL import Image
     except ImportError as exc:      # dichiarato, non silenzioso
@@ -1322,12 +1323,10 @@ def write_webp(path, field, quality=WEBP_QUALITY, t2m=None,
     rgba = _rgba(field)
     if full_alpha:
         f = np.asarray(field, np.float32)
-        wet = np.isfinite(f) & (f > 0.0)
-        # RGB e alpha a zero sui pixel asciutti: non basta l'alpha, perche'
-        # alcuni viewer/preview ignorano il canale alpha e mostrano il RGB
-        # ciano del nodo 1 mm/h.
+        wet = np.isfinite(f) & (f >= ALPHA_FLOOR_MMH)
+        # RGB e alpha a zero sotto la soglia di disegno: non basta l'alpha,
+        # perche' alcuni viewer/preview ignorano il canale alpha.
         rgba[~wet] = 0
-        rgba[wet, 3] = 255
     snow_px = mixed_px = 0
     if t2m is not None and snow_threshold_c is not None:
         rgba, snow_px, mixed_px = _tint_snow(
