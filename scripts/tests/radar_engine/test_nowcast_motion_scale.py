@@ -147,7 +147,7 @@ def test_payload_declares_sm20_and_lead_limit(tmp_path):
     # fino a +60, peso > 0 fino a +75.
     assert payload["motion_scale_blend_leads"] == [60.0, 80.0]
     assert payload["motion_scale_blend"] == "linear_sm20_to_dense"
-    # 1.3.2.38: il prodotto si ferma a +60 -> tutti i 12 lead usano sm20
+    # 1.3.2.39: il prodotto si ferma a +60 -> tutti i 12 lead usano sm20
     assert payload["motion_scale_leads"] == list(range(5, 65, 5))
     assert payload["motion_scale_info"]["regularization"]["sigma_km"] == 35.0
     assert payload["motion_scale_info"]["applied"] is True
@@ -165,7 +165,7 @@ def test_over_60_is_identical_to_dense_off(tmp_path):
     cfg_on = _config(tmp_path)
     cfg_on["nowcast_motion_scale"] = "sm20"
     # test interno del blend oltre +60: lista esplicita e troncamento off
-    # (in produzione il prodotto si ferma a +60, 1.3.2.38).
+    # (in produzione il prodotto si ferma a +60, 1.3.2.39).
     cfg_on["nowcast_leads_min"] = list(range(5, 91, 5))
     cfg_on["nowcast_truncation"] = {"enabled": False}
     p_on, n_on, _b, _r = _run(tmp_path, cfg_on)

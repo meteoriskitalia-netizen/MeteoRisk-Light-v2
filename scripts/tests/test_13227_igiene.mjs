@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.39 (BUILD 302) - PACCHETTO IGIENE UI/CONSOLE DALL'AUDIT.
+// TEST 1.3.2.40 (BUILD 303) - PACCHETTO IGIENE UI/CONSOLE DALL'AUDIT.
 //
 // COSA COPRE:
 //   A) statico: banner #stale-banner in flusso sopra .map-card + CSS ambra/rosso,
@@ -13,7 +13,7 @@
 //      solo-nowcast fermo -> ambra; timestamp assenti -> nessun errore);
 //   C) VM: nowcastSlotLabel/UpdateSlot (lo slot server resta primario, N1 accanto;
 //      eta' in h/min e "dati fermi" ambra/rosso, mai "1923 min fa");
-//   D) release attiva 1.3.2.39 BUILD 302 (VERSION, sw.js, changelog, file html).
+//   D) release attiva 1.3.2.40 BUILD 303 (VERSION, sw.js, changelog, file html).
 'use strict';
 
 import fs from 'node:fs';
@@ -52,8 +52,8 @@ console.log('A. STATICO UI / HELP / DPC / FOOTER / CALETTA');
     /if \(badge\) badge\.textContent = 'v' \+ APP_VERSION;/.test(badgeBlock) &&
     /document\.title = 'MeteoRisk Italia [^']* v' \+ APP_VERSION \+ ' - Educational \/ Public Edition';/.test(badgeBlock) &&
     !badgeBlock.includes(oldSplit) && !/parts\[0\]/.test(badgeBlock) &&
-    /<title>MeteoRisk Italia [^<]* v1\.3\.2\.39 - Educational \/ Public Edition<\/title>/.test(src) &&
-    /id="app-version-badge"[^>]*>v1\.3\.2\.39<\/span>/.test(src));
+    /<title>MeteoRisk Italia [^<]* v1\.3\.2\.40 - Educational \/ Public Edition<\/title>/.test(src) &&
+    /id="app-version-badge"[^>]*>v1\.3\.2\.40<\/span>/.test(src));
 }
 
 // A2 banner in flusso sopra .map-card
@@ -334,23 +334,23 @@ console.log('\nC. VM - #nowcast-slot (server primario, N1 accanto, eta h/min)');
 }
 
 // ------------------------------------------------------------------ D. RELEASE
-console.log('\nD. RELEASE ATTIVA 1.3.2.39 (BUILD 302)');
+console.log('\nD. RELEASE ATTIVA 1.3.2.40 (BUILD 303)');
 {
   const APP_VER = appVersion();
-  ok('D1: versione attiva 1.3.2.39 BUILD 302 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog); 1.3.2.38 storico ancora presente',
-    APP_VER === '1.3.2.39' && appHtmlName() === 'mri-light-1.3.2.39.html' &&
-    src.includes("const APP_VERSION = '1.3.2.39';") &&
-    /^VERSION=1\.3\.2\.39\nBUILD=302\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.39\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.39\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=302\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.39 BUILD=302/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.39', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.39, BUILD 302\): PIOGGE PREVISTE - NCEP GFS 0\.013 CON QUOTA NEVE/.test(src) &&
-    /CLIENT \(1\.3\.2\.38, BUILD 301\): MIGRAZIONE E MOBILE P0\/P1/.test(src) === false && /CLIENT \(1\.3\.2\.38, BUILD 301\): NOWCAST FINO A \+60 MINUTI E NCEP GFS 0\.013/.test(src));
-  ok('D2: sw.js CACHE_NAME = mri-1.3.2.39; html 1.3.2.39 presente, 1.3.2.38 rimosso; storico 1.3.2.38 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.39';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.38';") &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.39.html')) &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.38.html')) &&
-    /VERSION=1\.3\.2\.38\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=301/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.38', date: '2026-12-30', changes: \[/.test(src));
+  ok('D1: versione attiva 1.3.2.40 BUILD 303 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog); 1.3.2.39 storico ancora presente',
+    APP_VER === '1.3.2.40' && appHtmlName() === 'mri-light-1.3.2.40.html' &&
+    src.includes("const APP_VERSION = '1.3.2.40';") &&
+    /^VERSION=1\.3\.2\.40\nBUILD=303\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.40\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.40\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=303\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.40 BUILD=303/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.40', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.40, BUILD 303\): CHIUSURA DEI 4 FINDING CLIENT APERTI/.test(src) &&
+    /CLIENT \(1\.3\.2\.39, BUILD 302\): MIGRAZIONE E MOBILE P0\/P1/.test(src) === false && /CLIENT \(1\.3\.2\.39, BUILD 302\): PIOGGE PREVISTE - NCEP GFS 0\.013 CON QUOTA NEVE/.test(src));
+  ok('D2: sw.js CACHE_NAME = mri-1.3.2.40; html 1.3.2.40 presente, 1.3.2.39 rimosso; storico 1.3.2.39 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.40';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.39';") &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.40.html')) &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.39.html')) &&
+    /VERSION=1\.3\.2\.39\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=302/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.39', date: '2026-12-30', changes: \[/.test(src));
   ok('D3: html LF, nessun BOM', !src.includes('\r') && !src.startsWith('\ufeff'));
 }
 

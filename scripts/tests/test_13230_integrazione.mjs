@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.39 (BUILD 302) - MOBILE N3/N6 RESTANTI + G3/G4 SATELLITE/MARE/TELECONNESSIONI/INDICI + RIFINITURE.
+// TEST 1.3.2.40 (BUILD 303) - MOBILE N3/N6 RESTANTI + G3/G4 SATELLITE/MARE/TELECONNESSIONI/INDICI + RIFINITURE.
 'use strict';
 
 import fs from 'node:fs';
@@ -40,34 +40,34 @@ function grabFunction(name) {
 }
 
 // ------------------------------------------------------------------ A. RELEASE
-console.log('A. RELEASE 1.3.2.39 (BUILD 302)');
+console.log('A. RELEASE 1.3.2.40 (BUILD 303)');
 {
   const APP_VER = appVersion();
-  ok('A1: versione attiva 1.3.2.39 BUILD 302 (APP_VERSION, APP_FILE, VERSION head, changelog)',
-    APP_VER === '1.3.2.39' && appHtmlName() === 'mri-light-1.3.2.39.html' &&
-    src.includes("const APP_VERSION = '1.3.2.39';") &&
-    /^VERSION=1\.3\.2\.39\nBUILD=302\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.39\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.39\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=302\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.39 BUILD=302/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.39', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.39, BUILD 302\): PIOGGE PREVISTE - NCEP GFS 0\.013 CON QUOTA NEVE/.test(src));
-  ok('A2: sw.js CACHE_NAME mri-1.3.2.39; html 1.3.2.39 presente, 1.3.2.38 rimosso; storico 1.3.2.38 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.39';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.38';") &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.39.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.38.html')) &&
-    /VERSION=1\.3\.2\.38\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=301/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.38', date: '2026-12-30', changes: \[/.test(src));
+  ok('A1: versione attiva 1.3.2.40 BUILD 303 (APP_VERSION, APP_FILE, VERSION head, changelog)',
+    APP_VER === '1.3.2.40' && appHtmlName() === 'mri-light-1.3.2.40.html' &&
+    src.includes("const APP_VERSION = '1.3.2.40';") &&
+    /^VERSION=1\.3\.2\.40\nBUILD=303\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.40\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.40\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=303\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.40 BUILD=303/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.40', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.40, BUILD 303\): CHIUSURA DEI 4 FINDING CLIENT APERTI/.test(src));
+  ok('A2: sw.js CACHE_NAME mri-1.3.2.40; html 1.3.2.40 presente, 1.3.2.39 rimosso; storico 1.3.2.39 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.40';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.39';") &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.40.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.39.html')) &&
+    /VERSION=1\.3\.2\.39\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=302/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.39', date: '2026-12-30', changes: \[/.test(src));
   ok('A3: html LF, nessun BOM', !src.includes('\r') && !src.startsWith('\ufeff'));
   const bs = fs.readFileSync(path.join(ROOT, 'scripts', 'deploy', 'build_pages_site.sh'), 'utf8');
-  ok('A4: script canonico di deploy cita 1.3.2.39 (nessuna nuova copia _site), copia data/latest NON annidata, resta invocato dai 4 workflow',
-    bs.includes('1.3.2.39') && bs.includes('data_reliability.json') && bs.includes('model_comparison.json') &&
+  ok('A4: script canonico di deploy cita 1.3.2.40 (nessuna nuova copia _site), copia data/latest NON annidata, resta invocato dai 4 workflow',
+    bs.includes('1.3.2.40') && bs.includes('data_reliability.json') && bs.includes('model_comparison.json') &&
     bs.includes('cp -R data/latest/. _site/data/latest/') && !bs.includes('cp -R data/latest _site/data/latest;') &&
     ['deploy-pages.yml', 'radar-engine.yml', 'update-weather-data.yml', 'nowcast-frame.yml'].every(w => {
       const t = fs.readFileSync(path.join(ROOT, '.github', 'workflows', w), 'utf8');
       return t.includes('bash scripts/deploy/build_pages_site.sh');
     }));
   const ua = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'UNCERTAINTY_AUDIT.json'), 'utf8'));
-  ok('A5: docs/UNCERTAINTY_AUDIT.json rigenerato su 1.3.2.39 BUILD 302',
-    ua.schema === 'meteorisk.uncertainty_audit/1' && ua.generated_from && ua.generated_from.app_version === '1.3.2.39' &&
-    ua.generated_from.build === 302 && ua.generated_from.app_file === 'mri-light-1.3.2.39.html' &&
+  ok('A5: docs/UNCERTAINTY_AUDIT.json rigenerato su 1.3.2.40 BUILD 303',
+    ua.schema === 'meteorisk.uncertainty_audit/1' && ua.generated_from && ua.generated_from.app_version === '1.3.2.40' &&
+    ua.generated_from.build === 303 && ua.generated_from.app_file === 'mri-light-1.3.2.40.html' &&
     ua.nowcast_ensemble && ua.nowcast_ensemble.payload && ua.nowcast_ensemble.payload.images_present_on_disk === 60 && ua.nowcast_ensemble.payload.leads_count === 12);
 }
 
@@ -120,7 +120,7 @@ console.log('\nB. MOBILE N3/N6 (header compatto, Livelli, legenda a foglio, tool
     /<nav id="mob-nav" role="navigation" aria-label="Sezioni principali">/.test(src) &&
     (src.match(/class="mob-nav-btn"/g) || []).length === 5 &&
     /<div id="mob-sheet" role="dialog" aria-modal="true" aria-labelledby="mob-sheet-title" hidden>/.test(src) &&
-    (src.match(/<button type="button" class="ms-item" data-sheet-product="/g) || []).length === 10 && /* 1.3.2.39: + Diagnostica scientifica */
+    (src.match(/<button type="button" class="ms-item" data-sheet-product="/g) || []).length === 10 && /* 1.3.2.40: + Diagnostica scientifica */
     /#product-select, #metric-select \{ min-height:48px !important; font-size:16px !important; \}/.test(src) &&
     /function mobNavSync\(\)/.test(src) && /function mobSheetOpen\(\)/.test(src) && /function mobSheetKey\(e\)/.test(src));
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.39 (BUILD 302) — NOWCAST FINO A +60 MINUTI (12 lead 5..60).
+// TEST 1.3.2.40 (BUILD 303) — NOWCAST FINO A +60 MINUTI (12 lead 5..60).
 // Verifica il CONTRATTO CLIENT (leads[] dinamico, taglio duro a +60):
 //   - payload di produzione 12 lead 5..60; un payload legacy 5..90 viene
 //     filtrato dal client (nessun frame oltre +60);
@@ -54,7 +54,7 @@ const ctx = {
 };
 vm.runInNewContext(pure, ctx);
 
-// ---------- dati: 12 frame 5..60 (contratto 1.3.2.39) ----------
+// ---------- dati: 12 frame 5..60 (contratto 1.3.2.40) ----------
 const leads = [];
 for (let lead = 5; lead <= 60; lead += 5) {
   leads.push({

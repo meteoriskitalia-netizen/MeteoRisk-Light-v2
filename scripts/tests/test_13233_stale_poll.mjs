@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.39 (BUILD 302) - staleness nowcast/radar globale (fix falso positivo banner):
+// TEST 1.3.2.40 (BUILD 303) - staleness nowcast/radar globale (fix falso positivo banner):
 //   A) VM con orologio simulato, fetch fake e timer fake:
 //      - eta' nowcast da generated_at (non da source_slot): slot 32' fa + generated 2' fa -> nessun banner;
 //      - payload davvero vecchio (generated 35' fa) -> banner ambra con pubblicazione E slot dati;

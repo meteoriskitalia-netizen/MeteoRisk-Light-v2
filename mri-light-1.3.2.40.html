@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MeteoRisk Italia – Light v1.3.2.39 - Educational / Public Edition</title>
+    <title>MeteoRisk Italia – Light v1.3.2.40 - Educational / Public Edition</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -3057,7 +3057,7 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
 
 <div class="app-header">
     <div class="app-title">
-        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.39</span></h1>
+        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.40</span></h1>
         <p>Mappa geografica reale — Previsioni &amp; Modelli Comparati · Uso educativo e sperimentale · Non sostituisce bollettini o allerte ufficiali</p>
         <button type="button" id="intro-reopen" class="intro-reopen" aria-controls="intro-banner" aria-expanded="false" aria-label="Riapri il banner introduttivo: cos'è MeteoRisk?" onclick="mriIntroBannerShow()" title="Riapri il banner introduttivo su MeteoRisk Light v2 (cos'è e cosa si vede)">Info · Cos'è MeteoRisk?</button>
     </div>
@@ -6241,9 +6241,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.39';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.40';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-30';
     const APP_CHANGELOG = [
+{ version: '1.3.2.40', date: '2026-12-30', changes: [
+"CLIENT (1.3.2.40, BUILD 303): CHIUSURA DEI 4 FINDING CLIENT APERTI (C F11, C F14, D F3, D F12). (1) C F11: rimosso client/dpc_zones_module.js (22.270 B, copia stale del modulo inline priva di computeRisksForDualAgg, 0 riferimenti in HTML/test/workflow, non copiato in _site); il modulo DPC attivo resta quello inline nell'HTML. (2) C F14: fogScoreC ha una sola definizione gia' dalla 1.3.2.28 (dedup); aggiunto test di regressione su definizione unica e formula invariata. (3) D F3: dal 1.3.2.37 il nowcast N1 nel browser non viene piu' calcolato ne' mostrato (solo server); worker e core restano come libreria e la config N1 viene allineata al server con motionScale 0.8 (prima default 1.0) in HTML e worker. (4) D F12: con la timeline FM2 attiva il selettore run resta visibile: elenca le run presenti nella timeline (corrente + code precedenti), la scelta porta al primo frame della run, il valore segue il frame mostrato e la completezza mostra frame nella timeline/attesi della run. Test: nuovo test_13240_findings.mjs e test_13240_release.mjs. File: mri-light-1.3.2.40.html (rimosso mri-light-1.3.2.39.html), VERSION BUILD=303, sw.js CACHE_NAME=mri-1.3.2.40."
+] },
 { version: '1.3.2.39', date: '2026-12-30', changes: [
 "CLIENT (1.3.2.39, BUILD 302): PIOGGE PREVISTE - NCEP GFS 0.013 CON QUOTA NEVE GUIDATA DAI FLAG DEL MANIFEST; P2 FASE 1 CLIENT - ASSET COLONNARE meteorisk-points-client.json CON FALLBACK AL CANONICO. (1) GFS 0.013: il client non decide piu' dal nome dominio, ma legge dal manifest latest.json (composite/daily) e da sectors.json i flag snow_level_available, snow_level_null_reason, snow_level_source, snow_level_resolution_deg, snow_level_regridded, snow_level_partial, snow_level_missing_valid_times, snow_level_missing_days, snow_level_days_without_data. Con snow_level_available true: etichetta nel selettore 'NCEP GFS 0.013 (quota neve da GFS 0.25)', legenda con isolinee quota, toggle Orario attivo (__precip_snowlevel), settori con sl_*; nota sorgente 'da GFS 0.25 (0.25 gradi, riproiettata)'. Con snow_level_available false: quota n.d. con motivo (gfs025_frame_missing). Giorni e righe senza quota: n.d. + motivo; snow_level_partial dichiarato in legenda, chip giorni e tabella settori (celle sl_undefined dichiarate). Manifest legacy senza flag: fallback alla capacita' statica del modello (comportamento invariato). (2) P2 Fase 1 client: loadStaticDataset prova prima data/latest/meteorisk-points-client.json (schema mri-points-client/1); se 404, schema errato o errore ricade su meteorisk-points.json (fallback dichiarato in console.warn, datasetState.clientAsset/clientFallbackReason/clientStats e barra di stato) e poi sul compatto. normalizeClientPayload ricostruisce i punti riusando gli array colonna senza materializzare [null x 72]; i campi omessi restano assenti (equivalenti a null). ecmwfHourlyCoverage usa coverage.ecmwf_ifs (fast-path; stessi numeri 19/52, 33 vuoti, 63,7% celle nulle); il file canonico resta intatto. Test: nuovo test_13239_points_client.mjs (normalizzazione vs canonico reale, parita' valori, coverage, fallback 404/schema/errore, parita' applyStaticDataset), nuovo test_13239_release.mjs, test_13234_multimodel esteso (flag GFS013 available true/false, parziale, giorno senza quota, manifest 404 + sectors). File: mri-light-1.3.2.39.html (rimosso mri-light-1.3.2.38.html), VERSION BUILD=302, sw.js CACHE_NAME=mri-1.3.2.39."
 ] },
@@ -31379,26 +31382,68 @@ function fmIsHistoricalRun() {
 }
 function fmRunOptionLabel(run) {
     var date = run && (run.reference_time || run.generated_at);
-    var when = date ? new Date(date).toLocaleString('it-IT', { timeZone: 'Europe/Rome', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : String(run && run.id || 'Run');
+    var when = date ? new Date(date).toLocaleString('it-IT', { timeZone: 'Europe/Rome', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : String((run && (run.id || run.run_id)) || 'Run');
     var n = Number(run && run.frames_available) || 0;
     var total = Number(run && run.expected_frames) || n;
     var pct = Number(run && run.completion_pct);
     if (!isFinite(pct)) pct = total ? Math.round(100 * n / total) : 100;
     return when + ' · ' + n + '/' + total + ' frame · ' + Math.round(pct) + '%';
 }
+// 1.3.2.40 (D F12) - run presenti nella timeline attiva: una voce per run_id,
+// ordinate per bucket (0 = run piu' recente), con conteggio frame nella
+// timeline, primo indice e record della run (reference_time/expected_frames).
+function fmTimelineRuns() {
+    var frames = fmTimelineFramesActive();
+    var out = [], byId = Object.create(null);
+    for (var i = 0; i < frames.length; i++) {
+        var f = frames[i] || {};
+        var id = f.run_id || '';
+        if (!id) continue;
+        if (!byId[id]) {
+            byId[id] = { run_id: id, bucket: fmTimelineBucketValue(f), count: 0, firstIndex: i, record: fmTimelineRunRecord(f) };
+            out.push(byId[id]);
+        }
+        byId[id].count++;
+    }
+    out.sort(function (a, b) { return (a.bucket - b.bucket) || (a.firstIndex - b.firstIndex); });
+    return out;
+}
 function fmPopulateRunSelector() {
     var sel = fmEl('fm-run-select');
     if (!sel) return;
-    if (fmTimelineFramesActive().length) {
-        // 1.2.4.22: con la timeline il run e' deciso dal frame (voce di timeline), quindi
-        // il selettore non ha piu' un significato e viene NASCOSTO. Con il fallback
-        // index.json torna visibile e identico a prima.
-        sel.style.display = 'none';
-        sel.disabled = true;
+    var tlRuns = fmTimelineRuns();
+    if (tlRuns.length) {
+        // 1.3.2.40 (D F12): con la timeline attiva il selettore resta VISIBILE e
+        // sceglie la run del frame: elenca le run presenti nella timeline (run
+        // corrente + code delle run precedenti) e porta al primo frame della run.
+        // Il valore segue il frame mostrato (fmSyncRunSelectorToFrame).
+        var frames = fmTimelineFramesActive();
+        var curEntry = frames[Math.max(0, Math.min(fmIdx, frames.length - 1))] || frames[0] || null;
+        var wanted = (curEntry && curEntry.run_id) || tlRuns[0].run_id;
+        sel.style.display = '';
+        sel.innerHTML = '';
+        tlRuns.forEach(function (r) {
+            var option = document.createElement('option');
+            option.value = r.run_id;
+            var rec = r.record || {};
+            option.textContent = fmRunOptionLabel({
+                id: r.run_id,
+                reference_time: rec.reference_time || rec.generated_at,
+                frames_available: r.count,
+                expected_frames: Number(rec.expected_frames) || r.count
+            }) + ((r.bucket === 0) ? ' · corrente' : '');
+            sel.appendChild(option);
+        });
+        if (!tlRuns.some(function (r) { return r.run_id === wanted; })) wanted = tlRuns[0].run_id;
+        sel.value = wanted;
+        fmSelectedRunId = wanted;
+        sel.disabled = tlRuns.length < 2;
+        sel.title = 'Run presenti nella timeline: scegli per andare al primo frame della run';
         fmUpdateRunCompletion();
         return;
     }
     sel.style.display = '';
+    sel.title = 'Seleziona run del modello';
     var dom = fmRunDomainEntry();
     var runs = dom && Array.isArray(dom.runs) ? dom.runs : [];
     var wanted = fmSelectedRunId || (dom && dom.current_run) || (runs[0] && runs[0].id) || '';
@@ -31427,7 +31472,28 @@ function fmPopulateRunSelector() {
 function fmUpdateRunCompletion() {
     var el = fmEl('fm-run-completion');
     if (!el) return;
-    if (fmTimelineFramesActive().length) { el.style.display = 'none'; return; }
+    var tlFrames = fmTimelineFramesActive();
+    if (tlFrames.length) {
+        // 1.3.2.40 (D F12): con la timeline la completezza e' quella della run
+        // del frame / scelta nel selettore (frame presenti nella timeline / attesi).
+        var sel = fmEl('fm-run-select');
+        var cur = tlFrames[Math.max(0, Math.min(fmIdx, tlFrames.length - 1))] || tlFrames[0] || {};
+        var rid = (sel && sel.value) || cur.run_id || '';
+        var count = 0;
+        for (var i = 0; i < tlFrames.length; i++) if (tlFrames[i] && tlFrames[i].run_id === rid) count++;
+        var total = 0;
+        var domTl = fmTimeline && fmTimeline.domains ? fmTimeline.domains[fmDomain] : null;
+        var list = (domTl && Array.isArray(domTl.runs)) ? domTl.runs : ((fmTimeline && Array.isArray(fmTimeline.runs)) ? fmTimeline.runs : []);
+        for (var j = 0; j < list.length; j++) {
+            if (list[j] && (list[j].run_id === rid || list[j].id === rid)) { total = Number(list[j].expected_frames) || 0; break; }
+        }
+        if (!total) total = count;
+        var pct = total ? Math.min(100, Math.round(100 * count / total)) : 0;
+        el.style.display = '';
+        el.textContent = rid ? (count + '/' + total + ' frame · ' + pct + '%') : '—';
+        el.title = 'Frame della run nella timeline (' + (rid || '?') + ')';
+        return;
+    }
     el.style.display = '';
     var run = fmSelectedRun();
     var variable = fmSelectedRunVariable(run);
@@ -31438,9 +31504,61 @@ function fmUpdateRunCompletion() {
     el.textContent = run ? (count + '/' + total + ' frame · ' + pct + '%') : 'Indice run in caricamento';
     el.title = 'Completezza dei frame WebP per ' + fmVarLabel(fmVariable) + ' in questa run';
 }
+function fmSyncRunSelectorToFrame() {
+    // 1.3.2.40 (D F12): con la timeline il selettore mostra la run del frame
+    // corrente (aggiornato a ogni cambio frame da fmUpdateTimelineRunLabel).
+    var tlFrames = fmTimelineFramesActive();
+    if (!tlFrames.length) return;
+    var sel = fmEl('fm-run-select');
+    if (!sel || !sel.options || !sel.options.length) return;
+    var entry = tlFrames[Math.max(0, Math.min(fmIdx, tlFrames.length - 1))] || tlFrames[0];
+    if (!entry || !entry.run_id) return;
+    var has = false;
+    for (var i = 0; i < sel.options.length; i++) {
+        if (sel.options[i] && sel.options[i].value === entry.run_id) { has = true; break; }
+    }
+    if (!has) return;
+    if (sel.value !== entry.run_id) {
+        sel.value = entry.run_id;
+        fmSelectedRunId = entry.run_id;
+        fmUpdateRunCompletion();
+    }
+}
 function fmRunChanged() {
     var sel = fmEl('fm-run-select');
     if (!sel) return;
+    var tlFrames = fmTimelineFramesActive();
+    if (tlFrames.length) {
+        // 1.3.2.40 (D F12): con la timeline il selettore porta al PRIMO frame
+        // della run scelta (run storica = coda oltre il run corrente); il frame
+        // resta nella timeline completa e il selettore segue il frame mostrato.
+        var runId = sel.value || '';
+        if (!runId) return;
+        var target = -1;
+        for (var i = 0; i < tlFrames.length; i++) {
+            if (tlFrames[i] && tlFrames[i].run_id === runId && !fmDeadWebpIs(fmTimelineFileUrl(tlFrames[i]))) { target = i; break; }
+        }
+        if (target < 0) {
+            for (var j = 0; j < tlFrames.length; j++) {
+                if (tlFrames[j] && tlFrames[j].run_id === runId) { target = j; break; }
+            }
+        }
+        if (target < 0) return;
+        fmSelectedRunId = runId;
+        fmRunManual = true; // scelta manuale della run
+        fmMarkUserMovedFrame(); // nessun riancoraggio automatico al poll successivo
+        if (fmIsPlaying) fmStopPlay();
+        fmIdx = target;
+        fmFrameSkipAttempts = 0;
+        fmPopulateTimes(fmDisplayValidTimes());
+        fmSyncSlider();
+        var entry = tlFrames[fmIdx];
+        fmUpdateRunDisplay(fmTimelineRunReference(entry));
+        fmUpdateRunCompletion();
+        fmLayerKey = null;
+        fmRebuild();
+        return;
+    }
     fmSelectedRunId = sel.value || null;
     fmRunManual = true; // 1.2.4.14: l'utente ha scelto manualmente
     fmMarkUserMovedFrame(); // 1.2.4.26: scelta manuale della run -> nessun riancoraggio automatico
@@ -31567,6 +31685,7 @@ function fmUpdateTimelineRunLabel() {
     var entry = frames[fmIdx] || frames[0];
     el.textContent = fmTimelineRunLabel(entry);
     el.title = entry ? ('Frame ' + (fmIdx + 1) + '/' + frames.length + ' · valid ' + entry.valid_time + ' · run ' + entry.run_id + ' · bucket ' + entry.bucket) : '';
+    fmSyncRunSelectorToFrame();
 }
 function fmTimelineFileUrl(entry) {
     // file_base + file_template con <dominio>, <run_id>, <variabile>, <file>.
@@ -38035,6 +38154,7 @@ function nowcastUpdateLegend(view) {
                 cropToProduct: true,
                 leads: NOWCAST_CLIENT_LEADS.slice(),
                 n1: { itersQ: 4, itersH: 3, pairs: 2, blurMethod: 'box', smoothKm: 8, capKmh: 110, persistenceFallback: true,
+                      motionScale: 0.8, // 1.3.2.40 D F3: MOTION_SPEED_FACTOR del server (worker N1 non avviato dal 1.3.2.37)
                       hfRestore: true, hfSigmaPx: 4.0, hfLevel: 0.70, hfGrowth: 0.20, firstLeadObserved: true },
                 n2: null,
                 stops: stops,

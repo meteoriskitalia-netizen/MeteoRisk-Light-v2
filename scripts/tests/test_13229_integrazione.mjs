@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.39 (BUILD 302) - NAVIGAZIONE MOBILE N1-N2 + G3-G8 + PROFILO NEVE + P1 RESIDUI.
+// TEST 1.3.2.40 (BUILD 303) - NAVIGAZIONE MOBILE N1-N2 + G3-G8 + PROFILO NEVE + P1 RESIDUI.
 'use strict';
 
 import fs from 'node:fs';
@@ -40,26 +40,26 @@ function grabFunction(name) {
 }
 
 // ------------------------------------------------------------------ A. RELEASE
-console.log('A. RELEASE 1.3.2.39 (BUILD 302)');
+console.log('A. RELEASE 1.3.2.40 (BUILD 303)');
 {
   const APP_VER = appVersion();
-  ok('A1: versione attiva 1.3.2.39 BUILD 302 (APP_VERSION, APP_FILE, VERSION head, changelog)',
-    APP_VER === '1.3.2.39' && appHtmlName() === 'mri-light-1.3.2.39.html' &&
-    src.includes("const APP_VERSION = '1.3.2.39';") &&
-    /^VERSION=1\.3\.2\.39\nBUILD=302\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.39\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.39\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=302\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.39 BUILD=302/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.39', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.39, BUILD 302\): PIOGGE PREVISTE - NCEP GFS 0\.013 CON QUOTA NEVE/.test(src));
-  ok('A2: sw.js CACHE_NAME mri-1.3.2.39; html 1.3.2.39 presente, 1.3.2.38 rimosso; storico 1.3.2.38 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.39';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.38';") &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.39.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.38.html')) &&
-    /VERSION=1\.3\.2\.38\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=301/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.38', date: '2026-12-30', changes: \[/.test(src));
+  ok('A1: versione attiva 1.3.2.40 BUILD 303 (APP_VERSION, APP_FILE, VERSION head, changelog)',
+    APP_VER === '1.3.2.40' && appHtmlName() === 'mri-light-1.3.2.40.html' &&
+    src.includes("const APP_VERSION = '1.3.2.40';") &&
+    /^VERSION=1\.3\.2\.40\nBUILD=303\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.40\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.40\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=303\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.40 BUILD=303/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.40', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.40, BUILD 303\): CHIUSURA DEI 4 FINDING CLIENT APERTI/.test(src));
+  ok('A2: sw.js CACHE_NAME mri-1.3.2.40; html 1.3.2.40 presente, 1.3.2.39 rimosso; storico 1.3.2.39 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.40';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.39';") &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.40.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.39.html')) &&
+    /VERSION=1\.3\.2\.39\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=302/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.39', date: '2026-12-30', changes: \[/.test(src));
   ok('A3: html LF, nessun BOM', !src.includes('\r') && !src.startsWith('\ufeff'));
   const bs = fs.readFileSync(path.join(ROOT, 'scripts', 'deploy', 'build_pages_site.sh'), 'utf8');
-  ok('A4: script canonico di deploy copia data_reliability.json + model_comparison.json (1.3.2.39) ed e\' invocato dai 4 workflow; phenomena-verify committa heartbeat.json',
+  ok('A4: script canonico di deploy copia data_reliability.json + model_comparison.json (1.3.2.40) ed e\' invocato dai 4 workflow; phenomena-verify committa heartbeat.json',
     bs.includes('data/latest/data_reliability.json') && bs.includes('docs/MODEL_COMPARISON.json') &&
-    bs.includes('_site/data/latest/model_comparison.json') && bs.includes('1.3.2.39') &&
+    bs.includes('_site/data/latest/model_comparison.json') && bs.includes('1.3.2.40') &&
     ['deploy-pages.yml', 'radar-engine.yml', 'update-weather-data.yml', 'nowcast-frame.yml'].every(w => {
       const t = fs.readFileSync(path.join(ROOT, '.github', 'workflows', w), 'utf8');
       return t.includes('bash scripts/deploy/build_pages_site.sh');
@@ -85,7 +85,7 @@ console.log('\nB. MOBILE N1-N2 + P1 residui');
     /<div id="mob-sheet" role="dialog" aria-modal="true" aria-labelledby="mob-sheet-title" hidden>/.test(src) &&
     /<div id="mob-sheet-backdrop" hidden onclick="mobSheetClose\(\)"><\/div>/.test(src) &&
     /class="ms-close"[^>]*aria-label="Chiudi il menu"/.test(src) &&
-    (src.match(/<button type="button" class="ms-item" data-sheet-product="/g) || []).length === 10 && /* 1.3.2.39: + Diagnostica scientifica */
+    (src.match(/<button type="button" class="ms-item" data-sheet-product="/g) || []).length === 10 && /* 1.3.2.40: + Diagnostica scientifica */
     /id="mob-sheet-help"[^>]*onclick="mobSheetHelp\(\)"/.test(src) && /href="mare\/"/.test(src) &&
     /id="mob-sheet-mode"/.test(src) &&
     /function mobSheetOpen\(\)/.test(src) && /function mobSheetClose\(/.test(src) && /function mobSheetKey\(e\)/.test(src) &&

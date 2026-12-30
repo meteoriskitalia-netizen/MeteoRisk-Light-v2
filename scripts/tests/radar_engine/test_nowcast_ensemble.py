@@ -566,7 +566,7 @@ def _cfg(tmp_path, ensemble_on):
     cfg["cascade"] = dict(cfg.get("cascade") or {}, enabled=False,
                           probability_matching=False)
     # I test di calcolo restano sui 3 lead ufficiali: il contratto delle 60
-    # immagini (12 lead 5..60 x 5 soglie, 1.3.2.38) e' verificato dal test di
+    # immagini (12 lead 5..60 x 5 soglie, 1.3.2.39) e' verificato dal test di
     # configurazione qui sotto, senza pagare 12 lead di ensemble in ogni run.
     cfg["ensemble"] = dict(cfg.get("ensemble") or {}, enabled=ensemble_on,
                            members=20, keep_members=True,
@@ -576,7 +576,7 @@ def _cfg(tmp_path, ensemble_on):
 
 
 def test_release_config_declares_60_probability_images():
-    """1.3.2.38: 12 lead 5..60 x 5 soglie = 60 WebP, default 0,5 mm/h."""
+    """1.3.2.39: 12 lead 5..60 x 5 soglie = 60 WebP, default 0,5 mm/h."""
     ens = CONFIG["ensemble"]
     leads = [int(x) for x in ens["image_leads"]]
     thrs = [float(x) for x in ens["image_thresholds_mmh"]]

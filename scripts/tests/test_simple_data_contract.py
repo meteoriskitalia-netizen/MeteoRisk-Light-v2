@@ -282,7 +282,7 @@ def test_daily_summary_contract_lightweight():
 @pytest.mark.skipif(not os.path.exists(NOWCAST), reason="nowcast.json assente")
 def test_live_nowcast_contract_phase2b():
     """Simple 2.1 Fase 2B: lead ufficiali +15/+30/+60, orizzonte di prodotto
-    +60 min (1.3.2.39), limiti dichiarati; il client usa lead_min, valid_time,
+    +60 min (1.3.2.40), limiti dichiarati; il client usa lead_min, valid_time,
     image, official, stats.max_mmh e stats.area_by_threshold_km2['0.5']."""
     n = _load(NOWCAST)
     assert n["schema"] == "meteorisk.nowcast_field/1"

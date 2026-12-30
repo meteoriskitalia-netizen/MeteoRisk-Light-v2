@@ -371,7 +371,7 @@ def test_output_json_and_webp(tmp_path):
                      clock=clock_mod.Clock.at_ms(T0 + 2 * STEP_MS))
     assert payload["available"] is True
     data = json.loads((out / "nowcast.json").read_text(encoding="utf-8"))
-    # 1.3.2.38: 12 frame a passo UNIFORME di 5 min fino a +60 (orizzonte di
+    # 1.3.2.39: 12 frame a passo UNIFORME di 5 min fino a +60 (orizzonte di
     # prodotto); i lead > +60 non esistono piu' nel payload.
     expected = list(range(5, 61, 5))
     assert [l["lead_min"] for l in data["leads"]] == expected
@@ -499,7 +499,7 @@ def test_frames_are_cumulative_and_coherent(tmp_path):
 
     assert np.allclose(expect(2, 10), native[10], rtol=1e-5, atol=1e-4)
     assert np.allclose(expect(4, 20), native[20], rtol=1e-5, atol=1e-4)
-    # 1.3.2.38: il prodotto si ferma a +60; il +60 e' l'osservato avanzato di
+    # 1.3.2.39: il prodotto si ferma a +60; il +60 e' l'osservato avanzato di
     # 12 passi con il moto sm20 (pieno fino a +60), non un salto.
     assert np.allclose(expect(12, 60), native[60], rtol=1e-5, atol=1e-4)
     assert 65 not in native and 90 not in native
@@ -556,7 +556,7 @@ def test_step_min_for_uniform_leads():
     assert nf.step_min_for(45) == 5
     assert nf.step_min_for(60) == 5
     assert nf.step_min_for(90) == 5           # funzione generica (90 non e' pubblicato)
-    # i lead oltre +60 non sono pubblicati (troncamento dichiarato, 1.3.2.38)
+    # i lead oltre +60 non sono pubblicati (troncamento dichiarato, 1.3.2.39)
     assert 90 not in nf.LEADS_MIN and nf.TRUNCATION_MAX_LEAD_MIN == 60
     assert nf.step_min_for(120) == 5          # fallback: STEP_MIN, mai 30
     # override dei backtest: il passo si ricava dalla lista, non da una tabella
@@ -1423,7 +1423,7 @@ def test_clouds_payload_and_image(tmp_path, monkeypatch):
     assert p.exists() and p.stat().st_size > 0
     assert payload["output_bytes"]["clouds"]["nowcast_clouds.webp"] > 0
     # 2026-12-19: RIATTIVATA una immagine per lead (distinti), non piu' la
-    # sola immagine ferma. 1.3.2.38: images_by_lead copre i 12 lead 5..60.
+    # sola immagine ferma. 1.3.2.39: images_by_lead copre i 12 lead 5..60.
     assert len(cl["images_by_lead"]) == len(nf.LEADS_MIN) == 12
     digests = set()
     for lead in nf.LEADS_MIN:

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.38 (BUILD 301) - RESA DEL NOWCAST ALLINEATA AL SERVER:
+// TEST 1.3.2.39 (BUILD 302) - RESA DEL NOWCAST ALLINEATA AL SERVER:
 //  A) core N1: warp unico cubico sullo spostamento totale (niente warp
 //     bilineari cumulativi), mass cap della sola crescita, ripristino HF
 //     unsharp (sigma 4 px, livello 0.70, crescita 0.20/90min), +5 = osservato
@@ -182,12 +182,12 @@ console.log('\nB. PALETTE/ALPHA A FASCE (core + HTML + server + legenda)');
   ];
   const bad = [];
   for (let i = 0; i < vals.length; i++) if (px(i) !== exp[i]) bad.push(vals[i] + '->' + px(i) + ' exp ' + exp[i]);
-  ok('B1: colorizeField a fasce 1.3.2.39: sotto 0,3 trasparente; 0,3-0,5 (0,40,80,70); 0,5->(0,55,100,165); 1->(0,85,136,235); 2->(0,124,180,235); 5,10,20,50,100 esatti',
+  ok('B1: colorizeField a fasce 1.3.2.40: sotto 0,3 trasparente; 0,3-0,5 (0,40,80,70); 0,5->(0,55,100,165); 1->(0,85,136,235); 2->(0,124,180,235); 5,10,20,50,100 esatti',
     bad.length === 0, bad.slice(0, 4).join(' | '));
   ok('B2: HTML NOWCAST_PALETTE = 9 fasce (0,3/0,5/1/2/5/10/20/50/100) e DPC_SRI_STOPS radar invariata (6 stop)',
     /var NOWCAST_PALETTE = \[\s*\n\s*\[0\.3, \[0, 40, 80\]\],\s*\n\s*\[0\.5, \[0, 55, 100\]\],\s*\n\s*\[1,\s*\[0, 85, 136\]\],\s*\n\s*\[2,\s*\[0, 124, 180\]\],\s*\n\s*\[5,\s*\[0, 163, 224\]\],/.test(src) &&
     /var DPC_SRI_STOPS = \[\s*\n\s*\[1,\s*\[0, 85, 136, 1\]\],/.test(src));
-  ok('B3: legenda/nota 1.3.2.39: sotto 0,3 trasparente; 0,3-0,5 traccia leggera (27%); 0,5-1 70%; piena da 1; fasce 0,3 / 0,5 / 1 / 2 / 5 / 10 / 20 / 50 / 100',
+  ok('B3: legenda/nota 1.3.2.40: sotto 0,3 trasparente; 0,3-0,5 traccia leggera (27%); 0,5-1 70%; piena da 1; fasce 0,3 / 0,5 / 1 / 2 / 5 / 10 / 20 / 50 / 100',
     /sotto 0,3 mm\/h trasparente \(non mostrato\); 0,3-0,5 traccia leggera \(27%\), 0,5-1 opacità 70%, piena da 1 mm\/h; fasce 0,3 \/ 0,5 \/ 1 \/ 2 \/ 5 \/ 10 \/ 20 \/ 50 \/ 100 mm\/h/.test(src) &&
     /sotto 0,15/.test(src) === false);
   ok('B4: nowcastBuildLegend usa NOWCAST_PALETTE di fallback e formatta 0,5 con la virgola',
@@ -301,11 +301,11 @@ console.log('\nE. WORKER z7 + SKIP TILES PER ZOOM');
 }
 
 ok('F1: release attiva ' + APP_VER + ' (APP_VERSION, VERSION, sw.js coerenti)',
-  APP_VER === '1.3.2.39' && src.includes("const APP_VERSION = '1.3.2.39';") &&
-  /^VERSION=1\.3\.2\.39\nBUILD=302\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.39\.html\n/.test(read(path.join(REPO_ROOT, 'VERSION'))) &&
-  read(path.join(REPO_ROOT, 'sw.js')).includes("var CACHE_NAME = 'mri-1.3.2.39';") &&
-  fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.39.html')) &&
-  !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.38.html')));
+  APP_VER === '1.3.2.40' && src.includes("const APP_VERSION = '1.3.2.40';") &&
+  /^VERSION=1\.3\.2\.40\nBUILD=303\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.40\.html\n/.test(read(path.join(REPO_ROOT, 'VERSION'))) &&
+  read(path.join(REPO_ROOT, 'sw.js')).includes("var CACHE_NAME = 'mri-1.3.2.40';") &&
+  fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.40.html')) &&
+  !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.39.html')));
 
 console.log(`\nTOTAL ${checks} checks, ${failures} failures`);
 process.exit(failures ? 1 : 0);

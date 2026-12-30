@@ -192,7 +192,7 @@ def test_bias_matches_nowcast_field_bias_by_lead():
 def test_no_lead_over_60_and_backtest_cited():
     doc, bt = _series_doc()
     out = rl.build_summary(doc, bt)
-    # 1.3.2.38: il prodotto si ferma a +60 -> nessun lead 90 riportato
+    # 1.3.2.39: il prodotto si ferma a +60 -> nessun lead 90 riportato
     assert sorted(out["horizons"]) == ["15", "30", "60"]
     assert "90" not in out["horizons"]
     rb = out["reliability_backtest"]

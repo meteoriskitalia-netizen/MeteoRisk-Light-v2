@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Release 1.3.2.38: il nowcast si ferma a +60 minuti (12 lead 5..60).
+"""Release 1.3.2.39: il nowcast si ferma a +60 minuti (12 lead 5..60).
 
 Verifica i punti del contratto di prodotto lato motore:
 - LEADS_MIN 5..60 (12 lead), nessun lead/image oltre +60;

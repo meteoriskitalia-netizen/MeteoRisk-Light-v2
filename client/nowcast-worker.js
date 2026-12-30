@@ -61,7 +61,12 @@ if (typeof importScripts === 'function') {
     // 1.3.2.36 - resa allineata al server: warp unico cubico + mass cap +
     // ripristino HF (sigma 4 px, livello 0.70, crescita 0.20/90min) e +5 =
     // osservato esatto. Stessi parametri di nowcast_field.py.
+    // 1.3.2.40 (D F3): motionScale 0.8 = MOTION_SPEED_FACTOR del server
+    // (nowcast_field.py). Il nowcast N1 nel browser NON viene piu' avviato
+    // dal client dal 1.3.2.37 (si mostra solo il server): worker e core
+    // restano come libreria, con la config N1 allineata al server.
     n1: { itersQ: 4, itersH: 3, pairs: 2, blurMethod: 'box', smoothKm: 8, capKmh: 110, persistenceFallback: true,
+          motionScale: 0.8,
           hfRestore: true, hfSigmaPx: Core.HF_RESTORE_SIGMA_PX, hfLevel: Core.HF_RESTORE_LEVEL,
           hfGrowth: Core.HF_RESTORE_GROWTH_PER_90MIN, firstLeadObserved: true },
     n2: null,                // opzionale: { postSmoothKm: 3, postGain: 1.1 }
