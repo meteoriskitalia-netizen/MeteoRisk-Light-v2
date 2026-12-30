@@ -49,29 +49,51 @@ def main():
     else:
         print("[publish] hourly_extended.json assente in staging: non pubblicato "
               "(nessun file inventato).")
+    # ASSET CLIENT COLONNARE (formato mri-points-client/1): derivato dal
+    # canonico da scripts/build_points_client.py nella stessa staging. Se non
+    # c'e' (generatore non eseguito o guardia su canonico non valido) il client
+    # ricade su meteorisk-points.json; un eventuale asset stantio in latest
+    # viene rimosso (mai pubblicare un client vecchio con un canonico nuovo).
+    client_name = "meteorisk-points-client.json"
+    stale = []
+    if (common.DATA_STAGING / client_name).exists():
+        files.append(client_name)
+    else:
+        print("[publish] %s assente in staging: non pubblicato (fallback client al canonico)."
+              % client_name)
+        if (common.DATA_LATEST / client_name).exists():
+            stale.append(client_name)
     staging = common.DATA_STAGING
     latest = common.DATA_LATEST
     latest.mkdir(parents=True, exist_ok=True)
 
-    # swap atomico con backup di sicurezza
+    # swap atomico con backup di sicurezza (anche gli asset stantii da rimuovere)
     backup = common.DATA_WORK / "_latest_backup"
     if backup.exists():
         shutil.rmtree(backup)
     backup.mkdir(parents=True, exist_ok=True)
-    for f in files:
+    for f in files + stale:
         if (latest / f).exists():
             shutil.copy2(latest / f, backup / f)
     for f in files:
         src = staging / f
         if not src.exists():
             print("[publish] manca %s in staging. ABORT, ripristino backup." % f)
-            rollback(latest, backup, files)
+            rollback(latest, backup, files + stale)
             return 1
         try:
             shutil.copy2(src, latest / f)
         except Exception as exc:  # noqa: BLE001
             print("[publish] errore copiando %s: %s. Ripristino backup." % (f, exc))
-            rollback(latest, backup, files)
+            rollback(latest, backup, files + stale)
+            return 1
+    for f in stale:
+        try:
+            (latest / f).unlink()
+            print("[publish] rimosso asset stantio %s (assente in staging)." % f)
+        except Exception as exc:  # noqa: BLE001
+            print("[publish] errore rimuovendo %s: %s. Ripristino backup." % (f, exc))
+            rollback(latest, backup, files + stale)
             return 1
 
     # aggiorna stato (status live + run processato per il dedup)

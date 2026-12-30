@@ -104,6 +104,15 @@ cp icons/icon-512.png _site/icons/icon-512.png
 # 2026-12-30 dopo il primo deploy con lo script canonico). Con `data/latest/.` il
 # contenuto viene copiato direttamente nella cartella di destinazione.
 if [ -d data/latest ]; then cp -R data/latest/. _site/data/latest/; fi
+# P1 server (asset client colonnare meteorisk-points-client.json, formato
+# mri-points-client/1): vive in data/latest ed e' copiato dal `cp -R
+# data/latest/.` qui sopra (copia TUTTO il contenuto della cartella). Guardia:
+# se il file esiste su main DEVE essere nell'artifact Pages; un artefatto
+# incompleto va fermato (fin qui il deploy non e' ancora partito).
+if [ -f data/latest/meteorisk-points-client.json ] && [ ! -f _site/data/latest/meteorisk-points-client.json ]; then
+  echo "::error::meteorisk-points-client.json presente in data/latest ma mancante in _site/data/latest"
+  exit 1
+fi
 # 1.3.2.28 - affidabilita' del dato (G1/G9): JSON di stato pubblicati su Pages.
 if [ -f docs/DATA_RELIABILITY_STATUS.json ]; then
   mkdir -p _site/data/latest

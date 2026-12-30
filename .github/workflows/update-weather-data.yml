@@ -229,6 +229,23 @@ jobs:
         # invariati) + l'ESTENSIONE `hourly_extended.json` (ore 72..167, 5
         # campi, 107 province, 2 modelli, schema meteorisk.hourly-ext/1).
 
+      # ASSET CLIENT COLONNARE (formato mri-points-client/1, variante v4):
+      # derivato dallo staging appena scritto (stesso canonico, non lo modifica)
+      # con scripts/build_points_client.py. Scrittura atomica tmp+rename.
+      # NON BLOCCANTE: se il canonico manca/non valido lo script non scrive e
+      # la pipeline prosegue; publish_dataset.py pubblica il file solo se
+      # presente in staging (altrimenti il client usa meteorisk-points.json).
+      - name: Genera asset client colonnare (meteorisk-points-client.json, non bloccante)
+        id: points_client
+        if: steps.build.outputs.build_ok == 'true'
+        run: |
+          rc=0
+          python scripts/build_points_client.py || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "::warning::build_points_client rc=$rc: asset client non scritto, il client ricade su meteorisk-points.json"
+          fi
+          exit 0
+
       # Validazione (staging): la mancata validazione FALLA il workflow
       # (nessun commit, nessun deploy; data/latest resta intatto).
       - name: Valida dataset (staging)
