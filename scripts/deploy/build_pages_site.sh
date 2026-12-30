@@ -98,7 +98,12 @@ cp icons/icon-512.png _site/icons/icon-512.png
 # ---------------------------------------------------------------------------
 # Dati da main + JSON di stato (affidabilita', sorgenti, confronto modelli).
 # ---------------------------------------------------------------------------
-if [ -d data/latest ]; then cp -R data/latest _site/data/latest; fi
+# 1.3.2.30 - FIX: _site/data/latest e' gia' creato sopra (mkdir -p) per i JSON di
+# stato; `cp -R data/latest _site/data/latest` copiava in _site/data/latest/latest/
+# (annidato) e TUTTI i data/latest/* di main sparivano da Pages (404 misurati il
+# 2026-12-30 dopo il primo deploy con lo script canonico). Con `data/latest/.` il
+# contenuto viene copiato direttamente nella cartella di destinazione.
+if [ -d data/latest ]; then cp -R data/latest/. _site/data/latest/; fi
 # 1.3.2.28 - affidabilita' del dato (G1/G9): JSON di stato pubblicati su Pages.
 if [ -f docs/DATA_RELIABILITY_STATUS.json ]; then
   mkdir -p _site/data/latest

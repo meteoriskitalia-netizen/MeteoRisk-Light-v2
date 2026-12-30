@@ -57,8 +57,9 @@ console.log('A. RELEASE 1.3.2.30 (BUILD 293)');
     /\{ version: '1\.3\.2\.29', date: '2026-12-30', changes: \[/.test(src));
   ok('A3: html LF, nessun BOM', !src.includes('\r') && !src.startsWith('\ufeff'));
   const bs = fs.readFileSync(path.join(ROOT, 'scripts', 'deploy', 'build_pages_site.sh'), 'utf8');
-  ok('A4: script canonico di deploy cita 1.3.2.30 (nessuna nuova copia _site) e resta invocato dai 4 workflow',
+  ok('A4: script canonico di deploy cita 1.3.2.30 (nessuna nuova copia _site), copia data/latest NON annidata, resta invocato dai 4 workflow',
     bs.includes('1.3.2.30') && bs.includes('data_reliability.json') && bs.includes('model_comparison.json') &&
+    bs.includes('cp -R data/latest/. _site/data/latest/') && !bs.includes('cp -R data/latest _site/data/latest;') &&
     ['deploy-pages.yml', 'radar-engine.yml', 'update-weather-data.yml', 'nowcast-frame.yml'].every(w => {
       const t = fs.readFileSync(path.join(ROOT, '.github', 'workflows', w), 'utf8');
       return t.includes('bash scripts/deploy/build_pages_site.sh');

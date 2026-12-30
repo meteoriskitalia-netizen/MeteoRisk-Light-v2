@@ -109,7 +109,7 @@ def test_script_canonico_contiene_tutte_le_copie_e_restore():
         "cp icons/icon-192.png _site/icons/icon-192.png",
         "cp icons/icon-512.png _site/icons/icon-512.png",
         # dati + JSON stato
-        "cp -R data/latest _site/data/latest",
+        "cp -R data/latest/. _site/data/latest/",
         "cp docs/DATA_RELIABILITY_STATUS.json _site/data/latest/data_reliability.json",
         "cp docs/DATA_SOURCE_STATUS.json _site/data/latest/data_source_status.json",
         "cp docs/MODEL_COMPARISON.json _site/data/latest/model_comparison.json",
