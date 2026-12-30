@@ -123,26 +123,35 @@ console.log('A. STRUTTURA (statica)');
     /Questa sezione non dichiara PASS se un test non \u00e8 stato eseguito/.test(src) &&
     (src.match(/class="sd-state /g) || []).length >= 4);
 
-  ok('A5: prodotto Pro non dev: opzione #product-select, productDefs dev:false, mappa nascosta, link in Fonti, voce foglio mobile',
-    /<option value="scientdiag" title="Diagnostica scientifica/.test(src) &&
-    !/<option value="scientdiag"[^>]*data-dev="1"/.test(src) &&
-    /'scientdiag':\s*\{ run: function \(\) \{ return \(typeof toggleScientDiag === 'function'\) \? toggleScientDiag\(\) : undefined; \},[\s\S]{0,160}dev: false,/.test(src) &&
+  ok('A5: prodotto DEV (solo Sviluppo ON): opzione #product-select data-dev=1, productDefs dev:true, isDevProduct include scientdiag, mappa nascosta, link Fonti sviluppo-only-item hidden, voce mobile data-dev=1 hidden',
+    /<option value="scientdiag" data-dev="1" title="Diagnostica scientifica \(solo modalit\u00e0 Sviluppo\)/.test(src) &&
+    /'scientdiag':\s*\{ run: function \(\) \{ return \(typeof toggleScientDiag === 'function'\) \? toggleScientDiag\(\) : undefined; \},[\s\S]{0,200}dev: true,/.test(src) &&
+    /function isDevProduct\(id\) \{ return id === 'newindices' \|\| id === 'indici' \|\| id === 'scientdiag'; \}/.test(src) &&
     /productId === 'scientdiag'/.test(src) &&
     /if \(typeof syncScientDiagPanelVisibility === 'function'\) syncScientDiagPanelVisibility\(\);/.test(src) &&
+    /class="fl-section sviluppo-only-item" id="scientdiag-link-section" hidden/.test(src) &&
     /id="btn-scientdiag"[^>]*onclick="openScientDiag\(\)"/.test(src) &&
-    /data-sheet-product="scientdiag" onclick="mobSheetPick\('scientdiag'\)"/.test(src) &&
+    /data-sheet-product="scientdiag" data-dev="1" hidden onclick="mobSheetPick\('scientdiag'\)"/.test(src) &&
     /'scientdiag': \[\],/.test(src));
 
   ok('A6: link diretto ?scientdiag=1 / #diagnostica nel boot + window.MRIScientDiag esposto',
-    /wantSci[\s\S]{0,260}openScientDiag\(\)/.test(src) &&
+    /wantSci[\s\S]{0,520}isSviluppoActive[\s\S]{0,260}openScientDiag\(\)/.test(src) &&
     /\?scientdiag=1/.test(src) && /#diagnostica/.test(src) &&
     /window\.MRIScientDiag = \{/.test(src));
 
   ok('A7: lazy (0 richieste al boot): scientDiagEnsureLoaded chiamata solo da toggleScientDiag / reload, non nel boot',
-    /function toggleScientDiag\(\)[\s\S]{0,400}scientDiagEnsureLoaded\(false\)/.test(src) &&
+    /function toggleScientDiag\(\)[\s\S]{0,900}scientDiagEnsureLoaded\(false\)/.test(src) &&
     /function scientDiagReload\(\)[\s\S]{0,220}scientDiagEnsureLoaded\(true\)/.test(src) &&
     /var SCIENTDIAG_STATE = \{ promise: null, data: null, error: '', loadedAt: 0 \};/.test(src) &&
     countMatches(src, /scientDiagEnsureLoaded\(/g) <= 6);
+
+  ok('A11: gate Sviluppo: guardie in toggleScientDiag/openScientDiag/syncScientDiagPanelVisibility, syncScientDiagDevVisibility in toggleSviluppo, link diretto solo con isSviluppoActive',
+    /function toggleScientDiag\(\) \{[\s\S]{0,260}if \(typeof isSviluppoActive === 'undefined' \|\| !isSviluppoActive\) \{[\s\S]{0,260}panel\.classList\.remove\('active'\);[\s\S]{0,200}return;/.test(src) &&
+    /function openScientDiag\(\) \{[\s\S]{0,240}if \(typeof isSviluppoActive === 'undefined' \|\| !isSviluppoActive\) \{[\s\S]{0,220}return;/.test(src) &&
+    /function syncScientDiagPanelVisibility\(\) \{[\s\S]{0,420}isSviluppoActive/.test(src) &&
+    /function syncScientDiagDevVisibility\(\) \{[\s\S]{0,520}sec\.hidden = !on;[\s\S]{0,200}item\.hidden = !on;/.test(src) &&
+    /if \(typeof syncScientDiagDevVisibility === 'function'\) syncScientDiagDevVisibility\(\);/.test(src) &&
+    /if \(typeof isSviluppoActive !== 'undefined' && isSviluppoActive && typeof openScientDiag === 'function'\)/.test(src));
 
   ok('A8: accessibilita\': aria-live su stato e messaggio, role=status, tabindex=0 sugli scroller, focus-visible, 44px su mobile',
     /id="sd-loaded-at" role="status" aria-live="polite"/.test(src) &&
@@ -414,9 +423,74 @@ console.log('\nD. WRAPPER DI CARICAMENTO (lazy)');
       /if \(st\.data && !force\) \{ scientDiagRender\(\); return Promise\.resolve\(st\.data\); \}/.test(src) &&
       /function scientDiagReload\(\) \{[\s\S]{0,160}SCIENTDIAG_STATE\.data = null;[\s\S]{0,160}return scientDiagEnsureLoaded\(true\);/.test(src) &&
       /window\.MRIScientDiag = \{[\s\S]{0,600}build: \{ sources: sdSourcesHtml, indices: sdIndicesHtml, nowcast: sdNowcastHtml, soimesh: sdSoiMeshHtml, models: sdModelsHtml, tracking: sdTrackingHtml, issues: sdIssuesHtml \}/.test(src));
-    ok('D4: toggleScientDiag aggiunge/toglie .active e chiama scientDiagEnsureLoaded(false) solo all\'apertura',
-      /function toggleScientDiag\(\) \{[\s\S]{0,420}if \(panel\.classList\.contains\('active'\)\) \{ panel\.classList\.remove\('active'\); return; \}[\s\S]{0,120}panel\.classList\.add\('active'\);[\s\S]{0,120}scientDiagEnsureLoaded\(false\);/.test(src));
-    console.log(`\nRESULT: ${failures === 0 ? 'PASS' : 'FAIL'} (${checks - failures}/${checks} controlli)`);
-    process.exit(failures === 0 ? 0 : 1);
+    ok('D4: toggleScientDiag aggiunge/toglie .active e chiama scientDiagEnsureLoaded(false) solo all\'apertura (e solo con Sviluppo ON)',
+      /function toggleScientDiag\(\) \{[\s\S]{0,900}if \(panel\.classList\.contains\('active'\)\) \{ panel\.classList\.remove\('active'\); return; \}[\s\S]{0,120}panel\.classList\.add\('active'\);[\s\S]{0,120}scientDiagEnsureLoaded\(false\);/.test(src));
+    runGateVm().then(() => {
+      console.log(`\nRESULT: ${failures === 0 ? 'PASS' : 'FAIL'} (${checks - failures}/${checks} controlli)`);
+      process.exit(failures === 0 ? 0 : 1);
+    });
   });
+}
+
+// ------------------------------------------------------------------ E. GATE SVILUPPO (VM)
+async function runGateVm() {
+  console.log('\nE. GATE SVILUPPO (VM: OFF -> nessuna apertura/nessun fetch; ON -> apertura; sync visibilita)');
+  const c = { console };
+  vm.createContext(c);
+  vm.runInContext('var isSviluppoActive = false;', c);
+  const panel = {
+    active: false,
+    classList: {
+      contains: function (k) { return k === 'active' && panel.active; },
+      add: function (k) { if (k === 'active') panel.active = true; },
+      remove: function (k) { if (k === 'active') panel.active = false; }
+    }
+  };
+  const sec = { hidden: true };
+  const item = { hidden: true };
+  const sel = { value: '' };
+  let loadCalls = 0, loadForce = null, statusTxt = '', selectCalls = [];
+  c.document = { getElementById: (id) => (id === 'scientdiag-panel' ? panel : (id === 'scientdiag-link-section' ? sec : (id === 'product-select' ? sel : null))), querySelector: (q) => (q.indexOf('scientdiag') >= 0 ? item : null) };
+  c.scientDiagEnsureLoaded = (f) => { loadCalls++; loadForce = f; };
+  c.setProductStatus = (t) => { statusTxt = t; };
+  c.selectProduct = (v) => { selectCalls.push(v); };
+  vm.runInContext([grabFunction('toggleScientDiag'), grabFunction('openScientDiag'), grabFunction('syncScientDiagPanelVisibility'), grabFunction('syncScientDiagDevVisibility')].join('\n'), c);
+  // OFF: toggle non apre e non carica
+  c.toggleScientDiag();
+  ok('E1: Sviluppo OFF: toggleScientDiag non apre il pannello, non chiama scientDiagEnsureLoaded (0 fetch) e scrive il motivo nello stato',
+    panel.active === false && loadCalls === 0 && /solo in Sviluppo/.test(statusTxt));
+  // OFF: open negato
+  c.openScientDiag();
+  ok('E2: Sviluppo OFF: openScientDiag non seleziona il prodotto, non apre il pannello e non carica nulla',
+    selectCalls.length === 0 && sel.value === '' && panel.active === false && loadCalls === 0 && /solo in Sviluppo/.test(statusTxt));
+  // OFF: sync visibility nasconde pulsante sezione e voce mobile, chiude pannello
+  panel.active = true; sec.hidden = false; item.hidden = false;
+  c.syncScientDiagDevVisibility();
+  ok('E3: Sviluppo OFF: syncScientDiagDevVisibility nasconde pulsante Fonti e voce mobile e chiude il pannello',
+    sec.hidden === true && item.hidden === true && panel.active === false);
+  c.syncScientDiagPanelVisibility();
+  ok('E4: Sviluppo OFF: syncScientDiagPanelVisibility non lascia attivo il pannello (activeProductId scientdiag forzato)',
+    (function () { vm.runInContext("var activeProductId = 'scientdiag';", c); panel.active = true; c.syncScientDiagPanelVisibility(); return panel.active === false; })());
+  // ON: visibilita' mostra pulsante e voce mobile
+  c.isSviluppoActive = true;
+  c.syncScientDiagDevVisibility();
+  ok('E5: Sviluppo ON: syncScientDiagDevVisibility mostra pulsante Fonti e voce mobile',
+    sec.hidden === false && item.hidden === false);
+  // ON: toggle apre e carica (force false)
+  c.toggleScientDiag();
+  ok('E6: Sviluppo ON: toggleScientDiag apre il pannello e chiama scientDiagEnsureLoaded(false)',
+    panel.active === true && loadCalls === 1 && loadForce === false);
+  // ON: toggle richiude senza nuovo fetch
+  c.toggleScientDiag();
+  ok('E7: Sviluppo ON: secondo toggleScientDiag chiude il pannello senza nuove chiamate',
+    panel.active === false && loadCalls === 1);
+  // ON: open seleziona prodotto e apre tramite selectProduct; OFF: gia' verificato sopra
+  c.openScientDiag();
+  ok('E8: Sviluppo ON: openScientDiag seleziona scientdiag e chiama selectProduct("scientdiag")',
+    sel.value === 'scientdiag' && selectCalls.length === 1 && selectCalls[0] === 'scientdiag');
+  // OFF: openScientDiag non deve selezionare nulla (rifatto dopo ON per ordine)
+  c.isSviluppoActive = false; sel.value = 'rischi'; selectCalls = []; panel.active = false;
+  c.openScientDiag();
+  ok('E9: Sviluppo OFF (dopo ON): openScientDiag lascia il prodotto corrente e non richiama selectProduct',
+    sel.value === 'rischi' && selectCalls.length === 0 && panel.active === false);
 }

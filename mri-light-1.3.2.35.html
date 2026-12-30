@@ -3112,7 +3112,7 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
             <option value="live">Pannello LIVE</option>
             <option value="sources">Fonti e metodologie</option>
             <option value="teleconn">Teleconnessioni e indici</option>
-            <option value="scientdiag" title="Diagnostica scientifica (§15): stato reale di sorgenti dati, indici scientifici, nowcasting, SOI/MESH, confronto modelli, tracking e problemi aperti, letto dai JSON pubblicati (nessun valore statico)">Diagnostica scientifica</option>
+            <option value="scientdiag" data-dev="1" title="Diagnostica scientifica (solo modalità Sviluppo): stato reale di sorgenti dati, indici scientifici, nowcasting, SOI/MESH, confronto modelli, tracking e problemi aperti, letto dai JSON pubblicati (nessun valore statico)">Diagnostica scientifica</option>
             <option value="indici" data-dev="1" title="Indici sperimentali (solo modalità Sviluppo): PWAT, K-index, Total Totals, SWEAT, Theta-e 850 hPa, BRN, lapse rate 850-700 e 700-500 da best_match. SPERIMENTALE — non validato; n.d. con motivo dove non calcolabile.">Indici sperimentali</option>
         </select>
         <!-- FIX 1.3.0.7 - #btn-high-risk subito dopo il selettore prodotto (non in fondo).
@@ -4483,7 +4483,7 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
         </div>
         <div class="fl-body">
             <!-- ===== 1.3.2.35 - LINK ALLA DIAGNOSTICA SCIENTIFICA (§15) ===== -->
-            <div class="fl-section" id="scientdiag-link-section">
+            <div class="fl-section sviluppo-only-item" id="scientdiag-link-section" hidden>
                 <div class="fl-section-title">Diagnostica scientifica (§15)</div>
                 <p class="rd-line">Pannello dedicato con lo stato reale di sorgenti dati, indici scientifici, nowcasting, SOI/MESH, confronto modelli, tracking e problemi aperti, letto dai JSON pubblicati (nessun valore statico; <b>n.d.</b> se un documento manca).</p>
                 <p class="rd-line"><button type="button" class="sd-btn" id="btn-scientdiag" onclick="openScientDiag()" title="Apri il pannello Diagnostica scientifica" aria-label="Apri il pannello Diagnostica scientifica">🔬 Apri Diagnostica scientifica</button></p>
@@ -6244,7 +6244,7 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     const APP_RELEASE_DATE = '2026-12-30';
     const APP_CHANGELOG = [
 { version: '1.3.2.35', date: '2026-12-30', changes: [
-"CLIENT (1.3.2.35, BUILD 298): METEORISK SCIENTIFIC DIAGNOSTICS (§15). Nuovo prodotto Pro 'Diagnostica scientifica' (#scientdiag-panel, non dev, voce in #product-select e nel foglio mobile, pulsante in Fonti e link diretto ?scientdiag=1 / #diagnostica): 7 sezioni A-G che leggono lo STATO REALE dai JSON pubblicati su Pages. A DATA SOURCES: 19 sorgenti da data_source_status.json + data_reliability.json (stati, eta, motivi, limiti, 5 livelli di affidabilita con palette dedicata, riepilogo controlli QC). B SCIENTIFIC INDICES: 21 aree da scientific_validation_status.json con stato §17 (VALIDATO / IMPLEMENTATO NON VALIDATO / SPERIMENTALE / NON DISPONIBILE), evidenza, limiti, fonti; 0 VALIDATO dichiarati. C NOWCASTING: nowcast_reliability_live.json (POD/FAR/CSI/bias per lead 15/30/60 x soglie 0.5/2/5, persistenza, +90 e limiti) + ledger da nowcast_performance.json. D SOI / MESH: stato SPERIMENTALE e limiti da scientific_validation_status.json + formula Witt 1998, config live, potere statistico, 0 etichette di grandine in finestra da soi_mesh_audit.json. E MODEL COMPARISON: copertura best_match ed ecmwf_ifs (19/52 campi), 7 domini FM2 (run, variabili, frame, render), valid time comuni, differenze (weathercode accordo esatto 33,23% orario e 20,15% giornaliero; bias/MAE/RMSE/r) e limiti da model_comparison.json. F TRACKING: oggetti attivi/terminati e quality_class (5 classi) da storm_tracks.json e tracks.json, punti estrapolati/coasting, disclaimer estrapolazione e limiti da tracking_audit.json. G SCIENTIFIC ISSUES: aree non VALIDATO, gap aperti del tracking, limiti del confronto modelli, esiti test non pubblicati mostrati come n.d. (nessun PASS dichiarato senza esecuzione). Ogni riga dichiara documento e data (evaluated_at / generated_at / date); documento o campo mancante -> n.d., nessun valore statico. Caricamento LAZY alla prima apertura (0 richieste al boot). build_pages_site.sh copia con guardia scientific_validation_status.json, soi_mesh_audit.json, tracking_audit.json, nowcast_performance.json in _site/data/latest/. Test nuovo test_13235_diagnostics.mjs (VM con fixture JSON reali, documenti mancanti -> n.d., nessun PASS inventato); docs/SCIENTIFIC_VALIDATION_STATUS.json aggiornato (modulo -> IMPLEMENTATO NON VALIDATO). File: mri-light-1.3.2.35.html (rimosso mri-light-1.3.2.34.html), VERSION BUILD=298, sw.js CACHE_NAME=mri-1.3.2.35."
+"CLIENT (1.3.2.35, BUILD 298): METEORISK SCIENTIFIC DIAGNOSTICS (§15). Nuovo prodotto DEV 'Diagnostica scientifica' (solo con Sviluppo ON: #scientdiag-panel; voce #product-select con data-dev=1 e voce nel foglio mobile nascoste con Sviluppo OFF, pulsante in Fonti nascosto, link ?scientdiag=1 / #diagnostica negato con OFF, spegnendo Sviluppo il pannello si chiude): 7 sezioni A-G che leggono lo STATO REALE dai JSON pubblicati su Pages. A DATA SOURCES: 19 sorgenti da data_source_status.json + data_reliability.json (stati, eta, motivi, limiti, 5 livelli di affidabilita con palette dedicata, riepilogo controlli QC). B SCIENTIFIC INDICES: 21 aree da scientific_validation_status.json con stato §17 (VALIDATO / IMPLEMENTATO NON VALIDATO / SPERIMENTALE / NON DISPONIBILE), evidenza, limiti, fonti; 0 VALIDATO dichiarati. C NOWCASTING: nowcast_reliability_live.json (POD/FAR/CSI/bias per lead 15/30/60 x soglie 0.5/2/5, persistenza, +90 e limiti) + ledger da nowcast_performance.json. D SOI / MESH: stato SPERIMENTALE e limiti da scientific_validation_status.json + formula Witt 1998, config live, potere statistico, 0 etichette di grandine in finestra da soi_mesh_audit.json. E MODEL COMPARISON: copertura best_match ed ecmwf_ifs (19/52 campi), 7 domini FM2 (run, variabili, frame, render), valid time comuni, differenze (weathercode accordo esatto 33,23% orario e 20,15% giornaliero; bias/MAE/RMSE/r) e limiti da model_comparison.json. F TRACKING: oggetti attivi/terminati e quality_class (5 classi) da storm_tracks.json e tracks.json, punti estrapolati/coasting, disclaimer estrapolazione e limiti da tracking_audit.json. G SCIENTIFIC ISSUES: aree non VALIDATO, gap aperti del tracking, limiti del confronto modelli, esiti test non pubblicati mostrati come n.d. (nessun PASS dichiarato senza esecuzione). Ogni riga dichiara documento e data (evaluated_at / generated_at / date); documento o campo mancante -> n.d., nessun valore statico. Caricamento LAZY alla prima apertura (0 richieste al boot). build_pages_site.sh copia con guardia scientific_validation_status.json, soi_mesh_audit.json, tracking_audit.json, nowcast_performance.json in _site/data/latest/. Test nuovo test_13235_diagnostics.mjs (VM con fixture JSON reali, documenti mancanti -> n.d., nessun PASS inventato); docs/SCIENTIFIC_VALIDATION_STATUS.json aggiornato (modulo -> IMPLEMENTATO NON VALIDATO). File: mri-light-1.3.2.35.html (rimosso mri-light-1.3.2.34.html), VERSION BUILD=298, sw.js CACHE_NAME=mri-1.3.2.35."
 ] },
 { version: '1.3.2.34', date: '2026-12-30', changes: [
 "CLIENT (1.3.2.34, BUILD 297): PIOGGE PREVISTE MULTIMODELLO. (1) Selettore modello dedicato nel preset Piogge previste (non il selettore dominio generico FM2, che resta nascosto): ECMWF IFS 0.025 (default), DWD ICON-EU, DWD ICON globale, Meteo-France ARPEGE 0.25, DWD ICON-D2 (solo a nord di 43,18N, parziale); NCEP escluso. Il dominio scelto pilota titolo #fm-panel-title, WebP/manifest/timeline, URL sectors.json, chip giorni, legenda (stesse scale precipitation_24h/snow_solid), avviso quota e serie oraria; cambio modello azzera run/giorno e carica il nuovo dominio, con cache settori per dominio (chiave regione|dominio|run). (2) Modello senza composito: assenza dichiarata (Questo modello non ha il composito giornaliero/orario), nessun fallback su un altro dominio e nessun fetch. (3) Settori ICON-D2 da sectors.json: righe fuori dominio del modello o senza dato (null_reason outside_domain/no_data, mai nessuna neve), settori parziali con copertura (coverage_fraction, cells_observed/cells_total) e banner domain_coverage; per ECMWF titolo, legenda e righe restano identici a prima. (4) Test nuovo test_13234_multimodel.mjs + aggiornati pinned/13218/precip_snow_map; Edge locale su fixture reali e live. File: mri-light-1.3.2.34.html (rimosso mri-light-1.3.2.33.html), VERSION BUILD=297, sw.js CACHE_NAME=mri-1.3.2.34."
@@ -34031,7 +34031,7 @@ function productDefs() {
            pannello dedicato al posto della mappa; legge i JSON di stato pubblicati
            su Pages alla prima apertura (lazy, zero richieste al boot). */
         'scientdiag':    { run: function () { return (typeof toggleScientDiag === 'function') ? toggleScientDiag() : undefined; },
-            off: function () { return (typeof toggleScientDiag === 'function') ? toggleScientDiag() : undefined; }, dev: false,
+            off: function () { return (typeof toggleScientDiag === 'function') ? toggleScientDiag() : undefined; }, dev: true,
             on: function () { var p = document.getElementById('scientdiag-panel'); return !!(p && p.classList.contains('active')); }, label: 'Diagnostica scientifica' },
         /* 1.3.2.14 - INDICI SPERIMENTALI: prodotto DEV (visibile solo con Sviluppo ON),
            pannello dedicato al posto della mappa. Stessi pattern di Teleconnessioni. */
@@ -34042,7 +34042,7 @@ function productDefs() {
             on: function () { var p = document.getElementById('synwebp-panel'); return !!(p && p.classList.contains('active')); }, label: 'Analisi sinottica WebP (sperimentale)' }
     };
 }
-function isDevProduct(id) { return id === 'newindices' || id === 'indici'; }
+function isDevProduct(id) { return id === 'newindices' || id === 'indici' || id === 'scientdiag'; }
 //#pure# BEGIN productStatus
 // 1.3.2.29 - G3: mapping prodotto UI -> sorgenti di affidabilita' (stesso elenco di
 // scripts/quality/status_contract.py PRODUCT_SOURCE_MAP). Badge accanto al prodotto.
@@ -35605,6 +35605,7 @@ function toggleForecastMaps() {
         } catch (eDC) { /* cache non disponibile: nessun blocco */ }
         var devItems = document.querySelectorAll('.sviluppo-only-item');
         for (var di = 0; di < devItems.length; di++) devItems[di].hidden = !isSviluppoActive;
+        if (typeof syncScientDiagDevVisibility === 'function') syncScientDiagDevVisibility();
         if (typeof renderLegend === 'function') renderLegend();
         if (typeof buildBadgeLegendBar === 'function') buildBadgeLegendBar();
         if (typeof updateMapColors === 'function') updateMapColors();
@@ -55233,11 +55234,20 @@ function snowPhaseHtml(res, hour) {
     function toggleScientDiag() {
       var panel = document.getElementById('scientdiag-panel');
       if (!panel) return;
+      if (typeof isSviluppoActive === 'undefined' || !isSviluppoActive) {
+        if (panel.classList.contains('active')) panel.classList.remove('active');
+        if (typeof setProductStatus === 'function') setProductStatus('Diagnostica scientifica: disponibile solo in Sviluppo (ON).');
+        return;
+      }
       if (panel.classList.contains('active')) { panel.classList.remove('active'); return; }
       panel.classList.add('active');
       if (typeof scientDiagEnsureLoaded === 'function') scientDiagEnsureLoaded(false);
     }
     function openScientDiag() {
+      if (typeof isSviluppoActive === 'undefined' || !isSviluppoActive) {
+        if (typeof setProductStatus === 'function') setProductStatus('Diagnostica scientifica: disponibile solo in Sviluppo (ON).');
+        return;
+      }
       var sel = document.getElementById('product-select');
       if (sel) sel.value = 'scientdiag';
       if (typeof selectProduct === 'function') selectProduct('scientdiag');
@@ -55248,8 +55258,20 @@ function snowPhaseHtml(res, hour) {
       if (typeof document === 'undefined') return;
       var panel = document.getElementById('scientdiag-panel');
       if (!panel || !panel.classList) return;
-      var active = (typeof activeProductId !== 'undefined' && activeProductId === 'scientdiag');
+      var active = (typeof activeProductId !== 'undefined' && activeProductId === 'scientdiag' && typeof isSviluppoActive !== 'undefined' && !!isSviluppoActive);
       if (!active && panel.classList.contains('active')) panel.classList.remove('active');
+    }
+    function syncScientDiagDevVisibility() {
+      if (typeof document === 'undefined') return;
+      var on = (typeof isSviluppoActive !== 'undefined' && !!isSviluppoActive);
+      var sec = document.getElementById('scientdiag-link-section');
+      if (sec) sec.hidden = !on;
+      var item = document.querySelector ? document.querySelector('#mob-sheet [data-sheet-product="scientdiag"]') : null;
+      if (item) item.hidden = !on;
+      if (!on) {
+        var panel = document.getElementById('scientdiag-panel');
+        if (panel && panel.classList.contains('active')) panel.classList.remove('active');
+      }
     }
     if (typeof window !== 'undefined') {
       window.MRIScientDiag = {
@@ -57760,7 +57782,14 @@ initMap();
             var qsSci = window.location.search || '';
             var hsSci = window.location.hash || '';
             var wantSci = /(?:^|[?&])(?:scientdiag|diagnostica)=1(?:&|$)/.test(qsSci) || hsSci === '#diagnostica' || hsSci === '#scientdiag';
-            if (wantSci && typeof openScientDiag === 'function') { try { openScientDiag(); } catch (eSci) {} }
+            if (wantSci) {
+                // 1.3.2.35 - la Diagnostica scientifica e' un prodotto DEV: con Sviluppo OFF l'apertura diretta e' negata.
+                if (typeof isSviluppoActive !== 'undefined' && isSviluppoActive && typeof openScientDiag === 'function') {
+                    try { openScientDiag(); } catch (eSci) {}
+                } else if (typeof setProductStatus === 'function') {
+                    setProductStatus('Diagnostica scientifica: disponibile solo in Sviluppo (ON).');
+                }
+            }
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootAppMode);
         else bootAppMode();
@@ -60099,7 +60128,7 @@ window.MRI_STATION_FIELD_DEM = {"schema":"meteorisk.stationfield.dem/1","id":"or
   <div class="ms-group">Informazioni</div>
   <button type="button" class="ms-item" data-sheet-product="sources" onclick="mobSheetPick('sources')"><span>Fonti e metodologie</span><span class="ms-sub">affidabilit&agrave; del dato, limiti</span></button>
   <button type="button" class="ms-item" data-sheet-product="teleconn" onclick="mobSheetPick('teleconn')"><span>Teleconnessioni e indici</span><span class="ms-sub">AO, NAO, QBO</span></button>
-  <button type="button" class="ms-item" data-sheet-product="scientdiag" onclick="mobSheetPick('scientdiag')"><span>Diagnostica scientifica</span><span class="ms-sub">stato reale, limiti, audit</span></button>
+  <button type="button" class="ms-item" data-sheet-product="scientdiag" data-dev="1" hidden onclick="mobSheetPick('scientdiag')"><span>Diagnostica scientifica</span><span class="ms-sub">stato reale, limiti, audit</span></button>
   <button type="button" class="ms-item" data-sheet-product="indici" data-dev="1" onclick="mobSheetPick('indici')"><span>Indici sperimentali</span><span class="ms-sub">solo Sviluppo</span></button>
   <button type="button" class="ms-item" id="mob-sheet-help" onclick="mobSheetHelp()"><span>Guida</span><span class="ms-sub">come leggere la mappa</span></button>
   <button type="button" class="ms-item" id="mob-sheet-intro" onclick="mobSheetIntro()"><span>Cos'&egrave; MeteoRisk?</span><span class="ms-sub">banner introduttivo</span></button>

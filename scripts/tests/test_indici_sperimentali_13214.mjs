@@ -50,7 +50,7 @@ const opt = '<option value="indici" data-dev="1" title="Indici sperimentali (sol
 ok('A2: opzione prodotto "Indici sperimentali" con data-dev="1" (visibile solo con Sviluppo ON)', src.includes(opt));
 ok('A3: prodotto dev:true in productDefs, isDevProduct include indici, map-card nascosta per indici, syncProductUI chiama indiciSyncPanelVisibility',
   /'indici':\s*\{ run: toggleIndici, off: toggleIndici, dev: true,/.test(src) &&
-  /function isDevProduct\(id\) \{ return id === 'newindices' \|\| id === 'indici'; \}/.test(src) &&
+  /function isDevProduct\(id\) \{ return id === 'newindices' \|\| id === 'indici' \|\| id === 'scientdiag'; \}/.test(src) &&
   /var hide = \(productId === 'teleconn' \|\| productId === 'synwebp' \|\| productId === 'indici'\);/.test(src) &&
   /if \(typeof indiciSyncPanelVisibility === "function"\) indiciSyncPanelVisibility\(\);/.test(src) &&
   /if \(!isSviluppoActive && activeProductId && isDevProduct\(activeProductId\)\) \{\s*selectProduct\(''\);/.test(src));
