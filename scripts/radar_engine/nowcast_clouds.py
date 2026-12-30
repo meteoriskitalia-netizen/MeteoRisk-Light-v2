@@ -602,7 +602,7 @@ def build(bundle, config, clock, latest_ts, sri_rd, warnings=None):
             "tone_levels": int(_tlev),
         })
         # 2026-12-19: per-lead riattivato (default): single=False cosi'
-        # write_products scrive i 18 frame e images_by_lead. single=True
+        # write_products scrive i 12 frame (5..60, 1.3.2.38) e images_by_lead. single=True
         # resta solo per il legacy opt-in per_lead=False.
         info["single"] = bool(not _per_lead)
         return {"classes": classes, "temp": temp, "valid": valid, "rd": rd,

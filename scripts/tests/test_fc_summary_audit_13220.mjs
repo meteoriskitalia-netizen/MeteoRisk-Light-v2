@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.36 (BUILD 299) - AUDIT DELLA SINTESI PREVISIONALE (P-A, P-B, P-C, P-D).
+// TEST 1.3.2.37 (BUILD 300) - AUDIT DELLA SINTESI PREVISIONALE (P-A, P-B, P-C, P-D).
 // Verifica le funzioni reali estratte dall'html attivo con fixture dichiarate:
 //  P-A header Aree: etichetta compatta, classi 1-10/10-50/>50 o convettivo, vento >=40,
 //      neve se presente, all-dry/all-wet con contenuto, cap 200 caratteri senza taglio a meta' parola;
@@ -228,7 +228,7 @@ console.log('\nB. P-B BOLLETTINO AREE');
     !/soglia Lieve|soglia Moderato|soglia Forte|soglia Estremo/.test(ACTIVE) &&
     !/id="italia-synth-sentence"/.test(ACTIVE) && !/getElementById\('italia-synth-sentence'\)/.test(ACTIVE) &&
     !/function renderItaliaSentence/.test(ACTIVE));
-  ok('B5c (1.3.2.37): #italia-synth-disclaimer rimosso (nessun testo runtime) e il vocabolario del bollettino resta nel codice attivo (classi ingegneristiche, Probabili, pavimento convettivo)',
+  ok('B5c (1.3.2.38): #italia-synth-disclaimer rimosso (nessun testo runtime) e il vocabolario del bollettino resta nel codice attivo (classi ingegneristiche, Probabili, pavimento convettivo)',
     !/italia-synth-disclaimer/.test(ACTIVE) && !/Classi descrittive del bollettino/.test(ACTIVE) &&
     /Piogge molto abbondanti/.test(ACTIVE) && /Probabili /.test(ACTIVE) &&
     /convShare >= 0\.5 && st\.maxP > 10/.test(ACTIVE));
@@ -376,24 +376,24 @@ console.log('\nD. P-D 7 GIORNI');
 }
 
 // ============ E. Release ============
-console.log('\nE. RELEASE ATTIVA 1.3.2.37 (BUILD 300; storico 1.3.2.36)');
+console.log('\nE. RELEASE ATTIVA 1.3.2.38 (BUILD 301; storico 1.3.2.37)');
 {
   const APP_VER = appVersion();
   const APP_FILE = appHtmlName();
   const versionSrc = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8');
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  ok('E1: versione attiva 1.3.2.37 BUILD 300 (APP_VERSION, APP_FILE, VERSION head, changelog)',
-    APP_VER === '1.3.2.37' && APP_FILE === 'mri-light-1.3.2.37.html' &&
-    src.includes("const APP_VERSION = '1.3.2.37';") &&
-    /^VERSION=1\.3\.2\.37\nBUILD=300\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.37\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.37\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=300\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.37 BUILD=300/.test(versionSrc) &&
-    /\{ version: '1\.3\.2\.37', date: '2026-12-30', changes: \[/.test(src) && /CLIENT \(1\.3\.2\.37, BUILD 300\): TRATTAMENTO DEL NOWCAST/.test(src));
-  ok('E2: sw.js CACHE_NAME = mri-1.3.2.37; mri-light-1.3.2.36.html rimosso; 1.3.2.37 presente; storico 1.3.2.36 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.37';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.36.html')) &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.37.html')) &&
-    /VERSION=1\.3\.2\.36\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=299/.test(versionSrc) &&
-    /\{ version: '1\.3\.2\.36', date: '2026-12-30', changes: \[/.test(src));
+  ok('E1: versione attiva 1.3.2.38 BUILD 301 (APP_VERSION, APP_FILE, VERSION head, changelog)',
+    APP_VER === '1.3.2.38' && APP_FILE === 'mri-light-1.3.2.38.html' &&
+    src.includes("const APP_VERSION = '1.3.2.38';") &&
+    /^VERSION=1\.3\.2\.38\nBUILD=301\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.38\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.38\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=301\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.38 BUILD=301/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.38', date: '2026-12-30', changes: \[/.test(src) && /CLIENT \(1\.3\.2\.38, BUILD 301\): NOWCAST FINO A \+60 MINUTI E NCEP GFS 0\.013/.test(src));
+  ok('E2: sw.js CACHE_NAME = mri-1.3.2.38; mri-light-1.3.2.37.html rimosso; 1.3.2.38 presente; storico 1.3.2.37 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.38';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.37.html')) &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.38.html')) &&
+    /VERSION=1\.3\.2\.37\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=300/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.37', date: '2026-12-30', changes: \[/.test(src));
   const hdrCode = [grab('italiaSynthesisSentence'), grab('italiaSynthBody'), grab('italiaAreaSentenceBuild')].join('\n');
   ok('E3: P-E e P-F NON implementati (nessun avviso DPC/L2 in testa alla sintesi, nessuna riga fasce nazionali nel generatore)',
     !/Criticità DPC arancione/.test(src) && !/fasce orarie nazionali/i.test(hdrCode) && !/function .*NationalBand/i.test(src));

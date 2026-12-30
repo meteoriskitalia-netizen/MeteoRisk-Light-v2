@@ -565,9 +565,9 @@ def _cfg(tmp_path, ensemble_on):
     cfg["nowcast_clouds"] = {"enabled": False}
     cfg["cascade"] = dict(cfg.get("cascade") or {}, enabled=False,
                           probability_matching=False)
-    # I test di calcolo restano sui 3 lead ufficiali: il contratto delle 90
-    # immagini (18 lead x 5 soglie) e' verificato dal test di configurazione
-    # qui sotto, senza pagare 18 lead di ensemble in ogni run di test.
+    # I test di calcolo restano sui 3 lead ufficiali: il contratto delle 60
+    # immagini (12 lead 5..60 x 5 soglie, 1.3.2.38) e' verificato dal test di
+    # configurazione qui sotto, senza pagare 12 lead di ensemble in ogni run.
     cfg["ensemble"] = dict(cfg.get("ensemble") or {}, enabled=ensemble_on,
                            members=20, keep_members=True,
                            leads_min=list(nf.OFFICIAL_LEADS),
@@ -575,12 +575,12 @@ def _cfg(tmp_path, ensemble_on):
     return cfg
 
 
-def test_release_config_declares_90_probability_images():
-    """1.3.0.93: 18 lead x 5 soglie = 90 WebP, default 0,5 mm/h."""
+def test_release_config_declares_60_probability_images():
+    """1.3.2.38: 12 lead 5..60 x 5 soglie = 60 WebP, default 0,5 mm/h."""
     ens = CONFIG["ensemble"]
     leads = [int(x) for x in ens["image_leads"]]
     thrs = [float(x) for x in ens["image_thresholds_mmh"]]
-    assert leads == list(range(5, 91, 5))
+    assert leads == list(range(5, 61, 5))
     assert thrs == [0.5, 2.0, 5.0, 10.0, 20.0]
     assert float(ens["prob_image_threshold_mmh"]) == 0.5
     assert [int(x) for x in ens["leads_min"]] == leads
@@ -590,12 +590,13 @@ def test_release_config_declares_90_probability_images():
             name = ne.prob_image_name(lead, thr, default_thr=0.5)
             assert name.startswith("nowcast_prob%03d" % lead)
             names.append(name)
-    assert len(names) == 90
-    assert len(set(names)) == 90
+    assert len(names) == 60
+    assert len(set(names)) == 60
+    assert 90 not in ne.PROB_IMAGE_NAMES and max(ne.PROB_IMAGE_NAMES) == 60
     # il nome "nudo" e' la soglia di default; le altre hanno il suffisso
     assert ne.prob_image_name(30, 0.5, default_thr=0.5) == "nowcast_prob030.webp"
     assert ne.prob_image_name(30, 5.0, default_thr=0.5) == "nowcast_prob030_t5.webp"
-    assert ne.prob_image_name(90, 20.0, default_thr=0.5) == "nowcast_prob090_t20.webp"
+    assert ne.prob_image_name(60, 20.0, default_thr=0.5) == "nowcast_prob060_t20.webp"
 
 
 def test_compute_ensemble_off_declares_disabled(tmp_path):

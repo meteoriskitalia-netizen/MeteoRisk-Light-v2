@@ -10,11 +10,11 @@ l'incertezza e' gia' presente nel sistema e su cosa manca:
   sistema, cosa e' quantificato (con numeri misurati) e cosa no.
 - **Ensemble nowcast** (``scripts/radar_engine/nowcast_ensemble.py`` +
   ``data/radar/nowcast.json``): costanti reali via AST (20 membri, 5 soglie,
-  quantili p10/p50/p90, 18 lead, 5 immagini per lead = 90 WebP), stato del
+  quantili p10/p50/p90, 12 lead 5..60, 5 immagini per lead = 60 WebP), stato del
   rumore di banda, perturbazione del moto, spread e probabilita' del payload.
 - **Verifica e affidabilita' del nowcast**: ``reliability_by_lead`` (backtest
   statico 24 casi / 12 giorni, 6 orizzonti), ``nowcast_reliability_live.json``
-  (casi, giorni, 3 lead ufficiali, 3 soglie, +90 non misurato), blocco
+  (casi, giorni, 3 lead ufficiali, 3 soglie, orizzonte di prodotto +60), blocco
   ``verification`` (49 casi, 9 celle lead x soglia, decision rule) e
   ``bias_by_lead``.
 - **Ensemble puntuale lato client**: 7 modelli, 18 variabili (14 dirette + 4
@@ -543,6 +543,7 @@ def audit_nowcast_reliability(root: Path) -> dict:
             "rows_not_informative", "rows_not_verifiable", "retention_days")},
         "horizons": live_hz,
         "cells_measured": live_cells,
+        "lead_90_present": "90" in (rel_live.get("horizons") or {}),
         "lead_90_null_reason": ((rel_live.get("horizons") or {}).get("90") or {}).get("null_reason"),
         "limits_count": len(rel_live.get("limits") or []),
         "limits": rel_live.get("limits"),
@@ -1168,7 +1169,7 @@ def build_types(audit: dict) -> dict:
         "code": "C",
         "name": "Incertezza temporale",
         "where_it_arises": [
-            "lead del nowcast ancorati a source_slot; ri-ancoraggio oltre +30 min e troncamento a +90",
+            "lead del nowcast ancorati a source_slot; ri-ancoraggio oltre +30 min e troncamento a +60",
             "affidabilita' per orizzonte (reliability_by_lead) e verifica operativa per lead",
             "freshness/eta' e staleness dei dati (banner e indicatori di affidabilita')",
             "campi null_reason per dato mancante o non applicabile",
@@ -1470,14 +1471,14 @@ def build_gaps(audit: dict) -> list[dict]:
             "titolo": "Affidabilita' del nowcast: campioni piccoli e documento disallineato",
             "evidenza": (
                 "backtest statico: %d casi / %d giorni, %d orizzonti, orizzonte bassa affidabilita' %s; "
-                "live: %d casi / %d giorni (retention %s gg), lead operativi %s, +90 non misurato (%s); "
+                "live: %d casi / %d giorni (retention %s gg), lead operativi %s, orizzonte di prodotto +60 (lead 90 presente=%s, null_reason %s); "
                 "docs/NOWCAST_RELIABILITY.md stantio=%s (CSI +30 nel JSON %.4f, nel doc vecchio 0.518)." % (
                     rel["static_backtest"]["cases"], rel["static_backtest"]["days"],
                     rel["static_backtest"]["horizons_count"],
                     rel["static_backtest"]["low_reliability_from_horizon"],
                     rel["live"]["cases"], rel["live"]["days"],
                     (rel["live"]["sample"] or {}).get("retention_days"),
-                    rel["live"]["leads_official_min"], rel["live"]["lead_90_null_reason"],
+                    rel["live"]["leads_official_min"], rel["live"]["lead_90_present"], rel["live"]["lead_90_null_reason"],
                     rel["static_doc_consistency"]["stale_doc_detected"],
                     rel["static_doc_consistency"]["json_nowcast_csi_30"])),
             "proposta": (
@@ -1560,7 +1561,7 @@ def build_status() -> list[dict]:
          "stato": "COMPLETATO E VERIFICATO"},
         {"ambito": "Affidabilita' del dato esposta nel client per sorgente",
          "stato": "NON IMPLEMENTATO"},
-        {"ambito": "Ensemble nowcast 20 membri e mappe di frequenza (5 soglie x 18 lead = 90 WebP)",
+        {"ambito": "Ensemble nowcast 20 membri e mappe di frequenza (5 soglie x 12 lead 5..60 = 60 WebP, 1.3.2.38)",
          "stato": "COMPLETATO E VERIFICATO"},
         {"ambito": "Etichettatura 'frequenza ensemble, non probabilita' calibrata' nel payload e nel client",
          "stato": "COMPLETATO E VERIFICATO"},

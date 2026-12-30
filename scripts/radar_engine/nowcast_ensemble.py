@@ -71,7 +71,7 @@ Per ogni lead: `prob_0p5`, `prob_2`, `prob_5`, `prob_10`, `prob_20`
 del campo di pioggia, `spread` (deviazione standard fra membri). Le immagini
 WebP mostrano la PROBABILITA' (colore), non l'intensita', con legenda 0-100%.
 Dalla 1.3.0.93 il client puo' mostrare la probabilita' a OGNI lead del player:
-18 lead (5..90) x 5 soglie = 90 immagini. Il nome senza suffisso e' la soglia
+12 lead (5..60, 1.3.2.38) x 5 soglie = 60 immagini. Il nome senza suffisso e' la soglia
 di default (`prob_image_threshold_mmh`, 0,5 mm/h = "piove / non piove"):
 `nowcast_prob030.webp`; le altre soglie hanno `_t2`/`_t5`/`_t10`/`_t20`
 (`nowcast_prob030_t5.webp`).
@@ -173,12 +173,12 @@ PROB_ALPHA_MAX = 215
 # smussati: cambia la resa, non il dato.
 PROB_IMAGE_SMOOTH_PX = 1.5
 WEBP_QUALITY = 80
-# 1.3.0.93 - UN'immagine per OGNI lead del player (5..90 min) alla soglia di
+# 1.3.0.93 - UN'immagine per OGNI lead del player (dal 1.3.2.38: 5..60 min) alla soglia di
 # default: il nome "nudo" e' la vista prob primaria (0,5 mm/h in produzione).
 # Le altre 4 soglie portano il suffisso `_t2` / `_t5` / `_t10` / `_t20`:
-# 18 lead x 5 soglie = 90 immagini, tutte elencate in `ensemble.leads[L].images`.
+# 12 lead x 5 soglie = 60 immagini (1.3.2.38), tutte elencate in `ensemble.leads[L].images`.
 PROB_IMAGE_NAMES = {
-    lead: "nowcast_prob%03d.webp" % lead for lead in range(5, 91, 5)
+    lead: "nowcast_prob%03d.webp" % lead for lead in range(5, 61, 5)
 }
 
 

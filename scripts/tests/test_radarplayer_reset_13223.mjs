@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.37 (BUILD 300) - RADAR PLAYER -> ALTRO PRODOTTO: NESSUN RESIDUO.
+// TEST 1.3.2.38 (BUILD 301) - RADAR PLAYER -> ALTRO PRODOTTO: NESSUN RESIDUO.
 //
 // BUG (work_radarsat/REPORT.md): productDefs() aveva 'radar', 'satellite' e
 // 'radar-player' con off === toggle (toggle NON idempotenti). selectProduct()
@@ -24,7 +24,7 @@
 //      - difesa snowMapActivate con satellite/radar/play accesi a mano;
 //      - off() idempotenti (due chiamate = spento, nessuna chiamata in piu');
 //      - toggle manuali (run) accendono/spegnono due volte (ciclo completo);
-//   C) release attiva 1.3.2.37 BUILD 300.
+//   C) release attiva 1.3.2.38 BUILD 301.
 // LIMITI: i toggle sono simulati (stessa semantica di stato dei reali); il
 // rendering e il player reali sono verificati in Edge headless (CDP) con
 // evidenze in work_ui_fixes_13223/evidence/.
@@ -352,19 +352,19 @@ for (const target of ['forecast-maps', 'teleconn', 'live']) {
 }
 
 // ---------- C. RELEASE ----------
-console.log('\nC. RELEASE ATTIVA 1.3.2.37 (BUILD 300)');
+console.log('\nC. RELEASE ATTIVA 1.3.2.38 (BUILD 301)');
 {
   const APP_VER = appVersion(), APP_FILE = appHtmlName();
-  ok('C1: versione attiva 1.3.2.37 BUILD 300 (APP_VERSION, APP_FILE, VERSION head)',
-    APP_VER === '1.3.2.37' && APP_FILE === 'mri-light-1.3.2.37.html' &&
-    src.includes("const APP_VERSION = '1.3.2.37';") &&
-    /^VERSION=1\.3\.2\.37\nBUILD=300\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.37\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.37\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=300\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.37 BUILD=300/.test(versionSrc));
-  ok('C2: sw.js CACHE_NAME = mri-1.3.2.37; 1.3.2.37 presente; 1.3.2.36 rimosso; changelog 1.3.2.37 presente',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.37';") &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.37.html')) &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.36.html')) &&
-    /\{ version: '1\.3\.2\.37', date: '2026-12-30', changes: \[/.test(src));
+  ok('C1: versione attiva 1.3.2.38 BUILD 301 (APP_VERSION, APP_FILE, VERSION head)',
+    APP_VER === '1.3.2.38' && APP_FILE === 'mri-light-1.3.2.38.html' &&
+    src.includes("const APP_VERSION = '1.3.2.38';") &&
+    /^VERSION=1\.3\.2\.38\nBUILD=301\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.38\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.38\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=301\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.38 BUILD=301/.test(versionSrc));
+  ok('C2: sw.js CACHE_NAME = mri-1.3.2.38; 1.3.2.38 presente; 1.3.2.37 rimosso; changelog 1.3.2.38 presente',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.38';") &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.38.html')) &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.37.html')) &&
+    /\{ version: '1\.3\.2\.38', date: '2026-12-30', changes: \[/.test(src));
 }
 
 console.log(`\nRESULT: ${failures === 0 ? 'PASS' : 'FAIL'} (${checks - failures}/${checks} controlli)`);

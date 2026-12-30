@@ -19,10 +19,11 @@ dichiarate:
     (0.5/2.0/5.0 mm/h): POD, FAR, CSI, frequency bias e i conteggi di
     contingenza (hits/misses/false_alarms/correct_negatives) del nowcast e
     della persistenza;
-  - per +90 min (non misurato dalla serie operativa: lead non ufficiale) il
-    campo e' null con motivo; il CSI del backtest
+  - il prodotto si ferma a +60 minuti (1.3.2.38): i lead oltre +60 non
+    esistono piu' nel payload e non sono riportati. Il CSI del backtest
     (`data/radar/nowcast_reliability.json`) e' CITATO a parte in
-    `reliability_backtest`, senza ricalcolarlo.
+    `reliability_backtest`, senza ricalcolarlo (solo 30/60, dentro
+    l'orizzonte di prodotto).
 
 NON e' il file `data/radar/nowcast_reliability.json`: quello e' il backtest
 statico (schema `meteorisk.nowcast_reliability/1`, 24 casi, 12 giornate,
@@ -69,10 +70,11 @@ SCHEMA = "meteorisk.nowcast_reliability_live/1"
 OUTPUT_NAME = "nowcast_reliability_live.json"
 BACKTEST_NAME = "nowcast_reliability.json"
 PRIMARY_VARIANT = "no_orog"
-# Lead riportati: gli ufficiali del verifier + il 90 (non misurato dalla serie
-# operativa, citato dal backtest). Nessun altro lead viene inventato.
-EXTRA_REPORT_LEADS = (90,)
-BACKTEST_LEADS = (30, 60, 90)
+# Lead riportati: solo gli ufficiali del verifier (15/30/60), tutti entro
+# l'orizzonte di prodotto +60 (1.3.2.38). Nessun lead oltre +60 viene
+# inventato ne' riportato.
+EXTRA_REPORT_LEADS = ()
+BACKTEST_LEADS = (30, 60)
 
 DEFINITIONS = {
     "POD": "H/(H+M)",
@@ -89,9 +91,9 @@ LIMITS = [
     "Serie operativa a retention 7 giorni (finestra mobile): i numeri cambiano "
     "a ogni aggiornamento e non sono una climatologia.",
     "Lead verificati: solo i lead ufficiali 15/30/60 min "
-    "(nowcast_field.OFFICIAL_LEADS). Il lead 90 non e' misurato dalla serie "
-    "operativa (null_reason); per +90 vale solo il backtest citato in "
-    "reliability_backtest.",
+    "(nowcast_field.OFFICIAL_LEADS). Il prodotto si ferma a +60 minuti: i "
+    "lead oltre +60 non sono pubblicati ne' riportati; il backtest citato in "
+    "reliability_backtest copre 30/60 min.",
     "Contingenza pooled sui pixel del dominio: i pixel non sono indipendenti; "
     "non e' una statistica per evento.",
     "Righe 'not_informative' (osservato con meno di 100 pixel >= 0.5 mm/h) e "

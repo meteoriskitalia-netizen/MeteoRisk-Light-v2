@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.37 (BUILD 300) - B3: RESET DEL NOWCAST A +30 (ri-ancoraggio).
+// TEST 1.3.2.38 (BUILD 301) - B3: RESET DEL NOWCAST A +30 (ri-ancoraggio).
 //
 // Contratto verificato (senza browser, funzioni REALI estratte dall'HTML):
 //   A. REGOLA: lead <= 30 = previsione del run corrente; lead > 30 =
@@ -7,7 +7,8 @@
 //      dal payload `reanchor.window_min`, default 30). Etichetta frame
 //      «ri-ancorato HH:MM UTC» con l'ora UTC dell'ancora del campo mostrato.
 //   B. PAYLOAD -> CLIENT: `nowcastLeadList` porta reanchored/anchored_at/
-//      reset_anchor_at (= valid_time - 30 min) per i 12 lead 35..90.
+//      reset_anchor_at (= valid_time - 30 min) per i 6 lead 35..60 (1.3.2.38:
+//      il prodotto si ferma a +60; i lead oltre +60 non esistono piu').
 //   C. ETICHETTE: frame (+35..+90), vista intensita' e frequenza ensemble
 //      (misura e incertezza restano), badge del regime, nota di legenda con
 //      le misure del payload (20 ancore, 19 informative, sm20).
@@ -107,13 +108,13 @@ vm.runInNewContext(pure, ctx);
 const ST = ctx.nowcastState;
 const NC = ctx.nowcastClient;
 
-// ---------- fixture payload (forma reale 18 lead, blocco reanchor) ----------
+// ---------- fixture payload (forma reale 1.3.2.38: 12 lead 5..60) ----------
 const SLOT = '2026-12-29T19:05:00Z';
 const SLOT_MS = Date.parse(SLOT);
 function makePayload(slotIso, withBlock) {
   const s = Date.parse(slotIso);
   const leads = [];
-  for (let l = 5; l <= 90; l += 5) {
+  for (let l = 5; l <= 60; l += 5) {
     const re = l > 30;
     const vt = s + l * 60000;
     leads.push({
@@ -134,15 +135,13 @@ function makePayload(slotIso, withBlock) {
       window_min: 30, applied: true, policy: 'latest_available_observation',
       anchor: slotIso,
       standard_leads: [5, 10, 15, 20, 25, 30],
-      reanchored_leads: [35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90],
+      reanchored_leads: [35, 40, 45, 50, 55, 60],
       measured: {
         anchors: 20, informative: 19, config: 'sm20 produzione 1.3.1.7',
         metric: 'CSI 0.5 mm/h',
         targets: {
           45: { continuous: 0.4019, reset: 0.6308, delta: 0.2289 },
           60: { continuous: 0.3148, reset: 0.4641, delta: 0.1493 },
-          75: { continuous: 0.2531, reset: 0.3748, delta: 0.1217 },
-          90: { continuous: 0.2509, reset: 0.3420, delta: 0.0911 },
         },
       },
     };
@@ -153,10 +152,10 @@ ST.data = makePayload(SLOT, true);
 
 // ---------- B. lista lead: standard 5..30, ri-ancorati 35..90 ----------
 const list = ctx.nowcastLeadList(ST.data);
-ok('18 lead: 6 standard (5..30) + 12 ri-ancorati (35..90)',
-  list.length === 18 &&
+ok('12 lead 5..60: 6 standard (5..30) + 6 ri-ancorati (35..60)',
+  list.length === 12 &&
   list.filter(x => !x.reanchored).map(x => x.lead).join(',') === '5,10,15,20,25,30' &&
-  list.filter(x => x.reanchored).map(x => x.lead).join(',') === '35,40,45,50,55,60,65,70,75,80,85,90');
+  list.filter(x => x.reanchored).map(x => x.lead).join(',') === '35,40,45,50,55,60');
 const byLead = {}; for (const x of list) byLead[x.lead] = x;
 ok('lead <=30: reanchored false, anchored_at e reset_anchor_at null',
   [5, 15, 30].every(l => byLead[l].reanchored === false && byLead[l].anchored_at === null &&
@@ -168,8 +167,8 @@ ok('lead 35: reanchored true, anchored_at = source_slot, reset_anchor_at = valid
 ok('lead 60: reset_anchor_at = 19:35 UTC (valid 20:05 - 30 min)',
   byLead[60].reset_anchor_at === '2026-12-29T19:35:00Z' &&
   byLead[60].valid === '2026-12-29T20:05:00Z');
-ok('lead 90: anchored_at 19:05 UTC, reset_anchor_at 20:05 UTC',
-  byLead[90].anchored_at === SLOT && byLead[90].reset_anchor_at === '2026-12-29T20:05:00Z');
+ok('nessun lead > 60 nel payload (65..90 assenti)',
+  byLead[65] === undefined && byLead[90] === undefined);
 ok('nowcastReanchorWindow legge window_min dal payload (default 30)',
   ctx.nowcastReanchorWindow(ST.data) === 30 && ctx.nowcastReanchorWindow({}) === 30 &&
   ctx.nowcastReanchorWindow({ reanchor: { window_min: 45 } }) === 45);
@@ -179,7 +178,7 @@ ok('nowcastUtcHHMM: 19:05 da ISO UTC, null su input invalido',
 // finestra dal payload: con window 45 il lead 45 e' ancora standard
 const st45 = ctx.nowcastLeadList({ source_slot: SLOT, reanchor: { window_min: 45 },
   leads: ST.data.leads.map(l => Object.assign({}, l, { reanchored: false, anchored_at: null, reset_anchor_at: null })) });
-ok('finestra 45 dal payload: lead 45 standard, 50..90 ri-ancorati',
+ok('finestra 45 dal payload: lead 45 standard, 50..60 ri-ancorati',
   st45.find(x => x.lead === 45).reanchored === false &&
   st45.find(x => x.lead === 50).reanchored === true);
 
@@ -236,8 +235,9 @@ const rt = ctx.nowcastReanchorText(ST.data);
 ok('nota legenda: regola +30 e frase «non una previsione a 60/90 min»',
   rt.indexOf('Oltre +30 min il campo mostrato è un aggiornamento ri-ancorato all\'ultima osservazione, non una previsione a 60/90 min') === 0 &&
   rt.indexOf('«ri-ancorato HH:MM UTC»') !== -1, rt);
-ok('nota legenda: misure dal payload (19/20 ancore sm20, CSI +45/+60/+75/+90)',
-  rt.indexOf('19 ancore informative su 20 (sm20 produzione 1.3.1.7), CSI 0,5 mm/h: a +45 da 0,40 a 0,63, a +60 da 0,31 a 0,46, a +75 +0,12, a +90 +0,09.') !== -1, rt);
+ok('nota legenda: misure dal payload (19/20 ancore sm20, CSI +45/+60; niente +75/+90)',
+  rt.indexOf('19 ancore informative su 20 (sm20 produzione 1.3.1.7), CSI 0,5 mm/h: a +45 da 0,40 a 0,63, a +60 da 0,31 a 0,46.') !== -1 &&
+  !/\+75|\+90/.test(rt), rt);
 ctx.nowcastUpdateReanchorNote(ST.data);
 ok('nota legenda DOM aggiornata da nowcastUpdateReanchorNote',
   els['nowcast-reanchor-note'].textContent === rt);
@@ -252,31 +252,30 @@ const urls = {}; for (const l of [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]
 NC.result = { slotMs: L, slotIso: '2026-12-29T20:20:00Z', urls, bounds: {}, meta: { framesUsed: 6 } };
 const comb = ctx.nowcastClientLeads(ctx.nowcastLeadList(ST.data));
 const cb = {}; for (const x of comb) cb[x.lead] = x;
-ok('combinata S=L-10: 16 frame (12 client 5..60 + 4 server rimappati 65..80)',
-  comb.length === 16 && comb.map(x => x.lead).join(',') === '5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80');
+ok('combinata S=L-10 con payload 12 lead: 12 frame client 5..60 (nessun server oltre +60 da rimappare)',
+  comb.length === 12 && comb.map(x => x.lead).join(',') === '5,10,15,20,25,30,35,40,45,50,55,60' &&
+  comb.every(x => x.client === true));
 ok('client 5..30: standard (ruolo previsione)',
   [5, 15, 30].every(l => cb[l].reanchored === false && cb[l].anchored_at === null && cb[l].reset_anchor_at === null));
 ok('client 35..60: ri-ancorati allo slot client 20:20 UTC; +40 reset = 20:30 UTC',
   [35, 45, 60].every(l => cb[l].reanchored === true && cb[l].anchored_at === '2026-12-29T20:20:00Z') &&
   cb[40].reset_anchor_at === '2026-12-29T20:30:00Z' && cb[40].valid === '2026-12-29T21:00:00Z',
   JSON.stringify(cb[40]));
-ok('server rimappati 65..80: ri-ancorati allo source_slot server 20:10 UTC',
-  [65, 80].every(l => cb[l].reanchored === true && cb[l].anchored_at === '2026-12-29T20:10:00Z') &&
-  cb[65].serverLead === 75 && cb[65].valid === '2026-12-29T21:25:00Z' &&
-  cb[65].reset_anchor_at === '2026-12-29T20:55:00Z', JSON.stringify(cb[65]));
+ok('nessun frame oltre +60 nella combinata (cb[65]/cb[90] assenti)',
+  cb[65] === undefined && cb[90] === undefined);
 ok('etichetta client +40: ri-ancorato 20:20 UTC (ancora del frame N1) + N1 browser',
   /^\+40 min · \d{2}:\d{2} · ri-ancorato 20:20 UTC · N1 browser$/.test(ctx.nowcastFrameLabel(cb[40])),
   ctx.nowcastFrameLabel(cb[40]));
-ok('etichetta server rimappato +65: ri-ancorato 20:10 UTC (ancora server)',
-  /^\+65 min · \d{2}:\d{2} · ri-ancorato 20:10 UTC$/.test(ctx.nowcastFrameLabel(cb[65])),
-  ctx.nowcastFrameLabel(cb[65]));
+ok('etichetta client +55: ri-ancorato 20:20 UTC + N1 browser',
+  /^\+55 min · \d{2}:\d{2} · ri-ancorato 20:20 UTC · N1 browser$/.test(ctx.nowcastFrameLabel(cb[55])),
+  ctx.nowcastFrameLabel(cb[55]));
 
 // ---------- E. refresh: stesso valid_time, lead piu' corto ----------
 // payload vecchio slot 19:05: selezionato +60 (valid 20:05)
 const oldP = makePayload('2026-12-29T19:05:00Z', true);
 const oldLeads = ctx.nowcastLeadList(oldP);
 const selUnix = Math.floor(Date.parse(oldLeads.find(x => x.lead === 60).valid) / 1000);
-// payload nuovo slot 19:10: stessi 18 lead (5..90), il valid 20:05 ora e' +55
+// payload nuovo slot 19:10: stessi 12 lead (5..60), il valid 20:05 ora e' +55
 const newP = makePayload('2026-12-29T19:10:00Z', true);
 const newLeads = ctx.nowcastLeadList(newP);
 const idx = ctx.nowcastNearestIndexByUnix(newLeads, selUnix);
@@ -288,22 +287,22 @@ ok('refresh 19:05 -> 19:10: il frame +60 (20:05) resta lo stesso valid_time e di
 ok('refresh: il vecchio +5 (19:10, fuori dalla nuova timeline) cade sul primo frame 19:15',
   ctx.nowcastNearestIndexByUnix(newLeads, Math.floor((SLOT_MS + 5 * 60000) / 1000)) === 0 &&
   newLeads[0].lead === 5 && newLeads[0].valid === '2026-12-29T19:15:00Z');
-ok('refresh: 18 lead con orari valid_time crescenti, nessun salto',
+ok('refresh: 12 lead con orari valid_time crescenti, nessun salto',
   newLeads.every((x, i) => i === 0 || Date.parse(newLeads[i - 1].valid) + 5 * 60000 === Date.parse(x.valid)));
 
 // ---------- F. release / versione ----------
 const verSrc = fs.readFileSync(path.join(REPO_ROOT, 'VERSION'), 'utf8');
-ok('APP_VERSION = ' + APP_VER + ' (1.3.2.37), changelog attivo e storico B3 presenti',
-  APP_VER === '1.3.2.37' && src.includes("const APP_VERSION = '1.3.2.37';") &&
-  /CLIENT \(1\.3\.2\.37, BUILD 300\): TRATTAMENTO DEL NOWCAST/.test(src) && /BUILD 300/.test(src) &&
+ok('APP_VERSION = ' + APP_VER + ' (1.3.2.38), changelog attivo e storico B3 presenti',
+  APP_VER === '1.3.2.38' && src.includes("const APP_VERSION = '1.3.2.38';") &&
+  /CLIENT \(1\.3\.2\.38, BUILD 301\): NOWCAST FINO A \+60 MINUTI E NCEP GFS 0\.013/.test(src) && /BUILD 301/.test(src) &&
   /\{ version: '1\.3\.2\.22', date: '2026-12-29', changes: \[/.test(src) && /B3 - RESET DEL NOWCAST/.test(src));
-ok('VERSION head: 1.3.2.37 BUILD=300 APP_FILE=mri-light-1.3.2.37.html',
-  /^VERSION=1\.3\.2\.37\nBUILD=300\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.37\.html\n/.test(verSrc));
+ok('VERSION head: 1.3.2.38 BUILD=301 APP_FILE=mri-light-1.3.2.38.html',
+  /^VERSION=1\.3\.2\.38\nBUILD=301\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.38\.html\n/.test(verSrc));
 const swSrc = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
-ok('sw.js CACHE_NAME = mri-1.3.2.37', swSrc.includes("var CACHE_NAME = 'mri-1.3.2.37';"));
-ok('solo mri-light-1.3.2.37.html nella root (1.3.2.36 rimosso)',
-  fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.37.html')) &&
-  !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.36.html')));
+ok('sw.js CACHE_NAME = mri-1.3.2.38', swSrc.includes("var CACHE_NAME = 'mri-1.3.2.38';"));
+ok('solo mri-light-1.3.2.38.html nella root (1.3.2.37 rimosso)',
+  fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.38.html')) &&
+  !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.37.html')));
 // payload reale su disco (se aggiornato dal workflow): coerenza col contratto
 const liveP = path.join(REPO_ROOT, 'data', 'radar', 'nowcast.json');
 if (fs.existsSync(liveP)) {
@@ -311,8 +310,8 @@ if (fs.existsSync(liveP)) {
     const jd = JSON.parse(fs.readFileSync(liveP, 'utf8'));
     if (jd && jd.reanchor) {
       const rl = ctx.nowcastLeadList(jd);
-      ok('payload su disco con blocco reanchor: finestra 30 e lead >30 ri-ancorati',
-        jd.reanchor.window_min === 30 &&
+      ok('payload su disco con blocco reanchor: finestra 30, nessun lead >60, lead 35..60 ri-ancorati',
+        jd.reanchor.window_min === 30 && rl.every(x => x.lead <= 60) &&
         rl.filter(x => x.lead > 30).every(x => x.reanchored === true) &&
         rl.filter(x => x.lead <= 30).every(x => x.reanchored === false));
     } else {

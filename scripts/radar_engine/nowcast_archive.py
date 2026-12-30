@@ -410,9 +410,11 @@ effettivi del run).
 dallo stesso slot con `scripts/radar_engine/nowcast_field.py`.
 
 - Schema: `meteorisk.nowcast_archive/1`
-- Lead: 15 frame a passo crescente (5..45 ogni 5 min, 60/75/90 ogni 15,
-  120/150/180 ogni 30); `official: true` solo su 15/30/60, gli unici che la
-  verifica confronta con la persistenza. Gli altri sono per il player.
+- Lead: dal 1.3.2.38 12 frame a passo uniforme di 5 minuti (5..60); prima
+  erano 15 frame a passo crescente (5..45 ogni 5 min, 60/75/90 ogni 15,
+  120/150/180 ogni 30, poi rimossi). `official: true` solo su 15/30/60, gli
+  unici che la verifica confronta con la persistenza. Gli altri sono per il
+  player.
 - Retention: 7 giorni (potatura a ogni pubblicazione)
 - Scritto da: job `radar-engine` (step "Archivia nowcast emesso")
 - Pubblicato su: branch ORPHAN `nowcast-archive` (commit senza parent,

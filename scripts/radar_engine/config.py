@@ -1051,20 +1051,19 @@ CONFIG = {
         "prob_decimals": 2,
         # 1.3.0.93 - VISTA PRIMARIA DELLA PROBABILITA': soglia 0,5 mm/h
         # ("piove / non piove") e un'immagine per OGNI lead del player.
-        # 18 lead (5..90) x 5 soglie = 90 WebP: nome nudo per lo 0,5
-        # (`nowcast_prob030.webp`), suffisso per 2/5/10/20
-        # (`nowcast_prob030_t5.webp`). Prima erano 3 lead x 3 soglie e la
-        # soglia di default era 5 mm/h: il client poteva mostrare solo
-        # +15/+30/+60.
+        # 1.3.2.38 - orizzonte di prodotto +60: 12 lead (5..60) x 5 soglie =
+        # 60 WebP: nome nudo per lo 0,5 (`nowcast_prob030.webp`), suffisso
+        # per 2/5/10/20 (`nowcast_prob030_t5.webp`). Prima erano 18 lead x 5
+        # soglie = 90 WebP (fino a +90).
         "prob_image_threshold_mmh": 0.5,
         "image_thresholds_mmh": [0.5, 2.0, 5.0, 10.0, 20.0],
         "image_leads": [5, 10, 15, 20, 25, 30, 35, 40, 45,
-                        50, 55, 60, 65, 70, 75, 80, 85, 90],
+                        50, 55, 60],
         # L'ensemble gira sugli STESSI lead delle immagini: `leads_min`
         # decide quanti campi prob_* finiscono in nowcast.json, non cambia
         # la fisica del modulo (membri, moto, rumore, soglie).
         "leads_min": [5, 10, 15, 20, 25, 30, 35, 40, 45,
-                      50, 55, 60, 65, 70, 75, 80, 85, 90],
+                      50, 55, 60],
         "noise_support": "echo",           # "echo" | "domain" (A/B)
         # 1.3.1.14 - RINORMALIZZAZIONE DEL SUPPORTO del rumore di banda:
         # dopo la maschera echo il rumore e' riscalato 1/sqrt(f) (f = pixel
@@ -1262,8 +1261,8 @@ CONFIG = {
         # `day_mode: "ir"` usa IR_108 anche di giorno (la GeoColour RGB
         # resta solo legacy opt-in `day_mode: "geocolour"`, una immagine
         # ferma, e non e' fallback automatico se IR manca); `per_lead: true`
-        # produce 18 `nowcast_clouds_leadNNN.webp` advetti col moto del
-        # nowcast + `images_by_lead` (5..90).
+        # produce 12 `nowcast_clouds_leadNNN.webp` advetti col moto del
+        # nowcast + `images_by_lead` (5..60, 1.3.2.38).
         "day_mode": "ir",
         "per_lead": True,
         "thresholds_c": [-20.0, -32.0, -44.0],
@@ -1284,7 +1283,9 @@ CONFIG = {
         # il client lo stira). Tutto SOLO sulle nuvole.
         "blend_c": 2.0,
         "blur_px": 0.7,
-        # 2026-12-19: con il per-lead la scala continua completa (243 alpha
+        # 2026-12-19 (riferito al vecchio orizzonte +90: 18 lead + base;
+        # dal 1.3.2.38 i lead per-cloud sono 12, 5..60): con il per-lead la
+        # scala continua completa (243 alpha
         # x 52 toni) pesava 84-90 kB per file (19 file = 1,6 MB) e il
         # lossless impiegava ~25 s CPU; MISURATO sullo slot reale
         # 2026-12-19T10:30Z: downsample 4 (295x318) + alpha a passi di 112
@@ -1309,13 +1310,14 @@ CONFIG = {
         "min_region_px": 20,
         "px_per_30min": 1.0,
     },
-    # TRONCAMENTO (2026-11-26): il rapporto d'aspetto p90 delle strutture
-    # previste supera 1,5x l'osservato a +120 (1,65x con il trasporto a
-    # 3 km: p90 5,81 contro 3,53) e a +180 arriva a 1,91x. A +90 e' 1,09x.
-    # I lead 120/150/180 sono rimossi dal prodotto.
+    # TRONCAMENTO (1.3.2.38, 2026-12-30): il prodotto si ferma a +60 minuti
+    # per usabilita' (oltre +60 il nowcast non e' utilizzabile). La 1.3.2.37
+    # arrivava a +90; prima ancora il rapporto d'aspetto p90 delle strutture
+    # previste aveva rimosso +120/+150/+180 (1,65x l'osservato a +120 con il
+    # trasporto a 3 km: p90 5,81 contro 3,53; 1,91x a +180; 1,09x a +90).
     "nowcast_truncation": {
         "enabled": True,
-        "max_lead_min": 90,
+        "max_lead_min": 60,
         "aspect_limit": 1.5,
     },
     "output": {

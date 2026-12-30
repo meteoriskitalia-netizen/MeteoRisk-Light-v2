@@ -21,7 +21,8 @@ disponibile, questo modulo:
      lead UFFICIALI (15/30/60 min) e per ogni soglia GIA' DICHIARATA (0.5 /
      2.0 / 5.0 mm/h), CSI/POD/FAR del nowcast e della PERSISTENZA (campo fermo
      allo slot sorgente). Gli altri 12 frame prodotti per il player (5, 10, 20,
-     25, 35, 40, 45, 75, 90, 120, 150, 180 min) NON entrano nella verifica:
+     25, 35, 40, 45, 65, 70, 75, 80, 85, 90, 120, 150, 180 min) NON entrano
+nella verifica (dal 1.3.2.38 i lead oltre +60 non sono nemmeno pubblicati):
      sono trasporto cumulativo per la fluidita', non un secondo prodotto da
      validare. La loro affidabilita' si misura nel backtest dedicato a 3 ore
      (`scripts/validation/nowcast_reliability_backtest.py`).

@@ -86,6 +86,10 @@ def _config(tmp_path, **over):
     cfg["nowcast_cloudtype"] = {"enabled": False}
     cfg.setdefault("ensemble", {})["enabled"] = False
     cfg["nowcast_transport_coarse"] = 0
+    # Test interni di F2/F3 sul blend oltre +60: lista esplicita e troncamento
+    # off (la produzione 1.3.2.38 si ferma a +60, verificato in
+    # test_nowcast_field.py).
+    cfg["nowcast_truncation"] = {"enabled": False}
     cfg["nowcast_leads_min"] = [15, 30, 60, 65, 80, 90]
     for k, v in over.items():
         cfg[k] = v

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // TEST SIMPLE 2.1 - FASE 2B: layer LIVE "In Italia ora".
-// Copre: mini-player nowcast (+15/+30/+60, max +90, limiti/non NWP, fallback),
+// Copre: mini-player nowcast (+15/+30/+60, max +60, limiti/non NWP, fallback),
 // riga eventi LIVE (SRI pioggia intensa, grandine MESH >=19,05, raffiche
 // wind_gust_10m >25/40/60/80 km/h, neve METAR + stima radar+TEMP), conteggi
 // con 0 dichiarato / n/d, click->centra, satellite IR+GeoColour con fallback.
@@ -43,7 +43,7 @@ failFast('SimpleFmt non esposto', F && typeof F.nowcastLeads === 'function' && t
 
 const TOP = 5;
 
-// ---------- 1. nowcast: lead ufficiali +15/+30/+60, max 90, limiti/fallback ----------
+// ---------- 1. nowcast: lead ufficiali +15/+30/+60, max 60, limiti/fallback ----------
 {
   console.log('1. Nowcast mini-player');
   const NC = readJson('data/radar/nowcast.json');
@@ -51,7 +51,7 @@ const TOP = 5;
   ok('payload reale: available=true, slot sorgente normalizzato, lead_origin source_slot',
     n.available === true && n.sourceSlot === NC.source_slot && n.leadOrigin === NC.lead_origin,
     `slot ${n.sourceSlot} · origine ${n.leadOrigin}`);
-  ok('mini-player Simple limitato a +60 (payload truncation.max_lead_min = 90 dichiarato)', n.maxLeadMin === 60 && n.payloadMaxLeadMin === 90 && NC.truncation.max_lead_min === 90, `max ${n.maxLeadMin} payload ${n.payloadMaxLeadMin}`);
+  ok('mini-player Simple limitato a +60 (payload truncation.max_lead_min = 60, 1.3.2.38)', n.maxLeadMin === 60 && n.payloadMaxLeadMin === 60 && NC.truncation.max_lead_min === 60, `max ${n.maxLeadMin} payload ${n.payloadMaxLeadMin}`);
   const wantLeads = (NC.official_leads || [15, 30, 60]).slice().sort((a, b) => a - b);
   ok('3 frame ufficiali +15/+30/+60 dal payload', n.frames.length === 3 && n.frames.map((f) => f.leadMin).join(',') === wantLeads.join(','),
     n.frames.map((f) => '+' + f.leadMin + ' ' + f.image).join(' | '));
@@ -69,7 +69,7 @@ const TOP = 5;
   ok('valid_time, image, official, stats (max mm/h e area >=0,5) coincidono col payload', framesOk && statOk);
   ok('le 3 immagini WebP esistono e sono leggere (misurate, non stimate)', imgBytes.length === 3 && imgBytes.every((b) => b > 1000 && b < 40000),
     `${imgBytes.join(' + ')} B = ${imgBytes.reduce((a, b) => a + b, 0)} B`);
-  ok('limiti dichiarati nel payload: trasporto puro, niente crescita/decadimento, troncamento a +90', /Trasporto puro/.test(NC.limits) && /\+90 minuti/.test(NC.limits) && /non e' rumore|non è rumore|non crea pioggia/.test(NC.limits));
+  ok('limiti dichiarati nel payload: trasporto puro, niente crescita/decadimento, troncamento a +60', /Trasporto puro/.test(NC.limits) && /\+60 minuti/.test(NC.limits) && /non e' rumore|non è rumore|non crea pioggia/.test(NC.limits));
 
   const bad = F.nowcastLeads({ available: false, null_reason: 'dato di test mancante' });
   ok('available=false: nessun frame, motivo dichiarato (non 0 finto)', bad.available === false && bad.frames.length === 0 && /dato di test mancante/.test(bad.reason), bad.reason);
@@ -95,8 +95,8 @@ const TOP = 5;
   const syn90 = F.nowcastLeads({ available: true, source_slot: '2026-01-01T00:00:00Z', official_leads: [15, 30, 60, 90], leads: [{ lead_min: 15, image: 'a.webp' }, { lead_min: 30, image: 'b.webp' }, { lead_min: 60, image: 'c.webp' }, { lead_min: 90, image: 'd.webp' }] });
   ok('lead +90 del payload escluso dal mini-player Simple (max +60)', syn90.frames.map((f) => f.leadMin).join(',') === '15,30,60' && syn90.maxLeadMin === 60 && F.NOWCAST_MAX_LEAD_MIN === 60, syn90.frames.map((f) => f.leadMin).join(','));
 
-  ok('HTML: titolo «Pioverà nelle prossime 3 ore?» + risposta parziale +60 minuti (non 3 ore piene; payload può dichiarare +90)',
-    html.includes('Pioverà nelle prossime 3 ore?') && /Risposta parziale:<\/b> il nowcast copre fino a <b>\+60 minuti<\/b> \(mini-player Simple limitato a \+60; il payload può dichiarare fino a \+90\), non 3 ore piene/.test(html));
+  ok('HTML: titolo «Pioverà nelle prossime 3 ore?» + risposta parziale +60 minuti (orizzonte di prodotto, non 3 ore piene)',
+    html.includes('Pioverà nelle prossime 3 ore?') && /Risposta parziale:<\/b> il nowcast copre fino a <b>\+60 minuti<\/b> \(orizzonte di prodotto: oltre \+60 non viene pubblicato\), non 3 ore piene/.test(html));
   ok('HTML: etichetta «trasporto del radar (nowcasting, non previsione NWP)» e limiti (truncation.max_lead_min)',
     html.includes('Trasporto del radar (nowcasting, non previsione NWP)') && /truncation\.max_lead_min=/.test(html) &&
     /Trasporto puro senza crescita\/decadimento fisico/.test(html) && /Non è una previsione del modello NWP/.test(html));

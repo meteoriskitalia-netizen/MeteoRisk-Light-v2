@@ -84,19 +84,18 @@ for (const id of ['nc-view-label', 'nc-view-intensity', 'nc-view-prob', 'ncprob-
   els[id].classList._el = els[id];
 }
 const calls = [];
-const LEADS = [{ lead: 5, valid: '2026-12-28T00:00:00Z' }, { lead: 45 }, { lead: 50 }, { lead: 60 }, { lead: 90 }];
+const LEADS = [{ lead: 5, valid: '2026-12-28T00:00:00Z' }, { lead: 45 }, { lead: 50 }, { lead: 60 }];
 const reliability = {
   cases: 24, days: 12, measured_on: '2026-11-25',
   method: 'stesso compute() della produzione (cascata/matching/decay/orografia spenti) contro SRI osservato; persistenza = SRI dell\'ancora',
   horizons: {},
 };
-for (const [lead, n, p] of [[30, 0.5522, 0.4583], [60, 0.4228, 0.3435], [90, 0.3513, 0.2852],
-  [120, 0.3008, 0.2413], [150, 0.2533, 0.1971], [180, 0.2269, 0.1736]]) {
+for (const [lead, n, p] of [[30, 0.5522, 0.4583], [60, 0.4228, 0.3435], [90, 0.3513, 0.2852]]) {
   reliability.horizons[String(lead)] = { lead_min: lead, nowcast_csi: n, persistence_csi: p,
     nowcast_fss: 0.5, persistence_fss: 0.4 };
 }
 const data = {
-  available: true, leads: [], truncation: { max_lead_min: 90 },
+  available: true, leads: [], truncation: { max_lead_min: 60 },
   source_slot: '2026-12-20T18:15:00Z',
   reliability_by_lead: reliability,
   ensemble: { applied: true, legend: [{ prob: 0, rgb: [10, 20, 30] }, { prob: 1, rgb: [200, 10, 20] }] },
@@ -139,7 +138,7 @@ for (let i = 0; i < LEADS.length; i++) {
   ctx.nowcastState.frame = i;
   ctx.nowcastApplyView(LEADS[i]);
   const lbl = els['nc-view-label'].textContent;
-  // 1.3.2.36 - B3: oltre +30 il frame e' ri-ancorato (ancora = source_slot 18:15 UTC)
+  // 1.3.2.37 - B3: oltre +30 il frame e' ri-ancorato (ancora = source_slot 18:15 UTC)
   const expPrefix = LEADS[i].lead <= 30
     ? 'Intensità prevista · +' + LEADS[i].lead + ' min'
     : 'Intensità · +' + LEADS[i].lead + ' min · ri-ancorato 18:15 UTC — aggiornamento sull\'ultima osservazione, non una previsione a 60/90 min';
@@ -168,7 +167,7 @@ ok('toggle manuale: controlli soglia visibili, legenda ensemble visibile',
 ok('pulsanti: on su Frequenza ensemble, off su Intensità, aria-pressed coerenti',
   els['nc-view-prob'].classes.on === true && els['nc-view-intensity'].classes.on === false &&
   els['nc-view-prob'].attrs['aria-pressed'] === 'true' && els['nc-view-intensity'].attrs['aria-pressed'] === 'false');
-for (const idx of [1, 2, 3, 4]) {
+for (const idx of [1, 2, 3]) {
   const lead = LEADS[idx].lead;
   const before = calls.length;
   ctx.nowcastState.frame = idx;
@@ -186,9 +185,9 @@ for (const idx of [1, 2, 3, 4]) {
   ok(`+${lead} prob: controlli restano visibili e legenda ensemble attiva`,
     els['ncprob-controls'].hidden === false && els['nowcast-legend-prob'].style.display === 'block');
 }
-ok('legend title dinamico: «Frequenza ensemble (20 membri) >0,5 mm/h · +90 min · ri-ancorato 18:15 UTC · incertezza del moto, non probabilità fisica calibrata»',
+ok('legend title dinamico: «Frequenza ensemble (20 membri) >0,5 mm/h · +60 min · ri-ancorato 18:15 UTC · incertezza del moto, non probabilità fisica calibrata»',
   els['nc-prob-legend-title'].textContent ===
-  'Frequenza ensemble (20 membri) >0,5 mm/h · +90 min · ri-ancorato 18:15 UTC · incertezza del moto, non probabilità fisica calibrata',
+  'Frequenza ensemble (20 membri) >0,5 mm/h · +60 min · ri-ancorato 18:15 UTC · incertezza del moto, non probabilità fisica calibrata',
   els['nc-prob-legend-title'].textContent);
 
 // toggle compat legacy: da prob torna intensity, poi di nuovo prob
@@ -213,7 +212,7 @@ for (const lead of [5, 45, 50]) {
     !/affidabilità/.test(els['nc-view-label'].textContent),
     els['nc-view-label'].textContent);
 }
-for (const [lead, csi, per] of [[30, '0,55', '0,46'], [60, '0,42', '0,34'], [90, '0,35', '0,29']]) {
+for (const [lead, csi, per] of [[30, '0,55', '0,46'], [60, '0,42', '0,34']]) {
   ctx.nowcastUpdateViewLabel({ lead }, 'intensity');
   ok(`intensità +${lead}: «affidabilità misurata su casi storici: CSI ${csi} contro ${per} della persistenza»`,
     els['nc-view-label'].textContent ===
@@ -225,23 +224,23 @@ ctx.nowcastUpdateViewLabel({ lead: 60 }, 'prob');
 ok('vista ensemble +60: NESSUNA «affidabilità misurata»',
   !/affidabilità/.test(els['nc-view-label'].textContent));
 
-// ---------- 6. LEGENDA: SOLO 30/60/90, niente +180/41% ----------
+// ---------- 6. LEGENDA: SOLO 30/60 entro l'orizzonte +60, niente +90/+180 ----------
 const legTxt = ctx.nowcastReliabilityText(data);
-ok('legenda: cita 30/60/90 con i CSI del payload e nient\'altro',
+ok('legenda: cita 30/60 con i CSI del payload e nient\'altro (niente +90)',
   !!legTxt &&
   legTxt.indexOf('a +30 min 0,55 contro 0,46') !== -1 &&
   legTxt.indexOf('a +60 min 0,42 contro 0,34') !== -1 &&
-  legTxt.indexOf('a +90 min 0,35 contro 0,29') !== -1, legTxt || 'null');
+  legTxt.indexOf('+90 min') === -1, legTxt || 'null');
 ok('legenda: «Affidabilità misurata su casi storici (24 casi, 12 giornate, 2026-11-25), nowcast deterministico»',
   !!legTxt && legTxt.indexOf('Affidabilità misurata su casi storici (24 casi, 12 giornate, 2026-11-25), nowcast deterministico, CSI contro persistenza:') === 0,
   legTxt || 'null');
-ok('legenda: dichiara «Misura con decay/orografia spenti» e chiude a +90 minuti',
+ok('legenda: dichiara «Misura con decay/orografia spenti» e chiude a +60 minuti',
   !!legTxt && legTxt.indexOf('Misura con decay/orografia spenti.') !== -1 &&
-  /Il nowcast si ferma a \+90 minuti\.$/.test(legTxt), legTxt || 'null');
+  /Il nowcast si ferma a \+60 minuti\.$/.test(legTxt), legTxt || 'null');
 ok('legenda: NIENTE +120/+150/+180, FSS, 31%, 41%, PEGGIORE',
   !!legTxt && !/\+120|\+150|\+180|FSS|31%|41%|PEGGIORE/.test(legTxt), legTxt || 'null');
 ok('nowcastReliabilityForLead: null per i lead senza dato (5/45/50)', [5, 45, 50].every(l => ctx.nowcastReliabilityForLead(l) === null));
-ok('nowcastReliabilityForLead: dato presente per 30/60/90', [30, 60, 90].every(l => !!ctx.nowcastReliabilityForLead(l)));
+ok('nowcastReliabilityForLead: dato presente per 30/60; 90 escluso (oltre orizzonte +60)', [30, 60].every(l => !!ctx.nowcastReliabilityForLead(l)) && ctx.nowcastReliabilityForLead(90) === null);
 ok('nowcastReliabilityForLead: oltre truncation.max_lead_min non restituisce nulla (60 -> 90 null)',
   (function () {
     ctx.nowcastState.data = Object.assign({}, data, { truncation: { max_lead_min: 60 } });

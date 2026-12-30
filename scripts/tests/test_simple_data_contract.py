@@ -24,7 +24,7 @@ Copre:
     stations-index/1, stesse stazioni di latest.json) + daily_summary.json;
   - stations/latest.json: fallback dichiarato e campi per le variabili;
   - Simple 2.1 Fase 2B (layer LIVE, caricato solo aprendo «In Italia ora»):
-    radar/nowcast.json (lead ufficiali 15/30/60, max_lead_min 90, limiti),
+    radar/nowcast.json (lead ufficiali 15/30/60, max_lead_min 60, limiti),
     radar/rain_intense.json (aree SRI), radar/convective_structures.json
     (grandine hail.mesh_mm), radar/snow_est.json + latest/snow_metar.json
     (neve), satellite/manifest.json (IR + Geo Colour RGB da satellite-cache);
@@ -281,16 +281,16 @@ def test_daily_summary_contract_lightweight():
 
 @pytest.mark.skipif(not os.path.exists(NOWCAST), reason="nowcast.json assente")
 def test_live_nowcast_contract_phase2b():
-    """Simple 2.1 Fase 2B: lead ufficiali +15/+30/+60, orizzonte max 90 min,
-    limiti dichiarati; il client usa lead_min, valid_time, image, official,
-    stats.max_mmh e stats.area_by_threshold_km2['0.5']."""
+    """Simple 2.1 Fase 2B: lead ufficiali +15/+30/+60, orizzonte di prodotto
+    +60 min (1.3.2.38), limiti dichiarati; il client usa lead_min, valid_time,
+    image, official, stats.max_mmh e stats.area_by_threshold_km2['0.5']."""
     n = _load(NOWCAST)
     assert n["schema"] == "meteorisk.nowcast_field/1"
     if n.get("available") is not True:
         assert n.get("null_reason")
         return
     assert n["source_slot"].endswith("Z") and n["lead_origin"] == "source_slot"
-    assert n["truncation"]["max_lead_min"] == 90 and isinstance(n["limits"], str) and "Trasporto puro" in n["limits"]
+    assert n["truncation"]["max_lead_min"] == 60 and isinstance(n["limits"], str) and "Trasporto puro" in n["limits"]
     assert n["official_leads"] == [15, 30, 60]
     by_lead = {l["lead_min"]: l for l in n["leads"]}
     for lead in (15, 30, 60):

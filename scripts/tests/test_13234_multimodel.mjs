@@ -1,18 +1,21 @@
 #!/usr/bin/env node
-// TEST 1.3.2.37 (BUILD 300) - PIOGGE PREVISTE MULTIMODELLO (client).
+// TEST 1.3.2.38 (BUILD 301) - PIOGGE PREVISTE MULTIMODELLO (client).
 //
 // COSA COPRE:
 //   A) struttura: selettore #fm-snow-model-select nel pannello preset (visibile
 //      solo per Piogge previste, non e' il selettore dominio generico FM2),
-//      5 opzioni (ECMWF default, ICON-EU, ICON globale, ARPEGE 0.25, ICON-D2
-//      "solo a nord di 43,18N / parziale"), ncep esclusi;
+//      6 opzioni (ECMWF default, ICON-EU, ICON globale, ARPEGE 0.25,
+//      NCEP GFS 0.013 "solo accumulo, senza quota neve", ICON-D2 "solo a nord
+//      di 43,18N / parziale"), ncep_gfs025 escluso (nessun campo precipitazione);
 //   B) helper puri: tabella modelli, titolo/fonte/nota dinamici, parita' ECMWF
 //      (titolo, nota, fonte, righe settori identiche a prima);
 //   C) flusso VM: default ECMWF -> ICON-EU -> ICON-D2 (fuori dominio/parziali/
 //      coverage_fraction/domain_coverage) -> ritorno ECMWF da cache per dominio
-//      -> modello senza composito (assenza dichiarata, nessun fallback, nessun
-//      fetch) -> Orario -> deattivazione (reset default);
-//   D) wiring statico e release attiva 1.3.2.37 BUILD 300.
+//      -> NCEP GFS 0.013 (solo accumulo senza quota neve: quota n.d. mai 0,
+//      niente isolinee quota, Orario assente dichiarato) -> modello senza
+//      composito (assenza dichiarata, nessun fallback, nessun fetch) -> Orario
+//      -> deattivazione (reset default);
+//   D) wiring statico e release attiva 1.3.2.38 BUILD 301.
 'use strict';
 
 import fs from 'fs';
@@ -41,6 +44,7 @@ const RUN_EU = '20261230T060000Z';
 const RUN_D2 = '20261230T090000Z';
 const RUN_ICON = '20261230T060000Z';
 const RUN_ARP = '20261230T060000Z';
+const RUN_GFS = '20261230T060000Z';
 const DAYS_EC = ['2026-12-29T00:00Z', '2026-12-30T00:00Z', '2026-12-31T00:00Z', '2027-01-01T00:00Z',
   '2027-01-02T00:00Z', '2027-01-03T00:00Z', '2027-01-04T00:00Z', '2027-01-05T00:00Z',
   '2027-01-06T00:00Z', '2027-01-07T00:00Z', '2027-01-08T00:00Z', '2027-01-09T00:00Z'];
@@ -140,6 +144,24 @@ const D2_SECTORS = {
   omitted_days: [], domain_coverage: D2_COVERAGE,
   rows: [D2_NORD, D2_CT, D2_CA, d2Outside('Sud', 15398), d2Outside('Sicilia', 6545), d2Outside('Sardegna', 6369)],
 };
+// NCEP GFS 0.013 (1.3.2.38): SOLO accumulo pioggia/neve, SENZA quota neve
+// (nessun campo sl_*/snow_min_altitude/lowest_snow_cell_dz_sl_minus_alt).
+function gfsRow(sector, over = {}) {
+  return ecRow('2026-12-31', sector, Object.assign({
+    cells: 100, cells_total: 100, cells_observed: 100,
+    snow_cells: 0, max_snow_mm: 0, max_rate_mm_h: 0,
+    snow_min_altitude_m: null, sl_min_on_snow_m: null,
+    sl_min_at_lowest_snow_cell_m: null, lowest_snow_cell_dz_sl_minus_alt: null,
+  }, over));
+}
+const GFS_NORD = gfsRow('Nord', { snow_cells: 40, rain_cells: 60, max_snow_mm: 12.5, max_rate_mm_h: 2.5 });
+const GFS_SECTORS = {
+  schema: 'meteorisk.precip_snow_daily/1', domain: 'ncep_gfs013', region: 'italia',
+  reference_time: '2026-12-30T06:00:00Z', run_id: RUN_GFS, sectors: SECTORS,
+  days: [{ date: '2026-12-31', token: '2026-12-31T00:00Z', file: '2026-12-31T0000.webp', hours_covered: 24, expected_hours: 24, partial: false, steps: [] }],
+  omitted_days: [], domain_coverage: { complete: true, sectors_outside_bbox: [], sectors_partial_bbox: [] },
+  rows: [GFS_NORD, ...SECTORS.slice(1).map((s) => gfsRow('2026-12-31', s))],
+};
 const ARP_SECTORS = {
   schema: 'meteorisk.precip_snow_daily/1', domain: 'meteofrance_arpege_world025', region: 'italia',
   reference_time: '2026-12-30T06:00:00Z', run_id: RUN_ARP, sectors: SECTORS,
@@ -154,10 +176,12 @@ const ARP_SECTORS = {
   ok('A1: select #fm-snow-model-select presente nel pannello preset, onchange=snowModelChanged(this.value)',
     /<select id="fm-snow-model-select"[^>]*onchange="snowModelChanged\(this\.value\)"/.test(src));
   const vals = [...selBlock.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
-  ok('A2: 5 opzioni modello nell\'ordine ECMWF(default), ICON-EU, ICON globale, ARPEGE 0.25, ICON-D2',
-    JSON.stringify(vals) === JSON.stringify(['ecmwf_ifs025', 'dwd_icon_eu', 'dwd_icon', 'meteofrance_arpege_world025', 'dwd_icon_d2']), vals.join(','));
-  ok('A3: nessun NCEP nel selettore (esclusi: niente quota neve / nessun campo)',
-    !/ncep_gfs/.test(selBlock));
+  ok('A2: 6 opzioni modello nell\'ordine ECMWF(default), ICON-EU, ICON globale, ARPEGE 0.25, NCEP GFS 0.013, ICON-D2',
+    JSON.stringify(vals) === JSON.stringify(['ecmwf_ifs025', 'dwd_icon_eu', 'dwd_icon', 'meteofrance_arpege_world025', 'ncep_gfs013', 'dwd_icon_d2']), vals.join(','));
+  ok('A3: ncep_gfs013 nel selettore con etichetta "solo accumulo, senza quota neve"; NCEP GFS 0.025 escluso e dichiarato nel tooltip',
+    /<option value="ncep_gfs013"[^>]*>NCEP GFS 0\.013 \(solo accumulo, senza quota neve\)<\/option>/.test(selBlock) &&
+    !/value="ncep_gfs025"/.test(selBlock) &&
+    /title="[^"]*GFS 0\.025 escluso: il modello non fornisce campi precipitazione[^"]*"/.test(selBlock));
   ok('A4: opzione ICON-D2 con etichetta "solo a nord di 43,18N (parziale)" e default ECMWF',
     /value="dwd_icon_d2">DWD ICON-D2[\s\S]{0,80}43,18&deg;N \(parziale\)</.test(selBlock) &&
     /value="ecmwf_ifs025">ECMWF IFS 0\.025 \(default\)</.test(selBlock));
@@ -168,9 +192,10 @@ const ARP_SECTORS = {
     /id="fm-snow-model-row" class="fm-snow-model"/.test(rowEl) && /hidden/.test(rowEl) &&
     /\.fm-snow-model\[hidden\] \{ display: none; \}/.test(src));
   const jsModels = (src.match(/var FM_SNOW_MODELS = \[[\s\S]*?\];/) || [''])[0];
-  ok('A7: FM_SNOW_MODELS in JS: 5 domini, ncep assenti, dwd_icon_d2 partial:true',
-    (jsModels.match(/\{ id: '/g) || []).length === 5 && !/ncep/.test(jsModels) &&
-    /id: 'dwd_icon_d2', label: 'DWD ICON-D2', short: 'ICON-D2', source: 'DWD ICON-D2', partial: true/.test(jsModels));
+  ok('A7: FM_SNOW_MODELS in JS: 6 domini, ncep_gfs013 snowlevel:false, ncep_gfs025 assente, dwd_icon_d2 partial:true',
+    (jsModels.match(/\{ id: '/g) || []).length === 6 && !/ncep_gfs025/.test(jsModels) &&
+    /id: 'ncep_gfs013', label: 'NCEP GFS 0\.013', short: 'GFS 0\.013', source: 'NCEP GFS 0\.013', partial: false, snowlevel: false/.test(jsModels) &&
+    /id: 'dwd_icon_d2', label: 'DWD ICON-D2', short: 'ICON-D2', source: 'DWD ICON-D2', partial: true, snowlevel: true/.test(jsModels));
 }
 
 // ---------- MODULO FM IN VM ----------
@@ -299,6 +324,13 @@ function makeEnv(fetchImpl) {
           g_arp_h: { timeline: hourFrames(['2026-12-30T07:00Z'], RUN_ARP) },
         },
       },
+      ncep_gfs013: {
+        current_run: RUN_GFS, runs: [{ run_id: RUN_GFS, reference_time: '2026-12-30T06:00:00Z' }],
+        variables: { __precip_snow_daily: { group: 'g_gfs_d' } },
+        timeline_groups: {
+          g_gfs_d: { timeline: dayFrames(['2026-12-31T00:00Z'], RUN_GFS) },
+        },
+      },
       dwd_icon: {
         current_run: RUN_ICON, runs: [{ run_id: RUN_ICON, reference_time: '2026-12-30T06:00:00Z' }],
         variables: {}, timeline_groups: {},
@@ -332,6 +364,12 @@ function makeEnv(fetchImpl) {
       __precip_snow_daily: idxVar('meteofrance_arpege_world025/runs/' + RUN_ARP + '/__precip_snow_daily', ['2026-12-31T00:00Z']),
     },
   };
+  idxDomains.ncep_gfs013 = {
+    current_run: RUN_GFS, runs: [runRec(RUN_GFS, '2026-12-30T06:00:00Z')],
+    variables: {
+      __precip_snow_daily: idxVar('ncep_gfs013/runs/' + RUN_GFS + '/__precip_snow_daily', ['2026-12-31T00:00Z']),
+    },
+  };
   idxDomains.dwd_icon = { current_run: RUN_ICON, runs: [runRec(RUN_ICON, '2026-12-30T06:00:00Z')], variables: {} };
   ctx.fmWebpIndex = { generated_at: '2026-12-30T12:00:00Z', domains: idxDomains };
   ctx.fmWebpIndexRegion = 'italia';
@@ -356,6 +394,7 @@ const FIXTURES = [
   ['/italia/dwd_icon_eu/runs/' + RUN_EU + '/__precip_snow_daily/sectors.json', EU_SECTORS],
   ['/italia/dwd_icon_d2/runs/' + RUN_D2 + '/__precip_snow_daily/sectors.json', D2_SECTORS],
   ['/italia/meteofrance_arpege_world025/runs/' + RUN_ARP + '/__precip_snow_daily/sectors.json', ARP_SECTORS],
+  ['/italia/ncep_gfs013/runs/' + RUN_GFS + '/__precip_snow_daily/sectors.json', GFS_SECTORS],
 ];
 function fixtureFetch(url) {
   const u = String(url);
@@ -372,11 +411,12 @@ function fixtureFetch(url) {
   ctx.fmRegion = 'italy';
   ok('B1: default snowModel = ecmwf_ifs025 e snowModelCurrent() coerente',
     ctx.snowModel === 'ecmwf_ifs025' && ctx.snowModelCurrent() === 'ecmwf_ifs025');
-  ok('B2: titoli modello (ECMWF, DWD ICON-EU, DWD ICON globale, Meteo-France ARPEGE 0.25, DWD ICON-D2)',
+  ok('B2: titoli modello (ECMWF, DWD ICON-EU, DWD ICON globale, ARPEGE 0.25, NCEP GFS 0.013, DWD ICON-D2)',
     ctx.snowModelTitle('ecmwf_ifs025') === 'ECMWF IFS 0.025' &&
     ctx.snowModelTitle('dwd_icon_eu') === 'DWD ICON-EU' &&
     ctx.snowModelTitle('dwd_icon') === 'DWD ICON globale' &&
     ctx.snowModelTitle('meteofrance_arpege_world025') === 'M\u00e9t\u00e9o-France ARPEGE 0.25' &&
+    ctx.snowModelTitle('ncep_gfs013') === 'NCEP GFS 0.013' &&
     ctx.snowModelTitle('dwd_icon_d2') === 'DWD ICON-D2');
   ok('B3: nota quota e fonte ECMWF IDENTICHE a prima (FM_PRECIP_SNOW_NOTE)',
     ctx.fmSnowNote('ecmwf_ifs025') === ctx.FM_PRECIP_SNOW_NOTE &&
@@ -387,11 +427,21 @@ function fixtureFetch(url) {
     ctx.snowModelSource('dwd_icon_eu') === 'DWD ICON-EU via Open-Meteo (CC BY 4.0)' &&
     ctx.fmSnowNote('dwd_icon_d2').indexOf('ICON-D2') >= 0 &&
     ctx.snowModelDef('dwd_icon_d2').partial === true && ctx.snowModelDef('dwd_icon_eu').partial === false);
+  ok('B4b: NCEP GFS 0.013 senza quota neve (snowlevel:false), nota dedicata, nessuna stima FL-500; ICON-EU/ECMWF/D2 con quota',
+    ctx.snowModelDef('ncep_gfs013').snowlevel === false &&
+    ctx.snowModelHasSnowLevel('ncep_gfs013') === false &&
+    ctx.snowModelHasSnowLevel('ecmwf_ifs025') === true &&
+    ctx.snowModelHasSnowLevel('dwd_icon_d2') === true &&
+    ctx.snowModelSource('ncep_gfs013') === 'NCEP GFS 0.013 via Open-Meteo (CC BY 4.0)' &&
+    ctx.fmSnowNote('ncep_gfs013').indexOf('Quota neve non disponibile') === 0 &&
+    ctx.fmSnowNote('ncep_gfs013').indexOf('solo accumulo pioggia/neve') >= 0 &&
+    ctx.fmSnowNote('ncep_gfs013').indexOf('stimata') < 0);
   ok('B5: fmSnowSectorsUrl per dominio (default ECMWF invariato; D2/ICON-EU nel path del dominio)',
     ctx.fmSnowSectorsUrl('italia', RUN_EC) ===
       'https://raw.githubusercontent.com/meteoriskitalia-netizen/MeteoRisk-Light-v2/refs/heads/fm2-rendered/data/fm2-rendered/italia/ecmwf_ifs025/runs/' + RUN_EC + '/__precip_snow_daily/sectors.json?v=' + RUN_EC &&
     ctx.fmSnowSectorsUrl('italia', RUN_D2, 'dwd_icon_d2').indexOf('/italia/dwd_icon_d2/runs/' + RUN_D2 + '/__precip_snow_daily/sectors.json?v=') >= 0 &&
-    ctx.fmSnowSectorsUrl('italia', RUN_EU, 'dwd_icon_eu').indexOf('/italia/dwd_icon_eu/runs/' + RUN_EU + '/') >= 0);
+    ctx.fmSnowSectorsUrl('italia', RUN_EU, 'dwd_icon_eu').indexOf('/italia/dwd_icon_eu/runs/' + RUN_EU + '/') >= 0 &&
+    ctx.fmSnowSectorsUrl('italia', RUN_GFS, 'ncep_gfs013').indexOf('/italia/ncep_gfs013/runs/' + RUN_GFS + '/__precip_snow_daily/sectors.json?v=') >= 0);
   // PARITA' ECMWF: i campi nuovi (coverage 1.0, outside false, partial false) NON cambiano l'HTML
   const legacyNord = Object.assign({}, EC_NORD_1_1); delete legacyNord.cells_total; delete legacyNord.cells_observed;
   delete legacyNord.coverage_fraction; delete legacyNord.outside_domain; delete legacyNord.partial_domain; delete legacyNord.null_reason;
@@ -449,6 +499,54 @@ function fixtureFetch(url) {
       ctx.fmDomain = 'ecmwf_ifs025';
       return JSON.stringify(res) === JSON.stringify({ ecmwf_ifs025: 'present', dwd_icon_eu: 'present', dwd_icon_d2: 'present', meteofrance_arpege_world025: 'present', dwd_icon: 'absent' });
     })());
+  // NCEP GFS 0.013: daily presente, hourly assente; assenza composito dichiarata.
+  ok('B14: NCEP GFS 0.013: __precip_snow_daily present, __precip_snowlevel absent (assenza oraria dichiarata)',
+    (function () {
+      ctx.fmDomain = 'ncep_gfs013';
+      ctx.fmVariable = '__precip_snow_daily';
+      const daily = ctx.fmSnowVarState('__precip_snow_daily') === 'present' &&
+        ctx.fmSnowAbsentMessage('__precip_snow_daily') === null;
+      ctx.fmVariable = '__precip_snowlevel';
+      const hourly = ctx.fmSnowVarState('__precip_snowlevel') === 'absent' &&
+        ctx.fmSnowAbsentMessage('__precip_snowlevel') === 'Questo modello non ha il composito orario.';
+      ctx.fmDomain = 'ecmwf_ifs025'; ctx.fmVariable = '__precip_snow_daily';
+      return daily && hourly;
+    })());
+  ok('B15: NCEP GFS 0.013 assente da index/timeline -> "Questo modello non ha il composito giornaliero." (nessun fallback)',
+    (function () {
+      ctx.fmDomain = 'ncep_gfs013';
+      const savedTl = ctx.fmTimeline.domains.ncep_gfs013;
+      const savedIdx = ctx.fmWebpIndex.domains.ncep_gfs013;
+      ctx.fmTimeline.domains.ncep_gfs013 = { current_run: RUN_GFS, runs: [], variables: {}, timeline_groups: {} };
+      ctx.fmWebpIndex.domains.ncep_gfs013 = { current_run: RUN_GFS, runs: [], variables: {} };
+      const msg = ctx.fmSnowAbsentMessage('__precip_snow_daily');
+      ctx.fmTimeline.domains.ncep_gfs013 = savedTl;
+      ctx.fmWebpIndex.domains.ncep_gfs013 = savedIdx;
+      ctx.fmDomain = 'ecmwf_ifs025';
+      return msg === 'Questo modello non ha il composito giornaliero.';
+    })());
+  ok('B16: riga NCEP GFS 0.013 con neve ma SENZA campi quota: accumulo mostrato, quota n.d. dichiarata, mai 0/stima',
+    (function () {
+      ctx.snowModel = 'ncep_gfs013';
+      const row = gfsRow('2026-12-31', { snow_cells: 40, max_snow_mm: 12.5, max_rate_mm_h: 2.5 });
+      delete row.snow_min_altitude_m; delete row.sl_min_at_lowest_snow_cell_m; delete row.lowest_snow_cell_dz_sl_minus_alt;
+      const html = ctx.fmSnowSectorRowHtml(row);
+      ctx.snowModel = 'ecmwf_ifs025';
+      return html.indexOf('40/100 celle') >= 0 && html.indexOf('max 12,5 mm SWE') >= 0 &&
+        html.indexOf('quota neve: n.d. (non fornita dal modello)') >= 0 &&
+        html.indexOf('neve nel modello fino a') < 0 && html.indexOf('quota FL') < 0 &&
+        html.indexOf('precipitazioni intense') < 0;
+    })());
+  ok('B17: riga senza snow_cells (dato neve assente) -> "dato neve assente nel modello", MAI 0/"nessuna neve"',
+    (function () {
+      ctx.snowModel = 'ncep_gfs013';
+      const row = gfsRow('2026-12-31', {});
+      delete row.snow_cells;
+      const html = ctx.fmSnowSectorRowHtml(row);
+      ctx.snowModel = 'ecmwf_ifs025';
+      return html.indexOf('dato neve assente nel modello') >= 0 &&
+        html.indexOf('nessuna neve') < 0 && html.indexOf('(0/') < 0;
+    })());
 }
 
 // ---------- C. FLUSSO VM MULTIMODELLO ----------
@@ -462,7 +560,7 @@ function fixtureFetch(url) {
     ctx.snowModel === 'ecmwf_ifs025' && ctx.fmDomain === 'ecmwf_ifs025' && ctx.fmVariable === '__precip_snow_daily' &&
     ctx.snowMode === 'daily' && ctx.fmRegion === 'italy' &&
     byId['fm-snow-model-row'].hidden === false && byId['fm-snow-model-select'].value === 'ecmwf_ifs025');
-  ok('C2: titolo default IDENTICO a 1.3.2.36 (ECMWF IFS 0.025)',
+  ok('C2: titolo default IDENTICO a 1.3.2.37 (ECMWF IFS 0.025)',
     byId['fm-panel-title'].textContent === '\uD83C\uDF27\uFE0F\u2744\uFE0F Piogge previste \u00b7 Giorni (accumulo 24 h) \u00b7 ECMWF IFS 0.025',
     byId['fm-panel-title'].textContent);
   ctx.fmIdx = 0;
@@ -613,6 +711,68 @@ function fixtureFetch(url) {
     !byId['forecast-maps-panel'].classList.contains('fm-snow-preset'));
 }
 
+// ---------- C2. FLUSSO NCEP GFS 0.013 (accumulo senza quota neve) ----------
+{
+  const env = makeEnv(fixtureFetch);
+  const ctx = env.ctx;
+  const byId = env.byId;
+  ctx.snowMapActivate();
+  await flush();
+  ctx.snowModelChanged('ncep_gfs013');
+  await flush();
+  ok('C22: cambio a NCEP GFS 0.013 -> titolo, dominio, fetch sectors ncep_gfs013',
+    ctx.snowModel === 'ncep_gfs013' && ctx.fmDomain === 'ncep_gfs013' &&
+    byId['fm-panel-title'].textContent === '\uD83C\uDF27\uFE0F\u2744\uFE0F Piogge previste \u00b7 Giorni (accumulo 24 h) \u00b7 NCEP GFS 0.013' &&
+    env.fetchCalls.length >= 1 &&
+    env.fetchCalls[env.fetchCalls.length - 1].url.endsWith('/italia/ncep_gfs013/runs/' + RUN_GFS + '/__precip_snow_daily/sectors.json?v=' + RUN_GFS) &&
+    byId['fm-snow-model-select'].value === 'ncep_gfs013',
+    env.fetchCalls.map((c) => c.url).join(' | '));
+  const sec = byId['fm-snow-sectors'].innerHTML;
+  ok('C23: settori NCEP: solo accumulo, quota n.d. dichiarata, nessuna isolinea/stima quota, nessun 0 inventato',
+    sec.indexOf('Accumulo pioggia/neve per settore') >= 0 &&
+    sec.indexOf('Quota neve per settore') < 0 &&
+    sec.indexOf('quota neve: n.d. (non fornita dal modello)') >= 0 &&
+    sec.indexOf('40/100 celle') >= 0 && sec.indexOf('12,5 mm SWE') >= 0 &&
+    sec.indexOf('neve nel modello fino a') < 0 && sec.indexOf('quota FL') < 0 &&
+    sec.indexOf('Quota neve non disponibile: NCEP GFS 0.013 non fornisce i campi di quota neve') >= 0 &&
+    sec.indexOf('Quota FL\u2212500') < 0);
+  ctx.fmUpdateLegend();
+  const leg = byId['fm-legend'].innerHTML;
+  ok('C24: legenda NCEP: fonte GFS 0.013, quota n.d. dichiarata, nessuna frase isolinee quota neve',
+    leg.indexOf('Fonte: NCEP GFS 0.013 via Open-Meteo (CC BY 4.0)') >= 0 &&
+    leg.indexOf('Quota neve non disponibile: GFS 0.013 solo accumulo pioggia/neve') >= 0 &&
+    leg.indexOf('non fornisce campi di quota neve') >= 0 &&
+    leg.indexOf('Isolinee bianche: quota neve') < 0 &&
+    leg.indexOf('Quota neve stimata da') < 0 &&
+    leg.indexOf('Pioggia accumulata 24 h') >= 0 && leg.indexOf('Neve accumulata 24 h') >= 0);
+  ctx.snowModeSet('hourly');
+  await flush();
+  ok('C25: Orario su NCEP GFS 0.013 -> "Questo modello non ha il composito orario." e 0 frame',
+    ctx.snowMode === 'hourly' && ctx.fmVariable === '__precip_snowlevel' &&
+    byId['fm-time-display'].textContent === 'Questo modello non ha il composito orario.' &&
+    ctx.fmDisplayValidTimes().length === 0);
+}
+{
+  // NCEP non ancora pubblicato nell'indice: assenza dichiarata come gli altri
+  const env = makeEnv(fixtureFetch);
+  const ctx = env.ctx;
+  const byId = env.byId;
+  ctx.fmTimeline.domains.ncep_gfs013 = { current_run: RUN_GFS, runs: [], variables: {}, timeline_groups: {} };
+  ctx.fmWebpIndex.domains.ncep_gfs013 = { current_run: RUN_GFS, runs: [], variables: {} };
+  ctx.snowMapActivate();
+  await flush();
+  const fBefore = env.fetchCalls.length;
+  ctx.fmMeta = { valid_times: [] };
+  ctx.snowModelChanged('ncep_gfs013');
+  await flush();
+  ok('C26: NCEP senza composito in index/timeline -> "Questo modello non ha il composito giornaliero." in chip/settori/time-display, 0 fetch',
+    byId['fm-snow-days'].innerHTML.indexOf('Questo modello non ha il composito giornaliero.') >= 0 &&
+    byId['fm-snow-sectors'].innerHTML.indexOf('Questo modello non ha il composito giornaliero.') >= 0 &&
+    byId['fm-time-display'].textContent === 'Questo modello non ha il composito giornaliero.' &&
+    env.fetchCalls.length === fBefore,
+    byId['fm-snow-days'].innerHTML.slice(0, 200) + ' | ' + byId['fm-snow-sectors'].innerHTML.slice(0, 200) + ' | ' + byId['fm-time-display'].textContent + ' | fetch ' + env.fetchCalls.length + ' vs ' + fBefore);
+}
+
 // ---------- D. WIRING STATICO + RELEASE ----------
 {
   const strip = (s) => s.replace(/\/\/[^\r\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -657,26 +817,33 @@ function fixtureFetch(url) {
   ok('D8: nessuna modifica al selettore dominio generico ne\' alle altre metriche (fm-domain-select intatto)',
     /<select id="fm-domain-select" class="fm-select" onchange="fmDomainChanged\(\)"/.test(src) &&
     !/fm-snow-model-select/.test(fn('fmPopulateDomains')));
+  ok('D9: wiring GFS 0.013: snowModelHasSnowLevel + ramo n.d. + guardia snow_cells assente + tooltip GFS 0.025 escluso',
+    /function snowModelHasSnowLevel\(id\)/.test(src) &&
+    /quota neve: n\.d\. \(non fornita dal modello\)/.test(fn('fmSnowSectorRowHtml')) &&
+    /if \(snowCells === null\)/.test(fn('fmSnowSectorRowHtml')) &&
+    /dato neve assente nel modello/.test(fn('fmSnowSectorRowHtml')) &&
+    /GFS 0\.025 escluso: il modello non fornisce campi precipitazione/.test(src) &&
+    /NCEP GFS 0\.013 \(solo accumulo, senza quota neve\)/.test(src));
 }
 
-// ---------- E. RELEASE ATTIVA 1.3.2.37 (BUILD 300; 1.3.2.36 rimosso) ----------
+// ---------- E. RELEASE ATTIVA 1.3.2.38 (BUILD 301; 1.3.2.37 rimosso) ----------
 {
   const APP_VER = appVersion();
   const APP_FILE = appHtmlName();
-  ok('E1: versione attiva 1.3.2.37, file mri-light-1.3.2.37.html, VERSION head BUILD=300',
-    APP_VER === '1.3.2.37' && APP_FILE === 'mri-light-1.3.2.37.html' &&
-    src.includes("const APP_VERSION = '1.3.2.37';") &&
+  ok('E1: versione attiva 1.3.2.38, file mri-light-1.3.2.38.html, VERSION head BUILD=301',
+    APP_VER === '1.3.2.38' && APP_FILE === 'mri-light-1.3.2.38.html' &&
+    src.includes("const APP_VERSION = '1.3.2.38';") &&
     src.includes("const APP_RELEASE_DATE = '2026-12-30';") &&
-    /^VERSION=1\.3\.2\.37\nBUILD=300\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.37\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.37\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=300\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.37 BUILD=300/.test(versionSrc));
-  ok('E2: sw.js CACHE_NAME = mri-1.3.2.37; 1.3.2.36 rimosso; changelog 1.3.2.36 e 1.3.2.37 presenti',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.37';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.36.html')) &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.37.html')) &&
-    /\{ version: '1\.3\.2\.36', date: '2026-12-30', changes: \[/.test(src) &&
-    /\{ version: '1\.3\.2\.37', date: '2026-12-30', changes: \[/.test(src));
-  ok('E3: VERSION conserva lo storico 1.3.2.36 (blocco e changelog restano) e 1.3.2.17',
-    /VERSION=1\.3\.2\.36\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=299/.test(versionSrc) &&
+    /^VERSION=1\.3\.2\.38\nBUILD=301\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.38\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.38\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=301\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.38 BUILD=301/.test(versionSrc));
+  ok('E2: sw.js CACHE_NAME = mri-1.3.2.38; 1.3.2.37 rimosso; changelog 1.3.2.37 e 1.3.2.38 presenti',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.38';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.37.html')) &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.38.html')) &&
+    /\{ version: '1\.3\.2\.37', date: '2026-12-30', changes: \[/.test(src) &&
+    /\{ version: '1\.3\.2\.38', date: '2026-12-30', changes: \[/.test(src));
+  ok('E3: VERSION conserva lo storico 1.3.2.37 (blocco e changelog restano) e 1.3.2.17',
+    /VERSION=1\.3\.2\.37\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=300/.test(versionSrc) &&
     /VERSION=1\.3\.2\.17\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=280/.test(versionSrc));
 }
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MeteoRisk Italia – Light v1.3.2.37 - Educational / Public Edition</title>
+    <title>MeteoRisk Italia – Light v1.3.2.38 - Educational / Public Edition</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -3057,7 +3057,7 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
 
 <div class="app-header">
     <div class="app-title">
-        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.37</span></h1>
+        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.38</span></h1>
         <p>Mappa geografica reale — Previsioni &amp; Modelli Comparati · Uso educativo e sperimentale · Non sostituisce bollettini o allerte ufficiali</p>
         <button type="button" id="intro-reopen" class="intro-reopen" aria-controls="intro-banner" aria-expanded="false" aria-label="Riapri il banner introduttivo: cos'è MeteoRisk?" onclick="mriIntroBannerShow()" title="Riapri il banner introduttivo su MeteoRisk Light v2 (cos'è e cosa si vede)">Info · Cos'è MeteoRisk?</button>
     </div>
@@ -3106,7 +3106,7 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
             <option value="">— nessuno —</option>
             <option value="forecast-maps">Mappe previsionali</option>
             <option value="radar-player">Radar Player</option>
-            <option value="nowcast" title="Nowcast pioggia: campo radar SRI trasportato ed evoluto, player a frame da 5 a 90 minuti (passo 5). Oltre +30 min il campo è un aggiornamento ri-ancorato all'ultima osservazione (non una previsione a 60/90 min): a ogni nuovo slot SRI viene ricalcolato. Oltre +90 il prodotto è troncato: il rapporto d'aspetto delle strutture supera 1,5x l'osservato">Nowcast pioggia</option>
+            <option value="nowcast" title="Nowcast pioggia: campo radar SRI trasportato ed evoluto, player a frame da 5 a 60 minuti (passo 5, 12 lead). Oltre +30 min il campo è un aggiornamento ri-ancorato all'ultima osservazione (non una previsione a 60/90 min): a ogni nuovo slot SRI viene ricalcolato. Il prodotto si ferma a +60 minuti: oltre +60 non viene pubblicato nulla">Nowcast pioggia</option>
             <option value="rischi" selected>Mappa dei rischi</option>
             <option value="forecast">Previsioni</option>
             <option value="live">Pannello LIVE</option>
@@ -3838,11 +3838,12 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
                 </div>
                 <label id="fm-snow-model-row" class="fm-snow-model" hidden>
                     <span>Modello (Piogge previste)</span>
-                    <select id="fm-snow-model-select" class="fm-select" onchange="snowModelChanged(this.value)" title="Scegli il modello per Piogge previste: composito giornaliero, serie oraria e quota neve per settore seguono il modello scelto">
+                    <select id="fm-snow-model-select" class="fm-select" onchange="snowModelChanged(this.value)" title="Scegli il modello per Piogge previste: composito giornaliero, serie oraria e (dove disponibile) quota neve per settore seguono il modello scelto. NCEP GFS 0.013: solo accumulo pioggia/neve, senza quota neve. GFS 0.025 escluso: il modello non fornisce campi precipitazione">
                         <option value="ecmwf_ifs025">ECMWF IFS 0.025 (default)</option>
                         <option value="dwd_icon_eu">DWD ICON-EU</option>
                         <option value="dwd_icon">DWD ICON globale</option>
                         <option value="meteofrance_arpege_world025">M&eacute;t&eacute;o-France ARPEGE 0.25</option>
+                        <option value="ncep_gfs013" title="Solo accumulo pioggia/neve: quota neve n.d. (campi quota non forniti dal modello). GFS 0.025 escluso: il modello non fornisce campi precipitazione">NCEP GFS 0.013 (solo accumulo, senza quota neve)</option>
                         <option value="dwd_icon_d2">DWD ICON-D2 &middot; solo a nord di 43,18&deg;N (parziale)</option>
                     </select>
                 </label>
@@ -4056,7 +4057,7 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
                     <div class="legend-row" id="nc-prob-legend-note" style="font-size:10px; color:#cbd5e1;">colore = frequenza dell'ensemble (20 membri) di superare la soglia entro il lead del frame — incertezza del moto, non probabilità fisica calibrata · 20 membri = valori multipli del 5% · lettura a celle di 10-20 km (non a 1 km)</div>
                     <div class="legend-row" id="nc-prob-stats" style="font-size:10px; color:#cbd5e1;"></div>
                 </div>
-                <div class="legend-row" id="nowcast-legend-note" style="font-size:10px; color:#cbd5e1;">il nowcast si ferma a +90 minuti: oltre, il rapporto d'aspetto delle strutture supera 1,5x l'osservato (misurato 1,65x a +120)</div>
+                <div class="legend-row" id="nowcast-legend-note" style="font-size:10px; color:#cbd5e1;">il nowcast si ferma a +60 minuti: oltre +60 non viene pubblicato nulla (orizzonte di prodotto; oltre +60 il nowcast non è utilizzabile)</div>
                 <div class="legend-row" id="nowcast-lead-note" style="font-size:10px; color:#94a3b8;">lead contati dallo slot del frame (valid_time), non dall'ora corrente; i buchi fra frame sono dichiarati nel payload (gap_minutes)</div>
                 <!-- 1.3.2.22 - B3 reset a +30 (ri-ancoraggio): testo aggiornato da nowcastUpdateReanchorNote con le misure del payload. -->
                 <div class="legend-row" id="nowcast-reanchor-note" style="font-size:10px; color:#fcd34d;">oltre +30 min il campo mostrato è un aggiornamento ri-ancorato all'ultima osservazione, non una previsione a 60/90 min: a ogni nuovo slot SRI (5 min) il nowcast viene ricalcolato e il lead effettivo per lo stesso orario scende. «ri-ancorato HH:MM UTC» indica l'osservazione a cui è ancorato il campo mostrato.</div>
@@ -4096,11 +4097,11 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
                 <div id="ncprob-controls" hidden>
                     <div class="nc-prob-row" id="ncprob-thr-row">
                         <span class="nc-prob-label">Soglia (frequenza ensemble)</span>
-                        <button type="button" class="nc-prob-btn on" data-thr="0.5" onclick="ncProbSetThr(0.5)" title="Frequenza dell'ensemble (20 membri) di superare 0,5 mm/h (piove / non piove) nei prossimi 5-90 minuti: incertezza del moto, non probabilità fisica calibrata. È la soglia di default.">0,5 mm/h</button>
-                        <button type="button" class="nc-prob-btn" data-thr="2" onclick="ncProbSetThr(2)" title="Frequenza dell'ensemble (20 membri) di superare 2 mm/h (pioggia debole-moderata) nei prossimi 5-90 minuti: incertezza del moto, non probabilità fisica calibrata.">2 mm/h</button>
-                        <button type="button" class="nc-prob-btn" data-thr="5" onclick="ncProbSetThr(5)" title="Frequenza dell'ensemble (20 membri) di superare 5 mm/h (pioggia moderata) nei prossimi 5-90 minuti: incertezza del moto, non probabilità fisica calibrata.">5 mm/h</button>
-                        <button type="button" class="nc-prob-btn" data-thr="10" onclick="ncProbSetThr(10)" title="Frequenza dell'ensemble (20 membri) di superare 10 mm/h (pioggia intensa) nei prossimi 5-90 minuti: incertezza del moto, non probabilità fisica calibrata.">10 mm/h</button>
-                        <button type="button" class="nc-prob-btn" data-thr="20" onclick="ncProbSetThr(20)" title="Frequenza dell'ensemble (20 membri) di superare 20 mm/h (pioggia molto intensa) nei prossimi 5-90 minuti: incertezza del moto, non probabilità fisica calibrata.">20 mm/h</button>
+                        <button type="button" class="nc-prob-btn on" data-thr="0.5" onclick="ncProbSetThr(0.5)" title="Frequenza dell'ensemble (20 membri) di superare 0,5 mm/h (piove / non piove) nei prossimi 5-60 minuti: incertezza del moto, non probabilità fisica calibrata. È la soglia di default.">0,5 mm/h</button>
+                        <button type="button" class="nc-prob-btn" data-thr="2" onclick="ncProbSetThr(2)" title="Frequenza dell'ensemble (20 membri) di superare 2 mm/h (pioggia debole-moderata) nei prossimi 5-60 minuti: incertezza del moto, non probabilità fisica calibrata.">2 mm/h</button>
+                        <button type="button" class="nc-prob-btn" data-thr="5" onclick="ncProbSetThr(5)" title="Frequenza dell'ensemble (20 membri) di superare 5 mm/h (pioggia moderata) nei prossimi 5-60 minuti: incertezza del moto, non probabilità fisica calibrata.">5 mm/h</button>
+                        <button type="button" class="nc-prob-btn" data-thr="10" onclick="ncProbSetThr(10)" title="Frequenza dell'ensemble (20 membri) di superare 10 mm/h (pioggia intensa) nei prossimi 5-60 minuti: incertezza del moto, non probabilità fisica calibrata.">10 mm/h</button>
+                        <button type="button" class="nc-prob-btn" data-thr="20" onclick="ncProbSetThr(20)" title="Frequenza dell'ensemble (20 membri) di superare 20 mm/h (pioggia molto intensa) nei prossimi 5-60 minuti: incertezza del moto, non probabilità fisica calibrata.">20 mm/h</button>
                     </div>
                     <div class="nc-prob-note" id="ncprob-note">colore = frequenza dell'ensemble (20 membri) di superare la soglia entro il lead del frame corrente — incertezza del moto, non probabilità fisica calibrata.</div>
                     <div class="nc-prob-note"><b>Frequenza dell'ensemble (20 membri) — incertezza del moto, non probabilità fisica calibrata.</b> I membri perturbano il moto (blocchi da 100 km) e il rumore di banda: nessuna perturbazione d'ambiente (CAPE, shear) e nessun membro NWP. 20 membri = valori multipli del 5%; lettura a celle di 10-20 km (non a 1 km).</div>
@@ -6240,9 +6241,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.37';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.38';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-30';
     const APP_CHANGELOG = [
+{ version: '1.3.2.38', date: '2026-12-30', changes: [
+"CLIENT (1.3.2.38, BUILD 301): NOWCAST FINO A +60 MINUTI E NCEP GFS 0.013 NELLE PIOGGE PREVISTE. (1) NOWCAST: il prodotto si ferma a +60 minuti (orizzonte di prodotto: oltre +60 il nowcast non e' utilizzabile). Motore: 12 lead da 5 a 60 minuti (prima 18 lead 5..90), 12 WebP deterministica (prima 18), ensemble 12 lead x 5 soglie = 60 WebP probabilita' (prima 90), nuvole per lead 12 (prima 18), payload truncation.max_lead_min 60. Client: nowcastLeadList scarta i lead oltre +60 (anche con payload vecchio); timeline, player, striscia, legenda, verifica e diagnostica mostrano solo 5..60 minuti; rimossi i blocchi +90. (2) PIOGGE PREVISTE: aggiunto NCEP GFS 0.013 al selettore modello (solo accumulo pioggia/neve, senza quota neve: quota n.d. dichiarata, mai 0; nessun isolinea quota). GFS 0.025 resta escluso (nessun campo precipitazione). Test aggiornati. File: mri-light-1.3.2.38.html (rimosso mri-light-1.3.2.37.html), VERSION BUILD=301, sw.js CACHE_NAME=mri-1.3.2.38."
+] },
 { version: '1.3.2.37', date: '2026-12-30', changes: [
 "CLIENT (1.3.2.37, BUILD 300): TRATTAMENTO DEL NOWCAST - NIENTE STRAPPO A +65, HF NEUTRO SULLA MASSA, HELMHOLTZ sm20 A 35 km, SOLO SERVER, FASCIA 0,3-0,5 LEGGERA. (F1) Ripristino HF (unsharp sigma 4 px, livello 0.70, crescita 0.20/90min) riscalato alla massa PRE-HF dentro il dominio: la massa post-HF e' uguale a quella pre-HF (prima +3,9% a +15 e +6,0% a +60, picco +26%, perche' l'unsharp era applicato dopo il mass-cap); stesso fix nel core client. (F2) Il moto non passa piu' con uno switch netto da sm20 a denso a +65: blend lineare sm20->denso sui lead 60..80 (fino a +60 sm20 pieno, a +65 peso denso 1/4, +70 1/2, +75 3/4, +80 1; +85/+90 denso come prima). Nessun salto di posizione a +65. (F3) Proiezione divergence-free del moto sm20: sigma 20 -> 35 km (il denso resta a 100 km). (F4) Il nowcast mostrato e' SOLO quello del server (WebP 1,5 km/px, badge Server): il worker N1 nel browser non viene piu' avviato ne' mostrato (resta nel codice come libreria); niente seconda sorgente. (F5) Palette/alpha a fasce: aggiunta la fascia 0,3-0,5 mm/h con alpha 70 (traccia leggera del ponte fra lobi), 0,5-1 alpha 165, da 1 alpha 235, sotto 0,3 trasparente; legenda a 9 fasce 0,3/0,5/1/2/5/10/20/50/100 e decodifica striscia aggiornate. Invariati: mass cap, limiti di crescita, maschera/copertura radar, reanchor +30, ensemble, stau OFF, metadati. Test nuovo test_nowcast_treatment_13237.py; test_13236_nowcast_render aggiornato; Edge locale+live. File: mri-light-1.3.2.37.html (rimosso mri-light-1.3.2.36.html), VERSION BUILD=300, sw.js CACHE_NAME=mri-1.3.2.37."
 ] },
@@ -19504,7 +19508,7 @@ if (lightningFilterLayer && map.hasLayer(lightningFilterLayer)) { map.removeLaye
             if (s60 || s120) parts.push('Spread ' + (s60 ? '60 min: ' + f(s60) : '') + (s120 ? '; 120 min: ' + f(s120) : ''));
         }
         parts.push('Velocit\u00e0: coerenza moto ' + ((c && (c.motion_quality || (c.forecast && c.forecast.confidence))) || 'n.d.'));
-        parts.push('Evoluzione: estrapolazione cinematica max 2 h (non \u00e8 una previsione completa oltre l\u2019orizzonte; il nowcast tronca a +90 min e ri-ancora a +30)');
+        parts.push('Evoluzione: estrapolazione cinematica max 2 h (non \u00e8 una previsione completa oltre l\u2019orizzonte; il nowcast tronca a +60 min e ri-ancora a +30)');
         parts.push('Intensit\u00e0: tendenza area/DBZ del track; probability_calibrated = false (bande del cono da errori radiali storici del tracker, non da osservazioni)');
         return parts.join(' \u00b7 ');
     }
@@ -30491,15 +30495,19 @@ var FM_PRECIP_SNOW_NOTE = 'Quota neve stimata da ECMWF FL\u2212500 (\u00b1300 m)
 // 1.3.2.34 - PIOGGE PREVISTE MULTIMODELLO. Il renderer pubblica __precip_snow_daily
 // e __precip_snowlevel per 5 domini: ecmwf_ifs025 (default, invariato), dwd_icon_eu,
 // dwd_icon, meteofrance_arpege_world025, dwd_icon_d2 (maschera di copertura: solo a
-// nord di 43,18N; Sud, Sicilia e Sardegna fuori dominio). ncep_gfs013 / ncep_gfs025
-// sono esclusi (niente quota neve / nessun campo): non sono nel selettore.
+// nord di 43,18N; Sud, Sicilia e Sardegna fuori dominio).
+// 1.3.2.38 - aggiunto ncep_gfs013: il renderer pubblica per GFS 0.013 SOLO
+// __precip_snow_daily SENZA quota neve (nessun __precip_snowlevel, nessun campo
+// sl_*/snow_min_altitude). La UI mostra solo accumulo pioggia/neve e dichiara
+// quota neve n.d. (mai 0). ncep_gfs025 resta escluso (nessun campo di superficie).
 // Un modello senza il composito DICHIARA l'assenza e non usa dati di un altro dominio.
 var FM_SNOW_MODELS = [
-    { id: 'ecmwf_ifs025', label: 'ECMWF IFS 0.025', short: 'ECMWF', source: 'ECMWF IFS 0.025', partial: false },
-    { id: 'dwd_icon_eu', label: 'DWD ICON-EU', short: 'ICON-EU', source: 'DWD ICON-EU', partial: false },
-    { id: 'dwd_icon', label: 'DWD ICON globale', short: 'ICON globale', source: 'DWD ICON globale', partial: false },
-    { id: 'meteofrance_arpege_world025', label: 'M\u00e9t\u00e9o-France ARPEGE 0.25', short: 'ARPEGE', source: 'M\u00e9t\u00e9o-France ARPEGE 0.25', partial: false },
-    { id: 'dwd_icon_d2', label: 'DWD ICON-D2', short: 'ICON-D2', source: 'DWD ICON-D2', partial: true }
+    { id: 'ecmwf_ifs025', label: 'ECMWF IFS 0.025', short: 'ECMWF', source: 'ECMWF IFS 0.025', partial: false, snowlevel: true },
+    { id: 'dwd_icon_eu', label: 'DWD ICON-EU', short: 'ICON-EU', source: 'DWD ICON-EU', partial: false, snowlevel: true },
+    { id: 'dwd_icon', label: 'DWD ICON globale', short: 'ICON globale', source: 'DWD ICON globale', partial: false, snowlevel: true },
+    { id: 'meteofrance_arpege_world025', label: 'M\u00e9t\u00e9o-France ARPEGE 0.25', short: 'ARPEGE', source: 'M\u00e9t\u00e9o-France ARPEGE 0.25', partial: false, snowlevel: true },
+    { id: 'ncep_gfs013', label: 'NCEP GFS 0.013', short: 'GFS 0.013', source: 'NCEP GFS 0.013', partial: false, snowlevel: false },
+    { id: 'dwd_icon_d2', label: 'DWD ICON-D2', short: 'ICON-D2', source: 'DWD ICON-D2', partial: true, snowlevel: true }
 ];
 var snowModel = FM_SYNTH_PRECIP_SNOW_DOMAIN;
 function snowModelDef(id) {
@@ -30525,7 +30533,14 @@ function snowModelSource(id) {
     var d = snowModelDef(id);
     return (d ? d.source : 'ECMWF IFS 0.025') + ' via Open-Meteo (CC BY 4.0)';
 }
+function snowModelHasSnowLevel(id) {
+    var d = snowModelDef(id);
+    return !(d && d.snowlevel === false);
+}
 function fmSnowNote(id) {
+    if (!snowModelHasSnowLevel(id)) {
+        return 'Quota neve non disponibile: ' + snowModelShort(id) + ' solo accumulo pioggia/neve (nessun campo di quota neve)';
+    }
     return 'Quota neve stimata da ' + snowModelShort(id) + ' FL\u2212500 (\u00b1300 m) \u00b7 stima';
 }
 function fmRasterVarFor(v) {
@@ -33220,7 +33235,9 @@ function fmPrecipSnowLegend(el) {
             + '<div class="fm-legend-overlay">Neve accumulata 24 h (acqua equivalente) \u00b7 mm \u00b7 viola/lavanda (mm SWE \u2248 cm neve)</div>'
             + barHtml(FM_SNOWSOLID_BREAKPOINTS, FM_SNOWSOLID_COLORS, 'mm')
             + '<div class="fm-legend-overlay">Neve colorata dove snow_fraction \u2265 0,5 (SWE &gt; 0)</div>'
-            + '<div class="fm-legend-overlay">Isolinee bianche: quota neve minima del giorno (m) = zero termico \u2212 500 m \u00b7 ogni 100 m (maggiori ogni 500 m)</div>'
+            + ((typeof snowModelHasSnowLevel === 'function' ? snowModelHasSnowLevel() : true)
+                ? '<div class="fm-legend-overlay">Isolinee bianche: quota neve minima del giorno (m) = zero termico \u2212 500 m \u00b7 ogni 100 m (maggiori ogni 500 m)</div>'
+                : '<div class="fm-legend-overlay">Quota neve: n.d. \u2014 ' + snowModelTitle() + ' non fornisce campi di quota neve (solo accumulo pioggia/neve)</div>')
             + '<div class="fm-legend-note" title="' + fmSnowNote() + '">' + fmSnowNote() + '</div>'
             + '<div class="fm-legend-note">Fonte: ' + snowModelSource() + '</div>'
             + ((snowModelDef() && snowModelDef().partial) ? '<div class="fm-legend-note">' + snowModelTitle() + ': solo a nord di 43,18\u00b0N (copertura parziale; Sud, Sicilia e Sardegna fuori dominio)</div>' : '');
@@ -33234,7 +33251,9 @@ function fmPrecipSnowLegend(el) {
         + '<div class="fm-legend-overlay">Neve (acqua equivalente) \u00b7 mm \u00b7 viola/lavanda</div>'
         + barHtml(FM_SNOWSOLID_BREAKPOINTS, FM_SNOWSOLID_COLORS, 'mm')
         + '<div class="fm-legend-overlay">Neve colorata dove snow_fraction \u2265 0,5 (SWE &gt; 0)</div>'
-        + '<div class="fm-legend-overlay">Isolinee bianche: quota neve (m) = zero termico \u2212 500 m \u00b7 ogni 100 m (maggiori ogni 500 m)</div>'
+        + ((typeof snowModelHasSnowLevel === 'function' ? snowModelHasSnowLevel() : true)
+            ? '<div class="fm-legend-overlay">Isolinee bianche: quota neve (m) = zero termico \u2212 500 m \u00b7 ogni 100 m (maggiori ogni 500 m)</div>'
+            : '<div class="fm-legend-overlay">Quota neve: n.d. \u2014 ' + snowModelTitle() + ' non fornisce campi di quota neve (solo accumulo pioggia/neve)</div>')
         + '<div class="fm-legend-note" title="' + fmSnowNote() + '">' + fmSnowNote() + '</div>'
         + '<div class="fm-legend-note">Fonte: ' + snowModelSource() + '</div>'
         + ((snowModelDef() && snowModelDef().partial) ? '<div class="fm-legend-note">' + snowModelTitle() + ': solo a nord di 43,18\u00b0N (copertura parziale; Sud, Sicilia e Sardegna fuori dominio)</div>' : '');
@@ -34886,13 +34905,20 @@ function fmSnowSectorRowHtml(row) {
     }
     var cells = fmSnowNum(row && row.cells);
     var snowCells = fmSnowNum(row && row.snow_cells);
-    if (snowCells === null) snowCells = 0;
     var cellsTxt = cells === null ? '?' : fmSnowFmtNum(cells, 0);
     // Copertura mostrata solo per i settori parziali del dominio (D2: Centro
     // Tirreno / Centro Adriatico); per i domini completi coverage_fraction = 1 e
     // il testo resta IDENTICO a prima (parita' ECMWF).
     var cfRow = fmSnowCoveragePct(row);
     var covTxt = (row && (row.partial_domain === true || (cfRow !== null && cfRow < 1))) ? fmSnowCoverageInfo(row) : '';
+    // 1.3.2.38 - snow_cells assente: NON si inventa 0 (nessuna neve); si dichiara n.d.
+    if (snowCells === null) {
+        return '<div class="fm-snow-sec no-data" data-sector="' + sec + '" data-date="' + dateAttr + '"' +
+            (row && row.partial_domain === true ? ' data-partial-domain="1"' : '') + '>' +
+            '<div class="fm-snow-sec-head"><span class="fm-snow-sec-name">' + sec + '</span>' +
+            '<span class="fm-snow-sec-meta">n.d. \u00b7 dato neve assente nel modello' +
+            (covTxt ? ' \u00b7 ' + covTxt : '') + '</span></div></div>';
+    }
     if (!(snowCells > 0)) {
         return '<div class="fm-snow-sec no-snow" data-sector="' + sec + '" data-date="' + dateAttr + '"' +
             (row && row.partial_domain === true ? ' data-partial-domain="1"' : '') + '>' +
@@ -34911,14 +34937,19 @@ function fmSnowSectorRowHtml(row) {
     if (maxSnow !== null) meta.push('max ' + fmSnowFmtNum(maxSnow, 1) + ' mm SWE (\u2248 ' + fmSnowFmtNum(maxSnow, 0) + ' cm neve)');
     if (rate !== null) meta.push('max ' + fmSnowFmtNum(rate, 1) + ' mm/h');
     var detail = [];
-    if (alt !== null) detail.push('neve nel modello fino a <b>' + fmSnowFmtNum(alt, 0) + ' m</b>');
-    else detail.push('quota neve pi\u00f9 bassa n.d.');
-    if (sl !== null) {
-        var slTxt = 'quota FL\u2212500 l\u00ec: <b>' + fmSnowFmtNum(sl, 0) + ' m</b>';
-        if (delta !== null) slTxt += ' (\u0394 ' + (delta > 0 ? '+' : '') + fmSnowFmtNum(delta, 0) + ' m)';
-        detail.push(slTxt);
+    var hasSL = (typeof snowModelHasSnowLevel === 'function') ? snowModelHasSnowLevel() : true;
+    if (!hasSL) {
+        detail.push('quota neve: n.d. (non fornita dal modello)');
+    } else {
+        if (alt !== null) detail.push('neve nel modello fino a <b>' + fmSnowFmtNum(alt, 0) + ' m</b>');
+        else detail.push('quota neve pi\u00f9 bassa n.d.');
+        if (sl !== null) {
+            var slTxt = 'quota FL\u2212500 l\u00ec: <b>' + fmSnowFmtNum(sl, 0) + ' m</b>';
+            if (delta !== null) slTxt += ' (\u0394 ' + (delta > 0 ? '+' : '') + fmSnowFmtNum(delta, 0) + ' m)';
+            detail.push(slTxt);
+        }
     }
-    var alert = fmSnowSectorAlert(row);
+    var alert = hasSL ? fmSnowSectorAlert(row) : null;
     var warn = '';
     if (alert) {
         warn = '<div class="fm-snow-sec-warn" data-warn="1">\u26a0\ufe0f Con precipitazioni intense (' + fmSnowFmtNum(alert.rate, 1) +
@@ -34956,7 +34987,8 @@ function fmSnowSectorsBodyHtml(dateKey) {
     if (!rows) return null;
     var dayInfo = fmSnowSectorDayInfo(dateKey);
     var label = fmSnowDayLabel(dateKey + 'T00:00Z');
-    var title = 'Quota neve per settore \u00b7 <b>' + fmSnowEsc(label ? label.text : dateKey) + '</b>';
+    var hasSL = (typeof snowModelHasSnowLevel === 'function') ? snowModelHasSnowLevel() : true;
+    var title = (hasSL ? 'Quota neve per settore \u00b7 <b>' : 'Accumulo pioggia/neve per settore \u00b7 <b>') + fmSnowEsc(label ? label.text : dateKey) + '</b>';
     if (dayInfo && dayInfo.partial) {
         title += ' <span class="fm-snow-partial">parziale';
         var hc = fmSnowNum(dayInfo.hours_covered), he = fmSnowNum(dayInfo.expected_hours);
@@ -34979,11 +35011,16 @@ function fmSnowSectorsBodyHtml(dateKey) {
             '. Le celle fuori dominio o senza dato non sono \u00abnessuna neve\u00bb.</div>';
     }
     var body = rows.map(fmSnowSectorRowHtml).join('');
-    var notes = '<div class="fm-snow-notes">' +
-        'Quota FL\u2212500 \u00b1300 m; etichette isolinee ogni 100 m (maggiori 500 m). ' +
-        'L\u2019avviso di quota pi\u00f9 bassa con precipitazioni intense deriva dal campo snow_fraction del modello (neve dove snow_fraction \u2265 0,5): non \u00e8 una previsione fisica validata. ' +
-        'ARPAV, ARPA Piemonte e MeteoSwiss documentano che con precipitazioni intense la quota neve pu\u00f2 scendere di qualche centinaio di metri. ' +
-        'Stima: non sostituisce i bollettini ufficiali.</div>';
+    var notes = hasSL
+        ? ('<div class="fm-snow-notes">' +
+            'Quota FL\u2212500 \u00b1300 m; etichette isolinee ogni 100 m (maggiori 500 m). ' +
+            'L\u2019avviso di quota pi\u00f9 bassa con precipitazioni intense deriva dal campo snow_fraction del modello (neve dove snow_fraction \u2265 0,5): non \u00e8 una previsione fisica validata. ' +
+            'ARPAV, ARPA Piemonte e MeteoSwiss documentano che con precipitazioni intense la quota neve pu\u00f2 scendere di qualche centinaio di metri. ' +
+            'Stima: non sostituisce i bollettini ufficiali.</div>')
+        : ('<div class="fm-snow-notes">' +
+            'Quota neve non disponibile: ' + fmSnowEsc(snowModelTitle()) + ' non fornisce i campi di quota neve (valore n.d., nessun valore inventato). ' +
+            'Sono mostrati solo l\u2019accumulo di pioggia e di neve (acqua equivalente, mm) e le celle con neve. ' +
+            'Stima: non sostituisce i bollettini ufficiali.</div>');
     return '<div class="fm-snow-sectors-title">' + title + '</div>' + covHtml + '<div class="fm-snow-sectors-list">' + body + '</div>' + notes;
 }
 function fmSnowDailyTimesReady() {
@@ -35739,7 +35776,7 @@ function toggleForecastMaps() {
     // non chiama nowcastShow/nowcastProductOn: nessuna pioggia accesa.
     var nowcastCloudState = { on: false, layer: null, blob: null, opacity: 0.70, unmapped: false };
     // 1.3.2.10 - VISTA MANUALE, NESSUNO SWITCH AUTOMATICO: default INTENSITA'
-    // su TUTTI i lead (5..90). La vista "frequenza dell'ensemble (20 membri)"
+    // su TUTTI i lead (1.3.2.38: 5..60). La vista "frequenza dell'ensemble (20 membri)"
     // (ex probabilita') si attiva SOLO a mano dal pulsante e resta scelta
     // anche cambiando lead/frame durante il play; si torna a Intensita' SOLO
     // a mano (o uscendo dal prodotto). Nessuna persistenza: al reload si
@@ -36231,10 +36268,13 @@ function nowcastUpdateLegend(view) {
                  label: hhmm ? ('ri-ancorato ' + hhmm + ' UTC') : 'ri-ancorato' };
     }
     // Lista frame NORMALIZZATA dal JSON: ordina per lead_min e tiene solo i lead
-    // con un'immagine. PURA: testabile con 3 o 12 lead, nessun numero hardcodato.
+    // con un'immagine. PURA: testabile con 3 o 12 lead.
+    // 1.3.2.38 - il prodotto si ferma a +60 minuti: i lead > +60 vengono
+    // scartati anche se un payload vecchio (1.3.2.37) li contiene ancora.
     function nowcastLeadList(d) {
         var out = [];
         if (!d || !d.leads || !d.leads.length) return out;
+        var maxLead = 60;
         var win = 30;
         if (d.reanchor && isFinite(parseInt(d.reanchor.window_min, 10)) &&
             parseInt(d.reanchor.window_min, 10) > 0) {
@@ -36245,6 +36285,7 @@ function nowcastUpdateLegend(view) {
             if (!l || !l.image) continue;
             var m = parseInt(l.lead_min, 10);
             if (!isFinite(m)) continue;
+            if (m > maxLead) continue;
             var re = (l.reanchored === true) || (m > win);
             out.push({ lead: m, image: String(l.image), valid: l.valid_time || null,
                        official: (l.official === true || l.is_official === true ||
@@ -36470,14 +36511,13 @@ function nowcastUpdateLegend(view) {
         if (ri) txt += ' \u00b7 ' + ri.label;
         if (item.official) txt += ' \u00b7 ufficiale';
         else if (item.client) txt += ' \u00b7 N1 browser';
-        // Oltre 90 minuti il frame e' dichiarato a BASSA affidabilita' (la
-        // misura e' in nowcast.json -> reliability_by_lead; la soglia arriva
-        // dal server, con 90 come default del contratto).
+        // Oltre la soglia del payload (1.3.2.38: 60 min, pari all'orizzonte
+        // di prodotto) il frame sarebbe dichiarato a bassa affidabilita'.
         if (nowcastLowReliability(item.lead)) txt += ' \u00b7 affidabilit\u00e0 bassa';
         return txt;
     }
     function nowcastLowReliability(lead) {
-        var thr = 90;
+        var thr = 60;
         var d = nowcastState.data;
         if (d && isFinite(parseInt(d.low_reliability_over_min, 10))) {
             thr = parseInt(d.low_reliability_over_min, 10);
@@ -36489,7 +36529,7 @@ function nowcastUpdateLegend(view) {
         return String(v.toFixed(2)).replace('.', ',');
     }
     // Affidabilità del nowcast DETERMINISTICO per un lead: esiste nel payload
-    // solo per i lead misurati (30/60/90). Per gli altri lead (e per la vista
+    // solo per i lead misurati (30/60). Per gli altri lead (e per la vista
     // frequenza ensemble) non si mostra nessun valore: niente numero inventato.
     function nowcastReliabilityForLead(lead) {
         var d = nowcastState.data || {};
@@ -36508,8 +36548,8 @@ function nowcastUpdateLegend(view) {
         return null;
     }
     // Frase di legenda con i NUMERI MISURATI (reliability_by_lead): SOLO il
-    // nowcast deterministico e SOLO i lead misurati e mostrati (30/60/90, entro
-    // truncation.max_lead_min). Nessun +180, nessun 41%: i lead oltre il
+    // nowcast deterministico e SOLO i lead misurati e mostrati (30/60, entro
+    // truncation.max_lead_min; 1.3.2.38: massimo +60). I lead oltre il
     // troncamento non fanno parte del prodotto. Se il dato manca resta la
     // frase statica del markup.
     function nowcastReliabilityText(d) {
@@ -36517,9 +36557,9 @@ function nowcastUpdateLegend(view) {
         var rel = d.reliability_by_lead;
         var h = rel && rel.horizons;
         if (!h) return null;
-        var maxLead = 90;
+        var maxLead = 60;
         if (d.truncation && isFinite(parseInt(d.truncation.max_lead_min, 10))) {
-            maxLead = parseInt(d.truncation.max_lead_min, 10);
+            maxLead = Math.min(60, parseInt(d.truncation.max_lead_min, 10));
         }
         var parts = [];
         var leads = [30, 60, 90];
@@ -37084,7 +37124,7 @@ function nowcastUpdateLegend(view) {
         if (nowcastState.frame > leads.length - 1) nowcastState.frame = leads.length - 1;
         // 1.3.2.0 - con il risultato N1 del browser attivo e lo stesso slot del
         // payload server, i lead 5..60 usano l'immagine calcolata nel browser sui
-        // bounds del ritaglio footprint; gli altri (65..90) e il fallback restano
+        // bounds del ritaglio footprint; gli altri (65..90, non piu' pubblicati dal 1.3.2.38) e il fallback restano
         // il WebP del server sui bounds pieni della griglia.
         var ci = (typeof nowcastClientImageFor === 'function') ? nowcastClientImageFor(leads[nowcastState.frame]) : null;
         try {
@@ -37315,7 +37355,7 @@ function nowcastUpdateLegend(view) {
     // ancorata a L (lead 5..60 client + lead server > L+60 rimappati per
     // valid_time, stessi bounds del ritaglio footprint via setBounds). Se il
     // payload e' allineato o piu' recente (slot <= source_slot) restano i WebP
-    // del server per TUTTI i lead 5..90 e il badge mostra «Server · slot HH:MM
+    // del server per TUTTI i lead (1.3.2.38: 5..60) e il badge mostra «Server · slot HH:MM
     // UTC» (nessun ricalcolo N1 inutile). Badge N1 attivo: «Calcolato nel
     // browser · N1 · slot HH:MM UTC».
     // INTEGRAZIONE DICHIARATA:
@@ -47078,7 +47118,7 @@ function renderContinuousOverlay() {
             if (cap) {
                 var slotTxt = '';
                 try { slotTxt = ser.slot ? (' \u00B7 slot ' + new Date(ser.slot).toISOString().slice(11, 16) + ' UTC') : ''; } catch (eS) {}
-                cap.textContent = 'Nowcast pioggia (server) al punto selezionato \u00B7 intensit\u00E0 istantanea mm/h, non cumulo \u00B7 lead +5..+90 min' + slotTxt + ' \u00B7 oltre +90 min nessun dato nowcast';
+                cap.textContent = 'Nowcast pioggia (server) al punto selezionato \u00B7 intensit\u00E0 istantanea mm/h, non cumulo \u00B7 lead +5..+60 min' + slotTxt + ' \u00B7 oltre +60 min nessun dato nowcast';
             }
             scrollHourlyStripToNow();
             return;
@@ -54171,16 +54211,16 @@ function renderContinuousOverlay() {
             }
         }
         html += '</tbody></table></div>';
-        var h90 = hz['90'] || null;
-        html += '<p class="nrel-lead90" id="nowcast-rel-lead90">+90 min: <b>non misurato dalla verifica operativa</b>' +
-            ((h90 && h90.null_reason) ? ' <span class="nrel-code">(' + nrelEsc(h90.null_reason) + ')</span>' : '') +
-            '. Il backtest statico di confronto \u00E8 nella riga sotto.</p>';
+        var horizon = 60;
+        if (d.product_horizon_min !== undefined && d.product_horizon_min !== null && isFinite(Number(d.product_horizon_min))) horizon = Number(d.product_horizon_min);
+        else if (Array.isArray(d.leads_official_min) && d.leads_official_min.length) horizon = Math.max.apply(null, d.leads_official_min.map(Number));
+        html += '<p class="nrel-horizon" id="nowcast-rel-horizon">Orizzonte di prodotto: <b>+' + nrelEsc(horizon) + ' min</b> (oltre +' + nrelEsc(horizon) + ' min il nowcast non viene pubblicato).</p>';
         var bt = d.reliability_backtest || null;
-        var b90 = (bt && bt.by_lead && bt.by_lead['90']) ? bt.by_lead['90'] : null;
-        if (b90 && b90.nowcast_csi !== null && b90.nowcast_csi !== undefined && b90.persistence_csi !== null && b90.persistence_csi !== undefined) {
-            html += '<p class="nrel-backtest" id="nowcast-rel-backtest">Backtest statico (+90 min, ' + nrelEsc(bt.cases) + ' casi, ' + nrelEsc(bt.days) + ' giorni, ' + nrelEsc(bt.measured_on || 'n.d.') + '): CSI nowcast <b>' + nrelNum(b90.nowcast_csi, 3) + '</b> vs persistenza <b>' + nrelNum(b90.persistence_csi, 3) + '</b>' + ((b90.csi_delta !== null && b90.csi_delta !== undefined && isFinite(Number(b90.csi_delta))) ? ' (\u0394 ' + nrelNum(b90.csi_delta, 3) + ')' : '') + '.</p>';
+        var bH = (bt && bt.by_lead) ? (bt.by_lead[String(horizon)] || bt.by_lead['60'] || null) : null;
+        if (bH && bH.nowcast_csi !== null && bH.nowcast_csi !== undefined && bH.persistence_csi !== null && bH.persistence_csi !== undefined) {
+            html += '<p class="nrel-backtest" id="nowcast-rel-backtest">Backtest statico (+' + nrelEsc(horizon) + ' min, ' + nrelEsc(bt.cases) + ' casi, ' + nrelEsc(bt.days) + ' giorni, ' + nrelEsc(bt.measured_on || 'n.d.') + '): CSI nowcast <b>' + nrelNum(bH.nowcast_csi, 3) + '</b> vs persistenza <b>' + nrelNum(bH.persistence_csi, 3) + '</b>' + ((bH.csi_delta !== null && bH.csi_delta !== undefined && isFinite(Number(bH.csi_delta))) ? ' (\u0394 ' + nrelNum(bH.csi_delta, 3) + ')' : '') + '.</p>';
         } else {
-            html += '<p class="nrel-backtest" id="nowcast-rel-backtest">Backtest statico +90 min non disponibile' + ((bt && bt.null_reason) ? ' (' + nrelEsc(bt.null_reason) + ')' : '') + '.</p>';
+            html += '<p class="nrel-backtest" id="nowcast-rel-backtest">Backtest statico +' + nrelEsc(horizon) + ' min non disponibile' + ((bt && bt.null_reason) ? ' (' + nrelEsc(bt.null_reason) + ')' : '') + '.</p>';
         }
         var lim = Array.isArray(d.limits) ? d.limits : [];
         html += '<details class="nrel-limits" id="nowcast-rel-limits"><summary>Limiti e definizioni</summary>';
@@ -54892,18 +54932,17 @@ function snowPhaseHtml(res, hour) {
           });
         });
         h += '</tbody></table></div>';
-        var h90 = hz['90'] || null;
-        h += '<p class="sd-p" data-nowcast-lead90="1"><b>+90 min:</b> ' + ((h90 && h90.null_reason) ? 'non misurato dalla verifica operativa (' + sdEsc(h90.null_reason) + ')' : 'n.d.') + '.</p>';
+        h += '<p class="sd-p" data-nowcast-horizon="1"><b>Orizzonte di prodotto:</b> +60 min (oltre +60 min il nowcast non viene pubblicato; il backtest copre 30/60 min).</p>';
         var bt = liveDoc.reliability_backtest || null;
         if (bt && bt.by_lead) {
-          var b90 = bt.by_lead['90'] || null;
-          if (b90 && b90.nowcast_csi !== undefined && b90.nowcast_csi !== null) {
-            h += '<p class="sd-p" data-nowcast-backtest="1"><b>Backtest statico +90 min</b> (' + sdIntStr(bt.cases) + ' casi, ' + sdIntStr(bt.days) + ' giorni, ' + sdEsc(bt.measured_on || 'n.d.') + '): CSI nowcast <b>' + sdNumStr(b90.nowcast_csi, 4) + '</b> vs persistenza <b>' + sdNumStr(b90.persistence_csi, 4) + '</b>.</p>';
+          var b60 = bt.by_lead['60'] || null;
+          if (b60 && b60.nowcast_csi !== undefined && b60.nowcast_csi !== null) {
+            h += '<p class="sd-p" data-nowcast-backtest="1"><b>Backtest statico +60 min</b> (' + sdIntStr(bt.cases) + ' casi, ' + sdIntStr(bt.days) + ' giorni, ' + sdEsc(bt.measured_on || 'n.d.') + '): CSI nowcast <b>' + sdNumStr(b60.nowcast_csi, 4) + '</b> vs persistenza <b>' + sdNumStr(b60.persistence_csi, 4) + '</b>.</p>';
           } else {
-            h += '<p class="sd-p" data-nowcast-backtest="1"><b>Backtest statico +90 min:</b> ' + sdNd('valore assente nel documento') + '</p>';
+            h += '<p class="sd-p" data-nowcast-backtest="1"><b>Backtest statico +60 min:</b> ' + sdNd('valore assente nel documento') + '</p>';
           }
         } else {
-          h += '<p class="sd-p" data-nowcast-backtest="1"><b>Backtest statico +90 min:</b> ' + sdNd('blocco assente nel documento') + '</p>';
+          h += '<p class="sd-p" data-nowcast-backtest="1"><b>Backtest statico +60 min:</b> ' + sdNd('blocco assente nel documento') + '</p>';
         }
         var lim = Array.isArray(liveDoc.limits) ? liveDoc.limits : [];
         h += '<details class="sd-details"><summary>Limiti della verifica operativa live (' + lim.length + ')</summary>' + (lim.length ? '<ul class="sd-list">' + lim.map(function (x) { return '<li>' + sdEsc(x) + '</li>'; }).join('') + '</ul>' : '<p class="sd-nd">n.d. \u2014 nessun limite dichiarato nel documento.</p>') + '</details>';
@@ -58926,7 +58965,7 @@ window.MRIStale = { track: track, render: render, ageText: ageText, refresh: ref
         <div class="help-body" id="help-body">
             <div class="help-sec">
                 <h3>1. I prodotti (uno alla volta)</h3>
-                <p>Tre prodotti principali: <b>Mappe previsionali</b> (modello, dominio, variabile e ora, player con isolinee e frecce del vento disegnate nel WebP), <b>Radar Player</b> (radar e satellite, Struttura convettiva, Centraline, Area Doppler) e <b>Mappa dei rischi</b> (colore delle province, slider orario, confronto fra modelli). Sono disponibili anche <b>Previsioni</b> (3 giorni, 6 macro-aree, 7 giorni e sintesi nazionale), <b>Nowcast pioggia</b> (SRI DPC, 5-90 min), <b>Pannello LIVE</b>, <b>Teleconnessioni e indici</b>, <b>Fonti e metodologie</b> e, solo in Sviluppo, <b>Indici sperimentali</b>. «— nessuno —» spegne il prodotto attivo.</p>
+                <p>Tre prodotti principali: <b>Mappe previsionali</b> (modello, dominio, variabile e ora, player con isolinee e frecce del vento disegnate nel WebP), <b>Radar Player</b> (radar e satellite, Struttura convettiva, Centraline, Area Doppler) e <b>Mappa dei rischi</b> (colore delle province, slider orario, confronto fra modelli). Sono disponibili anche <b>Previsioni</b> (3 giorni, 6 macro-aree, 7 giorni e sintesi nazionale), <b>Nowcast pioggia</b> (SRI DPC, 5-60 min), <b>Pannello LIVE</b>, <b>Teleconnessioni e indici</b>, <b>Fonti e metodologie</b> e, solo in Sviluppo, <b>Indici sperimentali</b>. «— nessuno —» spegne il prodotto attivo.</p>
             </div>
             <div class="help-sec">
                 <h3>2. Che cosa significa il colore delle province</h3>
@@ -58949,7 +58988,7 @@ window.MRIStale = { track: track, render: render, ageText: ageText, refresh: ref
                 <h3>4. Nebbia, cono e frecce del nowcast</h3>
                 <p>La <b>nebbia</b> e' una metrica di Sviluppo: il punteggio usa solo ore con punteggio alto, vento debole e umidita' elevata nella stessa ora; sotto la soglia la provincia resta grigia, non viene colorata a caso.</p>
                 <p>La <b>Struttura convettiva</b> mostra il <b>cono di previsione</b> (fascio di traiettorie simulate, non una probabilita' calibrata) con etichette +30/+60/+90 min e, quando il moto e' affidabile, una <b>freccia lunga 30 minuti di tragitto</b> alla velocita' osservata. L'<b>allerta di prossimita'</b> misura la distanza dal bordo del cono, non dal centroide: e' una stima cinematica, non una probabilita'.</p>
-                <p>Il prodotto <b>Nowcast pioggia</b> (SRI DPC) mostra pioggia prevista a 5-90 min (passo 5): oltre +30 min il campo e' ri-ancorato all'ultima osservazione, non una previsione indipendente.</p>
+                <p>Il prodotto <b>Nowcast pioggia</b> (SRI DPC) mostra pioggia prevista a 5-60 min (passo 5, 12 lead): il prodotto si ferma a +60 minuti (oltre +60 non viene pubblicato nulla). Oltre +30 min il campo e' ri-ancorato all'ultima osservazione, non una previsione indipendente.</p>
             </div>
             <div class="help-sec">
                 <h3>5. Criticita DPC</h3>
@@ -60162,7 +60201,7 @@ window.MRI_STATION_FIELD_DEM = {"schema":"meteorisk.stationfield.dem/1","id":"or
   <div class="ms-group">Analisi</div>
   <button type="button" class="ms-item" data-sheet-product="rischi" onclick="mobSheetPick('rischi')"><span>Mappa dei rischi</span><span class="ms-sub">pericoli per provincia</span></button>
   <button type="button" class="ms-item" data-sheet-product="radar-player" onclick="mobSheetPick('radar-player')"><span>Radar Player</span><span class="ms-sub">radar DPC + satellite</span></button>
-  <button type="button" class="ms-item" data-sheet-product="nowcast" onclick="mobSheetPick('nowcast')"><span>Nowcast pioggia</span><span class="ms-sub">+5..+90 min</span></button>
+  <button type="button" class="ms-item" data-sheet-product="nowcast" onclick="mobSheetPick('nowcast')"><span>Nowcast pioggia</span><span class="ms-sub">+5..+60 min</span></button>
   <button type="button" class="ms-item" data-sheet-product="live" onclick="mobSheetPick('live')"><span>Pannello LIVE</span><span class="ms-sub">celle, eventi, centraline</span></button>
   <div class="ms-group">Informazioni</div>
   <button type="button" class="ms-item" data-sheet-product="sources" onclick="mobSheetPick('sources')"><span>Fonti e metodologie</span><span class="ms-sub">affidabilit&agrave; del dato, limiti</span></button>

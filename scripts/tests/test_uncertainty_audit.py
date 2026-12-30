@@ -6,7 +6,7 @@ Copre, senza rete:
 - schema, generati_from (VERSION/HTML/inputs con sha256) e determinismo;
 - costanti reali da AST (nowcast_ensemble.py, config.py, nwp_motion.py,
   forecast.py) e inventario funzioni;
-- payload nowcast ensemble (20 membri, 5 soglie, 18 lead, 90 WebP, legenda 101,
+- payload nowcast ensemble (20 membri, 5 soglie, 12 lead 5..60, 60 WebP, legenda 101,
   rumore attivo, limiti "frequenza, NON calibrata in produzione", quantili);
 - reliability_by_lead (backtest 24 casi/12 giorni, 6 orizzonti, 3 lead con
   reliability, low_reliability_over_min 90), verifica operativa (3 lead x 3
@@ -124,7 +124,7 @@ def test_design_constants(audit):
     assert ec["MOTION_BLOCK_KM"] == 100.0
     assert ec["MAX_PERTURBATION_MS"] == 60.0
     assert ec["PROB_IMAGE_SMOOTH_PX"] == 1.5
-    # 1.3.2.37 (G7/P2): palette incertezza dedicata a 5 stop (blu-slate, mai verde)
+    # 1.3.2.38 (G7/P2): palette incertezza dedicata a 5 stop (blu-slate, mai verde)
     assert len(ec["PROB_PALETTE"]) == 5
     assert all(not (c[1][1] > c[1][0] and c[1][1] > c[1][2]) for c in ec["PROB_PALETTE"])
     nw = d["nwp_motion_constants"]
@@ -168,11 +168,11 @@ def test_nowcast_ensemble_payload(audit):
     assert p["prob_image_threshold_mmh"] == 0.5
     assert p["image_thresholds_mmh"] == [0.5, 2.0, 5.0, 10.0, 20.0]
     assert p["image_smoothing_px"] == 1.5
-    assert p["leads_count"] == 18
-    assert p["lead_ids_min"] == list(range(5, 91, 5))
+    assert p["leads_count"] == 12
+    assert p["lead_ids_min"] == list(range(5, 61, 5))
     assert p["images_per_lead"] == [5]
-    assert p["images_total"] == 90 and p["images_unique"] == 90
-    assert p["images_present_on_disk"] == 90
+    assert p["images_total"] == 60 and p["images_unique"] == 60
+    assert p["images_present_on_disk"] == 60
     assert p["legend_entries"] == 101
     assert p["legend_ticks"] == [0.0, 0.25, 0.5, 0.75, 1.0]
     assert p["limits_mentions_frequency"] is True
@@ -191,7 +191,7 @@ def test_nowcast_ensemble_payload(audit):
     sl = p["stats_live"]
     assert sl["quantiles_keys"] == ["p10", "p50", "p90"]
     assert sl["spread_max_mmh_max"] is not None and sl["spread_max_mmh_max"] >= 0
-    assert len(sl["per_lead"]) == 18
+    assert len(sl["per_lead"]) == 12
 
 
 # --------------------------------------------------------------------------- #
@@ -209,8 +209,8 @@ def test_reliability_static_backtest(audit):
     assert sorted(st["horizons"].keys(), key=int) == ["30", "60", "90", "120", "150", "180"]
     assert st["all_csi_delta_positive"] is True
     assert st["low_reliability_from_horizon"] == "120"
-    assert st["lead_reliability_present_in_leads"] == [30, 60, 90]
-    assert st["low_reliability_over_min_payload"] == 90
+    assert st["lead_reliability_present_in_leads"] == [30, 60]
+    assert st["low_reliability_over_min_payload"] == 60
     assert st["file_matches_payload"] is True
     h30 = st["horizons"]["30"]
     assert h30["nowcast_csi"] == pytest.approx(0.5522)
@@ -237,9 +237,9 @@ def test_reliability_live_and_verification(audit):
     assert live["thresholds_mmh"] == [0.5, 2.0, 5.0]
     assert live["leads_official_min"] == [15, 30, 60]
     assert live["cells_measured"] == 9
-    assert live["lead_90_null_reason"] == "lead_not_in_official_verification_leads"
+    assert live["lead_90_present"] is False and live["lead_90_null_reason"] is None
     assert live["sample"]["retention_days"] == 7
-    assert live["backtest_by_lead_leads"] == ["30", "60", "90"]
+    assert live["backtest_by_lead_leads"] == ["30", "60"]
     assert len(live["limits"]) >= 1
     for lead in ("15", "30", "60"):
         assert sorted(live["horizons"][lead]["thresholds"].keys()) == ["0.5", "2.0", "5.0"]
@@ -319,7 +319,7 @@ def test_payloads_uncertainty_fields(audit):
     assert g["width"] > 0 and g["height"] > 0
     assert g["resolution_m"] == 1500.0 and g["crs"] == "EPSG:3857"
     assert p["lead_origin"] == "source_slot"
-    assert p["leads_total"] == 18
+    assert p["leads_total"] == 12
     assert p["official_leads"] == [15, 30, 60]
     assert p["frames_used"] >= 1
     assert isinstance(p["gap_minutes_count"], int)
@@ -338,7 +338,7 @@ def test_client_labels_and_nowcast_ui(audit):
     assert lb["non_probabilita_fisica_calibrata_occurrences"] > 0
     assert lb["incertezza_del_moto_occurrences"] > 0
     assert lb["calibrat_lines"] > 0
-    # 1.3.2.37 (G7/P1): il client legge spread, quantili e stats.prob del lead
+    # 1.3.2.38 (G7/P1): il client legge spread, quantili e stats.prob del lead
     assert lb["spread_mean_mmh_occurrences"] > 0
     assert lb["spread_max_mmh_occurrences"] > 0
     assert lb["quantiles_occurrences"] > 0
@@ -357,7 +357,7 @@ def test_client_labels_and_nowcast_ui(audit):
     assert ui["nowcast_rel_lazy_load"] is True
     assert ui["coverage_legend_tratteggio_present"] is True
     assert ui["coverage_mask_occurrences"] > 0
-    # 1.3.2.37 (G1/P5): il client ora legge data/latest/data_reliability.json e lo
+    # 1.3.2.38 (G1/P5): il client ora legge data/latest/data_reliability.json e lo
     # mostra in Fonti; le occorrenze nel sorgente non sono piu' zero.
     drc = ui["data_reliability_in_client"]
     assert drc["DATA_RELIABILITY"] > 0 and drc["data_reliability"] > 0 and drc["reliability_status"] > 0
@@ -387,7 +387,7 @@ def test_point_ensemble_client(audit):
     assert pe["chart_counts"] == {"spaghetti": 16, "bars": 1, "composite": 1}
     assert pe["bars_vars"] == ["snowfall"]
     assert pe["rain_threshold_mm"] == 0.1
-    # 1.3.2.37 (G7/P3): statistiche complete (mediana, p10, p90, stdev) + etichetta non calibrata
+    # 1.3.2.38 (G7/P3): statistiche complete (mediana, p10, p90, stdev) + etichetta non calibrata
     assert pe["stats_keys"] == ["min", "max", "p25", "p75", "p10", "median", "p90", "stdev"]
     assert pe["stats_mean_source"] is True
     assert pe["stats_has_min"] and pe["stats_has_max"]
@@ -406,7 +406,7 @@ def test_point_ensemble_client(audit):
 # Colori e tracking
 # --------------------------------------------------------------------------- #
 def test_coloring_distances(audit):
-    # 1.3.2.37 (G7/P2): palette incertezza dedicata distinta da intensita e rischio (>=60)
+    # 1.3.2.38 (G7/P2): palette incertezza dedicata distinta da intensita e rischio (>=60)
     col = audit["coloring"]
     assert len(col["probability_palette"]) == 5
     assert len(col["intensity_legend"]) == 6
@@ -459,7 +459,7 @@ def test_uncertainty_types(audit):
     assert types["A"]["quantified"]["qc_checks"] > 0
     assert types["B"]["quantified"]["point_models_count"] == 2
     assert types["B"]["quantified"]["ensemble_models_count"] == 7
-    assert types["C"]["quantified"]["nowcast_leads_count"] == 18
+    assert types["C"]["quantified"]["nowcast_leads_count"] == 12
     assert types["D"]["quantified"]["reliability_fss_side_km"] == 15
     assert types["E"]["quantified"]["ensemble_members"] == 20
     assert types["F"]["quantified"]["null_reason_nowcast_json"] > 0
@@ -522,7 +522,7 @@ def test_committed_audit_json():
     assert data["references"]["html"]["lines"]["ENS_MODELS"] > 0
     assert data["references"]["python"]["nowcast_ensemble.py"]["MEMBERS"] > 0
     assert data["nowcast_ensemble"]["payload"]["members"] == 20
-    assert data["nowcast_ensemble"]["payload"]["images_present_on_disk"] == 90
+    assert data["nowcast_ensemble"]["payload"]["images_present_on_disk"] == 60
     assert len(data["gaps"]) == 10
     assert len(data["uncertainty_types"]) == 7
     assert {r["stato"] for r in data["validation_status_14"]} <= ALLOWED_STATES
@@ -536,5 +536,5 @@ def test_cli_writes_json(tmp_path):
     assert not raw.startswith(b"\xef\xbb\xbf") and b"\r" not in raw
     data = json.loads(raw.decode("utf-8"))
     assert data["schema"] == "meteorisk.uncertainty_audit/1"
-    assert data["nowcast_ensemble"]["payload"]["leads_count"] == 18
+    assert data["nowcast_ensemble"]["payload"]["leads_count"] == 12
     assert len(data["gaps"]) == 10

@@ -189,22 +189,20 @@ def test_bias_matches_nowcast_field_bias_by_lead():
         ref["by_lead"]["30"]["bias"]
 
 
-def test_lead_90_declared_null_and_backtest_cited():
+def test_no_lead_over_60_and_backtest_cited():
     doc, bt = _series_doc()
     out = rl.build_summary(doc, bt)
-    h90 = out["horizons"]["90"]
-    assert h90["official"] is False
-    assert h90["thresholds"] == {}
-    assert h90["null_reason"] == "lead_not_in_official_verification_leads"
-    assert h90["cases"] == 0
+    # 1.3.2.38: il prodotto si ferma a +60 -> nessun lead 90 riportato
+    assert sorted(out["horizons"]) == ["15", "30", "60"]
+    assert "90" not in out["horizons"]
     rb = out["reliability_backtest"]
     assert rb["null_reason"] is None
     assert rb["measured_on"] == "2026-11-25"
     assert rb["cases"] == 24 and rb["days"] == 12
-    assert sorted(rb["by_lead"]) == ["30", "60", "90"]
-    assert rb["by_lead"]["90"]["nowcast_csi"] == 0.35
-    assert rb["by_lead"]["90"]["persistence_csi"] == 0.29
-    assert "180" not in rb["by_lead"]       # fuori dagli orizzonti del prodotto
+    assert sorted(rb["by_lead"]) == ["30", "60"]
+    assert rb["by_lead"]["60"]["nowcast_csi"] == 0.42
+    assert rb["by_lead"]["60"]["persistence_csi"] == 0.34
+    assert "90" not in rb["by_lead"] and "180" not in rb["by_lead"]
     # backtest assente: null con motivo, il resto resta valido
     out2 = rl.build_summary(doc, None)
     assert out2["reliability_backtest"]["by_lead"] is None

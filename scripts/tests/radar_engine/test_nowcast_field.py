@@ -371,18 +371,21 @@ def test_output_json_and_webp(tmp_path):
                      clock=clock_mod.Clock.at_ms(T0 + 2 * STEP_MS))
     assert payload["available"] is True
     data = json.loads((out / "nowcast.json").read_text(encoding="utf-8"))
-    # 18 frame a passo UNIFORME di 5 min fino a +90 (troncamento dichiarato):
-    # 5,10,...,90. Prima 60/75/90 avevano passo 15 e si vedeva il salto.
-    expected = list(range(5, 91, 5))
+    # 1.3.2.38: 12 frame a passo UNIFORME di 5 min fino a +60 (orizzonte di
+    # prodotto); i lead > +60 non esistono piu' nel payload.
+    expected = list(range(5, 61, 5))
     assert [l["lead_min"] for l in data["leads"]] == expected
-    assert data["leads_total"] == 18
+    assert data["leads_total"] == 12
     assert data["official_leads"] == [15, 30, 60]
     assert [l["lead_min"] for l in data["leads"] if l["official"]] == [15, 30, 60]
-    assert [l["step_min"] for l in data["leads"]] == [5] * 18
-    assert data["truncation"]["max_lead_min"] == 90
-    assert data["truncation"]["removed_leads"] == [120, 150, 180]
+    assert [l["step_min"] for l in data["leads"]] == [5] * 12
+    assert data["truncation"]["max_lead_min"] == 60
+    assert data["truncation"]["removed_leads"] == [65, 70, 75, 80, 85, 90, 120, 150, 180]
     assert data["truncation"]["aspect_ratio_limit"] == 1.5
-    assert data["low_reliability_over_min"] == 90
+    assert data["truncation"]["basis"] == "product_horizon_60min_usability"
+    assert data["truncation"]["measured_ratio_at_90"] == 1.09
+    assert data["truncation"]["measured_ratio_at_cutoff"] is None
+    assert data["low_reliability_over_min"] == 60
     assert data["grid"]["crs"] == "EPSG:3857"
     assert len(data["grid"]["bounds"]) == 4
     assert data["grid"]["resolution_m"] == nf.OUTPUT_RES_M
@@ -397,11 +400,11 @@ def test_output_json_and_webp(tmp_path):
         assert data["leads"][[l["lead_min"] for l in data["leads"]].index(lead)][
             "image"] == nf.IMAGE_NAMES[lead]
         assert p.read_bytes()[:4] == b"RIFF"      # WebP container
-    # 18 file distinti (010, 020, ... non sovrascrivono 005)
-    assert len(list(out.glob("nowcast_lead*.webp"))) == 18
+    # 12 file distinti (010, 020, ... non sovrascrivono 005)
+    assert len(list(out.glob("nowcast_lead*.webp"))) == 12
     assert nf.IMAGE_NAMES[5] == "nowcast_lead005.webp"
     assert nf.IMAGE_NAMES[60] == "nowcast_lead060.webp"
-    assert nf.IMAGE_NAMES[90] == "nowcast_lead090.webp"
+    assert 65 not in nf.IMAGE_NAMES and 90 not in nf.IMAGE_NAMES
     assert 180 not in nf.IMAGE_NAMES
 
 
@@ -496,9 +499,10 @@ def test_frames_are_cumulative_and_coherent(tmp_path):
 
     assert np.allclose(expect(2, 10), native[10], rtol=1e-5, atol=1e-4)
     assert np.allclose(expect(4, 20), native[20], rtol=1e-5, atol=1e-4)
-    # il +90 e' l'osservato avanzato di 18 passi DENSI (il moto sm20 si ferma
-    # a +60), non un salto
-    assert np.allclose(expect(18, 90), native[90], rtol=1e-5, atol=1e-4)
+    # 1.3.2.38: il prodotto si ferma a +60; il +60 e' l'osservato avanzato di
+    # 12 passi con il moto sm20 (pieno fino a +60), non un salto.
+    assert np.allclose(expect(12, 60), native[60], rtol=1e-5, atol=1e-4)
+    assert 65 not in native and 90 not in native
 
 
 def test_composite_shift_is_one_interpolation(tmp_path):
@@ -527,7 +531,7 @@ def test_composite_shift_is_one_interpolation(tmp_path):
     u_scale, v_scale = native["_motion_scale"]
     scale = native["_mass_scale"]
     dom = np.asarray(native["_domain"], dtype=bool)
-    for lead in (10, 20, 90):
+    for lead in (10, 20, 60):
         # C3: <= +60 si usa il moto a scala grande, oltre quello denso.
         if lead <= nf.MOTION_SCALE_MAX_LEAD_MIN:
             u, v = u_scale, v_scale
@@ -551,8 +555,9 @@ def test_step_min_for_uniform_leads():
     assert nf.step_min_for(5) == 5
     assert nf.step_min_for(45) == 5
     assert nf.step_min_for(60) == 5
-    assert nf.step_min_for(90) == 5
-    # i lead oltre +90 non sono pubblicati (troncamento dichiarato)
+    assert nf.step_min_for(90) == 5           # funzione generica (90 non e' pubblicato)
+    # i lead oltre +60 non sono pubblicati (troncamento dichiarato, 1.3.2.38)
+    assert 90 not in nf.LEADS_MIN and nf.TRUNCATION_MAX_LEAD_MIN == 60
     assert nf.step_min_for(120) == 5          # fallback: STEP_MIN, mai 30
     # override dei backtest: il passo si ricava dalla lista, non da una tabella
     assert nf.step_min_for(90, (5, 30, 60, 90)) == 30
@@ -570,7 +575,7 @@ def test_reliability_by_lead_from_measured_file(tmp_path):
         "measured_on": "2026-11-25",
         "sample": {"days": 12, "cases": 24},
         "horizons": {
-            "90": {"lead_min": 90, "cases": 24, "level": "media",
+            "60": {"lead_min": 60, "cases": 24, "level": "media",
                    "nowcast_csi": 0.31, "persistence_csi": 0.29,
                    "csi_delta": 0.02, "nowcast_fss": 0.40,
                    "persistence_fss": 0.38, "fss_delta": 0.02,
@@ -590,10 +595,10 @@ def test_reliability_by_lead_from_measured_file(tmp_path):
     assert rel["horizons"]["180"]["nowcast_csi"] == 0.18
     by_lead = {l["lead_min"]: l for l in payload["leads"]}
     assert by_lead[15]["reliability"] is None          # orizzonte non misurato
-    # il lead 180 non e' pubblicato: la sua riga nel file resta ignorata
-    assert 180 not in by_lead
-    assert by_lead[90]["reliability"]["nowcast_csi"] == 0.31
-    assert by_lead[90]["reliability"]["level"] == "media"
+    # i lead oltre +60 non sono pubblicati: le loro righe nel file restano ignorate
+    assert 90 not in by_lead and 180 not in by_lead
+    assert by_lead[60]["reliability"]["nowcast_csi"] == 0.31
+    assert by_lead[60]["reliability"]["level"] == "media"
 
 
 @pytest.mark.slow
@@ -605,7 +610,7 @@ def test_reliability_missing_is_declared_null(tmp_path):
                      clock=clock_mod.Clock.at_ms(T0 + 2 * STEP_MS))
     assert payload["reliability_by_lead"] is None
     assert all(l["reliability"] is None for l in payload["leads"])
-    assert payload["low_reliability_over_min"] == 90
+    assert payload["low_reliability_over_min"] == 60
 
 
 @pytest.mark.slow
@@ -624,12 +629,12 @@ def test_one_missing_frame_does_not_break_the_rest(tmp_path, monkeypatch):
     monkeypatch.setattr(nf, "write_webp", _maybe_fail)
     payload = nf.run(bundle, _config(tmp_path), str(out),
                      clock=clock_mod.Clock.at_ms(T0 + 2 * STEP_MS))
-    assert payload["available"] is True          # gli altri 11 restano validi
+    assert payload["available"] is True          # gli altri 11 lead restano validi
     by_lead = {l["lead_min"]: l for l in payload["leads"]}
     assert by_lead[20]["image"] is None
     assert "RuntimeError" in by_lead[20]["image_error"]
     assert by_lead[15]["image"] == nf.IMAGE_NAMES[15]
-    assert len(list(out.glob("nowcast_lead*.webp"))) == 17
+    assert len(list(out.glob("nowcast_lead*.webp"))) == 11
     assert not (out / nf.IMAGE_NAMES[20]).exists()
     data = json.loads((out / "nowcast.json").read_text(encoding="utf-8"))
     assert data["output_bytes"]["image_errors"]
@@ -1033,7 +1038,8 @@ def test_coarse_transport_and_hf_restore_are_declared(tmp_path):
     assert payload["available"] is True
     assert payload["transport_coarse_factor"] == 3
     assert payload["transport_coarse_method"]
-    assert payload["truncation"]["max_lead_min"] == 90
+    assert payload["truncation"]["max_lead_min"] == 60
+    assert 65 not in native and 90 not in native
     assert 120 not in native and 180 not in native
     hf = payload["hf_restore"]
     assert hf["enabled"] is True and hf["applied"] is True
@@ -1049,12 +1055,12 @@ def test_hf_detail_does_not_decay_with_lead(tmp_path):
                                  bundle.warnings)
     dom = np.asarray(native["_domain"], dtype=bool)
     vals = {}
-    for lead in (15, 30, 60, 90):
+    for lead in (15, 30, 60):
         hf, _tot = nf.hf_stats(native[lead], dom)
         assert hf is not None
         vals[lead] = hf
-    # il dettaglio non cala col lead: il +90 resta almeno al 90% del +15
-    assert vals[90] >= 0.90 * vals[15]
+    # il dettaglio non cala col lead: il +60 resta almeno al 90% del +15
+    assert vals[60] >= 0.90 * vals[15]
 
 
 # ---------------------------------------------------------------------------
@@ -1416,9 +1422,9 @@ def test_clouds_payload_and_image(tmp_path, monkeypatch):
     p = out / "nowcast_clouds.webp"
     assert p.exists() and p.stat().st_size > 0
     assert payload["output_bytes"]["clouds"]["nowcast_clouds.webp"] > 0
-    # 2026-12-19: RIATTIVATA una immagine per lead (18 file distinti), non
-    # piu' la sola immagine ferma. images_by_lead copre TUTTI i lead 5..90.
-    assert len(cl["images_by_lead"]) == len(nf.LEADS_MIN) == 18
+    # 2026-12-19: RIATTIVATA una immagine per lead (distinti), non piu' la
+    # sola immagine ferma. 1.3.2.38: images_by_lead copre i 12 lead 5..60.
+    assert len(cl["images_by_lead"]) == len(nf.LEADS_MIN) == 12
     digests = set()
     for lead in nf.LEADS_MIN:
         name = cl["images_by_lead"][str(lead)]
@@ -1687,8 +1693,7 @@ def test_reanchor_window_and_per_lead_fields(tmp_path):
     assert ra["policy"] == "latest_available_observation"
     assert ra["anchor"] == anchor
     assert ra["standard_leads"] == [5, 10, 15, 20, 25, 30]
-    assert ra["reanchored_leads"] == [
-        35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90]
+    assert ra["reanchored_leads"] == [35, 40, 45, 50, 55, 60]
     assert ra["reference"] == "docs/NOWCAST_REANCHOR.md"
     m = ra["measured"]
     assert m["anchors"] == 20 and m["informative"] == 19

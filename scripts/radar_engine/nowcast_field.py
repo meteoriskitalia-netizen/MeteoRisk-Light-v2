@@ -63,19 +63,20 @@ mai per questo modulo: `main.py` lo chiama dentro try/except.
 
 Uscita
 ------
-`data/radar/nowcast.json` (schema `meteorisk.nowcast_field/1`) + **15 WebP**
-georeferenziati in EPSG:3857 a PASSO CRESCENTE: +5..+45 ogni 5 minuti, +60,
-+75, +90 ogni 15, +120, +150, +180 ogni 30 (`nowcast_lead005.webp` ...
-`nowcast_lead180.webp`), con alpha=0 fuori dal dominio radar. I frame sono
-CUMULATIVI: il +180 e' il +5 avanzato 36 volte (semi-Lagrangiano a passi di
-5 minuti), non un trasporto indipendente ne' un salto secco. I tre lead
-**ufficiali di verifica** restano 15/30/60 e portano `official: true`; gli
-altri servono al player e sono dichiarati come tali. Ogni lead porta il suo
-`step_min` (passo pubblicato) e `reliability` dall'affidabilita' MISURATA.
+`data/radar/nowcast.json` (schema `meteorisk.nowcast_field/1`) + **12 WebP**
+georeferenziati in EPSG:3857 a PASSO UNIFORME di 5 minuti: +5..+60
+(`nowcast_lead005.webp` ... `nowcast_lead060.webp`), con alpha=0 fuori dal
+dominio radar. I frame sono CUMULATIVI: il +60 e' il +5 avanzato 11 volte
+(semi-Lagrangiano a passi di 5 minuti), non un trasporto indipendente ne' un
+salto secco. Il prodotto si ferma a +60 minuti (release 1.3.2.38): oltre +60
+non viene pubblicato nulla. I tre lead **ufficiali di verifica** restano
+15/30/60 e portano `official: true`; gli altri servono al player e sono
+dichiarati come tali. Ogni lead porta il suo `step_min` (passo pubblicato) e
+`reliability` dall'affidabilita' MISURATA.
 
 Il JSON porta bbox/risoluzione delle immagini e la legenda in mm/h. Il WebP e'
 stato scelto DOPO aver misurato il JSON con i campi grezzi: 15 campi float su
-1200x1400 sarebbero ~100 MB per run, le 15 immagini costano ~125 kB in totale
+1200x1400 sarebbero ~100 MB per run, le immagini costano ~125 kB in totale
 sullo stesso caso (misurato, v. report).
 
 La maschera del dominio e' `valid_mask` del frame SRI piu' recente (la stessa
@@ -117,29 +118,32 @@ PRODUCT_TYPE = "SRI"
 
 FRAMES_WANTED = 6               # ultimi 6 fotogrammi (25 minuti di storia)
 STEP_MIN = 5                    # cadenza misurata del prodotto SRI (PT5M)
-# 18 FRAME A PASSO UNIFORME DI 5 MINUTI FINO A +90 (2026-11-27):
-#   5,10,...,90. Prima erano 12 frame con un salto 45 -> 60 -> 75 -> 90
-#   (passo 15) che si vedeva nella riproduzione. I lead +120/+150/+180
-#   restano RIMOSSI: il rapporto d'aspetto p90 delle strutture previste
-#   supera 1,5x l'osservato a +120 (1,65x con il trasporto a 3 km: 5,81
-#   contro 3,53) e a +180 arriva a 1,91x. A +90 e' 1,09x. Il punto di
-#   taglio e' dichiarato nel payload (`truncation`).
-LEADS_MIN = tuple(range(5, 91, 5))
-TRUNCATION_MAX_LEAD_MIN = 90
+# 12 FRAME A PASSO UNIFORME DI 5 MINUTI FINO A +60 (release 1.3.2.38,
+# 2026-12-30): 5,10,...,60. Il prodotto si ferma a +60 minuti per scelta di
+# usabilita': oltre +60 il nowcast non e' utilizzabile (richiesta utente del
+# 2026-12-30). La 1.3.2.37 pubblicava 18 frame fino a +90; i lead > +60 non
+# esistono piu' ne' nel payload ne' come immagini. Restano fuori anche i
+# vecchi +120/+150/+180 (rimossi dal 2026-11-26: rapporto d'aspetto p90 delle
+# strutture previste 1,65x l'osservato a +120 con il trasporto a 3 km: 5,81
+# contro 3,53; 1,91x a +180; a +90 era 1,09x). Il taglio e' dichiarato nel
+# payload (`truncation`).
+LEADS_MIN = tuple(range(5, 61, 5))
+TRUNCATION_MAX_LEAD_MIN = 60
 TRUNCATION_ASPECT_LIMIT = 1.5
-TRUNCATION_BASIS = "aspect_ratio_p90_structures_vs_observed"
+TRUNCATION_BASIS = "product_horizon_60min_usability"
+TRUNCATION_ASPECT_STUDY_BASIS = "aspect_ratio_p90_structures_vs_observed"
 TRUNCATION_MEASURED_EXCEEDANCE_LEAD_MIN = 120
 TRUNCATION_MEASURED_RATIO_AT_EXCEEDANCE = 1.65
-TRUNCATION_MEASURED_RATIO_AT_CUTOFF = 1.09
+TRUNCATION_MEASURED_RATIO_AT_90 = 1.09
 # Passo pubblicato di ogni frame = distanza dal frame precedente.
-# 2026-11-27: uniforme a 5 minuti (prima 60/75/90 avevano passo 15).
+# 1.3.2.38: uniforme a 5 minuti su 12 lead (5..60).
 STEP_MIN_BY_LEAD = {lead: 5 for lead in LEADS_MIN}
 # Verifica ufficiale: solo questi tre (invariata rispetto alla 1.3.0.71).
-# I frame oltre +60 sono per il player e NON entrano nel verdetto ufficiale.
+# I frame 5..60 non ufficiali sono per il player e NON entrano nel verdetto.
 OFFICIAL_LEADS = (15, 30, 60)
-# Oltre questo orizzonte il frame e' etichettato "affidabilita' bassa" nel
-# client: la misura dell'affidabilita' per lead e' in reliability_by_lead.
-LOW_RELIABILITY_OVER_MIN = 90
+# Oltre questo orizzonte il frame sarebbe etichettato "affidabilita' bassa"
+# nel client. Con il troncamento a +60 nessun frame pubblicato lo supera.
+LOW_RELIABILITY_OVER_MIN = 60
 # RESET A +30 (B3, 1.3.2.22): la finestra di "previsione" del run corrente e'
 # +30 min. Oltre, il campo mostrato e' l'aggiornamento dell'osservazione piu'
 # recente disponibile (<= valid_time - 30): a ogni nuovo slot SRI il nowcast
@@ -160,15 +164,12 @@ REANCHOR_MEASURED = {
                "ci90": [0.2057, 0.2585]},
         "60": {"continuous": 0.3148, "reset": 0.4641, "delta": 0.1493,
                "ci90": [0.1317, 0.1678]},
-        "75": {"continuous": 0.2531, "reset": 0.3748, "delta": 0.1217,
-               "ci90": [0.1019, 0.1470]},
-        "90": {"continuous": 0.2509, "reset": 0.3420, "delta": 0.0911,
-               "ci90": [0.0741, 0.1149]},
     },
     "note": ("reset = nowcast ricalcolato a T-30 sui 6 frame fino a T-30, "
-             "campo al lead 15/30/45/60 per i target +45/+60/+75/+90; "
-             "verita' = SRI DPC; 19/20 ancore informative (2026-05-22 senza "
-             "pioggia osservata)"),
+             "campo al lead 15/30/45/60 per i target +45/+60 (la 1.3.2.37 "
+             "riportava anche +75/+90, ora fuori dall'orizzonte di prodotto "
+             "+60); verita' = SRI DPC; 19/20 ancore informative (2026-05-22 "
+             "senza pioggia osservata)"),
 }
 FLOW_PAIRS = 3                  # coppie VALIDE usate per il flusso
 # INTERVALLI REALI (2026-11-27): la cadenza nominale e' 5 min, ma il codice
@@ -356,8 +357,11 @@ LIMITS = (
     "bordi frastagliati e nastri. Il dettaglio fine (<4 km) viene ripristinato "
     "con un unsharp DETERMINISTICO alla varianza alto-pass dell'analisi: non "
     "e' rumore e non crea pioggia dove il trasporto e' asciutto. Il nowcast "
-    "si ferma a +90 minuti: oltre, il rapporto d'aspetto delle strutture "
-    "supera 1,5x l'osservato (misurato 1,73x a +120). Il moto e' regolarizzato "
+    "si ferma a +60 minuti (orizzonte di prodotto, 1.3.2.38): oltre +60 non "
+    "viene pubblicato nulla. Lo studio del rapporto d'aspetto delle strutture "
+    "supera 1,5x l'osservato a +120 (misurato 1,65x, 1,73x nella misura "
+    "precedente; a +90 era 1,09x): il taglio a +60 e' piu' conservativo ed e' "
+    "una scelta di usabilita' dichiarata. Il moto e' regolarizzato "
     "togliendo la componente divergente sotto 100 km (Helmholtz + low-pass): "
     "traslazione e rotazione restano, la deformazione a scala di cella no. La "
     "massa totale non cresce (la crescita numerica del ricampionamento viene "
@@ -976,7 +980,8 @@ def _rgba(field):
 # ---------------------------------------------------------------------------
 # NWP sui 257 punti: UN solo parse del file per processo.
 #
-# Misurato il 2026-12-01 sul run con neve (18 lead + 1 chiamata iniziale):
+# Misurato il 2026-12-01 sul run con neve (allora 18 lead; dal 1.3.2.38 i
+# lead sono 12, 5..60):
 # il file da 9.540.316 byte veniva aperto e parsato 19 volte, 5,2 s per
 # chiamata (98,7 s su 390,3 s di run). Il costo non era il JSON (0,64 s) ma
 # la proiezione della griglia (4,1 s) e il k-d tree (3,2 s) rifatti a ogni
@@ -2798,7 +2803,7 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None,
                 (native["_clouds"].get("info") or {}).get("available") and \
                 native["_clouds"].get("temp_native") is not None:
             # TRASLAZIONE RIGIDA: un solo vettore globale, non u,v per pixel.
-            # Il vento di guida si legge UNA volta (stesso valore per i 18 lead).
+            # Il vento di guida si legge UNA volta (stesso valore per tutti i lead).
             if _cloud_wind is None:
                 _cloud_wind = _load_steering_wind(
                     config or {}, int(latest_ts), grid)
@@ -3038,19 +3043,24 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None,
         "transport_coarse_method": (TRANSPORT_COARSE_METHOD
                                     if coarse_factor >= 2
                                     else "single_cubic_warp"),
-        # troncamento dichiarato: i lead oltre 90 min non esistono piu'
+        # troncamento dichiarato (1.3.2.38): il prodotto si ferma a +60 minuti.
         "truncation": {
             "applied": True,
             "max_lead_min": int(TRUNCATION_MAX_LEAD_MIN),
-            "removed_leads": [120, 150, 180],
+            "removed_leads": [65, 70, 75, 80, 85, 90, 120, 150, 180],
             "aspect_ratio_limit": float(TRUNCATION_ASPECT_LIMIT),
             "basis": TRUNCATION_BASIS,
+            "cutoff_lead_min": 60,
+            "aspect_study_basis": TRUNCATION_ASPECT_STUDY_BASIS,
             "measured_exceedance_lead_min": int(
                 TRUNCATION_MEASURED_EXCEEDANCE_LEAD_MIN),
             "measured_ratio_at_exceedance": float(
                 TRUNCATION_MEASURED_RATIO_AT_EXCEEDANCE),
-            "measured_ratio_at_cutoff": float(
-                TRUNCATION_MEASURED_RATIO_AT_CUTOFF),
+            "measured_ratio_at_90": float(TRUNCATION_MEASURED_RATIO_AT_90),
+            "measured_ratio_at_cutoff": None,
+            "measured_ratio_at_cutoff_null_reason": (
+                "cutoff_60_is_product_usability_not_aspect_ratio;"
+                "aspect_ratio_was_measured_at_90_1.09"),
             "reference": "docs/NOWCAST_EVOLUTION.md",
             "first_lead_observed": bool(first_lead_observed),
             "first_lead_mode": ("observed_latest" if first_lead_observed
@@ -3394,8 +3404,8 @@ def leads_min(config):
     """Orizzonti del nowcast: default `LEADS_MIN`.
 
     Una lista diversa (`config['nowcast_leads_min']`) esiste SOLO per i
-    backtest: la produzione, `IMAGE_NAMES` e il client usano i 18 frame del
-    contratto (5..90 a passo 5). Con la lista di default il payload non
+    backtest: la produzione, `IMAGE_NAMES` e il client usano i 12 frame del
+    contratto (5..60 a passo 5). Con la lista di default il payload non
     cambia di forma. Il troncamento a `nowcast_truncation.max_lead_min` si
     applica anche alle liste esplicite (salvo `enabled: false`).
     """
@@ -3416,9 +3426,9 @@ def leads_min(config):
 def step_min_for(lead, leads=None):
     """Passo pubblicato del frame: distanza dal lead precedente.
 
-    Con il contratto di produzione: 5 min per OGNI frame (5..90, 18 frame).
+    Con il contratto di produzione: 5 min per OGNI frame (5..60, 12 frame).
     Per il primo frame il passo e' 5 min (non c'e' un precedente pubblicato).
-    Il TRASPORTO sottostante resta a 5 minuti. I lead oltre +90 non sono
+    Il TRASPORTO sottostante resta a 5 minuti. I lead oltre +60 non sono
     pubblicati (troncamento dichiarato nel payload).
     Con `leads` esplicito la tabella non si usa: il passo si ricava dalla
     lista data (e' il caso dei backtest con orizzonti diversi).

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.37 (BUILD 300) - DUE INTERVENTI CLIENT.
+// TEST 1.3.2.38 (BUILD 301) - DUE INTERVENTI CLIENT.
 // A) Scheda 3 giorni compatta:
 //    - markup: una riga #tds-source-note + <details id="tds-help"> chiuso di
 //      default con summary "?" aria-label "Note e fonti"; CAPE, provenienza
@@ -16,11 +16,12 @@
 //      caricamento LAZY solo all'apertura del pannello (zero richieste al boot);
 //    - render con il JSON reale del repo: 9 righe (lead 15/30/60 x soglie
 //      0,5/2/5 mm/h) con POD/FAR/CSI/bias nowcast + CSI persistenza + casi,
-//      stamp casi/giorni/generated_at, lead 90 non misurato + backtest 25/11,
-//      limiti (dal file) e definizioni;
+//      stamp casi/giorni/generated_at, orizzonte di prodotto +60 e backtest
+//      60 (niente +90: fuori dall'orizzonte di prodotto), limiti (dal file)
+//      e definizioni;
 //    - null -> n.d. mai 0 (0 legittimo -> 0,000), righe mancanti -> n.d.;
 //    - fallback dichiarato su fetch fallita / schema errato, cache e force.
-// C) Release attiva 1.3.2.37 BUILD 300.
+// C) Release attiva 1.3.2.38 BUILD 301.
 'use strict';
 
 import fs from 'fs';
@@ -186,10 +187,13 @@ console.log('\nB. VERIFICA OPERATIVA DEL NOWCAST (8b)');
 
 const realDoc = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'data', 'radar', 'nowcast_reliability_live.json'), 'utf8'));
 {
-  ok('B1: file live reale data/radar/nowcast_reliability_live.json schema meteorisk.nowcast_reliability_live/1 con lead 15/30/60/90',
+  ok('B1: file live reale nowcast_reliability_live.json: lead 15/30/60, NIENTE +90 (orizzonte +60), backtest 30/60',
     realDoc.schema === 'meteorisk.nowcast_reliability_live/1' &&
     Array.isArray(realDoc.leads_official_min) && realDoc.leads_official_min.join(',') === '15,30,60' &&
-    realDoc.horizons && ['15', '30', '60', '90'].every((k) => !!realDoc.horizons[k]),
+    realDoc.horizons && ['15', '30', '60'].every((k) => !!realDoc.horizons[k]) &&
+    !realDoc.horizons['90'] &&
+    realDoc.reliability_backtest && realDoc.reliability_backtest.by_lead &&
+    Object.keys(realDoc.reliability_backtest.by_lead).sort().join(',') === '30,60',
     'cases ' + realDoc.cases + ' days ' + realDoc.days + ' gen ' + realDoc.generated_at);
 
   const iPanel = src.indexOf('id="sources-panel"');
@@ -277,13 +281,13 @@ function parseRows(html) {
   }
   ok('B8: per ogni lead/soglia POD·FAR·CSI·bias (nowcast), CSI persistenza e casi coincidono col JSON reale (3 decimali, virgola)',
     allMatch && /0,\d{3}/.test(html), detail || rows[0].cells.join(' | '));
-  const b90 = realDoc.reliability_backtest.by_lead['90'];
-  ok('B9: lead 90 = "non misurato dalla verifica operativa" + null_reason + backtest statico 25/11 (CSI nowcast vs persistenza dai dati reali)',
-    /\+90 min: <b>non misurato dalla verifica operativa<\/b>/.test(html) &&
-    html.includes('lead_not_in_official_verification_leads') &&
-    html.includes('Backtest statico (+90 min, ' + realDoc.reliability_backtest.cases + ' casi, ' + realDoc.reliability_backtest.days + ' giorni, 2026-11-25)') &&
-    html.includes('CSI nowcast <b>' + fmt3(b90.nowcast_csi) + '</b> vs persistenza <b>' + fmt3(b90.persistence_csi) + '</b>'),
-    fmt3(b90.nowcast_csi) + ' vs ' + fmt3(b90.persistence_csi));
+  const b60 = realDoc.reliability_backtest.by_lead['60'];
+  ok('B9: orizzonte di prodotto +60 dichiarato (nessun blocco +90) + backtest statico 60 (CSI nowcast vs persistenza dai dati reali)',
+    html.includes('id="nowcast-rel-horizon"') && html.includes('Orizzonte di prodotto: <b>+60 min</b>') &&
+    !/\+90 min/.test(html) && !/lead90/.test(html) &&
+    html.includes('Backtest statico (+60 min, ' + realDoc.reliability_backtest.cases + ' casi, ' + realDoc.reliability_backtest.days + ' giorni, 2026-11-25)') &&
+    html.includes('CSI nowcast <b>' + fmt3(b60.nowcast_csi) + '</b> vs persistenza <b>' + fmt3(b60.persistence_csi) + '</b>'),
+    fmt3(b60.nowcast_csi) + ' vs ' + fmt3(b60.persistence_csi));
   ok('B10: limiti (tutti quelli del file) e definizioni dentro <details> chiuso di default',
     (html.match(/<li>/g) || []).length === realDoc.limits.length &&
     /<details class="nrel-limits" id="nowcast-rel-limits"><summary>Limiti e definizioni<\/summary>/.test(html) &&
@@ -319,11 +323,11 @@ function parseRows(html) {
   rows = parseRows(html);
   ok('B13: lo zero legittimo resta 0,000 (distinto da n.d.)',
     rows[0].cells[5] === '0,000' && rows[0].cells[2] !== '0,000');
-  delete docZero.reliability_backtest.by_lead['90'];
+  delete docZero.reliability_backtest.by_lead['60'];
   docZero.reliability_backtest.null_reason = 'reliability_backtest_missing';
   html = ctx.nowcastRelBuildHtml(docZero);
-  ok('B14: backtest 90 assente -> riga dichiarata non disponibile col motivo, nessun numero inventato',
-    /Backtest statico \+90 min non disponibile \(reliability_backtest_missing\)\./.test(html) && !/vs persistenza/.test(html));
+  ok('B14: backtest 60 assente -> riga dichiarata non disponibile col motivo, nessun numero inventato',
+    /Backtest statico \+60 min non disponibile \(reliability_backtest_missing\)\./.test(html) && !/vs persistenza/.test(html));
   const empty = ctx.nowcastRelBuildHtml(null);
   ok('B15: documento assente -> messaggio di fallback, nessuna tabella/numero',
     /non disponibile/.test(empty) && !/<table/.test(empty) && !/\d,\d{3}/.test(empty));
@@ -379,27 +383,27 @@ function parseRows(html) {
     /non disponibile: schema non riconosciuto\. Nessun valore mostrato\./.test(elSchema.innerHTML) && !/<table/.test(elSchema.innerHTML));
 }
 
-// ============ C. RELEASE 1.3.2.37 BUILD 300 ============
-console.log('\nC. RELEASE 1.3.2.37 (BUILD 300)');
+// ============ C. RELEASE 1.3.2.38 BUILD 301 ============
+console.log('\nC. RELEASE 1.3.2.38 (BUILD 301)');
 {
   const APP_VER = appVersion();
   const APP_FILE = appHtmlName();
-  ok('C1: versione attiva 1.3.2.37 BUILD 300 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog)',
-    APP_VER === '1.3.2.37' && APP_FILE === 'mri-light-1.3.2.37.html' &&
-    src.includes("const APP_VERSION = '1.3.2.37';") &&
+  ok('C1: versione attiva 1.3.2.38 BUILD 301 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog)',
+    APP_VER === '1.3.2.38' && APP_FILE === 'mri-light-1.3.2.38.html' &&
+    src.includes("const APP_VERSION = '1.3.2.38';") &&
     src.includes("const APP_RELEASE_DATE = '2026-12-30';") &&
-    /^VERSION=1\.3\.2\.37\nBUILD=300\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.37\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.37\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=300\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.37 BUILD=300/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.37', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.37, BUILD 300\): TRATTAMENTO DEL NOWCAST/.test(src) &&
+    /^VERSION=1\.3\.2\.38\nBUILD=301\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.38\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.38\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=301\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.38 BUILD=301/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.38', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.38, BUILD 301\): NOWCAST FINO A \+60 MINUTI E NCEP GFS 0\.013/.test(src) &&
     /tds-help/.test(src) && /Verifica operativa del nowcast/.test(src) && /nowcast_reliability_live\.json/.test(src));
-  ok('C2: sw.js CACHE_NAME = mri-1.3.2.37; mri-light-1.3.2.36.html rimosso; 1.3.2.37 presente; storico 1.3.2.36 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.37';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.36';") &&
-    !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.36.html')) &&
-    fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.37.html')) &&
-    /VERSION=1\.3\.2\.36\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=299/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.36', date: '2026-12-30', changes: \[/.test(src));
-  ok('C3: APP_CHANGELOG 1.3.2.37 conserva lo storico 1.3.2.36 e il file HTML apre senza BOM/CR',
+  ok('C2: sw.js CACHE_NAME = mri-1.3.2.38; mri-light-1.3.2.37.html rimosso; 1.3.2.38 presente; storico 1.3.2.37 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.38';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.37';") &&
+    !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.37.html')) &&
+    fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.38.html')) &&
+    /VERSION=1\.3\.2\.37\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=300/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.37', date: '2026-12-30', changes: \[/.test(src));
+  ok('C3: APP_CHANGELOG 1.3.2.38 conserva lo storico 1.3.2.37 e il file HTML apre senza BOM/CR',
     !fs.readFileSync(HTML_PATH, 'utf8').startsWith('\uFEFF') &&
     !fs.readFileSync(HTML_PATH, 'utf8').includes('\r'));
 }

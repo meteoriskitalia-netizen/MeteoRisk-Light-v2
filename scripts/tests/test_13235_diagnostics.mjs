@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.37 (BUILD 300) - METEORISK SCIENTIFIC DIAGNOSTICS (§15, sezioni A-G).
+// TEST 1.3.2.38 (BUILD 301) - METEORISK SCIENTIFIC DIAGNOSTICS (§15, sezioni A-G).
 //
 // COSA COPRE:
 //   A) struttura: pannello #scientdiag-panel Pro (non dev) con 7 sezioni A-G,
@@ -15,7 +15,7 @@
 //   D) wrapper di caricamento: laziness (0 fetch al boot, fetch solo su
 //      scientDiagEnsureLoaded), 10 URL attesi, cache e force reload;
 //   E) copie _site in build_pages_site.sh con guardia "se esiste" e release
-//      attiva 1.3.2.37 BUILD 300.
+//      attiva 1.3.2.38 BUILD 301.
 //
 // Le fixture sintetiche sono usate SOLO per verificare il comportamento del
 // codice (es. stato VALIDATO, conteggi tracking); i dati di riferimento sono i
@@ -96,17 +96,17 @@ vm.runInContext('var DATA_REL_STALE_H = 6;\n' + relBlock + '\n' + sdBlock, ctx);
 console.log('A. STRUTTURA (statica)');
 {
   const APP_VER = appVersion();
-  ok('A1: release attiva 1.3.2.37 BUILD 300 (APP_VERSION, APP_FILE, VERSION, sw.js, changelog)',
-    APP_VER === '1.3.2.37' && appHtmlName() === 'mri-light-1.3.2.37.html' &&
-    src.includes("const APP_VERSION = '1.3.2.37';") &&
-    /^VERSION=1\.3\.2\.37\nBUILD=300\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.37\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.37\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=300\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.37 BUILD=300/.test(versionTxt) &&
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.37';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.36';") &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.37.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.36.html')) &&
+  ok('A1: release attiva 1.3.2.38 BUILD 301 (APP_VERSION, APP_FILE, VERSION, sw.js, changelog)',
+    APP_VER === '1.3.2.38' && appHtmlName() === 'mri-light-1.3.2.38.html' &&
+    src.includes("const APP_VERSION = '1.3.2.38';") &&
+    /^VERSION=1\.3\.2\.38\nBUILD=301\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.38\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.38\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=301\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.38 BUILD=301/.test(versionTxt) &&
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.38';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.37';") &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.38.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.37.html')) &&
+    /\{ version: '1\.3\.2\.38', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.38, BUILD 301\): NOWCAST FINO A \+60 MINUTI E NCEP GFS 0\.013/.test(src) &&
     /\{ version: '1\.3\.2\.37', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.37, BUILD 300\): TRATTAMENTO DEL NOWCAST/.test(src) &&
-    /\{ version: '1\.3\.2\.36', date: '2026-12-30', changes: \[/.test(src) &&
-    /VERSION=1\.3\.2\.36\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=299/.test(versionTxt));
+    /VERSION=1\.3\.2\.37\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=300/.test(versionTxt));
   ok('A2: html LF, nessun BOM', !src.includes('\r') && !src.startsWith('\ufeff'));
 
   ok('A3: pannello #scientdiag-panel (role=region, aria-label) con 7 sezioni A-G e titoli attesi',
@@ -233,11 +233,11 @@ console.log('\nB. SEZIONI A-G (VM, JSON reali del repo)');
   const leads = live.leads_official_min, thrs = live.thresholds_mmh;
   const h15 = live.horizons['15'].thresholds['0.5'];
   const fmt = (v, d) => v.toFixed(d).replace('.', ',');
-  ok('B5: C NOWCASTING: tabella POD/FAR/CSI/bias per lead ufficiali x soglie (righe = leads*thrs), valori dal JSON live, persistenza, +90 e limiti',
+  ok('B5: C NOWCASTING: tabella POD/FAR/CSI/bias per lead ufficiali x soglie (righe = leads*thrs), valori dal JSON live, persistenza, orizzonte +60 (niente +90) e limiti',
     countMatches(c, /<tr data-lead="/g) === leads.length * thrs.length &&
     c.includes(live.generated_at) && c.includes('nowcast_reliability_live.json') &&
     c.includes(fmt(h15.nowcast.pod, 4)) && c.includes(fmt(h15.nowcast.far, 4)) && c.includes(fmt(h15.nowcast.csi, 4)) && c.includes(fmt(h15.nowcast.bias, 4)) && c.includes(fmt(h15.persistence.csi, 4)) &&
-    c.includes(live.horizons['90'].null_reason) &&
+    c.includes('Orizzonte di prodotto:</b> +60 min') && !c.includes('data-nowcast-lead90') &&
     c.includes('Limiti della verifica operativa live (' + live.limits.length + ')') &&
     c.includes('>+' + leads[0] + ' min<'));
   const perf = real.nowcastPerf;
@@ -385,16 +385,17 @@ console.log('\nC. JSON MANCANTE / SCHEMA ERRATO / FIXTURE SINTETICHE');
   ok('C7: escaping HTML di nomi/evidenze/limiti (nessun tag eseguibile iniettato)',
     !xss.includes('<img src=x') && !xss.includes('<script>evil') && xss.includes('&lt;img src=x onerror=alert(1)&gt;') && xss.includes('&lt;script&gt;evil()'));
 
-  // nowcast live senza +90 e con celle mancanti -> n.d. (nessun numero inventato)
+  // nowcast live +60: orizzonte di prodotto dichiarato, backtest +60 n.d., ledger mancante -> n.d.
   const synNc = {
     schema: 'meteorisk.nowcast_reliability_live/1', generated_at: '2026-01-02T00:00:00Z', measured_on: '2026-01-02', cases: 1, days: 1,
     variant: 'test', leads_official_min: [15], thresholds_mmh: [0.5], thresholds: undefined,
     horizons: { '15': { lead_min: 15, cases: 1, thresholds: { '0.5': { cases: 1, nowcast: { pod: 0.5, far: 0.1, csi: 0.45, bias: 1.0 }, persistence: { csi: 0.4 } } } } }, limits: []
   };
   const hnc = ctx.sdNowcastHtml(synNc, null);
-  ok('C8: nowcast fixture: riga +15 con valori, +90 assente mostrato come n.d., ledger mancante -> n.d.',
+  ok('C8: nowcast fixture: riga +15 con valori, orizzonte +60, backtest +60 assente n.d., ledger mancante -> n.d.',
     hnc.includes('<tr data-lead="15" data-thr="0.5"') && hnc.includes('0,5000') && hnc.includes('0,4500') &&
-    hnc.includes('data-nowcast-lead90="1"') && hnc.includes('+90 min:</b> n.d.') &&
+    hnc.includes('data-nowcast-horizon="1"') && hnc.includes('Orizzonte di prodotto:</b> +60 min') &&
+    hnc.includes('Backtest statico +60 min:</b> <span class="sd-nd">n.d. — blocco assente nel documento</span>') &&
     hnc.includes('data-sd-missing="nowcastPerf"'));
 }
 
