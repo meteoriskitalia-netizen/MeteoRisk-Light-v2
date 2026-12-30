@@ -41,7 +41,7 @@ ok('CLASSI: updateViewportClasses imposta app-* su <html> e <body>',
   /d\.className\s*=/.test(js) && /b\.className\s*=/.test(js));
 
 // ---------- 2. PRIORITÀ 1 — mappa dominante (45-65dvh) ----------
-// 1.3.2.36: la regola 45-56-dvh (prima stesura 1.0.0.8) e' sovrascritta da
+// 1.3.2.37: la regola 45-56-dvh (prima stesura 1.0.0.8) e' sovrascritta da
 // #ui-fix-1-3-0-20 (clamp 32dvh,38dvh,46dvh + min-height 220px). Si asserisce
 // la regola EFFETTIVA (ultimo blocco style), non quella superata.
 const allStyle = (src.match(/<style[^>]*>[\s\S]*?<\/style>/g) || []).join('\n');
@@ -64,11 +64,11 @@ ok('P2: h1 mobile font 16px (scala proporzioni)', /\.app-title\s+h1\s*\{\s*font-
 
 // ---------- 4. PRIORITÀ 4 — touch target >=44px ----------
 ok('P4: --touch-min: 44px', /--touch-min:\s*44px/.test(style));
-// 1.3.2.36: P4 riallineato alle regole effettive (ui-fix-1-3-2-28: touch >= 44 px).
-ok('P4: .toolbar .tool-btn e .day-btn min-height 44 (regola 1.3.2.36 in ui-fix-1-3-2-28)',
+// 1.3.2.37: P4 riallineato alle regole effettive (ui-fix-1-3-2-28: touch >= 44 px).
+ok('P4: .toolbar .tool-btn e .day-btn min-height 44 (regola 1.3.2.37 in ui-fix-1-3-2-28)',
   /ui-fix-1-3-2-28/.test(allStyle) && /\.toolbar \.tool-btn, \.day-btn,[\s\S]*?\{\s*min-height:\s*44px/.test(allStyle));
-ok('P4: .metric-tab min-height 44 (mobile o 1.3.2.36)', /\.metric-tab\s*\{[^}]*min-height:\s*var\(--touch-min\)/.test(mobileBlock) || /ui-fix-1-3-2-28/.test(allStyle));
-ok('P4: .mp-switch/.mp-select min-height 44 (mobile o 1.3.2.36)', /\.mp-switch,\s*\.mp-select\s*\{[^}]*min-height:\s*var\(--touch-min\)/.test(mobileBlock) || /ui-fix-1-3-2-28/.test(allStyle));
+ok('P4: .metric-tab min-height 44 (mobile o 1.3.2.37)', /\.metric-tab\s*\{[^}]*min-height:\s*var\(--touch-min\)/.test(mobileBlock) || /ui-fix-1-3-2-28/.test(allStyle));
+ok('P4: .mp-switch/.mp-select min-height 44 (mobile o 1.3.2.37)', /\.mp-switch,\s*\.mp-select\s*\{[^}]*min-height:\s*var\(--touch-min\)/.test(mobileBlock) || /ui-fix-1-3-2-28/.test(allStyle));
 ok('P4: input ricerca font-size>=16px (no zoom iOS)',
   /\.search-input\s*\{[^}]*font-size:\s*16px/.test(mobileBlock));
 

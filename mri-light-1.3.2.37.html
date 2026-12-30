@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MeteoRisk Italia – Light v1.3.2.36 - Educational / Public Edition</title>
+    <title>MeteoRisk Italia – Light v1.3.2.37 - Educational / Public Edition</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -3057,7 +3057,7 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
 
 <div class="app-header">
     <div class="app-title">
-        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.36</span></h1>
+        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.37</span></h1>
         <p>Mappa geografica reale — Previsioni &amp; Modelli Comparati · Uso educativo e sperimentale · Non sostituisce bollettini o allerte ufficiali</p>
         <button type="button" id="intro-reopen" class="intro-reopen" aria-controls="intro-banner" aria-expanded="false" aria-label="Riapri il banner introduttivo: cos'è MeteoRisk?" onclick="mriIntroBannerShow()" title="Riapri il banner introduttivo su MeteoRisk Light v2 (cos'è e cosa si vede)">Info · Cos'è MeteoRisk?</button>
     </div>
@@ -4047,7 +4047,7 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
                     <div class="legend-title" id="nowcast-legend-intensity-title">Intensità prevista · mm/h · scala ad alto contrasto</div>
                     <div class="nowcast-ramp" id="nowcast-legend-ramp"></div>
                     <div class="nowcast-ticks" id="nowcast-legend-ticks"></div>
-                    <div class="legend-row" style="font-size:10px; color:#94a3b8;">sotto 0,5 mm/h trasparente (non mostrato); fasce 0,5 / 1 / 2 / 5 / 10 / 20 / 50 / 100 mm/h; opacità 70% in 0,5-1 mm/h, piena da 1 mm/h</div>
+                    <div class="legend-row" style="font-size:10px; color:#94a3b8;">sotto 0,3 mm/h trasparente (non mostrato); 0,3-0,5 traccia leggera (27%), 0,5-1 opacità 70%, piena da 1 mm/h; fasce 0,3 / 0,5 / 1 / 2 / 5 / 10 / 20 / 50 / 100 mm/h</div>
                 </div>
                 <div id="nowcast-legend-prob" style="display:none;">
                     <div class="legend-title" id="nc-prob-legend-title">Frequenza ensemble (20 membri) &gt;0,5 mm/h · incertezza del moto, non probabilità fisica calibrata</div>
@@ -6240,9 +6240,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.36';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.37';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-30';
     const APP_CHANGELOG = [
+{ version: '1.3.2.37', date: '2026-12-30', changes: [
+"CLIENT (1.3.2.37, BUILD 300): TRATTAMENTO DEL NOWCAST - NIENTE STRAPPO A +65, HF NEUTRO SULLA MASSA, HELMHOLTZ sm20 A 35 km, SOLO SERVER, FASCIA 0,3-0,5 LEGGERA. (F1) Ripristino HF (unsharp sigma 4 px, livello 0.70, crescita 0.20/90min) riscalato alla massa PRE-HF dentro il dominio: la massa post-HF e' uguale a quella pre-HF (prima +3,9% a +15 e +6,0% a +60, picco +26%, perche' l'unsharp era applicato dopo il mass-cap); stesso fix nel core client. (F2) Il moto non passa piu' con uno switch netto da sm20 a denso a +65: blend lineare sm20->denso sui lead 60..80 (fino a +60 sm20 pieno, a +65 peso denso 1/4, +70 1/2, +75 3/4, +80 1; +85/+90 denso come prima). Nessun salto di posizione a +65. (F3) Proiezione divergence-free del moto sm20: sigma 20 -> 35 km (il denso resta a 100 km). (F4) Il nowcast mostrato e' SOLO quello del server (WebP 1,5 km/px, badge Server): il worker N1 nel browser non viene piu' avviato ne' mostrato (resta nel codice come libreria); niente seconda sorgente. (F5) Palette/alpha a fasce: aggiunta la fascia 0,3-0,5 mm/h con alpha 70 (traccia leggera del ponte fra lobi), 0,5-1 alpha 165, da 1 alpha 235, sotto 0,3 trasparente; legenda a 9 fasce 0,3/0,5/1/2/5/10/20/50/100 e decodifica striscia aggiornate. Invariati: mass cap, limiti di crescita, maschera/copertura radar, reanchor +30, ensemble, stau OFF, metadati. Test nuovo test_nowcast_treatment_13237.py; test_13236_nowcast_render aggiornato; Edge locale+live. File: mri-light-1.3.2.37.html (rimosso mri-light-1.3.2.36.html), VERSION BUILD=300, sw.js CACHE_NAME=mri-1.3.2.37."
+] },
 { version: '1.3.2.36', date: '2026-12-30', changes: [
 "CLIENT (1.3.2.36, BUILD 299): RESA DEL NOWCAST ALLINEATA AL SERVER E SORGENTE SERVER-FIRST. (1) N1 nel browser: warp unico cubico (Catmull-Rom) per lead sullo spostamento totale al posto dei warp bilineari cumulativi, mass cap della sola crescita, ripristino HF unsharp deterministico sigma 4 px livello 0.70 crescita 0.20/90min con lambda in forma chiusa, +5 = osservato esatto (stessi parametri di nowcast_field.py). (2) Sorgente: i WebP del server (1,5 km/px) sono la sorgente primaria per tutti i lead quando lo slot del payload e' >= slot SRI; N1 nel browser solo se lo slot SRI e' piu' recente (badge Server · slot HH:MM UTC / Calcolato nel browser · N1 · slot HH:MM UTC); nessun ricalcolo N1 inutile a payload allineato. (3) Default: frame con valid_time piu' vicino ad adesso (parita' al futuro) invece del primo >= adesso: a :01/:10/:20 non mostra piu' un frame 2-3 passi avanti. (4) Palette/alpha a fasce: sotto 0,5 mm/h trasparente (niente velo 0,15-0,5), fasce leggibili 0,5/1/2/5/10/20/50/100 mm/h (0,5 scuro, 1 e 5/10/20/50/100 esistenti, 2 intermedio), alpha 165 in 0,5-1 e 235 da 1 mm/h; legenda, nota e decodifica della striscia nowcast aggiornate. (5) full_alpha del lead +5: stessa rampa a fasce (non piu' 28.898 px opachi >0), RGB/alpha 0 sotto 0,5. (6) Worker: tile SRI z7 (0,91 km/px) su desktop e z7 downscale 2 su mobile (niente 2x bilineare a zoom 7 desktop), bbox esteso al footprint prodotto, skipTiles per zoom. Test nuovo test_13236_nowcast_render.mjs e test full_alpha; Edge locale+live. File: mri-light-1.3.2.36.html (rimosso mri-light-1.3.2.35.html), VERSION BUILD=299, sw.js CACHE_NAME=mri-1.3.2.36."
 ] },
@@ -15233,6 +15236,7 @@ satSource = enabledSatSourceIds()[0] || 'eumetsat';
     // DPC_SRI_STOPS (radar osservato, invariato): 0,5 e 2 sono gradazioni
     // coerenti della stessa rampa (1 -> (0,85,136), 5 -> (0,163,224)).
     var NOWCAST_PALETTE = [
+        [0.3, [0, 40, 80]],
         [0.5, [0, 55, 100]],
         [1,   [0, 85, 136]],
         [2,   [0, 124, 180]],
@@ -36048,6 +36052,7 @@ function nowcastUpdateLegend(view) {
     // letta dal payload; senza payload resta 30 (contratto del prodotto).
     //#pure# BEGIN nowcastStrip
     var NOWCAST_STRIP_FALLBACK_LEGEND = [
+        { mmh: 0.3, rgb: [0, 40, 80] },
         { mmh: 0.5, rgb: [0, 55, 100] }, { mmh: 1.0, rgb: [0, 85, 136] },
         { mmh: 2.0, rgb: [0, 124, 180] }, { mmh: 5.0, rgb: [0, 163, 224] },
         { mmh: 10.0, rgb: [136, 221, 238] }, { mmh: 20.0, rgb: [255, 238, 0] },
@@ -36068,14 +36073,21 @@ function nowcastUpdateLegend(view) {
         return out.length ? out : NOWCAST_STRIP_FALLBACK_LEGEND;
     }
     function nowcastStripMmhFromRgba(r, g, b, a, legend) {
-        // 1.3.2.36 - WebP nowcast A FASCE (nowcast_field._rgba): alpha 0 = sotto
-        // 0,5 mm/h o fuori dominio; alpha < 200 (165) = fascia 0,5-1 mm/h -> 0,5;
-        // alpha >= 200 (235) = colore del nodo piu' vicino della legenda -> SOGLIA
-        // INFERIORE della fascia (valore garantito >= soglia; niente rampa).
+        // 1.3.2.37 - WebP nowcast A FASCE (nowcast_field._rgba): alpha 0 = sotto
+        // 0,3 mm/h o fuori dominio; alpha < 100 (70) = fascia 0,3-0,5 -> 0,3;
+        // alpha < 200 (165) = fascia 0,5-1 -> 0,5; alpha >= 200 (235) = colore
+        // del nodo piu' vicino della legenda -> SOGLIA INFERIORE della fascia.
         r = Number(r); g = Number(g); b = Number(b); a = Number(a);
         if (!isFinite(a) || a <= 0) return 0;
         var stops = nowcastStripLegendNorm(legend);
-        if (a < 200) return stops[0].mmh;
+        if (a < 200) {
+            var tgt = (a < 100) ? 0.3 : 0.5;
+            var pick = stops[0].mmh;
+            for (var q = 0; q < stops.length; q++) {
+                if (stops[q].mmh <= tgt + 1e-9) pick = stops[q].mmh;
+            }
+            return pick;
+        }
         var best = { mmh: stops[0].mmh, d2: Infinity };
         for (var i = 0; i < stops.length; i++) {
             var A = stops[i].rgb;
@@ -37049,7 +37061,7 @@ function nowcastUpdateLegend(view) {
         if (!stops.length) {
             stops = (typeof NOWCAST_PALETTE !== 'undefined' && NOWCAST_PALETTE && NOWCAST_PALETTE.length)
                 ? NOWCAST_PALETTE
-                : [[0.5, [0, 55, 100]], [1, [0, 85, 136]], [2, [0, 124, 180]],
+                : [[0.3, [0, 40, 80]], [0.5, [0, 55, 100]], [1, [0, 85, 136]], [2, [0, 124, 180]],
                    [5, [0, 163, 224]], [10, [136, 221, 238]], [20, [255, 238, 0]],
                    [50, [255, 170, 0]], [100, [193, 0, 0]]];
         }
@@ -37407,7 +37419,7 @@ function nowcastUpdateLegend(view) {
         } else if (state === 'server') {
             var sms = nowcastClientServerSlotMs();
             txt = 'Server \u00b7 slot ' + ((isFinite(sms) && sms) ? nowcastClientSlotLabel(sms) : '?');
-            title = 'Campo del server (WebP 1,5 km/px, warp unico cubico + ripristino HF): lo slot del payload e\' almeno quanto il piu\' recente SRI DPC. N1 nel browser solo se lo slot SRI e\' piu\' recente del payload.';
+            title = 'Campo del server (WebP 1,5 km/px, warp unico cubico + ripristino HF): il nowcast mostrato e\' sempre quello del server (1.3.2.37; nessun N1 nel browser).';
         } else if (state === 'computing') {
             txt = 'Calcolo nel browser (N1)\u2026';
             title = 'Il worker calcola N1 dai tile SRI DPC; nel frattempo resta visibile il nowcast del server.';
@@ -37740,41 +37752,16 @@ function nowcastUpdateLegend(view) {
     }
     function nowcastClientRefresh(force) {
         if (!nowcastState.on || !nowcastState.timelineActive) return;
-        if (typeof Worker === 'undefined') {
-            nowcastClientFailActive('worker_unsupported', 'Worker non disponibile');
-            return;
+        // 1.3.2.37 (F4): si mostra SOLO il nowcast del server (WebP 1,5 km/px,
+        // stessa sorgente per tutti i lead). N1 nel browser non viene piu'
+        // calcolato ne' mostrato: il worker/core restano nel codice ma non
+        // partono da qui (nessun ricalcolo, nessuna sorgente doppia).
+        var srvOnly = nowcastClientServerSlotMs();
+        if (srvOnly !== null) {
+            nowcastClient.state = 'server';
+            nowcastClientBadgeUpdate('server');
         }
-        if (nowcastClient.job || nowcastClient.busy) return;
-        if (typeof nowcastClientPreconnect === 'function') nowcastClientPreconnect();
-        // 1.3.2.2 - worker creato SUBITO (core.js in caricamento) mentre si
-        // chiede lo slot all'API: i due tempi si sovrappongono.
-        if (!nowcastClientEnsureWorker()) return;
-        nowcastClientFetchLatestSlot(function (apiMs, via) {
-            if (!nowcastState.on || !nowcastState.timelineActive) return;
-            if (nowcastClient.job || nowcastClient.busy) return;
-            nowcastClient.lastApiSlotMs = apiMs;
-            nowcastClient.lastVia = via;
-            var srv = nowcastClientServerSlotMs();
-            // 1.3.2.36: se il payload del server e' gia' allo slot SRI piu'
-            // recente (o piu' nuovo) il WebP del server resta la sorgente:
-            // nessun ricalcolo N1 inutile, badge «Server · slot HH:MM UTC».
-            if (srv !== null && (!apiMs || Number(apiMs) <= srv) &&
-                (!nowcastClient.result || nowcastClient.result.slotMs <= srv)) {
-                nowcastClient.state = 'server';
-                nowcastClientBadgeUpdate('server');
-                return;
-            }
-            var slotMs = nowcastClientTargetSlot(apiMs);
-            if (!force && nowcastClient.failedSlotMs === slotMs) {
-                nowcastClientUpdateState();
-                return;
-            }
-            if (nowcastClient.results[String(slotMs)]) {
-                nowcastClientSyncToServerSlot();
-                return;
-            }
-            nowcastClientStartJob(slotMs);
-        });
+        return;
     }
     function nowcastClientOnServerData(d) {
         if (!nowcastState.on || !nowcastState.timelineActive) return;

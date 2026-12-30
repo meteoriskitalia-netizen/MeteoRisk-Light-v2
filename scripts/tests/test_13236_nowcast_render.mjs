@@ -65,9 +65,10 @@ const coreSrc = read(corePath);
 const nfSrc = read(path.join(REPO_ROOT, 'scripts', 'radar_engine', 'nowcast_field.py'));
 
 console.log('\nA. CORE N1: WARP UNICO CUBICO + MASS CAP + HF RESTORE');
-ok('A0: core VERSION 1.1.0, costanti HF = server (sigma 4 px, livello 0.70, crescita 0.20/90min)',
-  Core.VERSION === '1.1.0' && Core.HF_RESTORE_SIGMA_PX === 4.0 &&
-  Core.HF_RESTORE_LEVEL === 0.70 && Core.HF_RESTORE_GROWTH_PER_90MIN === 0.20);
+ok('A0: core VERSION 1.1.1, costanti HF = server (sigma 4 px, livello 0.70, crescita 0.20/90min) + fascia 0,3-0,5 alpha 70',
+  Core.VERSION === '1.1.1' && Core.HF_RESTORE_SIGMA_PX === 4.0 &&
+  Core.HF_RESTORE_LEVEL === 0.70 && Core.HF_RESTORE_GROWTH_PER_90MIN === 0.20 &&
+  Core.ALPHA_FLOOR_MMH === 0.3 && Core.ALPHA_VEIL_MMH === 0.5 && Core.ALPHA_VEIL_ALPHA === 70);
 ok('A0b: cubicWeight partizione dell\'unita\' (somma pesi = 1 per t in [0,1])',
   [0, 0.13, 0.5, 0.77, 1].every(t =>
     Math.abs((Core.cubicWeight(t + 1) + Core.cubicWeight(t) + Core.cubicWeight(1 - t) + Core.cubicWeight(2 - t)) - 1) < 1e-9));
@@ -154,17 +155,24 @@ ok('A4: area blob (>=0,5) a +15 e +60 non esplode (+5% / +15% su griglia sinteti
       const hf2 = Core.hfStats(r2.field, valid, H, Wd, 4.0);
       return r2.info.applied === false && r2.info.null_reason === 'already_above_target' && hf2 > obsHf * 0.7;
     })());
+  ok('A6c: F1 restoreHf e\' neutro sulla massa (massa post/pre = 1 +/- 0,5%)',
+    (() => {
+      const pre = sum(bl), post = sum(rr.field);
+      return Math.abs(post / pre - 1) <= 0.005 && rr.info.mass_scale > 0 &&
+        Math.abs(rr.info.mass_before / pre - 1) < 1e-4;
+    })(), (sum(rr.field) / sum(bl)).toFixed(6));
 }
 
 console.log('\nB. PALETTE/ALPHA A FASCE (core + HTML + server + legenda)');
 {
-  const vals = [0.0, 0.1, 0.49, 0.5, 0.99, 1.0, 1.99, 2.0, 4.99, 5.0, 9.99, 10.0, 19.99, 20.0, 50.0, 100.0, 250.0];
+  const vals = [0.0, 0.1, 0.29, 0.3, 0.49, 0.5, 0.99, 1.0, 1.99, 2.0, 4.99, 5.0, 9.99, 10.0, 19.99, 20.0, 50.0, 100.0, 250.0];
   const field = new Float32Array(vals);
   const valid2 = new Uint8Array(vals.length).fill(1);
   const rgba = Core.colorizeField(field, valid2, vals.length, 1, {});
   const px = (i) => [rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2], rgba[i * 4 + 3]].join(',');
   const exp = [
     '0,0,0,0', '0,0,0,0', '0,0,0,0',
+    '0,40,80,70', '0,40,80,70',
     '0,55,100,165', '0,55,100,165',
     '0,85,136,235', '0,85,136,235',
     '0,124,180,235', '0,124,180,235',
@@ -174,28 +182,30 @@ console.log('\nB. PALETTE/ALPHA A FASCE (core + HTML + server + legenda)');
   ];
   const bad = [];
   for (let i = 0; i < vals.length; i++) if (px(i) !== exp[i]) bad.push(vals[i] + '->' + px(i) + ' exp ' + exp[i]);
-  ok('B1: colorizeField a fasce: sotto 0,5 trasparente; 0,5->(0,55,100,165); 1->(0,85,136,235); 2->(0,124,180,235); 5,10,20,50,100 esatti',
+  ok('B1: colorizeField a fasce 1.3.2.37: sotto 0,3 trasparente; 0,3-0,5 (0,40,80,70); 0,5->(0,55,100,165); 1->(0,85,136,235); 2->(0,124,180,235); 5,10,20,50,100 esatti',
     bad.length === 0, bad.slice(0, 4).join(' | '));
-  ok('B2: HTML NOWCAST_PALETTE = 8 fasce (0,5/1/2/5/10/20/50/100) e DPC_SRI_STOPS radar invariata (6 stop)',
-    /var NOWCAST_PALETTE = \[\s*\n\s*\[0\.5, \[0, 55, 100\]\],\s*\n\s*\[1,\s*\[0, 85, 136\]\],\s*\n\s*\[2,\s*\[0, 124, 180\]\],\s*\n\s*\[5,\s*\[0, 163, 224\]\],/.test(src) &&
+  ok('B2: HTML NOWCAST_PALETTE = 9 fasce (0,3/0,5/1/2/5/10/20/50/100) e DPC_SRI_STOPS radar invariata (6 stop)',
+    /var NOWCAST_PALETTE = \[\s*\n\s*\[0\.3, \[0, 40, 80\]\],\s*\n\s*\[0\.5, \[0, 55, 100\]\],\s*\n\s*\[1,\s*\[0, 85, 136\]\],\s*\n\s*\[2,\s*\[0, 124, 180\]\],\s*\n\s*\[5,\s*\[0, 163, 224\]\],/.test(src) &&
     /var DPC_SRI_STOPS = \[\s*\n\s*\[1,\s*\[0, 85, 136, 1\]\],/.test(src));
-  ok('B3: legenda/nota: «sotto 0,5 mm/h trasparente (non mostrato)» e fasce 0,5 / 1 / 2 / 5 / 10 / 20 / 50 / 100',
-    /sotto 0,5 mm\/h trasparente \(non mostrato\); fasce 0,5 \/ 1 \/ 2 \/ 5 \/ 10 \/ 20 \/ 50 \/ 100 mm\/h; opacità 70% in 0,5-1 mm\/h, piena da 1 mm\/h/.test(src) &&
+  ok('B3: legenda/nota 1.3.2.37: sotto 0,3 trasparente; 0,3-0,5 traccia leggera (27%); 0,5-1 70%; piena da 1; fasce 0,3 / 0,5 / 1 / 2 / 5 / 10 / 20 / 50 / 100',
+    /sotto 0,3 mm\/h trasparente \(non mostrato\); 0,3-0,5 traccia leggera \(27%\), 0,5-1 opacità 70%, piena da 1 mm\/h; fasce 0,3 \/ 0,5 \/ 1 \/ 2 \/ 5 \/ 10 \/ 20 \/ 50 \/ 100 mm\/h/.test(src) &&
     /sotto 0,15/.test(src) === false);
   ok('B4: nowcastBuildLegend usa NOWCAST_PALETTE di fallback e formatta 0,5 con la virgola',
     /stops = \(typeof NOWCAST_PALETTE !== 'undefined' && NOWCAST_PALETTE && NOWCAST_PALETTE\.length\)/.test(src) &&
     /var vt = String\(v\)\.replace\('\.', ','\);/.test(src));
-  ok('B5: server nowcast_field.py: PALETTE a fasce, ALPHA_FLOOR 0,5, ALPHA_LOW_ALPHA 165, alpha 235 da 1',
-    /\(0\.5, \(0, 55, 100\)\),\s*\n\s*\(1\.0, \(0, 85, 136\)\),\s*\n\s*\(2\.0, \(0, 124, 180\)\),/.test(nfSrc) &&
-    /ALPHA_FLOOR_MMH = 0\.5/.test(nfSrc) && /ALPHA_LOW_ALPHA = 165/.test(nfSrc) &&
-    /ALPHA_LOW_MMH = 1\.0/.test(nfSrc) && /alpha\[wet\] = ALPHA_LOW_ALPHA/.test(nfSrc) &&
+  ok('B5: server nowcast_field.py: PALETTE 0,3/0,5/1..., ALPHA_FLOOR 0,3, ALPHA_VEIL 0,5/70, ALPHA_LOW_ALPHA 165, alpha 235 da 1',
+    /\(0\.3, \(0, 40, 80\)\),\s*\n\s*\(0\.5, \(0, 55, 100\)\),\s*\n\s*\(1\.0, \(0, 85, 136\)\),\s*\n\s*\(2\.0, \(0, 124, 180\)\),/.test(nfSrc) &&
+    /ALPHA_FLOOR_MMH = 0\.3/.test(nfSrc) && /ALPHA_VEIL_MMH = 0\.5/.test(nfSrc) &&
+    /ALPHA_VEIL_ALPHA = 70/.test(nfSrc) && /ALPHA_LOW_ALPHA = 165/.test(nfSrc) &&
+    /ALPHA_LOW_MMH = 1\.0/.test(nfSrc) && /alpha\[wet\] = ALPHA_VEIL_ALPHA/.test(nfSrc) &&
+    /alpha\[wet & \(vv >= ALPHA_VEIL_MMH\)\] = ALPHA_LOW_ALPHA/.test(nfSrc) &&
     /alpha\[wet & \(vv >= ALPHA_LOW_MMH\)\] = ALPHA_MAX/.test(nfSrc));
-  ok('B6: server full_alpha del +5 senza rgba[wet,3]=255 (stessa rampa a fasce, RGB 0 sotto 0,5)',
+  ok('B6: server full_alpha del +5 senza rgba[wet,3]=255 (stessa rampa a fasce, RGB 0 sotto 0,3)',
     !/rgba\[wet, 3\] = 255/.test(nfSrc) && /wet = np\.isfinite\(f\) & \(f >= ALPHA_FLOOR_MMH\)/.test(nfSrc) &&
     /rgba\[~wet\] = 0/.test(nfSrc));
-  ok('B7: strip: legenda di fallback a 8 fasce, decodifica a fasce (alpha < 200 -> 0,5; altrimenti nodo piu\' vicino), secco <0,5',
-    /var NOWCAST_STRIP_FALLBACK_LEGEND = \[\s*\n\s*\{ mmh: 0\.5, rgb: \[0, 55, 100\] \}, \{ mmh: 1\.0, rgb: \[0, 85, 136\] \},/.test(src) &&
-    /if \(a < 200\) return stops\[0\]\.mmh;/.test(src) &&
+  ok('B7: strip: legenda di fallback a 9 fasce (0,3 primo), decodifica a fasce (alpha < 100 -> 0,3; < 200 -> 0,5; altrimenti nodo piu\' vicino), secco <0,3',
+    /var NOWCAST_STRIP_FALLBACK_LEGEND = \[\s*\n\s*\{ mmh: 0\.3, rgb: \[0, 40, 80\] \},\s*\n\s*\{ mmh: 0\.5, rgb: \[0, 55, 100\] \}, \{ mmh: 1\.0, rgb: \[0, 85, 136\] \},/.test(src) &&
+    /if \(a < 200\) \{\s*\n\s*var tgt = \(a < 100\) \? 0\.3 : 0\.5;/.test(src) &&
     /&lt;0,5<\/div><div class="hourly-rain">mm\/h<\/div>/.test(src));
 }
 
@@ -224,8 +234,9 @@ console.log('\nC. DEFAULT LEAD (valid_time piu\' vicino ad adesso)');
 }
 
 console.log('\nD. SORGENTE SERVER-FIRST E BADGE');
-ok('D1: nowcastClientRefresh salta il job N1 se il payload e\' gia\' allo slot SRI piu\' recente',
-  /if \(srv !== null && \(!apiMs \|\| Number\(apiMs\) <= srv\) &&\s*\n\s*\(!nowcastClient\.result \|\| nowcastClient\.result\.slotMs <= srv\)\) \{\s*\n\s*nowcastClient\.state = 'server';/.test(src));
+ok('D1: F4 server-only: nowcastClientRefresh mostra SOLO il server e non avvia il worker N1',
+  /function nowcastClientRefresh\(force\) \{[\s\S]*?var srvOnly = nowcastClientServerSlotMs\(\);\s*\n\s*if \(srvOnly !== null\) \{\s*\n\s*nowcastClient\.state = 'server';\s*\n\s*nowcastClientBadgeUpdate\('server'\);\s*\n\s*\}\s*\n\s*return;\s*\n\s*\}/.test(src) &&
+  !/function nowcastClientRefresh\(force\) \{[\s\S]*?nowcastClientStartJob\(slotMs\);[\s\S]*?\n    \}/.test(src));
 ok('D2: badge stato server: «Server · slot HH:MM UTC» con titolo WebP 1,5 km/px + warp unico cubico + HF',
   /txt = 'Server \\u00b7 slot ' \+ \(\(isFinite\(sms\) && sms\) \? nowcastClientSlotLabel\(sms\) : '\?'\);/.test(src) &&
   /Campo del server \(WebP 1,5 km\/px, warp unico cubico \+ ripristino HF\)/.test(src));
@@ -290,11 +301,11 @@ console.log('\nE. WORKER z7 + SKIP TILES PER ZOOM');
 }
 
 ok('F1: release attiva ' + APP_VER + ' (APP_VERSION, VERSION, sw.js coerenti)',
-  APP_VER === '1.3.2.36' && src.includes("const APP_VERSION = '1.3.2.36';") &&
-  /^VERSION=1\.3\.2\.36\nBUILD=299\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.36\.html\n/.test(read(path.join(REPO_ROOT, 'VERSION'))) &&
-  read(path.join(REPO_ROOT, 'sw.js')).includes("var CACHE_NAME = 'mri-1.3.2.36';") &&
-  fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.36.html')) &&
-  !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.35.html')));
+  APP_VER === '1.3.2.37' && src.includes("const APP_VERSION = '1.3.2.37';") &&
+  /^VERSION=1\.3\.2\.37\nBUILD=300\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.37\.html\n/.test(read(path.join(REPO_ROOT, 'VERSION'))) &&
+  read(path.join(REPO_ROOT, 'sw.js')).includes("var CACHE_NAME = 'mri-1.3.2.37';") &&
+  fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.37.html')) &&
+  !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.36.html')));
 
 console.log(`\nTOTAL ${checks} checks, ${failures} failures`);
 process.exit(failures ? 1 : 0);

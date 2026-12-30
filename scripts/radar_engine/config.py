@@ -1103,10 +1103,11 @@ CONFIG = {
     # lead <= +60; oltre resta il moto denso (a +90 l'ablazione perde CSI5).
     # `off` riproduce la 1.3.1.6 e serve solo all'A/B appaiato.
     "nowcast_motion_scale": "sm20",
+    "nowcast_motion_scale_blend_leads": [60.0, 80.0],
     # Proiezione divergence-free del campo a scala grande: 20 km, non 100.
     # Il filtro a 100 km (tarato sul moto denso) cancellava il segnale a
     # 20 px; a 20 km la divergenza di cella sparisce e il moto resta.
-    "nowcast_motion_scale_divergence_sigma_km": 20.0,
+    "nowcast_motion_scale_divergence_sigma_km": 35.0,
     # TRASPORTO A 3 KM (2026-11-26): media a blocchi 3x3 del campo e del
     # moto, warp a 3 km, upsample bilineare a 1 km. Elimina i bordi
     # frastagliati e le strutture a nastro del trasporto per pixel.

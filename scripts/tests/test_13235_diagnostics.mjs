@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.36 (BUILD 299) - METEORISK SCIENTIFIC DIAGNOSTICS (§15, sezioni A-G).
+// TEST 1.3.2.37 (BUILD 300) - METEORISK SCIENTIFIC DIAGNOSTICS (§15, sezioni A-G).
 //
 // COSA COPRE:
 //   A) struttura: pannello #scientdiag-panel Pro (non dev) con 7 sezioni A-G,
@@ -15,7 +15,7 @@
 //   D) wrapper di caricamento: laziness (0 fetch al boot, fetch solo su
 //      scientDiagEnsureLoaded), 10 URL attesi, cache e force reload;
 //   E) copie _site in build_pages_site.sh con guardia "se esiste" e release
-//      attiva 1.3.2.36 BUILD 299.
+//      attiva 1.3.2.37 BUILD 300.
 //
 // Le fixture sintetiche sono usate SOLO per verificare il comportamento del
 // codice (es. stato VALIDATO, conteggi tracking); i dati di riferimento sono i
@@ -96,17 +96,17 @@ vm.runInContext('var DATA_REL_STALE_H = 6;\n' + relBlock + '\n' + sdBlock, ctx);
 console.log('A. STRUTTURA (statica)');
 {
   const APP_VER = appVersion();
-  ok('A1: release attiva 1.3.2.36 BUILD 299 (APP_VERSION, APP_FILE, VERSION, sw.js, changelog)',
-    APP_VER === '1.3.2.36' && appHtmlName() === 'mri-light-1.3.2.36.html' &&
-    src.includes("const APP_VERSION = '1.3.2.36';") &&
-    /^VERSION=1\.3\.2\.36\nBUILD=299\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.36\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.36\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=299\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.36 BUILD=299/.test(versionTxt) &&
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.36';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.35';") &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.36.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.35.html')) &&
+  ok('A1: release attiva 1.3.2.37 BUILD 300 (APP_VERSION, APP_FILE, VERSION, sw.js, changelog)',
+    APP_VER === '1.3.2.37' && appHtmlName() === 'mri-light-1.3.2.37.html' &&
+    src.includes("const APP_VERSION = '1.3.2.37';") &&
+    /^VERSION=1\.3\.2\.37\nBUILD=300\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.37\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.37\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=300\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.37 BUILD=300/.test(versionTxt) &&
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.37';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.36';") &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.37.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.36.html')) &&
+    /\{ version: '1\.3\.2\.37', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.37, BUILD 300\): TRATTAMENTO DEL NOWCAST/.test(src) &&
     /\{ version: '1\.3\.2\.36', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.36, BUILD 299\): RESA DEL NOWCAST ALLINEATA AL SERVER E SORGENTE SERVER-FIRST/.test(src) &&
-    /\{ version: '1\.3\.2\.35', date: '2026-12-30', changes: \[/.test(src) &&
-    /VERSION=1\.3\.2\.35\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=298/.test(versionTxt));
+    /VERSION=1\.3\.2\.36\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=299/.test(versionTxt));
   ok('A2: html LF, nessun BOM', !src.includes('\r') && !src.startsWith('\ufeff'));
 
   ok('A3: pannello #scientdiag-panel (role=region, aria-label) con 7 sezioni A-G e titoli attesi',

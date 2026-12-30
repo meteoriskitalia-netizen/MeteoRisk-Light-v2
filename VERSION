@@ -1,3 +1,17 @@
+VERSION=1.3.2.37
+BUILD=300
+DATE=2026-12-30
+APP_FILE=mri-light-1.3.2.37.html
+MeteoRisk Light - 1.3.2.37 - Trattamento nowcast: HF neutro sulla massa, blend sm20->denso 60..80 (niente strappo a +65), Helmholtz sm20 35 km, solo server, fascia 0,3-0,5 alpha 70. (BUILD=300, release)
+VERSION=1.3.2.37
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=300
+RELEASE_TYPE=release
+DATE=2026-12-30
+NOTE=Release 1.3.2.37 BUILD=300 (bump dalla 1.3.2.36 BUILD=299): TRATTAMENTO DEL NOWCAST. (F1) HF neutro sulla massa: il campo post-unsharp viene riscalato alla massa pre-HF (massa post/pre = 1); prima l'unsharp aggiungeva massa dopo il mass-cap (+3,9% a +15, +6,0% a +60 sul caso 14:30Z). (F2) Blend lineare sm20->denso sui lead 60..80 al posto dello switch netto a +65: fino a +60 sm20 pieno, a +65 peso denso 1/4, +80 denso; nessun salto di baricentro a +65; +85/+90 densi come prima. (F3) Helmholtz del moto sm20 sigma 35 km (era 20 km); denso invariato a 100 km. (F4) Nowcast mostrato = solo server (WebP 1,5 km/px): N1 nel browser non piu' avviato ne' mostrato. (F5) Fascia 0,3-0,5 mm/h alpha 70 nella palette a fasce (sotto 0,3 trasparente, 0,5-1 alpha 165, da 1 alpha 235), legenda 9 fasce 0,3..100. Invariati mass cap, limiti crescita, maschera/copertura, reanchor +30, ensemble, stau OFF. Test test_nowcast_treatment_13237.py + test_13236_nowcast_render aggiornato; docs/UNCERTAINTY_AUDIT.json e TRACKING_AUDIT.json rigenerati. File: mri-light-1.3.2.37.html (rimosso mri-light-1.3.2.36.html), VERSION BUILD=300, sw.js CACHE_NAME=mri-1.3.2.37.
+APP_FILE=mri-light-1.3.2.37.html
 VERSION=1.3.2.36
 BUILD=299
 DATE=2026-12-30

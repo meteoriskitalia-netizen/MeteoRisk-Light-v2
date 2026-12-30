@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.36 (BUILD 299) - B3: RESET DEL NOWCAST A +30 (ri-ancoraggio).
+// TEST 1.3.2.37 (BUILD 300) - B3: RESET DEL NOWCAST A +30 (ri-ancoraggio).
 //
 // Contratto verificato (senza browser, funzioni REALI estratte dall'HTML):
 //   A. REGOLA: lead <= 30 = previsione del run corrente; lead > 30 =
@@ -293,17 +293,17 @@ ok('refresh: 18 lead con orari valid_time crescenti, nessun salto',
 
 // ---------- F. release / versione ----------
 const verSrc = fs.readFileSync(path.join(REPO_ROOT, 'VERSION'), 'utf8');
-ok('APP_VERSION = ' + APP_VER + ' (1.3.2.36), changelog attivo e storico B3 presenti',
-  APP_VER === '1.3.2.36' && src.includes("const APP_VERSION = '1.3.2.36';") &&
-  /CLIENT \(1\.3\.2\.36, BUILD 299\): RESA DEL NOWCAST ALLINEATA AL SERVER E SORGENTE SERVER-FIRST/.test(src) && /BUILD 299/.test(src) &&
+ok('APP_VERSION = ' + APP_VER + ' (1.3.2.37), changelog attivo e storico B3 presenti',
+  APP_VER === '1.3.2.37' && src.includes("const APP_VERSION = '1.3.2.37';") &&
+  /CLIENT \(1\.3\.2\.37, BUILD 300\): TRATTAMENTO DEL NOWCAST/.test(src) && /BUILD 300/.test(src) &&
   /\{ version: '1\.3\.2\.22', date: '2026-12-29', changes: \[/.test(src) && /B3 - RESET DEL NOWCAST/.test(src));
-ok('VERSION head: 1.3.2.36 BUILD=299 APP_FILE=mri-light-1.3.2.36.html',
-  /^VERSION=1\.3\.2\.36\nBUILD=299\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.36\.html\n/.test(verSrc));
+ok('VERSION head: 1.3.2.37 BUILD=300 APP_FILE=mri-light-1.3.2.37.html',
+  /^VERSION=1\.3\.2\.37\nBUILD=300\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.37\.html\n/.test(verSrc));
 const swSrc = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
-ok('sw.js CACHE_NAME = mri-1.3.2.36', swSrc.includes("var CACHE_NAME = 'mri-1.3.2.36';"));
-ok('solo mri-light-1.3.2.36.html nella root (1.3.2.35 rimosso)',
-  fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.36.html')) &&
-  !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.35.html')));
+ok('sw.js CACHE_NAME = mri-1.3.2.37', swSrc.includes("var CACHE_NAME = 'mri-1.3.2.37';"));
+ok('solo mri-light-1.3.2.37.html nella root (1.3.2.36 rimosso)',
+  fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.37.html')) &&
+  !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.36.html')));
 // payload reale su disco (se aggiornato dal workflow): coerenza col contratto
 const liveP = path.join(REPO_ROOT, 'data', 'radar', 'nowcast.json');
 if (fs.existsSync(liveP)) {

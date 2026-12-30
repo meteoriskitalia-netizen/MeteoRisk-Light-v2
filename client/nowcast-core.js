@@ -25,8 +25,9 @@
  *      - il lead +5 e' l'osservato esatto (nessun warp, nessun HF).
  *   8. N2 opzionale: post-smoothing 3 km + guadagno 1.1
  *
- * Colore: palette A FASCE 0,5/1/2/5/10/20/50/100 mm/h; sotto 0,5 trasparente,
- * alpha 165 in 0,5-1, 235 da 1 mm/h (stessa _rgba del server).
+ * Colore: palette A FASCE 0,3/0,5/1/2/5/10/20/50/100 mm/h; sotto 0,3
+ * trasparente, alpha 70 in 0,3-0,5 (traccia leggera), 165 in 0,5-1, 235 da 1
+ * (stessa _rgba del server, 1.3.2.37). HF neutro sulla massa (F1).
  *
  * Solo Float32Array/Uint8Array; nessuna dipendenza esterna.
  */
@@ -50,6 +51,7 @@
   // nodi 0,5/1/2/5/10/20/50/100 mm/h; 0,5 e 2 sono gradazioni coerenti della
   // rampa DPC_SRI_STOPS (1 -> (0,85,136), 5 -> (0,163,224)).
   var PALETTE = [
+    [0.3, [0, 40, 80]],
     [0.5, [0, 55, 100]],
     [1, [0, 85, 136]],
     [2, [0, 124, 180]],
@@ -59,9 +61,12 @@
     [50, [255, 170, 0]],
     [100, [193, 0, 0]]
   ];
-  // Alpha a fasce (stessa _rgba del server): 0 sotto 0,5; 165/235 in 0,5-1;
-  // 235 (pieno) da 1 mm/h in su. Niente rampa 0,15-0,5.
-  var ALPHA_FLOOR_MMH = 0.5;
+  // Alpha a fasce (stessa _rgba del server, 1.3.2.37): 0 sotto 0,3; 70
+  // (27%) in 0,3-0,5 (traccia del ponte fra lobi); 165 in 0,5-1; 235 da 1.
+  // Niente velo 0,15-0,3.
+  var ALPHA_FLOOR_MMH = 0.3;
+  var ALPHA_VEIL_MMH = 0.5;
+  var ALPHA_VEIL_ALPHA = 70;
   var ALPHA_LOW_MMH = 1.0;
   var ALPHA_LOW_ALPHA = 165;
   var ALPHA_MAX = 235;
@@ -870,14 +875,26 @@
     if (!(lam > 0)) lam = 0;
     if (lam > 8) lam = 8;
     var out = new Float32Array(n);
+    var preMass = 0, postMass = 0;
     for (i = 0; i < n; i++) {
       if (!domainU8[i]) { out[i] = 0; continue; }
       var v = a[i] + lam * hp[i];
       out[i] = v > 0 ? v : 0;
+      preMass += a[i];
+      postMass += out[i];
+    }
+    // F1 (1.3.2.37): HF neutro sulla massa (come restore_hf del server).
+    var massScale = 1.0;
+    if (preMass > 0 && postMass > 0 && postMass !== preMass) {
+      massScale = preMass / postMass;
+      for (i = 0; i < n; i++) out[i] *= massScale;
     }
     info.applied = true;
     info.lambda = lam;
     info.hf_after = var0 + B * lam + A * lam * lam;
+    info.mass_before = preMass;
+    info.mass_after = preMass;
+    info.mass_scale = massScale;
     return { field: out, info: info };
   }
 
@@ -1021,6 +1038,8 @@
     opts = opts || {};
     var stops = opts.stops || PALETTE;
     var aFloor = opts.alphaFloor === undefined ? ALPHA_FLOOR_MMH : opts.alphaFloor;
+    var aVeil = opts.alphaVeil === undefined ? ALPHA_VEIL_MMH : opts.alphaVeil;
+    var aVeilA = opts.alphaVeilAlpha === undefined ? ALPHA_VEIL_ALPHA : opts.alphaVeilAlpha;
     var aLow = opts.alphaLow === undefined ? ALPHA_LOW_MMH : opts.alphaLow;
     var aLowA = opts.alphaLowAlpha === undefined ? ALPHA_LOW_ALPHA : opts.alphaLowAlpha;
     var aMax = opts.alphaMax === undefined ? ALPHA_MAX : opts.alphaMax;
@@ -1038,7 +1057,7 @@
       out[i * 4] = rgb[0];
       out[i * 4 + 1] = rgb[1];
       out[i * 4 + 2] = rgb[2];
-      out[i * 4 + 3] = v >= aLow ? aMax : aLowA;
+      out[i * 4 + 3] = v >= aLow ? aMax : (v >= aVeil ? aLowA : aVeilA);
     }
     return out;
   }
@@ -1060,7 +1079,7 @@
   }
 
   return {
-    VERSION: '1.1.0',
+    VERSION: '1.1.1',
     RAIN_MIN_MMH: RAIN_MIN_MMH,
     SPEED_CAP_KMH: SPEED_CAP_KMH,
     STEP_S: STEP_S,
@@ -1069,6 +1088,8 @@
     DEFAULT_LEADS: DEFAULT_LEADS,
     PALETTE: PALETTE,
     ALPHA_FLOOR_MMH: ALPHA_FLOOR_MMH,
+    ALPHA_VEIL_MMH: ALPHA_VEIL_MMH,
+    ALPHA_VEIL_ALPHA: ALPHA_VEIL_ALPHA,
     ALPHA_LOW_MMH: ALPHA_LOW_MMH,
     ALPHA_LOW_ALPHA: ALPHA_LOW_ALPHA,
     ALPHA_MAX: ALPHA_MAX,

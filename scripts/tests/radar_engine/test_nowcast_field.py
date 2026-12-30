@@ -387,10 +387,10 @@ def test_output_json_and_webp(tmp_path):
     assert len(data["grid"]["bounds"]) == 4
     assert data["grid"]["resolution_m"] == nf.OUTPUT_RES_M
     assert data["motion_algorithm"] == "lucas_kanade_pyramidal"
-    # 1.3.2.36: palette A FASCE 0,5/1/2/5/10/20/50/100 mm/h (vedi _rgba).
-    assert data["legend"][0]["mmh"] == 0.5
-    assert [l["mmh"] for l in data["legend"]] == [0.5, 1.0, 2.0, 5.0, 10.0,
-                                                  20.0, 50.0, 100.0]
+    # 1.3.2.37: palette A FASCE 0,3/0,5/1/2/5/10/20/50/100 mm/h (vedi _rgba).
+    assert data["legend"][0]["mmh"] == 0.3
+    assert [l["mmh"] for l in data["legend"]] == [0.3, 0.5, 1.0, 2.0, 5.0,
+                                                  10.0, 20.0, 50.0, 100.0]
     for lead in nf.LEADS_MIN:
         p = out / nf.IMAGE_NAMES[lead]
         assert p.exists() and p.stat().st_size > 0
@@ -708,8 +708,8 @@ def test_verification_series_not_embedded_in_nowcast_json(tmp_path):
 # 6b. palette AD ALTO CONTRASTO (2026-11-26): non piu' il blu notte
 # ---------------------------------------------------------------------------
 # Nodi del renderer, gli stessi pubblicati in `legend` e usati dal client.
-# 1.3.2.36: palette A FASCE (step) 0,5/1/2/5/10/20/50/100 mm/h.
-NOWCAST_STOPS = ((0.5, (0, 55, 100)), (1.0, (0, 85, 136)),
+# 1.3.2.37: palette A FASCE (step) 0,3/0,5/1/2/5/10/20/50/100 mm/h.
+NOWCAST_STOPS = ((0.3, (0, 40, 80)), (0.5, (0, 55, 100)), (1.0, (0, 85, 136)),
                  (2.0, (0, 124, 180)), (5.0, (0, 163, 224)),
                  (10.0, (136, 221, 238)), (20.0, (255, 238, 0)),
                  (50.0, (255, 170, 0)), (100.0, (193, 0, 0)))
@@ -723,14 +723,19 @@ def test_palette_is_high_contrast_scale():
     # code dichiarate: sopra 100 -> ultimo colore
     high = nf._rgba(np.array([[np.float32(200.0)]]))[0, 0]
     assert [int(high[0]), int(high[1]), int(high[2])] == [193, 0, 0]
-    # alpha A FASCE: 0 sotto 0,5; 165 (70%) in 0,5-1; 235 (pieno) da 1 mm/h.
+    # alpha A FASCE (1.3.2.37): 0 sotto 0,3; 70 in 0,3-0,5; 165 in 0,5-1;
+    # 235 (pieno) da 1 mm/h.
     dry = nf._rgba(np.array([[np.float32(0.0)]]))[0, 0]
-    low = nf._rgba(np.array([[np.float32(0.49)]]))[0, 0]
+    low = nf._rgba(np.array([[np.float32(0.29)]]))[0, 0]
+    veil = nf._rgba(np.array([[np.float32(0.3)]]))[0, 0]
+    veil2 = nf._rgba(np.array([[np.float32(0.49)]]))[0, 0]
     band = nf._rgba(np.array([[np.float32(0.5)]]))[0, 0]
     band2 = nf._rgba(np.array([[np.float32(0.99)]]))[0, 0]
     full = nf._rgba(np.array([[np.float32(1.0)]]))[0, 0]
     full2 = nf._rgba(np.array([[np.float32(1.5)]]))[0, 0]
     assert int(dry[3]) == 0 and int(low[3]) == 0
+    assert int(veil[3]) == nf.ALPHA_VEIL_ALPHA == 70
+    assert int(veil2[3]) == nf.ALPHA_VEIL_ALPHA
     assert int(band[3]) == nf.ALPHA_LOW_ALPHA == 165
     assert int(band2[3]) == nf.ALPHA_LOW_ALPHA
     assert int(full[3]) == nf.ALPHA_MAX == 235
@@ -741,7 +746,8 @@ def test_palette_is_high_contrast_scale():
 
 def test_palette_steps_are_discrete():
     """1.3.2.36: fasce discrete leggibili a 0,5 / 1 / 2 / 5 / 10 mm/h."""
-    cases = [(0.5, (0, 55, 100)), (0.99, (0, 55, 100)),
+    cases = [(0.3, (0, 40, 80)), (0.49, (0, 40, 80)),
+             (0.5, (0, 55, 100)), (0.99, (0, 55, 100)),
              (1.0, (0, 85, 136)), (1.99, (0, 85, 136)),
              (2.0, (0, 124, 180)), (4.99, (0, 124, 180)),
              (5.0, (0, 163, 224)), (9.99, (0, 163, 224)),
@@ -759,25 +765,29 @@ def test_palette_steps_are_discrete():
 def test_full_alpha_lead5_uses_same_band_ramp(tmp_path):
     """1.3.2.36: write_webp(full_alpha=True) NON rende opachi i pixel >0.
 
-    Stessa rampa a fasce delle altre immagini: trasparente (RGB 0, alpha 0)
-    sotto 0,5 mm/h, alpha 165 in 0,5-1, 235 da 1; lossless.
+    Stessa rampa a fasce delle altre immagini (1.3.2.37): trasparente (RGB 0,
+    alpha 0) sotto 0,3, alpha 70 in 0,3-0,5, alpha 165 in 0,5-1, 235 da 1;
+    lossless.
     """
     from PIL import Image
-    f = np.array([[0.0, 0.1, 0.3, 0.49, 0.5, 0.9, 1.0, 4.0]],
+    f = np.array([[0.0, 0.1, 0.29, 0.3, 0.49, 0.5, 0.9, 1.0, 4.0]],
                  dtype=np.float32)
     p = tmp_path / "l5.webp"
     nf.write_webp(str(p), f, full_alpha=True)
     arr = np.asarray(Image.open(str(p)).convert("RGBA"))
-    # sotto 0,5: nessun pixel opaco/colorato (niente macchia solida)
-    for i in range(4):
+    # sotto 0,3: nessun pixel opaco/colorato (niente macchia solida)
+    for i in range(3):
         assert int(arr[0, i, 3]) == 0 and int(arr[0, i, 0]) == 0, (i, arr[0, i].tolist())
-    assert (arr[:, :, 3] > 0).sum() == 4
+    assert (arr[:, :, 3] > 0).sum() == 6
+    # fascia 0,3-0,5: colore 0,3 (0,40,80), alpha 70
+    for i in (3, 4):
+        assert list(arr[0, i]) == [0, 40, 80, 70], (i, arr[0, i].tolist())
     # fascia 0,5-1: colore 0,5 (0,55,100), alpha 165
-    for i in (4, 5):
+    for i in (5, 6):
         assert list(arr[0, i]) == [0, 55, 100, 165], (i, arr[0, i].tolist())
     # >=1: alpha pieno 235; 1 mm/h -> (0,85,136); 4 mm/h -> fascia 2-5 (0,124,180)
-    assert list(arr[0, 6]) == [0, 85, 136, 235]
-    assert list(arr[0, 7]) == [0, 124, 180, 235]
+    assert list(arr[0, 7]) == [0, 85, 136, 235]
+    assert list(arr[0, 8]) == [0, 124, 180, 235]
 
 
 # ---------------------------------------------------------------------------
@@ -1051,21 +1061,24 @@ def test_hf_detail_does_not_decay_with_lead(tmp_path):
 # 15. resa: alpha graduale, maschera del dato invariata
 # ---------------------------------------------------------------------------
 def test_alpha_renders_weak_rain_without_changing_the_data():
-    f = np.array([[0.0, 0.1, 0.3, 0.49, 0.5, 1.0, 1.5, 5.0]],
+    f = np.array([[0.0, 0.1, 0.29, 0.3, 0.49, 0.5, 1.0, 1.5, 5.0]],
                  dtype=np.float32)
     before = f.copy()
     rgba = nf._rgba(f)
     # il renderer NON modifica il campo
     assert np.array_equal(f, before)
-    # 0 e sotto la soglia di disegno 0,5: trasparente (niente velo 0,15-0,5)
-    for i in (0, 1, 2, 3):
+    # 0 e sotto la soglia di disegno 0,3: trasparente (niente velo 0,15-0,3)
+    for i in (0, 1, 2):
         assert int(rgba[0, i, 3]) == 0
         assert list(rgba[0, i]) == [0, 0, 0, 0]
+    # 0,3-0,5 traccia leggera alpha 70 (il ponte fra lobi resta visibile)
+    assert int(rgba[0, 3, 3]) == 70 == nf.ALPHA_VEIL_ALPHA
+    assert int(rgba[0, 4, 3]) == 70
     # a 0,5 alpha 165 (70%), da 1,0 alpha pieno 235
-    assert int(rgba[0, 4, 3]) == 165 == nf.ALPHA_LOW_ALPHA
-    assert int(rgba[0, 5, 3]) == nf.ALPHA_MAX
+    assert int(rgba[0, 5, 3]) == 165 == nf.ALPHA_LOW_ALPHA
     assert int(rgba[0, 6, 3]) == nf.ALPHA_MAX
     assert int(rgba[0, 7, 3]) == nf.ALPHA_MAX
+    assert int(rgba[0, 8, 3]) == nf.ALPHA_MAX
     # nessun pixel asciutto colorato
     assert int(rgba[0, 0, 3]) == 0
 

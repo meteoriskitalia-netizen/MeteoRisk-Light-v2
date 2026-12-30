@@ -196,7 +196,13 @@ MOTION_SCALE = "sm20"
 MOTION_SCALE_MODES = ("sm20", "off")
 MOTION_SCALE_SMOOTHING_PX = 20       # livello nominale (5/10/20 px di STEPS)
 MOTION_SCALE_SIGMA_PX = 8.0          # 20 px nominali -> gaussiana sigma 8
-MOTION_SCALE_MAX_LEAD_MIN = 60       # a +65..+90 non si applica
+MOTION_SCALE_MAX_LEAD_MIN = 60       # sm20 pieno fino a +60
+# F2 (1.3.2.37): NIENTE SALTO a +65. Il moto passa da sm20 a denso con un
+# blend LINEARE sui lead [start, end] (default 60..80): fino a +60 sm20
+# pieno (skill invariata), a +65 peso denso 1/4, +70 1/2, +75 3/4, +80 1.
+# Oltre +80 resta il moto denso (a +90 identico alla 1.3.2.36). [60, 60] =
+# vecchio switch netto (A/B).
+MOTION_SCALE_BLEND_LEADS = (60.0, 80.0)
 MOTION_SCALE_BASIS = "work_variants/PROTOCOL.md addendum 2026-12-11"
 MOTION_SCALE_METHOD = "gaussian_normalized_on_rain_mask"
 # Il campo sm20 e' liscio a 8 px: la proiezione divergence-free a 100 km,
@@ -205,7 +211,7 @@ MOTION_SCALE_METHOD = "gaussian_normalized_on_rain_mask"
 # 20 km: rimuove la divergenza di cella e conserva il moto a scala grande.
 # A/B sulla stessa ancora: CSI5@30 +0,0231 (vs +0,0000 con 100 km), aspetto
 # p90@60 2,47 contro 2,45 osservato. Il campo denso (> +60) resta a 100 km.
-MOTION_SCALE_DIVERGENCE_SIGMA_KM = 20.0
+MOTION_SCALE_DIVERGENCE_SIGMA_KM = 35.0   # F3 (1.3.2.37): 20 -> 35 km (A/B)
 # Monitor del bias di frequenza a 5 mm/h: (H+F)/(H+M) pooled sulle righe
 # VERIFICATE della serie operativa (`nowcast_verification.json`, 7 giorni).
 # La misura C3 dava 1,13 a +60; sopra 1,2 il run logga un warning.
@@ -313,6 +319,7 @@ RELIABILITY_FILE = "nowcast_reliability.json"
 # La lista va nel JSON (`legend`) e il client la usa per legenda e
 # decodifica: previsto e osservato restano confrontabili.
 PALETTE = (
+    (0.3, (0, 40, 80)),
     (0.5, (0, 55, 100)),
     (1.0, (0, 85, 136)),
     (2.0, (0, 124, 180)),
@@ -322,10 +329,13 @@ PALETTE = (
     (50.0, (255, 170, 0)),
     (100.0, (193, 0, 0)),
 )
-# ALPHA A FASCE (1.3.2.36): 0 sotto 0,5; 165/235 (70%) in 0,5-1; 235 da 1.
-# La MASCHERA del dato non cambia: l'alpha e' zero solo dove il valore e'
-# sotto 0,5 (o fuori dominio) e non viene colorato nessun pixel asciutto.
-ALPHA_FLOOR_MMH = 0.5           # sotto: trasparente
+# ALPHA A FASCE (1.3.2.37): 0 sotto 0,3; 70 (27%) in 0,3-0,5 (traccia
+# leggera del ponte fra lobi), 165 (70%) in 0,5-1; 235 da 1. Non si torna al
+# velo 0,15-0,5: la fascia 0,3-0,5 e' visibile solo dove il campo NUMERICO
+# supera 0,3 e il campo numerico non viene toccato.
+ALPHA_FLOOR_MMH = 0.3           # sotto: trasparente
+ALPHA_VEIL_MMH = 0.5            # da qui: fascia 0,5-1 (alpha 165)
+ALPHA_VEIL_ALPHA = 70           # alpha della fascia 0,3-0,5 (27% di 235)
 ALPHA_LOW_MMH = 1.0             # da qui in su alpha pieno (235/255)
 ALPHA_LOW_ALPHA = 165           # alpha della fascia 0,5-1 mm/h (70% di 235)
 ALPHA_FULL_MMH = 1.0            # alias storico: alpha pieno da 1 mm/h
@@ -934,12 +944,14 @@ def reproject_to_grid(field, valid, rd, grid, resampling="bilinear",
 
 
 def _rgba(field):
-    """mm/h -> RGBA A FASCE (1.3.2.36): soglia 0,5, alpha 165 in 0,5-1, 235 da 1.
+    """mm/h -> RGBA A FASCE (1.3.2.37): 0 sotto 0,3; 70 in 0,3-0,5; 165 in
+    0,5-1; 235 da 1.
 
     Colore = nodo PALETTE piu' alto con soglia <= valore (fasce discrete:
-    0,5 / 1 / 2 / 5 / 10 / 20 / 50 / 100 mm/h). Sotto 0,5 mm/h il pixel e'
-    trasparente (RGB 0, alpha 0): niente velo 0,15-0,5. La maschera del dato
-    non viene toccata: `_rgba` legge soltanto e non colora pixel asciutti.
+    0,3 / 0,5 / 1 / 2 / 5 / 10 / 20 / 50 / 100 mm/h). La fascia 0,3-0,5 e'
+    una traccia leggera (alpha 70) del ponte fra lobi; sotto 0,3 trasparente
+    (niente velo 0,15-0,3). La maschera del dato non viene toccata: `_rgba`
+    legge soltanto e non colora pixel asciutti.
     """
     v = np.asarray(field, dtype=np.float32)
     shape = v.shape
@@ -954,7 +966,8 @@ def _rgba(field):
     for ch in range(3):
         out[:, :, ch] = np.where(wet, cols[idx, ch], 0).astype(np.uint8)
     alpha = np.zeros(shape, dtype=np.uint8)
-    alpha[wet] = ALPHA_LOW_ALPHA
+    alpha[wet] = ALPHA_VEIL_ALPHA
+    alpha[wet & (vv >= ALPHA_VEIL_MMH)] = ALPHA_LOW_ALPHA
     alpha[wet & (vv >= ALPHA_LOW_MMH)] = ALPHA_MAX
     out[:, :, 3] = alpha
     return out
@@ -2202,7 +2215,9 @@ def restore_hf(field, ref_var, lead_min, domain,
             "level": round(float(level), 4),
             "growth_per_90min": round(float(growth), 4),
             "sigma_px": round(float(sigma_px), 3),
-            "hf_before": None, "hf_after": None}
+            "hf_before": None, "hf_after": None,
+            "mass_before": None, "mass_after": None,
+            "mass_scale": 1.0, "mass_neutral": True}
     cur, _tot = hf_stats(a, d, sigma_px)
     if cur is None or ref_var is None or float(ref_var) <= 0.0:
         info["null_reason"] = "hf_reference_unavailable"
@@ -2240,9 +2255,21 @@ def restore_hf(field, ref_var, lead_min, domain,
     out = a + np.float32(lam) * hp
     out = np.where(d, out, 0.0)
     np.maximum(out, 0.0, out=out)
+    # F1 (1.3.2.37): HF NEUTRO SULLA MASSA. L'unsharp (e il clip a 0) puo'
+    # aggiungere massa dopo il mass-cap del trasporto: il campo viene
+    # riscalato alla massa PRE-HF dentro il dominio (massa post/pre = 1).
+    pre_mass = float(np.asarray(a, np.float64)[d].sum())
+    post_mass = float(np.asarray(out, np.float64)[d].sum())
+    mass_scale = 1.0
+    if pre_mass > 0.0 and post_mass > 0.0 and post_mass != pre_mass:
+        mass_scale = pre_mass / post_mass
+        out *= np.float32(mass_scale)
     info["applied"] = True
     info["lambda"] = round(float(lam), 6)
     info["hf_after"] = round(hf_of(lam), 8)
+    info["mass_before"] = round(pre_mass, 4)
+    info["mass_after"] = round(float(np.asarray(out, np.float64)[d].sum()), 4)
+    info["mass_scale"] = round(float(mass_scale), 8)
     return out.astype(np.float32), info
 
 
@@ -2418,13 +2445,48 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None,
     scale_info["stage"] = "after_resolve_before_extend"
     scale_info["extend"] = scale_extend
     scale_info["regularization"] = scale_reg
-    scale_leads = tuple(int(l) for l in leads
-                        if int(l) <= MOTION_SCALE_MAX_LEAD_MIN)
+    try:
+        _blend_cfg = config.get("nowcast_motion_scale_blend_leads")
+        if _blend_cfg is None:
+            blend_start, blend_end = MOTION_SCALE_BLEND_LEADS
+        else:
+            blend_start, blend_end = float(_blend_cfg[0]), float(_blend_cfg[1])
+    except (TypeError, ValueError, IndexError):
+        blend_start, blend_end = MOTION_SCALE_BLEND_LEADS
+    blend_hard = bool(blend_end <= blend_start)
+
+    def _scale_weight(lead_min):
+        """Peso del moto DENSO (0 = sm20, 1 = denso) al lead dato."""
+        if not scale_used:
+            return 0.0
+        if blend_hard:
+            return 0.0 if int(lead_min) <= blend_start else 1.0
+        if float(lead_min) <= blend_start:
+            return 0.0
+        if float(lead_min) >= blend_end:
+            return 1.0
+        return ((float(lead_min) - blend_start)
+                / (blend_end - blend_start))
+
+    def _lead_motion(lead_min):
+        w = _scale_weight(lead_min)
+        if w <= 0.0:
+            return u_scale, v_scale, 0.0
+        if w >= 1.0:
+            return u, v, 1.0
+        lu = (u_scale * np.float32(1.0 - w)
+              + u * np.float32(w)).astype(np.float32)
+        lv = (v_scale * np.float32(1.0 - w)
+              + v * np.float32(w)).astype(np.float32)
+        return lu, lv, float(w)
+
     scale_used = bool(scale_info.get("applied"))
     if scale_used:
         u_scale, v_scale = us, vs
     else:
         u_scale, v_scale = u, v
+    scale_leads = tuple(int(l) for l in leads
+                        if _scale_weight(l) < 1.0)
     # `speed` e' il moto EFFETTIVO denso applicato ai lead > +60 (e il
     # riferimento per il monitor): resta invariato.
     speed = pixel_speed_kmh(u, v, pixel_km, step_s)
@@ -2639,10 +2701,15 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None,
         steps_i = int(round(steps_f))
         # C3: il moto a scala grande vale SOLO fino a +60. Oltre si torna al
         # moto denso, quindi il frame +65..+90 e' identico alla 1.3.1.6.
+        # F2: nel trasporto single/coarse il moto e' il blend sm20->denso
+        # del lead; nel path legacy `steps` resta lo switch netto a +60.
         use_scale = bool(scale_used
                          and int(lead) <= MOTION_SCALE_MAX_LEAD_MIN)
-        lead_u = u_scale if use_scale else u
-        lead_v = v_scale if use_scale else v
+        if transport_mode == "steps":
+            lead_u = u_scale if use_scale else u
+            lead_v = v_scale if use_scale else v
+        else:
+            lead_u, lead_v, _lead_w = _lead_motion(lead)
         if first_lead_observed and int(lead) == 5:
             # Primo frame = osservato esatto: nessun coarse, nessun HF,
             # nessuna erosione. Il player non deve mostrare un salto.
@@ -2935,6 +3002,10 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None,
         "motion_scale": (MOTION_SCALE if scale_used else "off"),
         "motion_scale_applied": bool(scale_used),
         "motion_scale_max_lead_min": int(MOTION_SCALE_MAX_LEAD_MIN),
+        "motion_scale_blend_leads": [round(float(blend_start), 2),
+                                      round(float(blend_end), 2)],
+        "motion_scale_blend": ("hard_switch" if blend_hard
+                                else "linear_sm20_to_dense"),
         "motion_scale_sigma_px": float(MOTION_SCALE_SIGMA_PX),
         "motion_scale_leads": list(scale_leads),
         "motion_scale_basis": MOTION_SCALE_BASIS,

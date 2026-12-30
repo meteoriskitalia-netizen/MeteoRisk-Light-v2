@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.36 (BUILD 299) - PIOGGE PREVISTE MULTIMODELLO (client).
+// TEST 1.3.2.37 (BUILD 300) - PIOGGE PREVISTE MULTIMODELLO (client).
 //
 // COSA COPRE:
 //   A) struttura: selettore #fm-snow-model-select nel pannello preset (visibile
@@ -12,7 +12,7 @@
 //      coverage_fraction/domain_coverage) -> ritorno ECMWF da cache per dominio
 //      -> modello senza composito (assenza dichiarata, nessun fallback, nessun
 //      fetch) -> Orario -> deattivazione (reset default);
-//   D) wiring statico e release attiva 1.3.2.36 BUILD 299.
+//   D) wiring statico e release attiva 1.3.2.37 BUILD 300.
 'use strict';
 
 import fs from 'fs';
@@ -462,7 +462,7 @@ function fixtureFetch(url) {
     ctx.snowModel === 'ecmwf_ifs025' && ctx.fmDomain === 'ecmwf_ifs025' && ctx.fmVariable === '__precip_snow_daily' &&
     ctx.snowMode === 'daily' && ctx.fmRegion === 'italy' &&
     byId['fm-snow-model-row'].hidden === false && byId['fm-snow-model-select'].value === 'ecmwf_ifs025');
-  ok('C2: titolo default IDENTICO a 1.3.2.35 (ECMWF IFS 0.025)',
+  ok('C2: titolo default IDENTICO a 1.3.2.36 (ECMWF IFS 0.025)',
     byId['fm-panel-title'].textContent === '\uD83C\uDF27\uFE0F\u2744\uFE0F Piogge previste \u00b7 Giorni (accumulo 24 h) \u00b7 ECMWF IFS 0.025',
     byId['fm-panel-title'].textContent);
   ctx.fmIdx = 0;
@@ -659,24 +659,24 @@ function fixtureFetch(url) {
     !/fm-snow-model-select/.test(fn('fmPopulateDomains')));
 }
 
-// ---------- E. RELEASE ATTIVA 1.3.2.36 (BUILD 299; 1.3.2.35 rimosso) ----------
+// ---------- E. RELEASE ATTIVA 1.3.2.37 (BUILD 300; 1.3.2.36 rimosso) ----------
 {
   const APP_VER = appVersion();
   const APP_FILE = appHtmlName();
-  ok('E1: versione attiva 1.3.2.36, file mri-light-1.3.2.36.html, VERSION head BUILD=299',
-    APP_VER === '1.3.2.36' && APP_FILE === 'mri-light-1.3.2.36.html' &&
-    src.includes("const APP_VERSION = '1.3.2.36';") &&
+  ok('E1: versione attiva 1.3.2.37, file mri-light-1.3.2.37.html, VERSION head BUILD=300',
+    APP_VER === '1.3.2.37' && APP_FILE === 'mri-light-1.3.2.37.html' &&
+    src.includes("const APP_VERSION = '1.3.2.37';") &&
     src.includes("const APP_RELEASE_DATE = '2026-12-30';") &&
-    /^VERSION=1\.3\.2\.36\nBUILD=299\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.36\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.36\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=299\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.36 BUILD=299/.test(versionSrc));
-  ok('E2: sw.js CACHE_NAME = mri-1.3.2.36; 1.3.2.35 rimosso; changelog 1.3.2.35 e 1.3.2.36 presenti',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.36';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.35.html')) &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.36.html')) &&
-    /\{ version: '1\.3\.2\.35', date: '2026-12-30', changes: \[/.test(src) &&
-    /\{ version: '1\.3\.2\.36', date: '2026-12-30', changes: \[/.test(src));
-  ok('E3: VERSION conserva lo storico 1.3.2.35 (blocco e changelog restano) e 1.3.2.17',
-    /VERSION=1\.3\.2\.35\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=298/.test(versionSrc) &&
+    /^VERSION=1\.3\.2\.37\nBUILD=300\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.37\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.37\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=300\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.37 BUILD=300/.test(versionSrc));
+  ok('E2: sw.js CACHE_NAME = mri-1.3.2.37; 1.3.2.36 rimosso; changelog 1.3.2.36 e 1.3.2.37 presenti',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.37';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.36.html')) &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.37.html')) &&
+    /\{ version: '1\.3\.2\.36', date: '2026-12-30', changes: \[/.test(src) &&
+    /\{ version: '1\.3\.2\.37', date: '2026-12-30', changes: \[/.test(src));
+  ok('E3: VERSION conserva lo storico 1.3.2.36 (blocco e changelog restano) e 1.3.2.17',
+    /VERSION=1\.3\.2\.36\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=299/.test(versionSrc) &&
     /VERSION=1\.3\.2\.17\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=280/.test(versionSrc));
 }
 

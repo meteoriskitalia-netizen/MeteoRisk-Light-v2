@@ -143,7 +143,12 @@ def test_payload_declares_sm20_and_lead_limit(tmp_path):
     assert payload["motion_median_filter_px"] == 3
     assert payload["motion_scale_max_lead_min"] == 60
     assert payload["motion_scale_sigma_px"] == 8.0
-    assert payload["motion_scale_leads"] == list(range(5, 61, 5))
+    # 1.3.2.37 (F2): blend lineare sm20 -> denso su [60, 80]; sm20 pieno
+    # fino a +60, peso > 0 fino a +75.
+    assert payload["motion_scale_blend_leads"] == [60.0, 80.0]
+    assert payload["motion_scale_blend"] == "linear_sm20_to_dense"
+    assert payload["motion_scale_leads"] == list(range(5, 80, 5))
+    assert payload["motion_scale_info"]["regularization"]["sigma_km"] == 35.0
     assert payload["motion_scale_info"]["applied"] is True
     assert payload["motion_scale_speed_kmh"]["median"] is not None
     assert "_motion_scale" in native
@@ -154,7 +159,8 @@ def test_payload_declares_sm20_and_lead_limit(tmp_path):
 
 
 def test_over_60_is_identical_to_dense_off(tmp_path):
-    """A +65/+90 il campo non cambia rispetto alla 1.3.1.6 (`off`)."""
+    """1.3.2.37 (F2): a +80/+90 il campo e' il denso (`off`); +65..+75 sono
+    il BLEND lineare sm20->denso (niente salto netto a +65)."""
     cfg_on = _config(tmp_path)
     cfg_on["nowcast_motion_scale"] = "sm20"
     p_on, n_on, _b, _r = _run(tmp_path, cfg_on)
@@ -164,9 +170,12 @@ def test_over_60_is_identical_to_dense_off(tmp_path):
     assert p_on["motion_scale_applied"] is True
     assert p_off["motion_scale_applied"] is False
     assert p_off["motion_smoothing_px"] == nf.MOTION_SMOOTH_PX
-    # oltre +60: stesso campo, byte per byte nella tolleranza float32
-    for lead in (65, 70, 75, 80, 85, 90):
+    # da +80 in su: stesso campo del denso (byte per byte)
+    for lead in (80, 85, 90):
         assert np.allclose(n_on[lead], n_off[lead], rtol=0, atol=0), lead
+    # +65..+75: blend, diverso sia dal denso sia dallo sm20 puro (a +65 50%)
+    for lead in (65, 70, 75):
+        assert not np.allclose(n_on[lead], n_off[lead], rtol=0, atol=0), lead
     # a +30 il moto a scala grande cambia il trasporto (non e' un no-op)
     assert not np.allclose(n_on[30], n_off[30], rtol=0, atol=0)
 
