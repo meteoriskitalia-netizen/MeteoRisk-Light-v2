@@ -1,0 +1,6046 @@
+{
+ "app": {
+  "app_file": "mri-light-1.3.2.27.html",
+  "build": "290",
+  "date": "2026-12-29",
+  "version": "1.3.2.27"
+ },
+ "declared": {
+  "fill_min_level": 2,
+  "hazard_metrics": {
+   "risk_cold": {
+    "ids": [
+     "cold",
+     "extreme_cold"
+    ],
+    "label": "Gelo (temperature minime)"
+   },
+   "risk_fog": {
+    "ids": [
+     "fog"
+    ],
+    "label": "Nebbia (visibilità)"
+   },
+   "risk_freeze_thaw": {
+    "ids": [
+     "freeze_thaw"
+    ],
+    "label": "Disgelo/rigelo notturno"
+   },
+   "risk_freezing_rain": {
+    "ids": [
+     "freezing_rain"
+    ],
+    "label": "Gelicidio (pioggia gelata)"
+   },
+   "risk_hail": {
+    "ids": [
+     "hail"
+    ],
+    "label": "Grandine"
+   },
+   "risk_heat": {
+    "ids": [
+     "heat"
+    ],
+    "label": "Caldo"
+   },
+   "risk_ice": {
+    "ids": [
+     "ice"
+    ],
+    "label": "Ghiaccio su strada (accumulo)"
+   },
+   "risk_rain": {
+    "ids": [
+     "rain"
+    ],
+    "label": "Pioggia"
+   },
+   "risk_snow": {
+    "ids": [
+     "snow"
+    ],
+    "label": "Neve (accumulo)"
+   },
+   "risk_supercell": {
+    "ids": [
+     "supercell"
+    ],
+    "label": "Convezione organizzata"
+   },
+   "risk_thunderstorm": {
+    "ids": [
+     "thunderstorm"
+    ],
+    "label": "Temporali"
+   },
+   "risk_wind": {
+    "ids": [
+     "wind"
+    ],
+    "label": "Vento e raffiche"
+   }
+  },
+  "hazard_notes": {
+   "risk_cold": "Soglie gelo (L1→L4) su Tmin: pianura/collina ≤800 m 0/-8/-12/-20 °C; montagna >800 m -5/-12/-20/-25 °C. Media Tmed (L2→L4): ≤800 m <0/-3/-8 °C; >800 m <-3/-8/-10 °C.",
+   "risk_fog": "Soglie nebbia (L1→L4): visibilità <1000/500/50/20 m.",
+   "risk_freeze_thaw": "Soglie disgelo-rigelo (L1→L4): 2/6/12/18 h.",
+   "risk_freezing_rain": "Soglie gelicidio (L1→L4): 0.1/0.5/2/5 mm/h di precipitazione liquida con T≤0 nella stessa ora.",
+   "risk_hail": "Grandine: indicatore NWP non validato, senza soglia pubblica validata.",
+   "risk_heat": "Soglie caldo (L1→L4): 35/38/39/40 °C; persistenza 2 giorni a 37/38/39 °C.",
+   "risk_ice": "Soglie ghiaccio su strada (L1→L4): 0.2/1/5/10 mm/24 h di precipitazione liquida accumulata nelle ore con T≤0.",
+   "risk_rain": "Soglie (L1→L4): pioggia 24 h >20/50/90/130 mm; 12 h >20/45/80/110 mm; 1 h >10/25/40/50 mm/h.",
+   "risk_snow": "Soglie neve 24 h (L1→L4): pianura/collina ≤800 m 2/5/15/30 cm; montagna 800-1200 m 5/15/30/50 cm; alta montagna >1200 m 10/30/50/70 cm.",
+   "risk_supercell": "Convezione organizzata: indicatore NWP non validato.",
+   "risk_thunderstorm": "Temporali: L2 codice 95-99 o regola indici convettivi; L3 solo ambiente organizzato (WMS≥800 o SRH≥80 con CAPE≥150 o SCP≥1); nessun L4 pubblico.",
+   "risk_wind": "Soglie raffiche (L1→L4, uniformi per ogni quota): 40/60/80/100 km/h."
+  },
+  "legend_items": {
+   "risk_cold": [
+    [
+     "#22c55e",
+     "Nessuno"
+    ],
+    [
+     "#a3e635",
+     "L1 Attenzione"
+    ],
+    [
+     "#eab308",
+     "L2 Moderato"
+    ],
+    [
+     "#f97316",
+     "L3 Forte"
+    ],
+    [
+     "#ef4444",
+     "L4 Estremo"
+    ]
+   ],
+   "risk_fog": [
+    [
+     "#22c55e",
+     "Nessuno"
+    ],
+    [
+     "#a3e635",
+     "L1 Attenzione"
+    ],
+    [
+     "#eab308",
+     "L2 Moderato"
+    ],
+    [
+     "#f97316",
+     "L3 Forte"
+    ],
+    [
+     "#ef4444",
+     "L4 Estremo"
+    ]
+   ],
+   "risk_freeze_thaw": [
+    [
+     "#22c55e",
+     "Nessuno"
+    ],
+    [
+     "#a3e635",
+     "L1 Attenzione"
+    ],
+    [
+     "#eab308",
+     "L2 Moderato"
+    ],
+    [
+     "#f97316",
+     "L3 Forte"
+    ],
+    [
+     "#ef4444",
+     "L4 Estremo"
+    ]
+   ],
+   "risk_freezing_rain": [
+    [
+     "#22c55e",
+     "Nessuno"
+    ],
+    [
+     "#a3e635",
+     "L1 Attenzione"
+    ],
+    [
+     "#eab308",
+     "L2 Moderato"
+    ],
+    [
+     "#f97316",
+     "L3 Forte"
+    ],
+    [
+     "#ef4444",
+     "L4 Estremo"
+    ]
+   ],
+   "risk_hail": [
+    [
+     "#22c55e",
+     "Nessuno"
+    ],
+    [
+     "#a3e635",
+     "L1 Attenzione"
+    ],
+    [
+     "#eab308",
+     "L2 Moderato"
+    ],
+    [
+     "#f97316",
+     "L3 Forte"
+    ],
+    [
+     "#ef4444",
+     "L4 Estremo"
+    ]
+   ],
+   "risk_heat": [
+    [
+     "#22c55e",
+     "Nessuno"
+    ],
+    [
+     "#a3e635",
+     "L1 Attenzione"
+    ],
+    [
+     "#eab308",
+     "L2 Moderato"
+    ],
+    [
+     "#f97316",
+     "L3 Forte"
+    ],
+    [
+     "#ef4444",
+     "L4 Estremo"
+    ]
+   ],
+   "risk_ice": [
+    [
+     "#22c55e",
+     "Nessuno"
+    ],
+    [
+     "#a3e635",
+     "L1 Attenzione"
+    ],
+    [
+     "#eab308",
+     "L2 Moderato"
+    ],
+    [
+     "#f97316",
+     "L3 Forte"
+    ],
+    [
+     "#ef4444",
+     "L4 Estremo"
+    ]
+   ],
+   "risk_rain": [
+    [
+     "#22c55e",
+     "Nessuno"
+    ],
+    [
+     "#a3e635",
+     "L1 Attenzione"
+    ],
+    [
+     "#eab308",
+     "L2 Moderato"
+    ],
+    [
+     "#f97316",
+     "L3 Forte"
+    ],
+    [
+     "#ef4444",
+     "L4 Estremo"
+    ]
+   ],
+   "risk_snow": [
+    [
+     "#22c55e",
+     "Nessuno"
+    ],
+    [
+     "#a3e635",
+     "L1 Attenzione"
+    ],
+    [
+     "#eab308",
+     "L2 Moderato"
+    ],
+    [
+     "#f97316",
+     "L3 Forte"
+    ],
+    [
+     "#ef4444",
+     "L4 Estremo"
+    ]
+   ],
+   "risk_supercell": [
+    [
+     "#22c55e",
+     "Nessuno"
+    ],
+    [
+     "#a3e635",
+     "L1 Attenzione"
+    ],
+    [
+     "#eab308",
+     "L2 Moderato"
+    ],
+    [
+     "#f97316",
+     "L3 Forte"
+    ],
+    [
+     "#ef4444",
+     "L4 Estremo"
+    ]
+   ],
+   "risk_thunderstorm": [
+    [
+     "#22c55e",
+     "Nessuno"
+    ],
+    [
+     "#a3e635",
+     "L1 Attenzione"
+    ],
+    [
+     "#eab308",
+     "L2 Moderato"
+    ],
+    [
+     "#f97316",
+     "L3 Forte"
+    ],
+    [
+     "#ef4444",
+     "L4 Estremo"
+    ]
+   ],
+   "risk_wind": [
+    [
+     "#22c55e",
+     "Nessuno"
+    ],
+    [
+     "#a3e635",
+     "L1 Attenzione"
+    ],
+    [
+     "#eab308",
+     "L2 Moderato"
+    ],
+    [
+     "#f97316",
+     "L3 Forte"
+    ],
+    [
+     "#ef4444",
+     "L4 Estremo"
+    ]
+   ]
+  },
+  "r2_covered_ids": [
+   "rain",
+   "wind"
+  ],
+  "risk_defs": {
+   "cold": {
+    "color": "#60a5fa",
+    "label": "Gelate"
+   },
+   "downburst": {
+    "color": "#f43f5e",
+    "label": "Downburst / raffiche (potenziale NWP)"
+   },
+   "extreme_cold": {
+    "color": "#3b82f6",
+    "label": "Gelo estremo"
+   },
+   "fog": {
+    "color": "#94a3b8",
+    "label": "Nebbia"
+   },
+   "freeze_thaw": {
+    "color": "#22d3ee",
+    "label": "Disgelo-rigelo notturno"
+   },
+   "freezing_rain": {
+    "color": "#7dd3fc",
+    "label": "Gelicidio"
+   },
+   "generic": {
+    "color": "#f59e0b",
+    "label": "Avviso meteo"
+   },
+   "hail": {
+    "color": "#22d3ee",
+    "label": "Grandine (potenziale NWP)"
+   },
+   "heat": {
+    "color": "#fb923c",
+    "label": "Caldo intenso"
+   },
+   "ice": {
+    "color": "#93c5fd",
+    "label": "Ghiaccio su strada"
+   },
+   "rain": {
+    "color": "#38bdf8",
+    "label": "Rovesci / pioggia"
+   },
+   "snow": {
+    "color": "#cbd5e1",
+    "label": "Neve"
+   },
+   "snow_possible": {
+    "color": "#64748b",
+    "label": "Neve possibile"
+   },
+   "supercell": {
+    "color": "#a855f7",
+    "label": "Convezione organizzata (NWP)"
+   },
+   "thunderstorm": {
+    "color": "#8b5cf6",
+    "label": "Temporali"
+   },
+   "vorticosi": {
+    "color": "#7d93a8",
+    "label": "Ambiente favorevole a vortici (NWP)"
+   },
+   "wind": {
+    "color": "#2dd4bf",
+    "label": "Vento"
+   }
+  },
+  "risk_importance": [
+   "supercell",
+   "vorticosi",
+   "hail",
+   "thunderstorm",
+   "downburst",
+   "rain",
+   "wind",
+   "freezing_rain",
+   "ice",
+   "freeze_thaw",
+   "snow",
+   "snow_possible",
+   "fog",
+   "generic",
+   "extreme_cold",
+   "cold",
+   "heat"
+  ],
+  "thresholds": {
+   "coldBandSplitM": 800,
+   "coldByBand": {
+    "high": [
+     -5,
+     -12,
+     -20,
+     -25
+    ],
+    "low": [
+     0,
+     -8,
+     -12,
+     -20
+    ]
+   },
+   "coldTmedByBand": {
+    "high": [
+     -3,
+     -8,
+     -10
+    ],
+    "low": [
+     0,
+     -3,
+     -8
+    ]
+   },
+   "convIndices": {
+    "kMin": 30,
+    "lapse700_500MinCkm": 6,
+    "lapse850_700MinCkm": 5.5,
+    "minInstabilityCount": 2,
+    "possibleThunderLevel": 2,
+    "pwatMinMm": 25,
+    "sweatMin": 250,
+    "thetaEMinK": 330,
+    "ttMin": 50
+   },
+   "fillMinLevel": 2,
+   "fogVisM": [
+    1000,
+    500,
+    50,
+    20
+   ],
+   "freezeThawH": [
+    2,
+    6,
+    12,
+    18
+   ],
+   "freezingRainMmH": [
+    0.1,
+    0.5,
+    2,
+    5
+   ],
+   "heatC": [
+    35,
+    38,
+    39,
+    40
+   ],
+   "heatPersistDays": 2,
+   "heatPersistThresholds": [
+    37,
+    38,
+    39
+   ],
+   "iceMm24h": [
+    0.2,
+    1,
+    5,
+    10
+   ],
+   "rain12h": [
+    20,
+    45,
+    80,
+    110
+   ],
+   "rainDaily": [
+    20,
+    50,
+    90,
+    130
+   ],
+   "rainHourly": [
+    10,
+    25,
+    40,
+    50
+   ],
+   "snowBandSplitHighM": 1200,
+   "snowBandSplitM": 800,
+   "snowByBand": {
+    "high": [
+     5,
+     15,
+     30,
+     50
+    ],
+    "low": [
+     2,
+     5,
+     15,
+     30
+    ],
+    "veryhigh": [
+     10,
+     30,
+     50,
+     70
+    ]
+   },
+   "thunderstorm": {
+    "organizedCape": 150,
+    "organizedScp": 1,
+    "organizedSrh": 80,
+    "organizedWms": 800,
+    "publicCap": 3
+   },
+   "windBandsM": {
+    "collinaMax": 800,
+    "pianuraMax": 300
+   },
+   "windByBand": {
+    "collina": [
+     40,
+     60,
+     80,
+     100
+    ],
+    "montagna": [
+     40,
+     60,
+     80,
+     100
+    ],
+    "pianura": [
+     40,
+     60,
+     80,
+     100
+    ]
+   }
+  }
+ },
+ "exposure_vulnerability": {
+  "available": false,
+  "files_matching_count": 0,
+  "files_matching_exposure_vulnerability_tokens": [],
+  "note": "Nessun dataset di esposizione (popolazione, infrastrutture, beni) o di vulnerabilita' e' presente nel repo: il client calcola solo il pericolo meteorologico (livelli L0-L4 per fenomeno e complessivo)."
+ },
+ "live": {
+  "by_day_model": {
+   "best_match|0": {
+    "active_ge1": {
+     "cold": 5,
+     "fog": 186,
+     "freeze_thaw": 2,
+     "freezing_rain": 2,
+     "ice": 2,
+     "snow_possible": 6,
+     "wind": 43
+    },
+    "active_ge2": {
+     "cold": 2,
+     "fog": 150,
+     "freeze_thaw": 2,
+     "freezing_rain": 1,
+     "wind": 12
+    },
+    "cases": 306,
+    "coherence_ge2_eq": 306,
+    "coherence_mismatch": 0,
+    "coherence_mismatch_examples": [],
+    "cold_l1": 3,
+    "components_count_dist": {
+     "0": 148,
+     "1": 149,
+     "2": 9
+    },
+    "driver_id": {
+     "cold": 1,
+     "fog": 146,
+     "freeze_thaw": 2,
+     "freezing_rain": 1,
+     "risk": 8
+    },
+    "driver_label_top": {
+     "gelicidio moderato": 1,
+     "gelo moderato": 1,
+     "ghiaccio da disgelo moderato": 2,
+     "nebbia forte": 2,
+     "nebbia moderato": 144,
+     "raffiche oltre 100 km/h": 1,
+     "raffiche oltre 60 km/h": 4,
+     "raffiche oltre 80 km/h": 3
+    },
+    "driver_phenomenon": {
+     "cold": 1,
+     "fog": 146,
+     "freeze_thaw": 2,
+     "freezing_rain": 1,
+     "wind": 8
+    },
+    "fill_cases": 158,
+    "fog_l1": 36,
+    "hail_ge1": 0,
+    "hail_ge2": 0,
+    "hail_ge2_eq_overall": 0,
+    "hail_ge2_gt_overall": 0,
+    "hail_ge2_overall_lt2": 0,
+    "heat_l1": 0,
+    "info_only": {
+     "rain": 156
+    },
+    "info_only_rain": 156,
+    "info_only_thunderstorm": 0,
+    "l1_only_cases": 47,
+    "metric_ge1": {
+     "risk_cold": 5,
+     "risk_fog": 186,
+     "risk_freeze_thaw": 2,
+     "risk_freezing_rain": 2,
+     "risk_ice": 2,
+     "risk_wind": 43
+    },
+    "metric_ge2": {
+     "risk_cold": 2,
+     "risk_fog": 150,
+     "risk_freeze_thaw": 2,
+     "risk_freezing_rain": 1,
+     "risk_wind": 12
+    },
+    "metric_max": {
+     "risk_cold": 2,
+     "risk_fog": 3,
+     "risk_freeze_thaw": 2,
+     "risk_freezing_rain": 2,
+     "risk_ice": 1,
+     "risk_wind": 4
+    },
+    "multihazard_ge2": 9,
+    "overall_ge2": 158,
+    "overall_level_dist": {
+     "0": 148,
+     "2": 152,
+     "3": 5,
+     "4": 1
+    },
+    "r2_eq_max_rain_wind": 306,
+    "r2_mismatch_examples": [],
+    "r2_ne_max_rain_wind": 0,
+    "snow_possible_ge1": 6,
+    "snow_possible_without_fill": 2
+   },
+   "best_match|0|dev_on": {
+    "active_ge1": {
+     "cold": 5,
+     "fog": 186,
+     "freeze_thaw": 2,
+     "freezing_rain": 2,
+     "ice": 2,
+     "snow_possible": 6,
+     "wind": 43
+    },
+    "active_ge2": {
+     "cold": 2,
+     "fog": 150,
+     "freeze_thaw": 2,
+     "freezing_rain": 1,
+     "wind": 12
+    },
+    "cases": 306,
+    "coherence_ge2_eq": 306,
+    "coherence_mismatch": 0,
+    "coherence_mismatch_examples": [],
+    "cold_l1": 3,
+    "components_count_dist": {
+     "0": 148,
+     "1": 149,
+     "2": 9
+    },
+    "driver_id": {
+     "cold": 1,
+     "fog": 146,
+     "freeze_thaw": 2,
+     "freezing_rain": 1,
+     "risk": 8
+    },
+    "driver_label_top": {
+     "gelicidio moderato": 1,
+     "gelo moderato": 1,
+     "ghiaccio da disgelo moderato": 2,
+     "nebbia forte": 2,
+     "nebbia moderato": 144,
+     "raffiche oltre 100 km/h": 1,
+     "raffiche oltre 60 km/h": 4,
+     "raffiche oltre 80 km/h": 3
+    },
+    "driver_phenomenon": {
+     "cold": 1,
+     "fog": 146,
+     "freeze_thaw": 2,
+     "freezing_rain": 1,
+     "wind": 8
+    },
+    "fill_cases": 158,
+    "fog_l1": 36,
+    "hail_ge1": 0,
+    "hail_ge2": 0,
+    "hail_ge2_eq_overall": 0,
+    "hail_ge2_gt_overall": 0,
+    "hail_ge2_overall_lt2": 0,
+    "heat_l1": 0,
+    "info_only": {
+     "rain": 156
+    },
+    "info_only_rain": 156,
+    "info_only_thunderstorm": 0,
+    "l1_only_cases": 47,
+    "metric_ge1": {
+     "risk_cold": 5,
+     "risk_fog": 186,
+     "risk_freeze_thaw": 2,
+     "risk_freezing_rain": 2,
+     "risk_ice": 2,
+     "risk_wind": 43
+    },
+    "metric_ge2": {
+     "risk_cold": 2,
+     "risk_fog": 150,
+     "risk_freeze_thaw": 2,
+     "risk_freezing_rain": 1,
+     "risk_wind": 12
+    },
+    "metric_max": {
+     "risk_cold": 2,
+     "risk_fog": 3,
+     "risk_freeze_thaw": 2,
+     "risk_freezing_rain": 2,
+     "risk_ice": 1,
+     "risk_wind": 4
+    },
+    "multihazard_ge2": 9,
+    "overall_ge2": 158,
+    "overall_level_dist": {
+     "0": 148,
+     "2": 152,
+     "3": 5,
+     "4": 1
+    },
+    "r2_eq_max_rain_wind": 306,
+    "r2_mismatch_examples": [],
+    "r2_ne_max_rain_wind": 0,
+    "snow_possible_ge1": 6,
+    "snow_possible_without_fill": 2
+   },
+   "best_match|1": {
+    "active_ge1": {
+     "fog": 199,
+     "freeze_thaw": 8,
+     "freezing_rain": 8,
+     "hail": 21,
+     "ice": 2,
+     "rain": 34,
+     "snow": 18,
+     "thunderstorm": 1,
+     "wind": 176
+    },
+    "active_ge2": {
+     "fog": 156,
+     "freeze_thaw": 7,
+     "freezing_rain": 5,
+     "rain": 3,
+     "snow": 4,
+     "thunderstorm": 1,
+     "wind": 92
+    },
+    "cases": 306,
+    "coherence_ge2_eq": 306,
+    "coherence_mismatch": 0,
+    "coherence_mismatch_examples": [],
+    "cold_l1": 0,
+    "components_count_dist": {
+     "0": 110,
+     "1": 131,
+     "2": 62,
+     "3": 1,
+     "4": 2
+    },
+    "driver_id": {
+     "fog": 124,
+     "freeze_thaw": 7,
+     "freezing_rain": 4,
+     "risk": 59,
+     "snow": 1,
+     "thunderstorm": 1
+    },
+    "driver_label_top": {
+     "gelicidio forte": 1,
+     "gelicidio moderato": 3,
+     "ghiaccio da disgelo forte": 1,
+     "ghiaccio da disgelo moderato": 6,
+     "nebbia moderato": 124,
+     "neve moderato": 1,
+     "raffiche oltre 100 km/h": 9,
+     "raffiche oltre 60 km/h": 27,
+     "raffiche oltre 80 km/h": 23,
+     "temporale moderato": 1
+    },
+    "driver_phenomenon": {
+     "fog": 124,
+     "freeze_thaw": 7,
+     "freezing_rain": 4,
+     "snow": 1,
+     "thunderstorm": 1,
+     "wind": 59
+    },
+    "fill_cases": 196,
+    "fog_l1": 43,
+    "hail_ge1": 21,
+    "hail_ge2": 0,
+    "hail_ge2_eq_overall": 0,
+    "hail_ge2_gt_overall": 0,
+    "hail_ge2_overall_lt2": 0,
+    "heat_l1": 0,
+    "info_only": {
+     "rain": 203
+    },
+    "info_only_rain": 203,
+    "info_only_thunderstorm": 0,
+    "l1_only_cases": 75,
+    "metric_ge1": {
+     "risk_fog": 199,
+     "risk_freeze_thaw": 8,
+     "risk_freezing_rain": 8,
+     "risk_hail": 21,
+     "risk_ice": 2,
+     "risk_rain": 34,
+     "risk_snow": 18,
+     "risk_thunderstorm": 1,
+     "risk_wind": 176
+    },
+    "metric_ge2": {
+     "risk_fog": 156,
+     "risk_freeze_thaw": 7,
+     "risk_freezing_rain": 5,
+     "risk_rain": 3,
+     "risk_snow": 4,
+     "risk_thunderstorm": 1,
+     "risk_wind": 92
+    },
+    "metric_max": {
+     "risk_fog": 2,
+     "risk_freeze_thaw": 3,
+     "risk_freezing_rain": 3,
+     "risk_hail": 1,
+     "risk_ice": 1,
+     "risk_rain": 2,
+     "risk_snow": 2,
+     "risk_thunderstorm": 2,
+     "risk_wind": 4
+    },
+    "multihazard_ge2": 65,
+    "overall_ge2": 196,
+    "overall_level_dist": {
+     "0": 110,
+     "2": 162,
+     "3": 25,
+     "4": 9
+    },
+    "r2_eq_max_rain_wind": 306,
+    "r2_mismatch_examples": [],
+    "r2_ne_max_rain_wind": 0,
+    "snow_possible_ge1": 0,
+    "snow_possible_without_fill": 0
+   },
+   "best_match|1|dev_on": {
+    "active_ge1": {
+     "fog": 199,
+     "freeze_thaw": 8,
+     "freezing_rain": 8,
+     "hail": 21,
+     "ice": 2,
+     "rain": 34,
+     "snow": 18,
+     "supercell": 15,
+     "thunderstorm": 1,
+     "vorticosi": 13,
+     "wind": 176
+    },
+    "active_ge2": {
+     "fog": 156,
+     "freeze_thaw": 7,
+     "freezing_rain": 5,
+     "rain": 3,
+     "snow": 4,
+     "thunderstorm": 1,
+     "wind": 92
+    },
+    "cases": 306,
+    "coherence_ge2_eq": 306,
+    "coherence_mismatch": 0,
+    "coherence_mismatch_examples": [],
+    "cold_l1": 0,
+    "components_count_dist": {
+     "0": 110,
+     "1": 131,
+     "2": 62,
+     "3": 1,
+     "4": 2
+    },
+    "driver_id": {
+     "fog": 124,
+     "freeze_thaw": 7,
+     "freezing_rain": 4,
+     "risk": 59,
+     "snow": 1,
+     "thunderstorm": 1
+    },
+    "driver_label_top": {
+     "gelicidio forte": 1,
+     "gelicidio moderato": 3,
+     "ghiaccio da disgelo forte": 1,
+     "ghiaccio da disgelo moderato": 6,
+     "nebbia moderato": 124,
+     "neve moderato": 1,
+     "raffiche oltre 100 km/h": 9,
+     "raffiche oltre 60 km/h": 27,
+     "raffiche oltre 80 km/h": 23,
+     "temporale moderato": 1
+    },
+    "driver_phenomenon": {
+     "fog": 124,
+     "freeze_thaw": 7,
+     "freezing_rain": 4,
+     "snow": 1,
+     "thunderstorm": 1,
+     "wind": 59
+    },
+    "fill_cases": 196,
+    "fog_l1": 43,
+    "hail_ge1": 21,
+    "hail_ge2": 0,
+    "hail_ge2_eq_overall": 0,
+    "hail_ge2_gt_overall": 0,
+    "hail_ge2_overall_lt2": 0,
+    "heat_l1": 0,
+    "info_only": {
+     "rain": 203
+    },
+    "info_only_rain": 203,
+    "info_only_thunderstorm": 0,
+    "l1_only_cases": 75,
+    "metric_ge1": {
+     "risk_fog": 199,
+     "risk_freeze_thaw": 8,
+     "risk_freezing_rain": 8,
+     "risk_hail": 21,
+     "risk_ice": 2,
+     "risk_rain": 34,
+     "risk_snow": 18,
+     "risk_supercell": 15,
+     "risk_thunderstorm": 1,
+     "risk_wind": 176
+    },
+    "metric_ge2": {
+     "risk_fog": 156,
+     "risk_freeze_thaw": 7,
+     "risk_freezing_rain": 5,
+     "risk_rain": 3,
+     "risk_snow": 4,
+     "risk_thunderstorm": 1,
+     "risk_wind": 92
+    },
+    "metric_max": {
+     "risk_fog": 2,
+     "risk_freeze_thaw": 3,
+     "risk_freezing_rain": 3,
+     "risk_hail": 1,
+     "risk_ice": 1,
+     "risk_rain": 2,
+     "risk_snow": 2,
+     "risk_supercell": 1,
+     "risk_thunderstorm": 2,
+     "risk_wind": 4
+    },
+    "multihazard_ge2": 65,
+    "overall_ge2": 196,
+    "overall_level_dist": {
+     "0": 110,
+     "2": 162,
+     "3": 25,
+     "4": 9
+    },
+    "r2_eq_max_rain_wind": 306,
+    "r2_mismatch_examples": [],
+    "r2_ne_max_rain_wind": 0,
+    "snow_possible_ge1": 0,
+    "snow_possible_without_fill": 0
+   },
+   "best_match|2": {
+    "active_ge1": {
+     "cold": 14,
+     "fog": 161,
+     "freeze_thaw": 7,
+     "freezing_rain": 3,
+     "hail": 13,
+     "ice": 2,
+     "rain": 11,
+     "snow": 10,
+     "snow_possible": 1,
+     "thunderstorm": 4,
+     "wind": 175
+    },
+    "active_ge2": {
+     "fog": 115,
+     "freeze_thaw": 1,
+     "snow": 3,
+     "thunderstorm": 4,
+     "wind": 92
+    },
+    "cases": 306,
+    "coherence_ge2_eq": 306,
+    "coherence_mismatch": 0,
+    "coherence_mismatch_examples": [],
+    "cold_l1": 14,
+    "components_count_dist": {
+     "0": 140,
+     "1": 119,
+     "2": 45,
+     "3": 2
+    },
+    "driver_id": {
+     "fog": 86,
+     "freeze_thaw": 1,
+     "risk": 72,
+     "snow": 3,
+     "thunderstorm": 4
+    },
+    "driver_label_top": {
+     "ghiaccio da disgelo moderato": 1,
+     "nebbia moderato": 86,
+     "neve forte": 1,
+     "neve moderato": 2,
+     "raffiche oltre 100 km/h": 24,
+     "raffiche oltre 60 km/h": 29,
+     "raffiche oltre 80 km/h": 19,
+     "temporale (ambiente favorevole)": 2,
+     "temporale moderato": 2
+    },
+    "driver_phenomenon": {
+     "fog": 86,
+     "freeze_thaw": 1,
+     "snow": 3,
+     "thunderstorm": 4,
+     "wind": 72
+    },
+    "fill_cases": 166,
+    "fog_l1": 46,
+    "hail_ge1": 13,
+    "hail_ge2": 0,
+    "hail_ge2_eq_overall": 0,
+    "hail_ge2_gt_overall": 0,
+    "hail_ge2_overall_lt2": 0,
+    "heat_l1": 0,
+    "info_only": {
+     "rain": 232
+    },
+    "info_only_rain": 232,
+    "info_only_thunderstorm": 0,
+    "l1_only_cases": 93,
+    "metric_ge1": {
+     "risk_cold": 14,
+     "risk_fog": 161,
+     "risk_freeze_thaw": 7,
+     "risk_freezing_rain": 3,
+     "risk_hail": 13,
+     "risk_ice": 2,
+     "risk_rain": 11,
+     "risk_snow": 10,
+     "risk_thunderstorm": 4,
+     "risk_wind": 175
+    },
+    "metric_ge2": {
+     "risk_fog": 115,
+     "risk_freeze_thaw": 1,
+     "risk_snow": 3,
+     "risk_thunderstorm": 4,
+     "risk_wind": 92
+    },
+    "metric_max": {
+     "risk_cold": 1,
+     "risk_fog": 2,
+     "risk_freeze_thaw": 2,
+     "risk_freezing_rain": 1,
+     "risk_hail": 1,
+     "risk_ice": 1,
+     "risk_rain": 1,
+     "risk_snow": 3,
+     "risk_thunderstorm": 2,
+     "risk_wind": 4
+    },
+    "multihazard_ge2": 47,
+    "overall_ge2": 166,
+    "overall_level_dist": {
+     "0": 140,
+     "2": 122,
+     "3": 20,
+     "4": 24
+    },
+    "r2_eq_max_rain_wind": 306,
+    "r2_mismatch_examples": [],
+    "r2_ne_max_rain_wind": 0,
+    "snow_possible_ge1": 1,
+    "snow_possible_without_fill": 1
+   },
+   "best_match|2|dev_on": {
+    "active_ge1": {
+     "cold": 14,
+     "fog": 161,
+     "freeze_thaw": 7,
+     "freezing_rain": 3,
+     "hail": 13,
+     "ice": 2,
+     "rain": 11,
+     "snow": 10,
+     "snow_possible": 1,
+     "supercell": 2,
+     "thunderstorm": 4,
+     "vorticosi": 2,
+     "wind": 175
+    },
+    "active_ge2": {
+     "fog": 115,
+     "freeze_thaw": 1,
+     "snow": 3,
+     "thunderstorm": 4,
+     "wind": 92
+    },
+    "cases": 306,
+    "coherence_ge2_eq": 306,
+    "coherence_mismatch": 0,
+    "coherence_mismatch_examples": [],
+    "cold_l1": 14,
+    "components_count_dist": {
+     "0": 140,
+     "1": 119,
+     "2": 45,
+     "3": 2
+    },
+    "driver_id": {
+     "fog": 86,
+     "freeze_thaw": 1,
+     "risk": 72,
+     "snow": 3,
+     "thunderstorm": 4
+    },
+    "driver_label_top": {
+     "ghiaccio da disgelo moderato": 1,
+     "nebbia moderato": 86,
+     "neve forte": 1,
+     "neve moderato": 2,
+     "raffiche oltre 100 km/h": 24,
+     "raffiche oltre 60 km/h": 29,
+     "raffiche oltre 80 km/h": 19,
+     "temporale (ambiente favorevole)": 2,
+     "temporale moderato": 2
+    },
+    "driver_phenomenon": {
+     "fog": 86,
+     "freeze_thaw": 1,
+     "snow": 3,
+     "thunderstorm": 4,
+     "wind": 72
+    },
+    "fill_cases": 166,
+    "fog_l1": 46,
+    "hail_ge1": 13,
+    "hail_ge2": 0,
+    "hail_ge2_eq_overall": 0,
+    "hail_ge2_gt_overall": 0,
+    "hail_ge2_overall_lt2": 0,
+    "heat_l1": 0,
+    "info_only": {
+     "rain": 232
+    },
+    "info_only_rain": 232,
+    "info_only_thunderstorm": 0,
+    "l1_only_cases": 93,
+    "metric_ge1": {
+     "risk_cold": 14,
+     "risk_fog": 161,
+     "risk_freeze_thaw": 7,
+     "risk_freezing_rain": 3,
+     "risk_hail": 13,
+     "risk_ice": 2,
+     "risk_rain": 11,
+     "risk_snow": 10,
+     "risk_supercell": 2,
+     "risk_thunderstorm": 4,
+     "risk_wind": 175
+    },
+    "metric_ge2": {
+     "risk_fog": 115,
+     "risk_freeze_thaw": 1,
+     "risk_snow": 3,
+     "risk_thunderstorm": 4,
+     "risk_wind": 92
+    },
+    "metric_max": {
+     "risk_cold": 1,
+     "risk_fog": 2,
+     "risk_freeze_thaw": 2,
+     "risk_freezing_rain": 1,
+     "risk_hail": 1,
+     "risk_ice": 1,
+     "risk_rain": 1,
+     "risk_snow": 3,
+     "risk_supercell": 1,
+     "risk_thunderstorm": 2,
+     "risk_wind": 4
+    },
+    "multihazard_ge2": 47,
+    "overall_ge2": 166,
+    "overall_level_dist": {
+     "0": 140,
+     "2": 122,
+     "3": 20,
+     "4": 24
+    },
+    "r2_eq_max_rain_wind": 306,
+    "r2_mismatch_examples": [],
+    "r2_ne_max_rain_wind": 0,
+    "snow_possible_ge1": 1,
+    "snow_possible_without_fill": 1
+   },
+   "ecmwf_ifs|0": {
+    "active_ge1": {
+     "cold": 8,
+     "fog": 186,
+     "freeze_thaw": 13,
+     "freezing_rain": 8,
+     "ice": 6,
+     "rain": 1,
+     "snow_possible": 9,
+     "wind": 37
+    },
+    "active_ge2": {
+     "cold": 2,
+     "fog": 150,
+     "freeze_thaw": 13,
+     "freezing_rain": 2,
+     "ice": 2,
+     "wind": 1
+    },
+    "cases": 306,
+    "coherence_ge2_eq": 306,
+    "coherence_mismatch": 0,
+    "coherence_mismatch_examples": [],
+    "cold_l1": 6,
+    "components_count_dist": {
+     "0": 145,
+     "1": 154,
+     "2": 5,
+     "3": 2
+    },
+    "driver_id": {
+     "cold": 2,
+     "fog": 145,
+     "freeze_thaw": 11,
+     "freezing_rain": 2,
+     "ice": 1
+    },
+    "driver_label_top": {
+     "gelicidio moderato": 2,
+     "gelo moderato": 2,
+     "ghiaccio da disgelo moderato": 11,
+     "ghiaccio moderato": 1,
+     "nebbia forte": 2,
+     "nebbia moderato": 143
+    },
+    "driver_phenomenon": {
+     "cold": 2,
+     "fog": 145,
+     "freeze_thaw": 11,
+     "freezing_rain": 2,
+     "ice": 1
+    },
+    "fill_cases": 161,
+    "fog_l1": 36,
+    "hail_ge1": 0,
+    "hail_ge2": 0,
+    "hail_ge2_eq_overall": 0,
+    "hail_ge2_gt_overall": 0,
+    "hail_ge2_overall_lt2": 0,
+    "heat_l1": 0,
+    "info_only": {
+     "rain": 209
+    },
+    "info_only_rain": 209,
+    "info_only_thunderstorm": 0,
+    "l1_only_cases": 46,
+    "metric_ge1": {
+     "risk_cold": 8,
+     "risk_fog": 186,
+     "risk_freeze_thaw": 13,
+     "risk_freezing_rain": 8,
+     "risk_ice": 6,
+     "risk_rain": 1,
+     "risk_wind": 37
+    },
+    "metric_ge2": {
+     "risk_cold": 2,
+     "risk_fog": 150,
+     "risk_freeze_thaw": 13,
+     "risk_freezing_rain": 2,
+     "risk_ice": 2,
+     "risk_wind": 1
+    },
+    "metric_max": {
+     "risk_cold": 2,
+     "risk_fog": 3,
+     "risk_freeze_thaw": 2,
+     "risk_freezing_rain": 2,
+     "risk_ice": 2,
+     "risk_rain": 1,
+     "risk_wind": 2
+    },
+    "multihazard_ge2": 7,
+    "overall_ge2": 161,
+    "overall_level_dist": {
+     "0": 145,
+     "2": 159,
+     "3": 2
+    },
+    "r2_eq_max_rain_wind": 306,
+    "r2_mismatch_examples": [],
+    "r2_ne_max_rain_wind": 0,
+    "snow_possible_ge1": 9,
+    "snow_possible_without_fill": 4
+   },
+   "ecmwf_ifs|0|dev_on": {
+    "active_ge1": {
+     "cold": 8,
+     "fog": 186,
+     "freeze_thaw": 13,
+     "freezing_rain": 8,
+     "ice": 6,
+     "rain": 1,
+     "snow_possible": 9,
+     "wind": 37
+    },
+    "active_ge2": {
+     "cold": 2,
+     "fog": 150,
+     "freeze_thaw": 13,
+     "freezing_rain": 2,
+     "ice": 2,
+     "wind": 1
+    },
+    "cases": 306,
+    "coherence_ge2_eq": 306,
+    "coherence_mismatch": 0,
+    "coherence_mismatch_examples": [],
+    "cold_l1": 6,
+    "components_count_dist": {
+     "0": 145,
+     "1": 154,
+     "2": 5,
+     "3": 2
+    },
+    "driver_id": {
+     "cold": 2,
+     "fog": 145,
+     "freeze_thaw": 11,
+     "freezing_rain": 2,
+     "ice": 1
+    },
+    "driver_label_top": {
+     "gelicidio moderato": 2,
+     "gelo moderato": 2,
+     "ghiaccio da disgelo moderato": 11,
+     "ghiaccio moderato": 1,
+     "nebbia forte": 2,
+     "nebbia moderato": 143
+    },
+    "driver_phenomenon": {
+     "cold": 2,
+     "fog": 145,
+     "freeze_thaw": 11,
+     "freezing_rain": 2,
+     "ice": 1
+    },
+    "fill_cases": 161,
+    "fog_l1": 36,
+    "hail_ge1": 0,
+    "hail_ge2": 0,
+    "hail_ge2_eq_overall": 0,
+    "hail_ge2_gt_overall": 0,
+    "hail_ge2_overall_lt2": 0,
+    "heat_l1": 0,
+    "info_only": {
+     "rain": 209
+    },
+    "info_only_rain": 209,
+    "info_only_thunderstorm": 0,
+    "l1_only_cases": 46,
+    "metric_ge1": {
+     "risk_cold": 8,
+     "risk_fog": 186,
+     "risk_freeze_thaw": 13,
+     "risk_freezing_rain": 8,
+     "risk_ice": 6,
+     "risk_rain": 1,
+     "risk_wind": 37
+    },
+    "metric_ge2": {
+     "risk_cold": 2,
+     "risk_fog": 150,
+     "risk_freeze_thaw": 13,
+     "risk_freezing_rain": 2,
+     "risk_ice": 2,
+     "risk_wind": 1
+    },
+    "metric_max": {
+     "risk_cold": 2,
+     "risk_fog": 3,
+     "risk_freeze_thaw": 2,
+     "risk_freezing_rain": 2,
+     "risk_ice": 2,
+     "risk_rain": 1,
+     "risk_wind": 2
+    },
+    "multihazard_ge2": 7,
+    "overall_ge2": 161,
+    "overall_level_dist": {
+     "0": 145,
+     "2": 159,
+     "3": 2
+    },
+    "r2_eq_max_rain_wind": 306,
+    "r2_mismatch_examples": [],
+    "r2_ne_max_rain_wind": 0,
+    "snow_possible_ge1": 9,
+    "snow_possible_without_fill": 4
+   },
+   "ecmwf_ifs|1": {
+    "active_ge1": {
+     "fog": 199,
+     "freeze_thaw": 11,
+     "freezing_rain": 11,
+     "ice": 1,
+     "rain": 17,
+     "snow": 14,
+     "snow_possible": 6,
+     "thunderstorm": 9,
+     "wind": 180
+    },
+    "active_ge2": {
+     "fog": 156,
+     "freeze_thaw": 8,
+     "freezing_rain": 5,
+     "ice": 1,
+     "rain": 1,
+     "thunderstorm": 9,
+     "wind": 54
+    },
+    "cases": 306,
+    "coherence_ge2_eq": 306,
+    "coherence_mismatch": 0,
+    "coherence_mismatch_examples": [],
+    "cold_l1": 0,
+    "components_count_dist": {
+     "0": 128,
+     "1": 132,
+     "2": 38,
+     "3": 7,
+     "4": 1
+    },
+    "driver_id": {
+     "fog": 134,
+     "freeze_thaw": 6,
+     "freezing_rain": 5,
+     "risk": 26,
+     "thunderstorm": 7
+    },
+    "driver_label_top": {
+     "gelicidio moderato": 5,
+     "ghiaccio da disgelo moderato": 6,
+     "nebbia moderato": 134,
+     "raffiche oltre 100 km/h": 1,
+     "raffiche oltre 60 km/h": 17,
+     "raffiche oltre 80 km/h": 8,
+     "temporale moderato": 7
+    },
+    "driver_phenomenon": {
+     "fog": 134,
+     "freeze_thaw": 6,
+     "freezing_rain": 5,
+     "thunderstorm": 7,
+     "wind": 26
+    },
+    "fill_cases": 178,
+    "fog_l1": 43,
+    "hail_ge1": 0,
+    "hail_ge2": 0,
+    "hail_ge2_eq_overall": 0,
+    "hail_ge2_gt_overall": 0,
+    "hail_ge2_overall_lt2": 0,
+    "heat_l1": 0,
+    "info_only": {
+     "rain": 240
+    },
+    "info_only_rain": 240,
+    "info_only_thunderstorm": 0,
+    "l1_only_cases": 92,
+    "metric_ge1": {
+     "risk_fog": 199,
+     "risk_freeze_thaw": 11,
+     "risk_freezing_rain": 11,
+     "risk_ice": 1,
+     "risk_rain": 17,
+     "risk_snow": 14,
+     "risk_thunderstorm": 9,
+     "risk_wind": 180
+    },
+    "metric_ge2": {
+     "risk_fog": 156,
+     "risk_freeze_thaw": 8,
+     "risk_freezing_rain": 5,
+     "risk_ice": 1,
+     "risk_rain": 1,
+     "risk_thunderstorm": 9,
+     "risk_wind": 54
+    },
+    "metric_max": {
+     "risk_fog": 2,
+     "risk_freeze_thaw": 2,
+     "risk_freezing_rain": 2,
+     "risk_ice": 2,
+     "risk_rain": 2,
+     "risk_snow": 1,
+     "risk_thunderstorm": 2,
+     "risk_wind": 4
+    },
+    "multihazard_ge2": 46,
+    "overall_ge2": 178,
+    "overall_level_dist": {
+     "0": 128,
+     "2": 169,
+     "3": 8,
+     "4": 1
+    },
+    "r2_eq_max_rain_wind": 306,
+    "r2_mismatch_examples": [],
+    "r2_ne_max_rain_wind": 0,
+    "snow_possible_ge1": 6,
+    "snow_possible_without_fill": 2
+   },
+   "ecmwf_ifs|1|dev_on": {
+    "active_ge1": {
+     "fog": 199,
+     "freeze_thaw": 11,
+     "freezing_rain": 11,
+     "ice": 1,
+     "rain": 17,
+     "snow": 14,
+     "snow_possible": 6,
+     "thunderstorm": 9,
+     "wind": 180
+    },
+    "active_ge2": {
+     "fog": 156,
+     "freeze_thaw": 8,
+     "freezing_rain": 5,
+     "ice": 1,
+     "rain": 1,
+     "thunderstorm": 9,
+     "wind": 54
+    },
+    "cases": 306,
+    "coherence_ge2_eq": 306,
+    "coherence_mismatch": 0,
+    "coherence_mismatch_examples": [],
+    "cold_l1": 0,
+    "components_count_dist": {
+     "0": 128,
+     "1": 132,
+     "2": 38,
+     "3": 7,
+     "4": 1
+    },
+    "driver_id": {
+     "fog": 134,
+     "freeze_thaw": 6,
+     "freezing_rain": 5,
+     "risk": 26,
+     "thunderstorm": 7
+    },
+    "driver_label_top": {
+     "gelicidio moderato": 5,
+     "ghiaccio da disgelo moderato": 6,
+     "nebbia moderato": 134,
+     "raffiche oltre 100 km/h": 1,
+     "raffiche oltre 60 km/h": 17,
+     "raffiche oltre 80 km/h": 8,
+     "temporale moderato": 7
+    },
+    "driver_phenomenon": {
+     "fog": 134,
+     "freeze_thaw": 6,
+     "freezing_rain": 5,
+     "thunderstorm": 7,
+     "wind": 26
+    },
+    "fill_cases": 178,
+    "fog_l1": 43,
+    "hail_ge1": 0,
+    "hail_ge2": 0,
+    "hail_ge2_eq_overall": 0,
+    "hail_ge2_gt_overall": 0,
+    "hail_ge2_overall_lt2": 0,
+    "heat_l1": 0,
+    "info_only": {
+     "rain": 240
+    },
+    "info_only_rain": 240,
+    "info_only_thunderstorm": 0,
+    "l1_only_cases": 92,
+    "metric_ge1": {
+     "risk_fog": 199,
+     "risk_freeze_thaw": 11,
+     "risk_freezing_rain": 11,
+     "risk_ice": 1,
+     "risk_rain": 17,
+     "risk_snow": 14,
+     "risk_thunderstorm": 9,
+     "risk_wind": 180
+    },
+    "metric_ge2": {
+     "risk_fog": 156,
+     "risk_freeze_thaw": 8,
+     "risk_freezing_rain": 5,
+     "risk_ice": 1,
+     "risk_rain": 1,
+     "risk_thunderstorm": 9,
+     "risk_wind": 54
+    },
+    "metric_max": {
+     "risk_fog": 2,
+     "risk_freeze_thaw": 2,
+     "risk_freezing_rain": 2,
+     "risk_ice": 2,
+     "risk_rain": 2,
+     "risk_snow": 1,
+     "risk_thunderstorm": 2,
+     "risk_wind": 4
+    },
+    "multihazard_ge2": 46,
+    "overall_ge2": 178,
+    "overall_level_dist": {
+     "0": 128,
+     "2": 169,
+     "3": 8,
+     "4": 1
+    },
+    "r2_eq_max_rain_wind": 306,
+    "r2_mismatch_examples": [],
+    "r2_ne_max_rain_wind": 0,
+    "snow_possible_ge1": 6,
+    "snow_possible_without_fill": 2
+   },
+   "ecmwf_ifs|2": {
+    "active_ge1": {
+     "fog": 161,
+     "freeze_thaw": 14,
+     "freezing_rain": 8,
+     "ice": 4,
+     "rain": 8,
+     "snow": 15,
+     "snow_possible": 6,
+     "thunderstorm": 1,
+     "wind": 166
+    },
+    "active_ge2": {
+     "fog": 115,
+     "freeze_thaw": 9,
+     "freezing_rain": 2,
+     "ice": 1,
+     "snow": 2,
+     "thunderstorm": 1,
+     "wind": 58
+    },
+    "cases": 306,
+    "coherence_ge2_eq": 306,
+    "coherence_mismatch": 0,
+    "coherence_mismatch_examples": [],
+    "cold_l1": 0,
+    "components_count_dist": {
+     "0": 158,
+     "1": 113,
+     "2": 30,
+     "3": 5
+    },
+    "driver_id": {
+     "fog": 91,
+     "freeze_thaw": 7,
+     "freezing_rain": 2,
+     "risk": 45,
+     "snow": 2,
+     "thunderstorm": 1
+    },
+    "driver_label_top": {
+     "gelicidio moderato": 2,
+     "ghiaccio da disgelo moderato": 7,
+     "nebbia moderato": 91,
+     "neve moderato": 2,
+     "raffiche oltre 100 km/h": 14,
+     "raffiche oltre 60 km/h": 18,
+     "raffiche oltre 80 km/h": 13,
+     "temporale moderato": 1
+    },
+    "driver_phenomenon": {
+     "fog": 91,
+     "freeze_thaw": 7,
+     "freezing_rain": 2,
+     "snow": 2,
+     "thunderstorm": 1,
+     "wind": 45
+    },
+    "fill_cases": 148,
+    "fog_l1": 46,
+    "hail_ge1": 0,
+    "hail_ge2": 0,
+    "hail_ge2_eq_overall": 0,
+    "hail_ge2_gt_overall": 0,
+    "hail_ge2_overall_lt2": 0,
+    "heat_l1": 0,
+    "info_only": {
+     "rain": 280
+    },
+    "info_only_rain": 280,
+    "info_only_thunderstorm": 0,
+    "l1_only_cases": 100,
+    "metric_ge1": {
+     "risk_fog": 161,
+     "risk_freeze_thaw": 14,
+     "risk_freezing_rain": 8,
+     "risk_ice": 4,
+     "risk_rain": 8,
+     "risk_snow": 15,
+     "risk_thunderstorm": 1,
+     "risk_wind": 166
+    },
+    "metric_ge2": {
+     "risk_fog": 115,
+     "risk_freeze_thaw": 9,
+     "risk_freezing_rain": 2,
+     "risk_ice": 1,
+     "risk_snow": 2,
+     "risk_thunderstorm": 1,
+     "risk_wind": 58
+    },
+    "metric_max": {
+     "risk_fog": 2,
+     "risk_freeze_thaw": 2,
+     "risk_freezing_rain": 2,
+     "risk_ice": 2,
+     "risk_rain": 1,
+     "risk_snow": 2,
+     "risk_thunderstorm": 2,
+     "risk_wind": 4
+    },
+    "multihazard_ge2": 35,
+    "overall_ge2": 148,
+    "overall_level_dist": {
+     "0": 158,
+     "2": 121,
+     "3": 13,
+     "4": 14
+    },
+    "r2_eq_max_rain_wind": 306,
+    "r2_mismatch_examples": [],
+    "r2_ne_max_rain_wind": 0,
+    "snow_possible_ge1": 6,
+    "snow_possible_without_fill": 0
+   },
+   "ecmwf_ifs|2|dev_on": {
+    "active_ge1": {
+     "fog": 161,
+     "freeze_thaw": 14,
+     "freezing_rain": 8,
+     "ice": 4,
+     "rain": 8,
+     "snow": 15,
+     "snow_possible": 6,
+     "thunderstorm": 1,
+     "wind": 166
+    },
+    "active_ge2": {
+     "fog": 115,
+     "freeze_thaw": 9,
+     "freezing_rain": 2,
+     "ice": 1,
+     "snow": 2,
+     "thunderstorm": 1,
+     "wind": 58
+    },
+    "cases": 306,
+    "coherence_ge2_eq": 306,
+    "coherence_mismatch": 0,
+    "coherence_mismatch_examples": [],
+    "cold_l1": 0,
+    "components_count_dist": {
+     "0": 158,
+     "1": 113,
+     "2": 30,
+     "3": 5
+    },
+    "driver_id": {
+     "fog": 91,
+     "freeze_thaw": 7,
+     "freezing_rain": 2,
+     "risk": 45,
+     "snow": 2,
+     "thunderstorm": 1
+    },
+    "driver_label_top": {
+     "gelicidio moderato": 2,
+     "ghiaccio da disgelo moderato": 7,
+     "nebbia moderato": 91,
+     "neve moderato": 2,
+     "raffiche oltre 100 km/h": 14,
+     "raffiche oltre 60 km/h": 18,
+     "raffiche oltre 80 km/h": 13,
+     "temporale moderato": 1
+    },
+    "driver_phenomenon": {
+     "fog": 91,
+     "freeze_thaw": 7,
+     "freezing_rain": 2,
+     "snow": 2,
+     "thunderstorm": 1,
+     "wind": 45
+    },
+    "fill_cases": 148,
+    "fog_l1": 46,
+    "hail_ge1": 0,
+    "hail_ge2": 0,
+    "hail_ge2_eq_overall": 0,
+    "hail_ge2_gt_overall": 0,
+    "hail_ge2_overall_lt2": 0,
+    "heat_l1": 0,
+    "info_only": {
+     "rain": 280
+    },
+    "info_only_rain": 280,
+    "info_only_thunderstorm": 0,
+    "l1_only_cases": 100,
+    "metric_ge1": {
+     "risk_fog": 161,
+     "risk_freeze_thaw": 14,
+     "risk_freezing_rain": 8,
+     "risk_ice": 4,
+     "risk_rain": 8,
+     "risk_snow": 15,
+     "risk_thunderstorm": 1,
+     "risk_wind": 166
+    },
+    "metric_ge2": {
+     "risk_fog": 115,
+     "risk_freeze_thaw": 9,
+     "risk_freezing_rain": 2,
+     "risk_ice": 1,
+     "risk_snow": 2,
+     "risk_thunderstorm": 1,
+     "risk_wind": 58
+    },
+    "metric_max": {
+     "risk_fog": 2,
+     "risk_freeze_thaw": 2,
+     "risk_freezing_rain": 2,
+     "risk_ice": 2,
+     "risk_rain": 1,
+     "risk_snow": 2,
+     "risk_thunderstorm": 2,
+     "risk_wind": 4
+    },
+    "multihazard_ge2": 35,
+    "overall_ge2": 148,
+    "overall_level_dist": {
+     "0": 158,
+     "2": 121,
+     "3": 13,
+     "4": 14
+    },
+    "r2_eq_max_rain_wind": 306,
+    "r2_mismatch_examples": [],
+    "r2_ne_max_rain_wind": 0,
+    "snow_possible_ge1": 6,
+    "snow_possible_without_fill": 0
+   }
+  },
+  "provinces": {
+   "cases": 642,
+   "driver_diff_vs_selected": 180,
+   "driver_id": {
+    "fog": 320,
+    "freeze_thaw": 21,
+    "freezing_rain": 13,
+    "risk": 116,
+    "snow": 3,
+    "thunderstorm": 5
+   },
+   "driver_phenomenon": {
+    "fog": 320,
+    "freeze_thaw": 21,
+    "freezing_rain": 13,
+    "snow": 3,
+    "thunderstorm": 5,
+    "wind": 116
+   },
+   "dual_cases": 321,
+   "dual_driver_phenomenon": {
+    "fog": 139,
+    "freeze_thaw": 12,
+    "freezing_rain": 10,
+    "snow": 2,
+    "thunderstorm": 5,
+    "wind": 78
+   },
+   "dual_eq_max_single": 321,
+   "dual_eq_selected": 227,
+   "dual_gt_selected": 94,
+   "dual_level_dist": {
+    "0": 75,
+    "2": 182,
+    "3": 36,
+    "4": 28
+   },
+   "dual_lt_selected": 0,
+   "dual_ne_max_single": 0,
+   "eq_selected_point": 462,
+   "gt_selected_point": 180,
+   "hail_ge1": 26,
+   "hail_ge2": 0,
+   "level_dist": {
+    "0": 164,
+    "2": 390,
+    "3": 48,
+    "4": 40
+   },
+   "lt_selected_point": 0,
+   "multi_ge2": 162,
+   "points_per_province_dist": {
+    "1": 16,
+    "2": 33,
+    "3": 29,
+    "4": 15,
+    "5": 8,
+    "6": 5,
+    "7": 1
+   },
+   "snow_ge2": 7
+  },
+  "totals": {
+   "active_ge1": {
+    "cold": 27,
+    "fog": 1092,
+    "freeze_thaw": 55,
+    "freezing_rain": 40,
+    "hail": 34,
+    "ice": 17,
+    "rain": 71,
+    "snow": 57,
+    "snow_possible": 28,
+    "thunderstorm": 15,
+    "wind": 777
+   },
+   "active_ge2": {
+    "cold": 4,
+    "fog": 842,
+    "freeze_thaw": 40,
+    "freezing_rain": 15,
+    "ice": 4,
+    "rain": 4,
+    "snow": 9,
+    "thunderstorm": 15,
+    "wind": 309
+   },
+   "cases": 1836,
+   "coherence_ge2_eq": 1836,
+   "coherence_mismatch": 0,
+   "coherence_mismatch_examples": [],
+   "cold_l1": 23,
+   "components_count_dist": {
+    "0": 829,
+    "1": 798,
+    "2": 189,
+    "3": 17,
+    "4": 3
+   },
+   "driver_id": {
+    "cold": 3,
+    "fog": 726,
+    "freeze_thaw": 34,
+    "freezing_rain": 14,
+    "ice": 1,
+    "risk": 210,
+    "snow": 6,
+    "thunderstorm": 13
+   },
+   "driver_label_top": {
+    "gelicidio forte": 1,
+    "gelicidio moderato": 13,
+    "gelo moderato": 3,
+    "ghiaccio da disgelo forte": 1,
+    "ghiaccio da disgelo moderato": 33,
+    "ghiaccio moderato": 1,
+    "nebbia forte": 4,
+    "nebbia moderato": 722,
+    "neve forte": 1,
+    "neve moderato": 5,
+    "raffiche oltre 100 km/h": 49,
+    "raffiche oltre 60 km/h": 95,
+    "raffiche oltre 80 km/h": 66,
+    "temporale (ambiente favorevole)": 2,
+    "temporale moderato": 11
+   },
+   "driver_phenomenon": {
+    "cold": 3,
+    "fog": 726,
+    "freeze_thaw": 34,
+    "freezing_rain": 14,
+    "ice": 1,
+    "snow": 6,
+    "thunderstorm": 13,
+    "wind": 210
+   },
+   "fill_cases": 1007,
+   "fog_l1": 250,
+   "hail_ge1": 34,
+   "hail_ge2": 0,
+   "hail_ge2_eq_overall": 0,
+   "hail_ge2_gt_overall": 0,
+   "hail_ge2_overall_lt2": 0,
+   "heat_l1": 0,
+   "info_only": {
+    "rain": 1320
+   },
+   "info_only_rain": 1320,
+   "info_only_thunderstorm": 0,
+   "l1_only_cases": 453,
+   "metric_ge1": {
+    "risk_cold": 27,
+    "risk_fog": 1092,
+    "risk_freeze_thaw": 55,
+    "risk_freezing_rain": 40,
+    "risk_hail": 34,
+    "risk_ice": 17,
+    "risk_rain": 71,
+    "risk_snow": 57,
+    "risk_thunderstorm": 15,
+    "risk_wind": 777
+   },
+   "metric_ge2": {
+    "risk_cold": 4,
+    "risk_fog": 842,
+    "risk_freeze_thaw": 40,
+    "risk_freezing_rain": 15,
+    "risk_ice": 4,
+    "risk_rain": 4,
+    "risk_snow": 9,
+    "risk_thunderstorm": 15,
+    "risk_wind": 309
+   },
+   "metric_max": {
+    "risk_cold": 2,
+    "risk_fog": 3,
+    "risk_freeze_thaw": 3,
+    "risk_freezing_rain": 3,
+    "risk_hail": 1,
+    "risk_ice": 2,
+    "risk_rain": 2,
+    "risk_snow": 3,
+    "risk_thunderstorm": 2,
+    "risk_wind": 4
+   },
+   "multihazard_ge2": 209,
+   "overall_ge2": 1007,
+   "overall_level_dist": {
+    "0": 829,
+    "2": 885,
+    "3": 73,
+    "4": 49
+   },
+   "r2_eq_max_rain_wind": 1836,
+   "r2_mismatch_examples": [],
+   "r2_ne_max_rain_wind": 0,
+   "snow_possible_ge1": 28,
+   "snow_possible_without_fill": 9
+  },
+  "totals_dev_on": {
+   "active_ge1": {
+    "cold": 27,
+    "fog": 1092,
+    "freeze_thaw": 55,
+    "freezing_rain": 40,
+    "hail": 34,
+    "ice": 17,
+    "rain": 71,
+    "snow": 57,
+    "snow_possible": 28,
+    "supercell": 17,
+    "thunderstorm": 15,
+    "vorticosi": 15,
+    "wind": 777
+   },
+   "active_ge2": {
+    "cold": 4,
+    "fog": 842,
+    "freeze_thaw": 40,
+    "freezing_rain": 15,
+    "ice": 4,
+    "rain": 4,
+    "snow": 9,
+    "thunderstorm": 15,
+    "wind": 309
+   },
+   "cases": 1836,
+   "coherence_ge2_eq": 1836,
+   "coherence_mismatch": 0,
+   "coherence_mismatch_examples": [],
+   "cold_l1": 23,
+   "components_count_dist": {
+    "0": 829,
+    "1": 798,
+    "2": 189,
+    "3": 17,
+    "4": 3
+   },
+   "driver_id": {
+    "cold": 3,
+    "fog": 726,
+    "freeze_thaw": 34,
+    "freezing_rain": 14,
+    "ice": 1,
+    "risk": 210,
+    "snow": 6,
+    "thunderstorm": 13
+   },
+   "driver_label_top": {
+    "gelicidio forte": 1,
+    "gelicidio moderato": 13,
+    "gelo moderato": 3,
+    "ghiaccio da disgelo forte": 1,
+    "ghiaccio da disgelo moderato": 33,
+    "ghiaccio moderato": 1,
+    "nebbia forte": 4,
+    "nebbia moderato": 722,
+    "neve forte": 1,
+    "neve moderato": 5,
+    "raffiche oltre 100 km/h": 49,
+    "raffiche oltre 60 km/h": 95,
+    "raffiche oltre 80 km/h": 66,
+    "temporale (ambiente favorevole)": 2,
+    "temporale moderato": 11
+   },
+   "driver_phenomenon": {
+    "cold": 3,
+    "fog": 726,
+    "freeze_thaw": 34,
+    "freezing_rain": 14,
+    "ice": 1,
+    "snow": 6,
+    "thunderstorm": 13,
+    "wind": 210
+   },
+   "fill_cases": 1007,
+   "fog_l1": 250,
+   "hail_ge1": 34,
+   "hail_ge2": 0,
+   "hail_ge2_eq_overall": 0,
+   "hail_ge2_gt_overall": 0,
+   "hail_ge2_overall_lt2": 0,
+   "heat_l1": 0,
+   "info_only": {
+    "rain": 1320
+   },
+   "info_only_rain": 1320,
+   "info_only_thunderstorm": 0,
+   "l1_only_cases": 453,
+   "metric_ge1": {
+    "risk_cold": 27,
+    "risk_fog": 1092,
+    "risk_freeze_thaw": 55,
+    "risk_freezing_rain": 40,
+    "risk_hail": 34,
+    "risk_ice": 17,
+    "risk_rain": 71,
+    "risk_snow": 57,
+    "risk_supercell": 17,
+    "risk_thunderstorm": 15,
+    "risk_wind": 777
+   },
+   "metric_ge2": {
+    "risk_cold": 4,
+    "risk_fog": 842,
+    "risk_freeze_thaw": 40,
+    "risk_freezing_rain": 15,
+    "risk_ice": 4,
+    "risk_rain": 4,
+    "risk_snow": 9,
+    "risk_thunderstorm": 15,
+    "risk_wind": 309
+   },
+   "metric_max": {
+    "risk_cold": 2,
+    "risk_fog": 3,
+    "risk_freeze_thaw": 3,
+    "risk_freezing_rain": 3,
+    "risk_hail": 1,
+    "risk_ice": 2,
+    "risk_rain": 2,
+    "risk_snow": 3,
+    "risk_supercell": 1,
+    "risk_thunderstorm": 2,
+    "risk_wind": 4
+   },
+   "multihazard_ge2": 209,
+   "overall_ge2": 1007,
+   "overall_level_dist": {
+    "0": 829,
+    "2": 885,
+    "3": 73,
+    "4": 49
+   },
+   "r2_eq_max_rain_wind": 1836,
+   "r2_mismatch_examples": [],
+   "r2_ne_max_rain_wind": 0,
+   "snow_possible_ge1": 28,
+   "snow_possible_without_fill": 9
+  }
+ },
+ "live_meta": {
+  "day0": "2026-12-30",
+  "days": [
+   "2026-12-30",
+   "2026-12-31",
+   "2027-01-01"
+  ],
+  "extraction_missing": [],
+  "generated_at": "2026-12-30T00:25:38.321364+00:00",
+  "hours": "vista giornaliera (currentHour=all), 3 giorni, 2 modelli, Sviluppo OFF (dev_on misurato a parte)",
+  "html": "mri-light-1.3.2.27.html",
+  "models": [
+   "best_match",
+   "ecmwf_ifs"
+  ],
+  "points": 306,
+  "provinces": 107,
+  "provinces_generated_at": "2026-12-30T00:25:38.321364+00:00"
+ },
+ "probes": [
+  {
+   "active": {
+    "rain": 1
+   },
+   "comps": [],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 1,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "rain_24h_21_L1",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {
+    "rain": 2
+   },
+   "comps": [
+    {
+     "id": "risk",
+     "label": "pioggia oltre 50 mm/24h",
+     "level": 2
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 2,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "rain_24h_51_L2",
+   "summary": {
+    "componentIds": [
+     "risk"
+    ],
+    "driverId": "risk",
+    "driverLabel": "pioggia oltre 50 mm/24h",
+    "driverPhenomenon": "rain",
+    "level": 2
+   }
+  },
+  {
+   "active": {
+    "rain": 3
+   },
+   "comps": [
+    {
+     "id": "risk",
+     "label": "pioggia oltre 90 mm/24h",
+     "level": 3
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 3,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "rain_24h_91_L3",
+   "summary": {
+    "componentIds": [
+     "risk"
+    ],
+    "driverId": "risk",
+    "driverLabel": "pioggia oltre 90 mm/24h",
+    "driverPhenomenon": "rain",
+    "level": 3
+   }
+  },
+  {
+   "active": {
+    "rain": 4
+   },
+   "comps": [
+    {
+     "id": "risk",
+     "label": "pioggia oltre 130 mm/24h",
+     "level": 4
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 4,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "rain_24h_131_L4",
+   "summary": {
+    "componentIds": [
+     "risk"
+    ],
+    "driverId": "risk",
+    "driverLabel": "pioggia oltre 130 mm/24h",
+    "driverPhenomenon": "rain",
+    "level": 4
+   }
+  },
+  {
+   "active": {
+    "rain": 2
+   },
+   "comps": [
+    {
+     "id": "risk",
+     "label": "pioggia oltre 45 mm/12h",
+     "level": 2
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 2,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "rain_12h_46_L2",
+   "summary": {
+    "componentIds": [
+     "risk"
+    ],
+    "driverId": "risk",
+    "driverLabel": "pioggia oltre 45 mm/12h",
+    "driverPhenomenon": "rain",
+    "level": 2
+   }
+  },
+  {
+   "active": {
+    "wind": 1
+   },
+   "comps": [],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 1
+   },
+   "name": "wind_gust_45_L1",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {
+    "wind": 2
+   },
+   "comps": [
+    {
+     "id": "risk",
+     "label": "raffiche oltre 60 km/h",
+     "level": 2
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 2
+   },
+   "name": "wind_gust_65_L2",
+   "summary": {
+    "componentIds": [
+     "risk"
+    ],
+    "driverId": "risk",
+    "driverLabel": "raffiche oltre 60 km/h",
+    "driverPhenomenon": "wind",
+    "level": 2
+   }
+  },
+  {
+   "active": {
+    "wind": 3
+   },
+   "comps": [
+    {
+     "id": "risk",
+     "label": "raffiche oltre 80 km/h",
+     "level": 3
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 3
+   },
+   "name": "wind_gust_85_L3",
+   "summary": {
+    "componentIds": [
+     "risk"
+    ],
+    "driverId": "risk",
+    "driverLabel": "raffiche oltre 80 km/h",
+    "driverPhenomenon": "wind",
+    "level": 3
+   }
+  },
+  {
+   "active": {
+    "wind": 4
+   },
+   "comps": [
+    {
+     "id": "risk",
+     "label": "raffiche oltre 100 km/h",
+     "level": 4
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 4
+   },
+   "name": "wind_gust_105_L4",
+   "summary": {
+    "componentIds": [
+     "risk"
+    ],
+    "driverId": "risk",
+    "driverLabel": "raffiche oltre 100 km/h",
+    "driverPhenomenon": "wind",
+    "level": 4
+   }
+  },
+  {
+   "active": {},
+   "comps": [],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "wind_mean_only_90",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {
+    "fog": 1
+   },
+   "comps": [],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 1,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "fog_vis_900_L1",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {
+    "fog": 2
+   },
+   "comps": [
+    {
+     "id": "fog",
+     "label": "nebbia moderato",
+     "level": 2
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 2,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "fog_vis_400_L2",
+   "summary": {
+    "componentIds": [
+     "fog"
+    ],
+    "driverId": "fog",
+    "driverLabel": "nebbia moderato",
+    "driverPhenomenon": "fog",
+    "level": 2
+   }
+  },
+  {
+   "active": {
+    "fog": 3
+   },
+   "comps": [
+    {
+     "id": "fog",
+     "label": "nebbia forte",
+     "level": 3
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 3,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "fog_vis_30_L3",
+   "summary": {
+    "componentIds": [
+     "fog"
+    ],
+    "driverId": "fog",
+    "driverLabel": "nebbia forte",
+    "driverPhenomenon": "fog",
+    "level": 3
+   }
+  },
+  {
+   "active": {
+    "fog": 4
+   },
+   "comps": [
+    {
+     "id": "fog",
+     "label": "nebbia estremo",
+     "level": 4
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 4,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "fog_vis_10_L4",
+   "summary": {
+    "componentIds": [
+     "fog"
+    ],
+    "driverId": "fog",
+    "driverLabel": "nebbia estremo",
+    "driverPhenomenon": "fog",
+    "level": 4
+   }
+  },
+  {
+   "active": {
+    "heat": 1
+   },
+   "comps": [],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 1,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "heat_36_L1",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {
+    "heat": 2
+   },
+   "comps": [
+    {
+     "id": "heat",
+     "label": "caldo moderato",
+     "level": 2
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 2,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "heat_38_5_L2",
+   "summary": {
+    "componentIds": [
+     "heat"
+    ],
+    "driverId": "heat",
+    "driverLabel": "caldo moderato",
+    "driverPhenomenon": "heat",
+    "level": 2
+   }
+  },
+  {
+   "active": {
+    "heat": 3
+   },
+   "comps": [
+    {
+     "id": "heat",
+     "label": "caldo forte",
+     "level": 3
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 3,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "heat_39_5_L3",
+   "summary": {
+    "componentIds": [
+     "heat"
+    ],
+    "driverId": "heat",
+    "driverLabel": "caldo forte",
+    "driverPhenomenon": "heat",
+    "level": 3
+   }
+  },
+  {
+   "active": {
+    "heat": 4
+   },
+   "comps": [
+    {
+     "id": "heat",
+     "label": "caldo estremo",
+     "level": 4
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 4,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "heat_41_L4",
+   "summary": {
+    "componentIds": [
+     "heat"
+    ],
+    "driverId": "heat",
+    "driverLabel": "caldo estremo",
+    "driverPhenomenon": "heat",
+    "level": 4
+   }
+  },
+  {
+   "active": {},
+   "comps": [],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "cold_m1_L1_low",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {},
+   "comps": [],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "cold_m9_L2_low",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {},
+   "comps": [],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "cold_m13_L3_low",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {},
+   "comps": [],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "cold_m21_L4_low",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {
+    "thunderstorm": 2
+   },
+   "comps": [
+    {
+     "id": "thunderstorm",
+     "label": "temporale moderato",
+     "level": 2
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 2,
+    "risk_wind": 0
+   },
+   "name": "thunder_code95_L2",
+   "summary": {
+    "componentIds": [
+     "thunderstorm"
+    ],
+    "driverId": "thunderstorm",
+    "driverLabel": "temporale moderato",
+    "driverPhenomenon": "thunderstorm",
+    "level": 2
+   }
+  },
+  {
+   "active": {
+    "thunderstorm": 3
+   },
+   "comps": [
+    {
+     "id": "thunderstorm",
+     "label": "temporale (ambiente favorevole)",
+     "level": 3
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 3,
+    "risk_wind": 0
+   },
+   "name": "thunder_org_wms850_L3",
+   "summary": {
+    "componentIds": [
+     "thunderstorm"
+    ],
+    "driverId": "thunderstorm",
+    "driverLabel": "temporale (ambiente favorevole)",
+    "driverPhenomenon": "thunderstorm",
+    "level": 3
+   }
+  },
+  {
+   "active": {
+    "thunderstorm": 3
+   },
+   "comps": [
+    {
+     "id": "thunderstorm",
+     "label": "temporale (possibile temporale intenso)",
+     "level": 3
+    }
+   ],
+   "dev": false,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 3,
+    "risk_wind": 0
+   },
+   "name": "thunder_meso_no_dev",
+   "summary": {
+    "componentIds": [
+     "thunderstorm"
+    ],
+    "driverId": "thunderstorm",
+    "driverLabel": "temporale (possibile temporale intenso)",
+    "driverPhenomenon": "thunderstorm",
+    "level": 3
+   }
+  },
+  {
+   "active": {
+    "supercell": 5,
+    "thunderstorm": 4
+   },
+   "comps": [
+    {
+     "id": "supercell",
+     "label": "Mesociclone (SCP >= 1, shear >= 20 m/s, SRH >= 100 m2/s2) - ambiente favorevole NWP",
+     "level": 5
+    },
+    {
+     "id": "thunderstorm",
+     "label": "temporale (possibile mesociclone)",
+     "level": 4
+    }
+   ],
+   "dev": true,
+   "info": {},
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 5,
+    "risk_thunderstorm": 4,
+    "risk_wind": 0
+   },
+   "name": "thunder_meso_dev_on",
+   "summary": {
+    "componentIds": [
+     "supercell",
+     "thunderstorm"
+    ],
+    "driverId": "supercell",
+    "driverLabel": "Mesociclone (SCP >= 1, shear >= 20 m/s, SRH >= 100 m2/s2) - ambiente favorevole NWP",
+    "driverPhenomenon": "supercell",
+    "level": 5
+   }
+  },
+  {
+   "active": {
+    "hail": 2
+   },
+   "comps": [],
+   "dev": false,
+   "info": {
+    "rain": 1
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 2,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "hail_L2_mediumlarge",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {
+    "hail": 4
+   },
+   "comps": [],
+   "dev": false,
+   "info": {
+    "rain": 1
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 4,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "hail_L4_verylarge",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  }
+ ],
+ "risk_skill": {
+  "app_version_current": "1.3.2.27",
+  "available": true,
+  "coverage_rows": {
+   "cold": {
+    "no_observation": 963,
+    "reasons": {
+     "no_station_in_province": 963
+    },
+    "rows": 963,
+    "with_observation": 0
+   },
+   "hail": {
+    "no_observation": 963,
+    "reasons": {
+     "forecast_null:component_not_replicated_phaseB": 963
+    },
+    "rows": 963,
+    "with_observation": 0
+   },
+   "heat": {
+    "no_observation": 963,
+    "reasons": {
+     "no_station_in_province": 963
+    },
+    "rows": 963,
+    "with_observation": 0
+   },
+   "rain": {
+    "no_observation": 963,
+    "reasons": {
+     "no_station_in_province": 963
+    },
+    "rows": 963,
+    "with_observation": 0
+   },
+   "snow": {
+    "no_observation": 963,
+    "reasons": {
+     "no_station_in_province": 963
+    },
+    "rows": 963,
+    "with_observation": 0
+   },
+   "thunderstorm": {
+    "no_observation": 0,
+    "reasons": {},
+    "rows": 963,
+    "with_observation": 963
+   },
+   "wind": {
+    "no_observation": 963,
+    "reasons": {
+     "no_station_in_province": 963
+    },
+    "rows": 963,
+    "with_observation": 0
+   }
+  },
+  "engine_version": "1.3.2.7",
+  "engine_version_matches_app": false,
+  "generated_at": "2026-12-29T15:16:11Z",
+  "hazards": {
+   "cold": {
+    "false_alarms": 0,
+    "feasible": false,
+    "hits": 0,
+    "misses": 0,
+    "n": 0,
+    "no_observation": 963,
+    "null_reason": "positive_labeled=0<60; negative_labeled=0<60"
+   },
+   "hail": {
+    "false_alarms": 0,
+    "feasible": false,
+    "hits": 0,
+    "misses": 0,
+    "n": 0,
+    "no_observation": 963,
+    "null_reason": "positive_labeled=0<60; negative_labeled=0<60"
+   },
+   "heat": {
+    "false_alarms": 0,
+    "feasible": false,
+    "hits": 0,
+    "misses": 0,
+    "n": 0,
+    "no_observation": 963,
+    "null_reason": "positive_labeled=0<60; negative_labeled=0<60"
+   },
+   "rain": {
+    "false_alarms": 0,
+    "feasible": false,
+    "hits": 0,
+    "misses": 0,
+    "n": 0,
+    "no_observation": 963,
+    "null_reason": "positive_labeled=0<60; negative_labeled=0<60"
+   },
+   "snow": {
+    "false_alarms": 0,
+    "feasible": false,
+    "hits": 0,
+    "misses": 0,
+    "n": 0,
+    "no_observation": 963,
+    "null_reason": "positive_labeled=0<60; negative_labeled=0<60"
+   },
+   "thunderstorm": {
+    "false_alarms": 5,
+    "feasible": false,
+    "hits": 1,
+    "misses": 21,
+    "n": 963,
+    "no_observation": 0,
+    "null_reason": "positive_labeled=22<60"
+   },
+   "wind": {
+    "false_alarms": 0,
+    "feasible": false,
+    "hits": 0,
+    "misses": 0,
+    "n": 0,
+    "no_observation": 963,
+    "null_reason": "positive_labeled=0<60; negative_labeled=0<60"
+   }
+  },
+  "hazards_count": 7,
+  "min_cases": 60,
+  "schema": "risk-skill/1",
+  "window": {
+   "band": "ALL",
+   "days": 9,
+   "from": "2026-12-20",
+   "to": "2026-12-28"
+  }
+ },
+ "schema": "meteorisk.risk_methodology/1",
+ "sources": {
+  "html": {
+   "bytes": 5403226,
+   "lines": 57025,
+   "path": "mri-light-1.3.2.27.html",
+   "sha256": "556d496deb4f8b065701e53d305404d7c28cb0b5be97c3e84f613b4f212c490f"
+  },
+  "points": {
+   "bytes": 11873880,
+   "path": "data/latest/meteorisk-points.json",
+   "sha256": "2398b0e50b2488ac89033a945be2151d8ac89fe5a1fa34b5ac129a62226ed500"
+  },
+  "provinces": {
+   "bytes": 124601,
+   "path": "data/latest/meteorisk-provinces.json",
+   "sha256": "911d7accd52dcfebfd602f425143c1e19bc46fd9725ed4eef4ef9eac837e89f9"
+  }
+ },
+ "static": {
+  "code_checks": {
+   "R2_COVERED_RISK_IDS_rain_wind": true,
+   "RISK_HAZARD_METRICS_unique": true,
+   "RISK_THRESHOLDS_unique": true,
+   "computeZoneRiskSummary_returns_components": true,
+   "computeZoneRiskSummary_returns_driverId": true,
+   "computeZoneRiskSummary_returns_driverLabel": true,
+   "computeZoneRiskSummary_sorts_components": true,
+   "hail_excluded_comment": true,
+   "riskDriverLine_altri_rischi": true,
+   "riskDriverLine_colore_dovuto_a": true,
+   "riskDriverLine_effetti_combinati_nota": true,
+   "riskFilterRisksForHazardMetric_present": true,
+   "riskHazardLevel_filters_ids": true,
+   "riskHazardLevel_uses_computeRisksForDualAgg": true,
+   "risk_hail_label_plain_off": true,
+   "risk_plain_names_hail": true,
+   "snow_possible_badge_only_comment": true,
+   "wind_comment_badge_uses_gusts": true,
+   "zoneRiskComponents_excludes_R2_covered": true,
+   "zoneRiskComponents_excludes_hail": true,
+   "zoneRiskComponents_excludes_info": true,
+   "zoneRiskComponents_excludes_snow_possible": true,
+   "zoneRiskComponents_excludes_supercell_off": true,
+   "zoneRiskComponents_excludes_vorticosi": true,
+   "zoneRiskComponents_fill_min_level": true,
+   "zoneRiskComponents_uses_r2Level_or_riskLevelR2": true
+  },
+  "code_checks_all_true": true,
+  "hazard_label_checks": [
+   {
+    "hazard_label": "Gelo (temperature minime)",
+    "ids": [
+     "cold",
+     "extreme_cold"
+    ],
+    "match": true,
+    "metric": "risk_cold",
+    "option_label": "Gelo (temperature minime)"
+   },
+   {
+    "hazard_label": "Nebbia (visibilità)",
+    "ids": [
+     "fog"
+    ],
+    "match": true,
+    "metric": "risk_fog",
+    "option_label": "Nebbia (visibilità)"
+   },
+   {
+    "hazard_label": "Disgelo/rigelo notturno",
+    "ids": [
+     "freeze_thaw"
+    ],
+    "match": true,
+    "metric": "risk_freeze_thaw",
+    "option_label": "Disgelo/rigelo notturno"
+   },
+   {
+    "hazard_label": "Gelicidio (pioggia gelata)",
+    "ids": [
+     "freezing_rain"
+    ],
+    "match": true,
+    "metric": "risk_freezing_rain",
+    "option_label": "Gelicidio (pioggia gelata)"
+   },
+   {
+    "hazard_label": "Grandine",
+    "ids": [
+     "hail"
+    ],
+    "match": true,
+    "metric": "risk_hail",
+    "option_label": "Grandine"
+   },
+   {
+    "hazard_label": "Caldo",
+    "ids": [
+     "heat"
+    ],
+    "match": true,
+    "metric": "risk_heat",
+    "option_label": "Caldo"
+   },
+   {
+    "hazard_label": "Ghiaccio su strada (accumulo)",
+    "ids": [
+     "ice"
+    ],
+    "match": true,
+    "metric": "risk_ice",
+    "option_label": "Ghiaccio su strada (accumulo)"
+   },
+   {
+    "hazard_label": "Pioggia",
+    "ids": [
+     "rain"
+    ],
+    "match": true,
+    "metric": "risk_rain",
+    "option_label": "Pioggia"
+   },
+   {
+    "hazard_label": "Neve (accumulo)",
+    "ids": [
+     "snow"
+    ],
+    "match": true,
+    "metric": "risk_snow",
+    "option_label": "Neve (accumulo)"
+   },
+   {
+    "hazard_label": "Convezione organizzata",
+    "ids": [
+     "supercell"
+    ],
+    "match": true,
+    "metric": "risk_supercell",
+    "option_label": "Convezione organizzata"
+   },
+   {
+    "hazard_label": "Temporali",
+    "ids": [
+     "thunderstorm"
+    ],
+    "match": true,
+    "metric": "risk_thunderstorm",
+    "option_label": "Temporali"
+   },
+   {
+    "hazard_label": "Vento e raffiche",
+    "ids": [
+     "wind"
+    ],
+    "match": true,
+    "metric": "risk_wind",
+    "option_label": "Vento e raffiche"
+   }
+  ],
+  "hazard_label_mismatches": [],
+  "hazard_option_labels": {
+   "risk_cold": "Gelo (temperature minime)",
+   "risk_fog": "Nebbia (visibilità)",
+   "risk_freeze_thaw": "Disgelo/rigelo notturno",
+   "risk_freezing_rain": "Gelicidio (pioggia gelata)",
+   "risk_hail": "Grandine",
+   "risk_heat": "Caldo",
+   "risk_ice": "Ghiaccio su strada (accumulo)",
+   "risk_rain": "Pioggia",
+   "risk_snow": "Neve (accumulo)",
+   "risk_supercell": "Convezione organizzata",
+   "risk_thunderstorm": "Temporali",
+   "risk_wind": "Vento e raffiche"
+  },
+  "html": {
+   "bytes": 5403226,
+   "file": "mri-light-1.3.2.27.html",
+   "lines": 57025,
+   "sha256": "556d496deb4f8b065701e53d305404d7c28cb0b5be97c3e84f613b4f212c490f"
+  },
+  "metric_select": {
+   "dev_values": [
+    "risk_supercell",
+    "fog",
+    "conv",
+    "hail"
+   ],
+   "found": true,
+   "optgroups": [
+    {
+     "label": "Panoramica",
+     "options": [
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Rischio complessivo",
+       "value": "risk"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Piogge previste",
+       "value": "precip_snow"
+      }
+     ]
+    },
+    {
+     "label": "Mare",
+     "options": [
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Mareggiate",
+       "value": "mare_mareggiate"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Bollettino coste",
+       "value": "mare_coste"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Mappa onde",
+       "value": "mare_onde"
+      }
+     ]
+    },
+    {
+     "label": "Pericoli",
+     "options": [
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Pioggia",
+       "value": "risk_rain"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Vento e raffiche",
+       "value": "risk_wind"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Temporali",
+       "value": "risk_thunderstorm"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Grandine",
+       "value": "risk_hail"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Neve (accumulo)",
+       "value": "risk_snow"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Gelicidio (pioggia gelata)",
+       "value": "risk_freezing_rain"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Ghiaccio su strada (accumulo)",
+       "value": "risk_ice"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Disgelo/rigelo notturno",
+       "value": "risk_freeze_thaw"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Gelo (temperature minime)",
+       "value": "risk_cold"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Caldo",
+       "value": "risk_heat"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Nebbia (visibilità)",
+       "value": "risk_fog"
+      }
+     ]
+    },
+    {
+     "label": "Meteo",
+     "options": [
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Temp. Max",
+       "value": "tempmax"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Temp. Min",
+       "value": "tempmin"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Umidità",
+       "value": "humidity"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Pressione",
+       "value": "pressure"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Vento",
+       "value": "wind"
+      },
+      {
+       "dev": false,
+       "disabled": false,
+       "hidden": false,
+       "label": "Rischio Termico",
+       "value": "thermalrisk"
+      }
+     ]
+    },
+    {
+     "label": "Sviluppo",
+     "options": [
+      {
+       "dev": true,
+       "disabled": true,
+       "hidden": true,
+       "label": "Convezione organizzata",
+       "value": "risk_supercell"
+      },
+      {
+       "dev": true,
+       "disabled": true,
+       "hidden": true,
+       "label": "Nebbia",
+       "value": "fog"
+      },
+      {
+       "dev": true,
+       "disabled": true,
+       "hidden": true,
+       "label": "Conv.",
+       "value": "conv"
+      },
+      {
+       "dev": true,
+       "disabled": true,
+       "hidden": true,
+       "label": "Grandine",
+       "value": "hail"
+      }
+     ]
+    }
+   ],
+   "public_values": [
+    "risk",
+    "precip_snow",
+    "mare_mareggiate",
+    "mare_coste",
+    "mare_onde",
+    "risk_rain",
+    "risk_wind",
+    "risk_thunderstorm",
+    "risk_hail",
+    "risk_snow",
+    "risk_freezing_rain",
+    "risk_ice",
+    "risk_freeze_thaw",
+    "risk_cold",
+    "risk_heat",
+    "risk_fog",
+    "tempmax",
+    "tempmin",
+    "humidity",
+    "pressure",
+    "wind",
+    "thermalrisk"
+   ],
+   "total_options": 26
+  },
+  "requested_6_1": [
+   {
+    "metrics": [
+     "risk_rain"
+    ],
+    "note": "",
+    "present_in_client": true,
+    "requested": "Pioggia",
+    "status": "indipendente"
+   },
+   {
+    "metrics": [],
+    "note": "stessa mappa risk_rain: in vista oraria usa rainHourly (10/25/40/50 mm/h) al posto di rainDaily; in vista giornaliera 24 h + 12 h; nessuna mappa separata",
+    "present_in_client": false,
+    "requested": "Pioggia intensa",
+    "status": "accorpata"
+   },
+   {
+    "metrics": [
+     "risk_wind"
+    ],
+    "note": "etichetta 'Vento e raffiche': il livello usa SOLO le raffiche (agg.gusts, fallback agg.wind)",
+    "present_in_client": true,
+    "requested": "Vento",
+    "status": "accorpata"
+   },
+   {
+    "metrics": [
+     "risk_wind"
+    ],
+    "note": "stessa mappa di Vento; il vento medio (agg.wind) non genera livello",
+    "present_in_client": true,
+    "requested": "Raffiche",
+    "status": "accorpata"
+   },
+   {
+    "metrics": [
+     "risk_thunderstorm"
+    ],
+    "note": "",
+    "present_in_client": true,
+    "requested": "Temporali",
+    "status": "indipendente"
+   },
+   {
+    "metrics": [
+     "risk_hail"
+    ],
+    "note": "mappa dedicata e badge; esclusa da fill e Rischio complessivo (1.3.2.24)",
+    "present_in_client": true,
+    "requested": "Grandine",
+    "status": "indipendente_ma_esclusa_dal_complessivo"
+   },
+   {
+    "metrics": [
+     "risk_snow"
+    ],
+    "note": "snow_possible (euristica) resta solo badge, escluso da fill e da risk_snow",
+    "present_in_client": true,
+    "requested": "Neve",
+    "status": "indipendente"
+   },
+   {
+    "metrics": [
+     "risk_heat"
+    ],
+    "note": "",
+    "present_in_client": true,
+    "requested": "Caldo",
+    "status": "indipendente"
+   },
+   {
+    "metrics": [
+     "risk_cold"
+    ],
+    "note": "id cold + extreme_cold fusi in 'Gelo (temperature minime)'",
+    "present_in_client": true,
+    "requested": "Freddo",
+    "status": "indipendente"
+   }
+  ],
+  "stale_comments": [
+   {
+    "actual": "commento: 200; tabella: fogVisM = [1000, 500, 50, 20]",
+    "what": "nebbia L3 <200 m (commento) contro fogVisM [1000, 500, 50, 20] e legenda <50 m",
+    "where": "commento RISK_LEVEL_THRESHOLDS (riga ~40333)"
+   },
+   {
+    "actual": "commento: 200/50; tabella: fogVisM = [1000, 500, 50, 20]",
+    "what": "nebbia L3 <200 m / L4 <50 m (commento) contro tabella 50 / 20",
+    "where": "commento BADGE_LEVEL_RANGE (riga ~44943)"
+   }
+  ],
+  "threshold_texts": {
+   "fog_help_uses_table": true,
+   "legend_risk_verde_nota": true
+  },
+  "wording": {
+   "altri_rischi": 2,
+   "colore_dovuto_a": 5,
+   "count_esposizione": 2,
+   "count_vulnerabilita": 1,
+   "disclaimer_esposizione_vulnerabilita_effetti_esclusi": 1,
+   "disclaimer_non_e_stima_di_rischio": 1,
+   "esposizione_maiuscolo": 0,
+   "legenda_titolo_pericolo_selezionato": 1,
+   "nota_grandine_convezione_non_validate": 1,
+   "nota_grandine_non_entra_nel_complessivo": 1,
+   "nota_soglie_ingegneristiche_non_validate_mediterraneo": 4,
+   "nota_verde_non_allerta_ufficiale": 1,
+   "pericolo_maiuscolo": 8,
+   "rischio_maiuscolo": 29,
+   "stringa_fenomeno_dominante": 0,
+   "titolo_rischio_complessivo": 19,
+   "titolo_rischio_termico": 14,
+   "valutazioni_di_rischio_algoritmiche_sperimentali": 2,
+   "vulnerabilita_maiuscolo": 0
+  }
+ },
+ "status_14": [
+  {
+   "evidence": "thresholds + 12 metriche in RISK_HAZARD_METRICS; 22 opzioni pubbliche in #metric-select; harness reale su 1836 casi",
+   "scope": "Inventario pericoli, tabella unica soglie, mappe per pericolo (11 pubblici + 1 Sviluppo)",
+   "state": "COMPLETATO E VERIFICATO"
+  },
+  {
+   "evidence": "computeZoneRiskSummary driverId {\"fog\": 726, \"risk\": 210, \"freeze_thaw\": 34, \"freezing_rain\": 14, \"thunderstorm\": 13, \"snow\": 6, \"cold\": 3, \"ice\": 1}; coerenza >=2 con massimo mappe per pericolo 1836/1836; R2 == max(pioggia,raffiche) 1836/1836",
+   "scope": "Rischio complessivo con fenomeno dominante (calcolo, ordinamento, etichetta)",
+   "state": "COMPLETATO E VERIFICATO"
+  },
+  {
+   "evidence": "6/9 indipendenti; Pioggia intensa accorpata a Pioggia; Vento e Raffiche in una sola mappa 'Vento e raffiche' (soglie solo raffiche); Grandine mappa dedicata ma esclusa dal complessivo (34 badge attivi, 0 >=L2)",
+   "scope": "Separazione §6.1: 9 prodotti richiesti",
+   "state": "PARZIALMENTE IMPLEMENTATO"
+  },
+  {
+   "evidence": "riskDriverLine: 'Colore dovuto a: ... Altri rischi: ...'; casi con >=2 componenti >=2: 209/1836; distribuzione componenti {\"0\": 829, \"1\": 798, \"2\": 189, \"3\": 17, \"4\": 3}",
+   "scope": "Rischio complessivo come massimo spiegato (componenti, altri fenomeni)",
+   "state": "COMPLETATO E VERIFICATO"
+  },
+  {
+   "evidence": "computeZoneRiskSummary espone driverId/driverLabel in memoria (UI testo); per pioggia/raffiche driverId='risk' (210 casi su 1007 con complessivo >=2) e il fenomeno si ricava solo dall'etichetta; nessun file JSON pubblicato con livello+dominante",
+   "scope": "Fenomeno dominante in forma strutturata/JSON (id pulito, non etichetta)",
+   "state": "IMPLEMENTATO MA NON VALIDATO"
+  },
+  {
+   "evidence": "disclaimer in Fonti (1 occorrenza 'Esposizione, vulnerabilita' ed effetti combinati non sono inclusi'; 1 'Non e' una stima di impatto o di rischio'); nessun dato E/V (0 file); nessuna sezione dedicata con le 4 definizioni; 'Rischio complessivo' e' il massimo dei livelli di pericolo",
+   "scope": "Distinzione concettuale PERICOLO / ESPOSIZIONE / VULNERABILITA' / RISCHIO",
+   "state": "PARZIALMENTE IMPLEMENTATO"
+  },
+  {
+   "evidence": "0 dataset di esposizione/vulnerabilita' in data/; il prodotto resta 'indicatore di criticita' meteorologica' (pericolo)",
+   "scope": "Esposizione e vulnerabilita' (rischio socioeconomico)",
+   "state": "NON IMPLEMENTATO"
+  },
+  {
+   "evidence": "306 punti / 107 province (min 1, mediana 3, max 7); punto peggiore per pericolo; punto piu' basso per caldo/gelo; provincia vs selected_point: livello maggiore in 180/642 casi; dual == max(singoli) 321/321",
+   "scope": "Coerenza geografica e aggregazione documentata",
+   "state": "COMPLETATO E VERIFICATO"
+  },
+  {
+   "evidence": "la UI espone solo il valore peggiore per pericolo (max) e per temperatura il punto piu' basso; nessun percentile/area/distribuzione nel client o nei file pubblicati",
+   "scope": "Percentile, area interessata, distribuzione interna alla provincia",
+   "state": "NON IMPLEMENTATO"
+  },
+  {
+   "evidence": "risk_forecast_capture.py replicato dal client 1.3.0.53/54: su 22 casi soglia, 7 mismatch R2, 12 mismatch di livello, 6 pericoli pubblici su 13 non coperti (mancanti: snow_possible, freezing_rain, ice, freeze_thaw, extreme_cold, fog); risk_skill.json engine_version=1.3.2.7 vs app 1.3.2.27",
+   "scope": "Coerenza della cattura di verifica col motore corrente",
+   "state": "NON IMPLEMENTATO"
+  },
+  {
+   "evidence": "risk_skill.json: 7 pericoli, solo thunderstorm con osservazioni (n=963); min_cases=60; nessun pericolo fattibile (positive_labeled < 60)",
+   "scope": "Validazione statistica delle soglie (POD/FAR/CSI)",
+   "state": "BLOCCATO DA DATI MANCANTI"
+  },
+  {
+   "evidence": "HTML non toccato in questo intervento; proposte in docs/RISK_METHODOLOGY.md",
+   "scope": "Modifica HTML/UI (fenomeno dominante strutturato, sezione pericolo/rischio)",
+   "state": "NON IMPLEMENTATO"
+  },
+  {
+   "evidence": "deliverable RISK_ENGINE.md + RISK_METHODOLOGY.md + RISK_METHODOLOGY.json + audit; nessuna modifica di codice applicativo o UI",
+   "scope": "Sintesi intervento 6 (separazione dei rischi per fenomeno)",
+   "state": "PARZIALMENTE IMPLEMENTATO"
+  }
+ ],
+ "store_probes": [
+  {
+   "active": {
+    "rain": 1
+   },
+   "comps": [],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 25,
+    "temp_max": 10,
+    "temp_min": 5,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 1,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "rain_25_24h",
+   "r2": 1,
+   "r2Reason": "pioggia oltre 20 mm/24h",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {
+    "rain": 2
+   },
+   "comps": [
+    {
+     "id": "risk",
+     "label": "pioggia oltre 50 mm/24h",
+     "level": 2
+    }
+   ],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 55,
+    "temp_max": 10,
+    "temp_min": 5,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 2,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "rain_55_24h",
+   "r2": 2,
+   "r2Reason": "pioggia oltre 50 mm/24h",
+   "summary": {
+    "componentIds": [
+     "risk"
+    ],
+    "driverId": "risk",
+    "driverLabel": "pioggia oltre 50 mm/24h",
+    "driverPhenomenon": "rain",
+    "level": 2
+   }
+  },
+  {
+   "active": {
+    "rain": 3
+   },
+   "comps": [
+    {
+     "id": "risk",
+     "label": "pioggia oltre 90 mm/24h",
+     "level": 3
+    }
+   ],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 100,
+    "temp_max": 10,
+    "temp_min": 5,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 3,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "rain_100_24h",
+   "r2": 3,
+   "r2Reason": "pioggia oltre 90 mm/24h",
+   "summary": {
+    "componentIds": [
+     "risk"
+    ],
+    "driverId": "risk",
+    "driverLabel": "pioggia oltre 90 mm/24h",
+    "driverPhenomenon": "rain",
+    "level": 3
+   }
+  },
+  {
+   "active": {
+    "rain": 4
+   },
+   "comps": [
+    {
+     "id": "risk",
+     "label": "pioggia oltre 130 mm/24h",
+     "level": 4
+    }
+   ],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 140,
+    "temp_max": 10,
+    "temp_min": 5,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 4,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "rain_140_24h",
+   "r2": 4,
+   "r2Reason": "pioggia oltre 130 mm/24h",
+   "summary": {
+    "componentIds": [
+     "risk"
+    ],
+    "driverId": "risk",
+    "driverLabel": "pioggia oltre 130 mm/24h",
+    "driverPhenomenon": "rain",
+    "level": 4
+   }
+  },
+  {
+   "active": {},
+   "comps": [],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 10,
+    "temp_max": 10,
+    "temp_min": 5,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "rain_10_24h",
+   "r2": 0,
+   "r2Reason": "nessun rischio rilevante",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {
+    "wind": 1
+   },
+   "comps": [],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 45,
+    "precip_sum": 0,
+    "temp_max": 10,
+    "temp_min": 5,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 1
+   },
+   "name": "gusts_45",
+   "r2": 1,
+   "r2Reason": "raffiche oltre 40 km/h",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {
+    "wind": 2
+   },
+   "comps": [
+    {
+     "id": "risk",
+     "label": "raffiche oltre 60 km/h",
+     "level": 2
+    }
+   ],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 65,
+    "precip_sum": 0,
+    "temp_max": 10,
+    "temp_min": 5,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 2
+   },
+   "name": "gusts_65",
+   "r2": 2,
+   "r2Reason": "raffiche oltre 60 km/h",
+   "summary": {
+    "componentIds": [
+     "risk"
+    ],
+    "driverId": "risk",
+    "driverLabel": "raffiche oltre 60 km/h",
+    "driverPhenomenon": "wind",
+    "level": 2
+   }
+  },
+  {
+   "active": {
+    "wind": 3
+   },
+   "comps": [
+    {
+     "id": "risk",
+     "label": "raffiche oltre 80 km/h",
+     "level": 3
+    }
+   ],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 85,
+    "precip_sum": 0,
+    "temp_max": 10,
+    "temp_min": 5,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 3
+   },
+   "name": "gusts_85",
+   "r2": 3,
+   "r2Reason": "raffiche oltre 80 km/h",
+   "summary": {
+    "componentIds": [
+     "risk"
+    ],
+    "driverId": "risk",
+    "driverLabel": "raffiche oltre 80 km/h",
+    "driverPhenomenon": "wind",
+    "level": 3
+   }
+  },
+  {
+   "active": {
+    "wind": 4
+   },
+   "comps": [
+    {
+     "id": "risk",
+     "label": "raffiche oltre 100 km/h",
+     "level": 4
+    }
+   ],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 105,
+    "precip_sum": 0,
+    "temp_max": 10,
+    "temp_min": 5,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 4
+   },
+   "name": "gusts_105",
+   "r2": 4,
+   "r2Reason": "raffiche oltre 100 km/h",
+   "summary": {
+    "componentIds": [
+     "risk"
+    ],
+    "driverId": "risk",
+    "driverLabel": "raffiche oltre 100 km/h",
+    "driverPhenomenon": "wind",
+    "level": 4
+   }
+  },
+  {
+   "active": {
+    "heat": 1
+   },
+   "comps": [],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 0,
+    "temp_max": 36,
+    "temp_min": 5,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 1,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "heat_36",
+   "r2": 0,
+   "r2Reason": "nessun rischio rilevante",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {
+    "heat": 2
+   },
+   "comps": [
+    {
+     "id": "heat",
+     "label": "caldo moderato",
+     "level": 2
+    }
+   ],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 0,
+    "temp_max": 38.5,
+    "temp_min": 5,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 2,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "heat_38_5",
+   "r2": 0,
+   "r2Reason": "nessun rischio rilevante",
+   "summary": {
+    "componentIds": [
+     "heat"
+    ],
+    "driverId": "heat",
+    "driverLabel": "caldo moderato",
+    "driverPhenomenon": "heat",
+    "level": 2
+   }
+  },
+  {
+   "active": {
+    "heat": 3
+   },
+   "comps": [
+    {
+     "id": "heat",
+     "label": "caldo forte",
+     "level": 3
+    }
+   ],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 0,
+    "temp_max": 39.5,
+    "temp_min": 5,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 3,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "heat_39_5",
+   "r2": 0,
+   "r2Reason": "nessun rischio rilevante",
+   "summary": {
+    "componentIds": [
+     "heat"
+    ],
+    "driverId": "heat",
+    "driverLabel": "caldo forte",
+    "driverPhenomenon": "heat",
+    "level": 3
+   }
+  },
+  {
+   "active": {
+    "heat": 4
+   },
+   "comps": [
+    {
+     "id": "heat",
+     "label": "caldo estremo",
+     "level": 4
+    }
+   ],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 0,
+    "temp_max": 41,
+    "temp_min": 5,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 4,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "heat_41",
+   "r2": 0,
+   "r2Reason": "nessun rischio rilevante",
+   "summary": {
+    "componentIds": [
+     "heat"
+    ],
+    "driverId": "heat",
+    "driverLabel": "caldo estremo",
+    "driverPhenomenon": "heat",
+    "level": 4
+   }
+  },
+  {
+   "active": {
+    "cold": 1
+   },
+   "comps": [],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 0,
+    "temp_max": 10,
+    "temp_min": -1,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 1,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "cold_m1",
+   "r2": 0,
+   "r2Reason": "nessun rischio rilevante",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {
+    "cold": 2
+   },
+   "comps": [
+    {
+     "id": "cold",
+     "label": "gelo moderato",
+     "level": 2
+    }
+   ],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 0,
+    "temp_max": 10,
+    "temp_min": -9,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 2,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "cold_m9",
+   "r2": 0,
+   "r2Reason": "nessun rischio rilevante",
+   "summary": {
+    "componentIds": [
+     "cold"
+    ],
+    "driverId": "cold",
+    "driverLabel": "gelo moderato",
+    "driverPhenomenon": "cold",
+    "level": 2
+   }
+  },
+  {
+   "active": {
+    "cold": 3
+   },
+   "comps": [
+    {
+     "id": "cold",
+     "label": "gelo forte",
+     "level": 3
+    }
+   ],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 0,
+    "temp_max": 10,
+    "temp_min": -13,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 3,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "cold_m13",
+   "r2": 0,
+   "r2Reason": "nessun rischio rilevante",
+   "summary": {
+    "componentIds": [
+     "cold"
+    ],
+    "driverId": "cold",
+    "driverLabel": "gelo forte",
+    "driverPhenomenon": "cold",
+    "level": 3
+   }
+  },
+  {
+   "active": {
+    "extreme_cold": 4
+   },
+   "comps": [
+    {
+     "id": "extreme_cold",
+     "label": "gelo estremo estremo",
+     "level": 4
+    }
+   ],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 0,
+    "temp_max": 10,
+    "temp_min": -21,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 4,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "cold_m21",
+   "r2": 0,
+   "r2Reason": "nessun rischio rilevante",
+   "summary": {
+    "componentIds": [
+     "extreme_cold"
+    ],
+    "driverId": "extreme_cold",
+    "driverLabel": "gelo estremo estremo",
+    "driverPhenomenon": "extreme_cold",
+    "level": 4
+   }
+  },
+  {
+   "active": {
+    "cold": 1
+   },
+   "comps": [],
+   "input": {
+    "cape_max": 0,
+    "elevation": 1000,
+    "gusts": 10,
+    "precip_sum": 0,
+    "temp_max": 10,
+    "temp_min": -6,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 1,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "cold_m6_mont1000",
+   "r2": 0,
+   "r2Reason": "nessun rischio rilevante",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {
+    "thunderstorm": 2
+   },
+   "comps": [
+    {
+     "id": "thunderstorm",
+     "label": "temporale moderato",
+     "level": 2
+    }
+   ],
+   "input": {
+    "cape_max": 200,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 2,
+    "temp_max": 10,
+    "temp_min": 5,
+    "weathercode": 95
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 2,
+    "risk_wind": 0
+   },
+   "name": "thunder_95_calm",
+   "r2": 0,
+   "r2Reason": "nessun rischio rilevante",
+   "summary": {
+    "componentIds": [
+     "thunderstorm"
+    ],
+    "driverId": "thunderstorm",
+    "driverLabel": "temporale moderato",
+    "driverPhenomenon": "thunderstorm",
+    "level": 2
+   }
+  },
+  {
+   "active": {
+    "hail": 1,
+    "thunderstorm": 2
+   },
+   "comps": [
+    {
+     "id": "thunderstorm",
+     "label": "temporale moderato",
+     "level": 2
+    }
+   ],
+   "input": {
+    "cape_max": 800,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 3,
+    "temp_max": 10,
+    "temp_min": 5,
+    "weathercode": 95
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 0,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 1,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 2,
+    "risk_wind": 0
+   },
+   "name": "thunder_95_org",
+   "r2": 1,
+   "r2Reason": "pioggia oltre 20 mm/12h",
+   "summary": {
+    "componentIds": [
+     "thunderstorm"
+    ],
+    "driverId": "thunderstorm",
+    "driverLabel": "temporale moderato",
+    "driverPhenomenon": "thunderstorm",
+    "level": 2
+   }
+  },
+  {
+   "active": {
+    "fog": 1
+   },
+   "comps": [],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 0,
+    "temp_max": 10,
+    "temp_min": 5,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 1,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "fog_vis_900",
+   "r2": 0,
+   "r2Reason": "nessun rischio rilevante",
+   "summary": {
+    "componentIds": [],
+    "driverId": null,
+    "driverLabel": "Nessun rischio rilevante",
+    "driverPhenomenon": null,
+    "level": 0
+   }
+  },
+  {
+   "active": {
+    "fog": 3
+   },
+   "comps": [
+    {
+     "id": "fog",
+     "label": "nebbia forte",
+     "level": 3
+    }
+   ],
+   "input": {
+    "cape_max": 0,
+    "elevation": 100,
+    "gusts": 10,
+    "precip_sum": 0,
+    "temp_max": 10,
+    "temp_min": 5,
+    "weathercode": 3
+   },
+   "metrics": {
+    "risk_cold": 0,
+    "risk_fog": 3,
+    "risk_freeze_thaw": 0,
+    "risk_freezing_rain": 0,
+    "risk_hail": 0,
+    "risk_heat": 0,
+    "risk_ice": 0,
+    "risk_rain": 0,
+    "risk_snow": 0,
+    "risk_supercell": 0,
+    "risk_thunderstorm": 0,
+    "risk_wind": 0
+   },
+   "name": "fog_vis_30",
+   "r2": 0,
+   "r2Reason": "nessun rischio rilevante",
+   "summary": {
+    "componentIds": [
+     "fog"
+    ],
+    "driverId": "fog",
+    "driverLabel": "nebbia forte",
+    "driverPhenomenon": "fog",
+    "level": 3
+   }
+  }
+ ],
+ "tests_inventory": {
+  "files": [
+   {
+    "file": "scripts/tests/radar_engine/test_srt1_province_archive.py",
+    "hits": 1,
+    "tokens": [
+     "risk_verification"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_13224_interventi.mjs",
+    "hits": 12,
+    "tokens": [
+     "RISK_HAZARD_METRICS",
+     "RISK_LEVEL_THRESHOLDS",
+     "SnowIceBadge",
+     "computeRisksForAgg",
+     "riskLevelR2"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_13227_igiene.mjs",
+    "hits": 4,
+    "tokens": [
+     "RISK_LEVEL_THRESHOLDS"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_color_coherence.mjs",
+    "hits": 2,
+    "tokens": [
+     "computeZoneRiskSummary"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_fc_logic_p1_1333.mjs",
+    "hits": 7,
+    "tokens": [
+     "RISK_LEVEL_THRESHOLDS",
+     "SnowIceBadge"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_fc_summary_audit_13220.mjs",
+    "hits": 2,
+    "tokens": [
+     "RISK_LEVEL_THRESHOLDS"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_fix_rischi_ui_13217.mjs",
+    "hits": 15,
+    "tokens": [
+     "RISK_HAZARD_METRICS",
+     "RISK_LEVEL_THRESHOLDS",
+     "SnowIceBadge",
+     "computeRisksForAgg",
+     "computeZoneRiskSummary",
+     "riskDriverLine",
+     "riskLevelR2"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_forecast_details_13119.mjs",
+    "hits": 1,
+    "tokens": [
+     "RISK_LEVEL_THRESHOLDS"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_indici_rischio_metriche_13215.mjs",
+    "hits": 24,
+    "tokens": [
+     "RISK_HAZARD_METRICS",
+     "RISK_LEVEL_THRESHOLDS",
+     "SnowIceBadge",
+     "computeRisksForAgg",
+     "computeZoneRiskSummary",
+     "riskDriverLine",
+     "riskHazardLevel",
+     "riskLevelR2"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_legenda_compatta_13216.mjs",
+    "hits": 1,
+    "tokens": [
+     "RISK_HAZARD_METRICS"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_live_wind_obs_1326.mjs",
+    "hits": 1,
+    "tokens": [
+     "RISK_LEVEL_THRESHOLDS"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_neve_possible_13124.mjs",
+    "hits": 10,
+    "tokens": [
+     "SnowIceBadge"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_province_p1_13123.mjs",
+    "hits": 11,
+    "tokens": [
+     "RISK_LEVEL_THRESHOLDS",
+     "SnowIceBadge",
+     "computeRisksForAgg",
+     "riskLevelR2"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_rischi_p0_13111.mjs",
+    "hits": 30,
+    "tokens": [
+     "RISK_LEVEL_THRESHOLDS",
+     "computeRisksForAgg",
+     "riskLevelR2"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_rischi_p1_13121.mjs",
+    "hits": 72,
+    "tokens": [
+     "RISK_LEVEL_THRESHOLDS",
+     "SnowIceBadge",
+     "computeRisksForAgg",
+     "riskLevelR2"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_risk_audit.py",
+    "hits": 3,
+    "tokens": [
+     "RISK_HAZARD_METRICS",
+     "risk_forecast_capture"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_risk_forecast_capture.py",
+    "hits": 1,
+    "tokens": [
+     "risk_forecast_capture"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_risk_layer_override.mjs",
+    "hits": 2,
+    "tokens": [
+     "RISK_LEVEL_THRESHOLDS",
+     "SnowIceBadge"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_risk_layer_product.mjs",
+    "hits": 1,
+    "tokens": [
+     "RISK_LEVEL_THRESHOLDS"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_risk_snowlevel_1324.mjs",
+    "hits": 2,
+    "tokens": [
+     "RISK_LEVEL_THRESHOLDS",
+     "SnowIceBadge"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_risk_verification.py",
+    "hits": 3,
+    "tokens": [
+     "risk_verification"
+    ]
+   },
+   {
+    "file": "scripts/tests/test_soglie_rischi_1329.mjs",
+    "hits": 43,
+    "tokens": [
+     "RISK_HAZARD_METRICS",
+     "RISK_LEVEL_THRESHOLDS",
+     "SnowIceBadge",
+     "computeRisksForAgg",
+     "computeZoneRiskSummary",
+     "riskDriverLine",
+     "riskHazardLevel",
+     "riskLevelR2"
+    ]
+   }
+  ],
+  "files_count": 22,
+  "total_token_hits": 248
+ },
+ "tool_version": "1.0.0",
+ "verification_capture": {
+  "aligned_with_current_client": false,
+  "available": true,
+  "capture_hazards": [
+   "rain",
+   "wind",
+   "thunderstorm",
+   "hail",
+   "heat",
+   "cold",
+   "snow"
+  ],
+  "capture_hazards_count": 7,
+  "client_public_risk_ids": [
+   "rain",
+   "wind",
+   "thunderstorm",
+   "hail",
+   "heat",
+   "cold",
+   "snow",
+   "snow_possible",
+   "freezing_rain",
+   "ice",
+   "freeze_thaw",
+   "extreme_cold",
+   "fog"
+  ],
+  "client_public_risk_ids_count": 13,
+  "comparisons": [
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 0,
+      "rain": 2,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 3
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 0,
+      "rain": 1,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 0,
+     "r2": 1
+    },
+    "diffs": [
+     {
+      "capture": 3,
+      "client": 1,
+      "kind": "r2"
+     },
+     {
+      "capture": 2,
+      "client": 1,
+      "hazard": "rain",
+      "kind": "level"
+     }
+    ],
+    "probe": "rain_25_24h"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 0,
+      "rain": 3,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 4
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 0,
+      "rain": 2,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 2,
+     "r2": 2
+    },
+    "diffs": [
+     {
+      "capture": 4,
+      "client": 2,
+      "kind": "r2"
+     },
+     {
+      "capture": 3,
+      "client": 2,
+      "hazard": "rain",
+      "kind": "level"
+     }
+    ],
+    "probe": "rain_55_24h"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 0,
+      "rain": 4,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 4
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 0,
+      "rain": 3,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 3,
+     "r2": 3
+    },
+    "diffs": [
+     {
+      "capture": 4,
+      "client": 3,
+      "kind": "r2"
+     },
+     {
+      "capture": 4,
+      "client": 3,
+      "hazard": "rain",
+      "kind": "level"
+     }
+    ],
+    "probe": "rain_100_24h"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 0,
+      "rain": 4,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 4
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 0,
+      "rain": 4,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 4,
+     "r2": 4
+    },
+    "diffs": [],
+    "probe": "rain_140_24h"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 0,
+      "rain": 1,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 2
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 0,
+     "r2": 0
+    },
+    "diffs": [
+     {
+      "capture": 2,
+      "client": 0,
+      "kind": "r2"
+     },
+     {
+      "capture": 1,
+      "client": 0,
+      "hazard": "rain",
+      "kind": "level"
+     }
+    ],
+    "probe": "rain_10_24h"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 0
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 1
+     },
+     "overall": 0,
+     "r2": 1
+    },
+    "diffs": [
+     {
+      "capture": 0,
+      "client": 1,
+      "kind": "r2"
+     },
+     {
+      "capture": 0,
+      "client": 1,
+      "hazard": "wind",
+      "kind": "level"
+     }
+    ],
+    "probe": "gusts_45"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 2
+     },
+     "r2": 2
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 2
+     },
+     "overall": 2,
+     "r2": 2
+    },
+    "diffs": [],
+    "probe": "gusts_65"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 3
+     },
+     "r2": 3
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 3
+     },
+     "overall": 3,
+     "r2": 3
+    },
+    "diffs": [],
+    "probe": "gusts_85"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 4
+     },
+     "r2": 4
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 4
+     },
+     "overall": 4,
+     "r2": 4
+    },
+    "diffs": [],
+    "probe": "gusts_105"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 3,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 0
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 1,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 0,
+     "r2": 0
+    },
+    "diffs": [
+     {
+      "capture": 3,
+      "client": 1,
+      "hazard": "heat",
+      "kind": "level"
+     }
+    ],
+    "probe": "heat_36"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 4,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 0
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 2,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 2,
+     "r2": 0
+    },
+    "diffs": [
+     {
+      "capture": 4,
+      "client": 2,
+      "hazard": "heat",
+      "kind": "level"
+     }
+    ],
+    "probe": "heat_38_5"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 4,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 0
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 3,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 3,
+     "r2": 0
+    },
+    "diffs": [
+     {
+      "capture": 4,
+      "client": 3,
+      "hazard": "heat",
+      "kind": "level"
+     }
+    ],
+    "probe": "heat_39_5"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 4,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 0
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 4,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 4,
+     "r2": 0
+    },
+    "diffs": [],
+    "probe": "heat_41"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 1,
+      "hail": null,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 0
+    },
+    "client": {
+     "levels": {
+      "cold": 1,
+      "hail": 0,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 0,
+     "r2": 0
+    },
+    "diffs": [],
+    "probe": "cold_m1"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 4,
+      "hail": null,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 0
+    },
+    "client": {
+     "levels": {
+      "cold": 2,
+      "hail": 0,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 2,
+     "r2": 0
+    },
+    "diffs": [
+     {
+      "capture": 4,
+      "client": 2,
+      "hazard": "cold",
+      "kind": "level"
+     }
+    ],
+    "probe": "cold_m9"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 4,
+      "hail": null,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 0
+    },
+    "client": {
+     "levels": {
+      "cold": 3,
+      "hail": 0,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 3,
+     "r2": 0
+    },
+    "diffs": [
+     {
+      "capture": 4,
+      "client": 3,
+      "hazard": "cold",
+      "kind": "level"
+     }
+    ],
+    "probe": "cold_m13"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 4,
+      "hail": null,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 0
+    },
+    "client": {
+     "levels": {
+      "cold": 4,
+      "hail": 0,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 4,
+     "r2": 0
+    },
+    "diffs": [],
+    "probe": "cold_m21"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 3,
+      "hail": null,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 0
+    },
+    "client": {
+     "levels": {
+      "cold": 1,
+      "hail": 0,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 0,
+     "r2": 0
+    },
+    "diffs": [
+     {
+      "capture": 3,
+      "client": 1,
+      "hazard": "cold",
+      "kind": "level"
+     }
+    ],
+    "probe": "cold_m6_mont1000"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 2,
+      "wind": 0
+     },
+     "r2": 2
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 2,
+      "wind": 0
+     },
+     "overall": 2,
+     "r2": 0
+    },
+    "diffs": [
+     {
+      "capture": 2,
+      "client": 0,
+      "kind": "r2"
+     }
+    ],
+    "probe": "thunder_95_calm"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 3,
+      "wind": 0
+     },
+     "r2": 3
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 1,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 2,
+      "wind": 0
+     },
+     "overall": 2,
+     "r2": 1
+    },
+    "diffs": [
+     {
+      "capture": 3,
+      "client": 1,
+      "kind": "r2"
+     },
+     {
+      "capture": 3,
+      "client": 2,
+      "hazard": "thunderstorm",
+      "kind": "level"
+     },
+     {
+      "capture": null,
+      "client": 1,
+      "hazard": "hail",
+      "kind": "null_vs_value"
+     }
+    ],
+    "probe": "thunder_95_org"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 0
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 0,
+     "r2": 0
+    },
+    "diffs": [],
+    "probe": "fog_vis_900"
+   },
+   {
+    "capture": {
+     "levels": {
+      "cold": 0,
+      "hail": null,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "r2": 0
+    },
+    "client": {
+     "levels": {
+      "cold": 0,
+      "hail": 0,
+      "heat": 0,
+      "rain": 0,
+      "snow": 0,
+      "thunderstorm": 0,
+      "wind": 0
+     },
+     "overall": 3,
+     "r2": 0
+    },
+    "diffs": [],
+    "probe": "fog_vis_30"
+   }
+  ],
+  "level_mismatches": 12,
+  "missing_hazards_count": 6,
+  "missing_hazards_in_capture": [
+   "snow_possible",
+   "freezing_rain",
+   "ice",
+   "freeze_thaw",
+   "extreme_cold",
+   "fog"
+  ],
+  "module": "scripts/verification/risk_forecast_capture.py",
+  "notes_declared": "STILE B: R2 esatta + componenti pioggia/vento/temporale/caldo/freddo/neve. Livello 5 (meso) non rappresentabile: SCP/shear/SRH non sono pubblicati in provinces.days[]. Temporale: la gamba scp>0.2 non e' replicabile senza indici severi; il badge base e' 2. Temporale possibile: gate CIN non applicato perche' convective_inhibition non e' pubblicato. Caldo/freddo: cap 'montagna' non applicato (tempRefBand non pubblicato). Grandine/convezione organizzata/downburst: pv null con null_reason.",
+  "null_where_client_has_value": 1,
+  "per_hazard_level_mismatches": {
+   "cold": 3,
+   "heat": 3,
+   "rain": 4,
+   "thunderstorm": 1,
+   "wind": 1
+  },
+  "probes_compared": 22,
+  "r2_mismatches": 7
+ }
+}

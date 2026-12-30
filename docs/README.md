@@ -30,3 +30,6 @@ riga) del file stesso; i file non vengono modificati.
 - MESH_VALIDATION.md — Validazione MESH: implementazione Witt 1998, etichette, matching, limiti (Intervento 5, §3.2)
 - SOI_MESH_COMPARISON.md — Confronto SOI↔MESH: correlazioni, doppio conteggio, coesistenza (Intervento 5, §3)
 - SOI_MESH_AUDIT.json — Audit SOI/MESH macchina-leggibile (Intervento 5, §3; JSON)
+- RISK_ENGINE.md — Motore dei rischi per fenomeno: funzioni, soglie, mappe, complessivo, aggregazione, gap misurati (Intervento 6, §6)
+- RISK_METHODOLOGY.md — Metodologia del rischio per fenomeno: pericolo/esposizione/vulnerabilita'/rischio, audit §6.1-6.4, proposte (Intervento 6, §6)
+- RISK_METHODOLOGY.json — Audit del sistema di rischio macchina-leggibile (Intervento 6, §6; JSON)
