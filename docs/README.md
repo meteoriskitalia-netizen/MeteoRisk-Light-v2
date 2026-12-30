@@ -45,3 +45,6 @@ riga) del file stesso; i file non vengono modificati.
 - SNOW_PROFILE_ENGINE.md — Profilo verticale neve: cosa esiste, dati verticali disponibili (850/700/500 hPa solo best_match), profilo T/Td/Tw per punto, strati caldi/warm nose, zero termico, fattibilita' e stato §14 (Intervento 10, §10)
 - PRECIPITATION_PHASE_METHOD.md — Metodo di classificazione della fase: soglie Tw 0,5/1,5 C, snow_fraction, fase incerta (warm nose, conflitto col modello, profilo assente), separazione osservato/stimato, limiti e validazione (Intervento 10, §10)
 - SNOW_PROFILE_AUDIT.json — Audit del profilo verticale neve e della fase macchina-leggibile (schema meteorisk.snow_profile_audit/1; Intervento 10, §10; JSON)
+- MOBILE_UX_AUDIT.md — Audit mobile e UX responsiva: cosa esiste, misure Edge headless su 3 pagine e 8 viewport (overflow, touch, leggibilita', contrasto, a11y, mappa, prestazioni), problemi con priorita' e proposta di navigazione mobile dedicata (Intervento 11, §11)
+- RESPONSIVE_TESTS.md — Matrice viewport x pagina x scenari, esiti misurati, comandi per riprodurre (Intervento 11, §11.7)
+- MOBILE_UX_AUDIT.json — Audit mobile macchina-leggibile (schema meteorisk.mobile_ux_audit/1; Intervento 11, §11; JSON)
