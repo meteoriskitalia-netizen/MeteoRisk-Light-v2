@@ -966,6 +966,48 @@ CONFIG = {
         "idw_max_km": 200.0,
         "rv": 461.5,
     },
+    # STAU OROGRAFICO SPERIMENTALE A PASSI (dicembre 2026) - OFF DI DEFAULT.
+    # NON e' l'enhancement additivo qui sopra (che resta spento): e'
+    # `nowcast_stau.py`, termine MOLTIPLICATIVO sul campo trasportato,
+    # accumulato passo dopo passo lungo i lead, con vento NWP in quota
+    # (default 850 hPa) . gradiente DEM, gate di umidita' (RH 850 hPa) e
+    # stabilita' (T850-T500 / LI / CAPE), crescita solo dove il campo radar
+    # ha pioggia >= rain_min_mmh, decadimento sottovento moderato e tetti
+    # per passo / cumulato / massa. Documentazione: docs/NOWCAST_STAU_ORO.md.
+    # `enabled` resta False in produzione: si accende solo per test/backtest
+    # (A/B di `nowcast_verify` tramite `verify_ab` o `--stau-ab`).
+    "orographic_stau": {
+        "enabled": False,
+        "verify_ab": False,
+        "grid_file": "data/geography/orography_it_0p05.json",
+        "env_points_file": "data/latest/meteorisk-points.json",
+        "env_metadata_file": "data/latest/metadata.json",
+        "max_env_age_minutes": 240,
+        "env_time_reference": "auto",
+        "wind_level": "850",
+        "min_mean_elev_m": 20.0,
+        "rh_min": 0.60,
+        "rh_full": 0.80,
+        "stability_min_k": 18.0,
+        "stability_full_k": 26.0,
+        "li_max": 4.0,
+        "li_full": 0.0,
+        "cape_full_jkg": 200.0,
+        "upslope_min_ms": 0.02,
+        "upslope_ref_ms": 0.10,
+        "downslope_min_ms": 0.02,
+        "downslope_ref_ms": 0.10,
+        "growth_rate_per_h": 0.40,
+        "lee_decay_rate_per_h": 0.12,
+        "max_step_growth_frac": 0.04,
+        "max_step_decay_frac": 0.02,
+        "max_growth_factor": 1.5,
+        "lee_floor_frac": 0.75,
+        "max_mass_growth_frac": 0.15,
+        "rain_min_mmh": 0.05,
+        "idw_neighbors": 8,
+        "idw_max_km": 200.0,
+    },
     "ensemble": {
         "enabled": True,                   # ACCESO 2026-11-26: conferma 12 giorni OK
         "members": 20,

@@ -650,6 +650,107 @@ def orography_ab(rows, min_cases=5):
     return out
 
 
+def stau_ab(rows, min_cases=5):
+    """A/B sperimentale STAU (`stau` vs `no_orog` + persistenza).
+
+    Stesso disegno appaiato di `orography_ab`: entrano solo le celle
+    (slot, lead, soglia) con righe `verified` in ENTRAMBE le varianti.
+    La variante `stau` e' la modalita' SPERIMENTALE `orographic_stau`
+    (flag spento in produzione; qui ricalcolata con `--stau-ab` o
+    `orographic_stau.verify_ab=true`), `no_orog` e' la produzione.
+    """
+    verified = [r for r in rows if r.get("status") == "verified"]
+    by = {}
+    for r in verified:
+        v = str(r.get("variant") or "no_orog")
+        if v not in ("stau", "no_orog"):
+            continue
+        key = (int(r.get("lead_min")), round(float(r.get("threshold_mmh")), 3),
+               str(r.get("source_slot")))
+        by.setdefault(key, {})[v] = r
+    paired = {k: d for k, d in by.items() if "stau" in d and "no_orog" in d}
+    out = {
+        "schema": "meteorisk.nowcast_stau_ab/1",
+        "variant_key": "variant",
+        "variants": ["stau", "no_orog", "persistenza"],
+        "min_cases_per_verdict": int(min_cases),
+        "paired_cases": len(paired),
+        "cells": [],
+        "overall": {},
+        "null_reason": None,
+    }
+    if not paired:
+        out["null_reason"] = "no_paired_verified_cases"
+        out["beats_persistence_stau"] = None
+        out["beats_persistence_no_orog"] = None
+        out["stau_beats_no_orog"] = None
+        return out
+    stau_rows = [d["stau"] for d in paired.values()]
+    no_rows = [d["no_orog"] for d in paired.values()]
+    wins = {"stau": 0, "no_orog": 0, "tie": 0}
+    lead_thr = {}
+    for d in paired.values():
+        s = d["stau"].get("csi_nowcast")
+        n = d["no_orog"].get("csi_nowcast")
+        if s is None or n is None:
+            continue
+        if s > n:
+            wins["stau"] += 1
+        elif n > s:
+            wins["no_orog"] += 1
+        else:
+            wins["tie"] += 1
+        key = (int(d["stau"]["lead_min"]),
+               round(float(d["stau"]["threshold_mmh"]), 3))
+        lead_thr.setdefault(key, {"stau": [], "no_orog": []})
+        lead_thr[key]["stau"].append(d["stau"])
+        lead_thr[key]["no_orog"].append(d["no_orog"])
+    for (lead, thr) in sorted(lead_thr):
+        cell = lead_thr[(lead, thr)]
+        ps = _pooled(cell["stau"])
+        pn = _pooled(cell["no_orog"])
+        out["cells"].append({
+            "lead_min": lead, "threshold_mmh": thr,
+            "n_cases": ps["n_rows"],
+            "csi_stau": ps["csi_nowcast"],
+            "csi_no_orog": pn["csi_nowcast"],
+            "csi_persistenza": ps["csi_persistenza"],
+            "pod_stau": ps["pod"], "pod_no_orog": pn["pod"],
+            "far_stau": ps["far"], "far_no_orog": pn["far"],
+            "bias_stau": ps["bias"], "bias_no_orog": pn["bias"],
+            "delta_csi_stau_minus_no_orog": (
+                round(ps["csi_nowcast"] - pn["csi_nowcast"], 4)
+                if (ps["csi_nowcast"] is not None
+                    and pn["csi_nowcast"] is not None) else None),
+        })
+    ps = _pooled(stau_rows)
+    pn = _pooled(no_rows)
+    out["overall"] = {"stau": ps, "no_orog": pn}
+    out["case_wins"] = wins
+    enough = len(paired) >= int(min_cases)
+
+    def _better(a, b):
+        if not enough or a is None or b is None:
+            return None
+        return bool(a > b)
+
+    out["beats_persistence_stau"] = _better(ps["csi_nowcast"],
+                                            ps["csi_persistenza"])
+    out["beats_persistence_no_orog"] = _better(pn["csi_nowcast"],
+                                               pn["csi_persistenza"])
+    out["stau_beats_no_orog"] = _better(ps["csi_nowcast"],
+                                        pn["csi_nowcast"])
+    if not enough:
+        out["null_reason"] = "paired_cases_below_%d" % int(min_cases)
+    out["decision"] = (
+        "lo stau SPERIMENTALE migliora il nowcast"
+        if out["stau_beats_no_orog"] is True
+        else "lo stau SPERIMENTALE peggiora il nowcast"
+        if out["stau_beats_no_orog"] is False
+        else "non conclusivo (casi insufficienti o pari)")
+    return out
+
+
 # ---------------------------------------------------------------------------
 # fusione nella serie (schema 2, riassunto intatto)
 # ---------------------------------------------------------------------------
@@ -749,6 +850,9 @@ def merge_series(doc, new_rows, now_ms, retention_days=SERIES_RETENTION_DAYS,
                  "schema 1, non ricalcolato."),
     }
     out["orography_ab"] = orography_ab(kept)
+    if any(str(r.get("variant")) == "stau" for r in kept) or \
+            "stau_orographic_ab" in original:
+        out["stau_orographic_ab"] = stau_ab(kept)
     return out
 
 
@@ -809,7 +913,8 @@ def verify_pending(archive_root, verification_path, config, now=None,
                    catchup_hours=CATCHUP_HOURS,
                    time_budget_s=TIME_BUDGET_S,
                    rows_out=None,
-                   prefetch_workers=PREFETCH_WORKERS):
+                   prefetch_workers=PREFETCH_WORKERS,
+                   stau_variant=False):
     """Verifica le coppie (slot, lead) dovute e non ancora nella serie.
 
     1.3.1.10 (BUILD=248): scrittura incrementale dopo ogni slot, budget di
@@ -822,7 +927,15 @@ def verify_pending(archive_root, verification_path, config, now=None,
     now_ms = _now_ms(now)
     doc = load_document(verification_path)
     done = set() if force else existing_keys(doc)
-    done_pairs = {(key[0], key[1]) for key in done}
+    want_stau = bool(stau_variant or
+                     ((config or {}).get("orographic_stau") or {}).get(
+                         "verify_ab", False))
+    if want_stau and not force:
+        # con la variante sperimentale servono anche le righe `stau`:
+        # una coppia e' gia' fatta solo se ha la variante `stau`.
+        done_pairs = {(key[0], key[1]) for key in done if key[3] == "stau"}
+    else:
+        done_pairs = {(key[0], key[1]) for key in done}
     fetcher = SriFetcher(config, fetch_fn=fetch_fn)
     compute_fn = compute_fn or _default_compute
     grace_ms = int(grace_min) * 60000
@@ -1055,6 +1168,21 @@ def verify_pending(archive_root, verification_path, config, now=None,
                     stats["warnings"].append("compute_ab_failed:%s:%s" % (
                         exc.__class__.__name__, exc))
                     payload_ab, native_ab = None, None
+                payload_stau, native_stau = None, None
+                if want_stau:
+                    try:
+                        cfg_stau = dict(compute_config)
+                        _stau_cfg = dict((compute_config.get(
+                            "orographic_stau") or {}))
+                        _stau_cfg["enabled"] = True
+                        cfg_stau["orographic_stau"] = _stau_cfg
+                        payload_stau, native_stau = _run_compute(
+                            compute_fn, bundle, cfg_stau, clk, None)
+                    except Exception as exc:
+                        stats["warnings"].append(
+                            "compute_stau_failed:%s:%s" % (
+                                exc.__class__.__name__, exc))
+                        payload_stau, native_stau = None, None
                 if not payload.get("available") or native is None:
                     reason = payload.get("null_reason") or "nowcast_unavailable"
                     if any(now_ms < v + grace_ms for _l, v, _i in to_score):
@@ -1080,6 +1208,8 @@ def verify_pending(archive_root, verification_path, config, now=None,
                     variants = [(primary_variant, native)]
                     if native_ab is not None:
                         variants.append((ab_variant, native_ab))
+                    if native_stau is not None:
+                        variants.append(("stau", native_stau))
                     # Ledger compatto: SOLO la variante primaria, stessi array
                     # gia' in memoria (zero rete aggiuntiva).
                     ledger_preds, ledger_obss, ledger_doms, ledger_valid = (
@@ -1216,6 +1346,9 @@ def main(argv=None):
                     help="download SRI paralleli nel run")
     ap.add_argument("--report", default=None,
                     help="scrive il riepilogo delle misure in JSON")
+    ap.add_argument("--stau-ab", action="store_true",
+                    help="variante SPERIMENTALE orographic_stau accanto a "
+                         "no_orog/orog (solo misura; non tocca la produzione)")
     args = ap.parse_args(argv)
 
     from radar_engine.config import load_config
@@ -1251,7 +1384,8 @@ def main(argv=None):
             catchup_hours=args.catchup_hours,
             time_budget_s=args.time_budget_s,
             rows_out=args.rows_out,
-            prefetch_workers=args.workers)
+            prefetch_workers=args.workers,
+            stau_variant=args.stau_ab)
     except Exception as exc:              # il run radar non deve fallire
         print("[WARN] verifica nowcast non eseguita (%s:%s)" % (
             exc.__class__.__name__, exc))

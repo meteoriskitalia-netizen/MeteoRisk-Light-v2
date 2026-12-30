@@ -101,6 +101,7 @@ from . import nowcast_cloudtype as cloudtype_mod
 from . import nowcast_decay as decay_mod
 from . import nowcast_ensemble as ensemble_mod
 from . import nowcast_trend as trend_mod
+from . import nowcast_stau as stau_mod
 from . import orography as orography_mod
 try:
     from quality import status_contract as _status_contract
@@ -2246,7 +2247,8 @@ def restore_hf(field, ref_var, lead_min, domain,
     return out.astype(np.float32), info
 
 
-def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
+def compute(bundle, config, clock, warnings, out_dir=None, orographic=None,
+            stau=None):
     """Calcola il nowcast. Ritorna (payload, campi_nativi).
 
     `campi_nativi` = {lead_min: ndarray mm/h} piu' `_domain`, `_grid`, `_rd`
@@ -2254,6 +2256,8 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
 
     `orographic=None` -> si usa il flag `orographic_enhancement.enabled` della
     config; True/False lo forzano (usato dall'A/B di `nowcast_verify`).
+    `stau=None` -> si usa il flag `orographic_stau.enabled` della config
+    (SPERIMENTALE, default False); True/False lo forzano per test/backtest.
     """
     leads = leads_min(config)
     reanchor_min = reanchor_window_min(config)
@@ -2609,6 +2613,24 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                    "enabled": bool(oro_cfg["enabled"]), "applied": False,
                    "null_reason": "prepare_error:%s" % exc.__class__.__name__}
     oro_lead_stats = {}
+    # STAU OROGRAFICO SPERIMENTALE A PASSI (nowcast_stau.py): flag separato,
+    # OFF di default; se spento prepare() esce subito senza leggere DEM/NWP.
+    stau_cfg = stau_mod.config_for(config)
+    if stau is not None:
+        stau_cfg = dict(stau_cfg)
+        stau_cfg["enabled"] = bool(stau)
+    stau_ctx = None
+    try:
+        stau_ctx = stau_mod.prepare(
+            rd, {"orographic_stau": stau_cfg}, latest_ts, warnings)
+    except Exception as exc:  # layer sperimentale: il nowcast resta il trasporto
+        warnings.append("orographic_stau: prepare failed (%s)" % exc)
+        stau_ctx = {"schema": stau_mod.SCHEMA,
+                    "enabled": bool(stau_cfg["enabled"]), "applied": False,
+                    "null_reason": "prepare_error:%s" % exc.__class__.__name__,
+                    "status": stau_mod.STATUS}
+    stau_state = stau_mod.init_state()
+    stau_lead_stats = {}
     _cloud_wind = None
 
     for lead in leads:
@@ -2797,6 +2819,20 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
             native[lead], _din = decay_mod.apply(
                 native[lead], lead, u, v, domain, decay_cfg)
             decay_lead_info[lead] = _din
+        # STAU OROGRAFICO SPERIMENTALE: un passo per lead (fattore cumulato),
+        # sul campo gia' trasportato/HF/decay. Il primo lead osservato (+5)
+        # resta intatto; il blocco e' no-op quando il flag e' OFF.
+        try:
+            native[lead], _stau_step = stau_mod.step(
+                native[lead], domain, int(lead), stau_state, stau_ctx,
+                stau_cfg,
+                skip=bool(first_lead_observed and int(lead) == 5))
+            stau_lead_stats[int(lead)] = _stau_step
+        except Exception as exc:
+            warnings.append("orographic_stau: step failed (%s)" % exc)
+            stau_lead_stats[int(lead)] = {
+                "applied": False,
+                "null_reason": "step_error:%s" % exc.__class__.__name__}
         # EVOLUZIONE SPETTRALE LOGNORMALE: il campo deterministico prende
         # una estrazione; l'ensemble (sotto) riceve una estrazione per
         # membro sui trasporti PRE-spettrali, per non contare due volte.
@@ -2817,6 +2853,7 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                                      "null_reason": "first_lead_observed"}
 
     oro_block = orography_mod.summarize(oro_ctx)
+    stau_block = stau_mod.summarize(stau_ctx, stau_lead_stats)
     reliability = reliability_for(bundle, config, out_dir)
     if oro_block.get("applied") and oro_lead_stats:
         off = [oro_lead_stats[l] for l in OFFICIAL_LEADS if l in oro_lead_stats]
@@ -3051,6 +3088,7 @@ def compute(bundle, config, clock, warnings, out_dir=None, orographic=None):
                  "note": ("stima da temperatura 2 m, non classificazione di "
                           "fase.")},
         "orographic_enhancement": oro_block,
+        "orographic_stau": stau_block,
     }
 
     # ------------------------------------------------------------------

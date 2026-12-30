@@ -561,3 +561,28 @@ legge i file `.bin.zst` (zstandard) o `.bin.gz`.
 - `+45` e `+90` restano non verificati operativamente: per coprirli serve un
   ledger v2 (o una serie dedicata) con quei lead (vedi
   `NOWCAST_ARCHIVE_SPEC.md` §5).
+
+### 9. Variante sperimentale `stau` (A/B opzionale, 2026-12-30)
+
+`nowcast_verify.py` sa ricalcolare, accanto alle varianti di produzione
+(`no_orog` primaria, `orog` per l'A/B dell'enhancement additivo), una terza
+variante **`stau`** che accende SOLO la modalita' sperimentale
+`orographic_stau` (`scripts/radar_engine/nowcast_stau.py`: crescita /
+decadimento moltiplicativi a passi lungo i lead, vento NWP in quota, gate di
+umidita' e stabilita', tetto di massa). La produzione resta spenta:
+`orographic_stau.enabled: false`; la terza variante si chiede con
+
+```bash
+python scripts/radar_engine/nowcast_verify.py --archive-dir ... \
+    --verification data/radar/nowcast_verification.json --stau-ab
+```
+
+oppure con `orographic_stau.verify_ab: true` in config. Senza il flag o la
+chiave il comportamento e' identico a prima (nessun ricalcolo in piu'). Le
+righe hanno `variant: "stau"` e sono accoppiate a `no_orog` da
+`stau_orographic_ab` (schema `meteorisk.nowcast_stau_ab/1`: `paired_cases`,
+`cells` per lead/soglia con CSI/POD/FAR/bias di `stau` e `no_orog` +
+persistenza, `overall`, `case_wins`, `stau_beats_no_orog`, `decision`); il
+blocco viene aggiunto solo quando esistono righe `stau`. Con `--stau-ab` una
+coppia gia' verificata viene ricalcolata se le mancano le righe `stau`.
+Documentazione e limiti del metodo: `docs/NOWCAST_STAU_ORO.md`.
