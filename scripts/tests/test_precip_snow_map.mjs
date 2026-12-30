@@ -300,8 +300,10 @@ ok('D9: fmLoadDomain riconosce i compositi (orario e giornaliero) se c\'e\' prec
 ok('D10: fmRebuild NON usa il fallback .om per i compositi (dichiara l\'assenza)',
   /\(fmVariable === FM_SYNTH_PRECIP_SNOW \|\| fmVariable === FM_SYNTH_PRECIP_SNOW_DAILY\) && !webp/.test(src) &&
   /Piogge previste: WebP composito non disponibile/.test(src));
-ok('D11: snowMapApplyPresetUI imposta il titolo "Piogge previste · ECMWF IFS 0.025"',
-  /Piogge previste[\s\S]{0,40}ECMWF IFS 0\.025/.test(extractFn(src, 'snowMapApplyPresetUI')));
+ok('D11: snowMapApplyPresetUI usa il titolo dinamico dal modello (snowModelTitle, default ECMWF IFS 0.025)',
+  /snowMapTitleText\(\)/.test(extractFn(src, 'snowMapApplyPresetUI')) &&
+  /Piogge previste[\s\S]{0,200}snowModelTitle\(\)/.test(extractFn(src, 'snowMapTitleText')) &&
+  /id: 'ecmwf_ifs025', label: 'ECMWF IFS 0\.025'/.test(src));
 ok('D12: snowMapDeactivate ripristina time-controls, hour-slider e legend-container',
   /time-controls/.test(extractFn(src, 'snowMapDeactivate')) &&
   /hour-slider-wrap/.test(extractFn(src, 'snowMapDeactivate')) &&

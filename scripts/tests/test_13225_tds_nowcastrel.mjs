@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.33 (BUILD 296) - DUE INTERVENTI CLIENT.
+// TEST 1.3.2.34 (BUILD 297) - DUE INTERVENTI CLIENT.
 // A) Scheda 3 giorni compatta:
 //    - markup: una riga #tds-source-note + <details id="tds-help"> chiuso di
 //      default con summary "?" aria-label "Note e fonti"; CAPE, provenienza
@@ -20,7 +20,7 @@
 //      limiti (dal file) e definizioni;
 //    - null -> n.d. mai 0 (0 legittimo -> 0,000), righe mancanti -> n.d.;
 //    - fallback dichiarato su fetch fallita / schema errato, cache e force.
-// C) Release attiva 1.3.2.33 BUILD 296.
+// C) Release attiva 1.3.2.34 BUILD 297.
 'use strict';
 
 import fs from 'fs';
@@ -379,27 +379,27 @@ function parseRows(html) {
     /non disponibile: schema non riconosciuto\. Nessun valore mostrato\./.test(elSchema.innerHTML) && !/<table/.test(elSchema.innerHTML));
 }
 
-// ============ C. RELEASE 1.3.2.33 BUILD 296 ============
-console.log('\nC. RELEASE 1.3.2.33 (BUILD 296)');
+// ============ C. RELEASE 1.3.2.34 BUILD 297 ============
+console.log('\nC. RELEASE 1.3.2.34 (BUILD 297)');
 {
   const APP_VER = appVersion();
   const APP_FILE = appHtmlName();
-  ok('C1: versione attiva 1.3.2.33 BUILD 296 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog)',
-    APP_VER === '1.3.2.33' && APP_FILE === 'mri-light-1.3.2.33.html' &&
-    src.includes("const APP_VERSION = '1.3.2.33';") &&
+  ok('C1: versione attiva 1.3.2.34 BUILD 297 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog)',
+    APP_VER === '1.3.2.34' && APP_FILE === 'mri-light-1.3.2.34.html' &&
+    src.includes("const APP_VERSION = '1.3.2.34';") &&
     src.includes("const APP_RELEASE_DATE = '2026-12-30';") &&
-    /^VERSION=1\.3\.2\.33\nBUILD=296\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.33\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.33\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=296\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.33 BUILD=296/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.33', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.33, BUILD 296\): STALENESS NOWCAST\/RADAR AGGIORNATA/.test(src) &&
+    /^VERSION=1\.3\.2\.34\nBUILD=297\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.34\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.34\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=297\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.34 BUILD=297/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.34', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.34, BUILD 297\): PIOGGE PREVISTE MULTIMODELLO/.test(src) &&
     /tds-help/.test(src) && /Verifica operativa del nowcast/.test(src) && /nowcast_reliability_live\.json/.test(src));
-  ok('C2: sw.js CACHE_NAME = mri-1.3.2.33; mri-light-1.3.2.32.html rimosso; 1.3.2.33 presente; storico 1.3.2.32 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.33';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.32';") &&
-    !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.32.html')) &&
-    fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.33.html')) &&
-    /VERSION=1\.3\.2\.32\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=295/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.32', date: '2026-12-30', changes: \[/.test(src));
-  ok('C3: APP_CHANGELOG 1.3.2.33 conserva lo storico 1.3.2.32 e il file HTML apre senza BOM/CR',
+  ok('C2: sw.js CACHE_NAME = mri-1.3.2.34; mri-light-1.3.2.33.html rimosso; 1.3.2.34 presente; storico 1.3.2.33 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.34';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.33';") &&
+    !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.33.html')) &&
+    fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.34.html')) &&
+    /VERSION=1\.3\.2\.33\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=296/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.33', date: '2026-12-30', changes: \[/.test(src));
+  ok('C3: APP_CHANGELOG 1.3.2.34 conserva lo storico 1.3.2.33 e il file HTML apre senza BOM/CR',
     !fs.readFileSync(HTML_PATH, 'utf8').startsWith('\uFEFF') &&
     !fs.readFileSync(HTML_PATH, 'utf8').includes('\r'));
 }

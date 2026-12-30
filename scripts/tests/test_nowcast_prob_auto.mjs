@@ -88,7 +88,7 @@ const item15 = { lead: 15 }, item30 = { lead: 30 },
       item45 = { lead: 45, anchored_at: ANCH }, item50 = { lead: 50, anchored_at: ANCH },
       item60 = { lead: 60, anchored_at: ANCH }, item75 = { lead: 75, anchored_at: ANCH },
       item90 = { lead: 90, anchored_at: ANCH };
-// 1.3.2.32 - B3: oltre +30 il frame e' ri-ancorato (ancora 18:00 UTC)
+// 1.3.2.33 - B3: oltre +30 il frame e' ri-ancorato (ancora 18:00 UTC)
 const RQ = ' · ri-ancorato 18:00 UTC — aggiornamento sull\'ultima osservazione, non una previsione a 60/90 min';
 ctx.nowcastUpdateViewLabel(item15, 'intensity');
 ok('etichetta +15: «Intensità prevista · +15 min»',

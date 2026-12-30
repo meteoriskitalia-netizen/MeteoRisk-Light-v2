@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.33 (BUILD 296) - FIX DESKTOP (regole P1 1.3.2.28/29 solo <=767px) + STATO DATO DISCRETO E CHIARITO.
+// TEST 1.3.2.34 (BUILD 297) - FIX DESKTOP (regole P1 1.3.2.28/29 solo <=767px) + STATO DATO DISCRETO E CHIARITO.
 'use strict';
 
 import fs from 'node:fs';
@@ -46,30 +46,30 @@ function grabStyle(id) {
 }
 
 // ------------------------------------------------------------------ A. RELEASE
-console.log('A. RELEASE 1.3.2.33 (BUILD 296)');
+console.log('A. RELEASE 1.3.2.34 (BUILD 297)');
 {
   const APP_VER = appVersion();
-  ok('A1: versione attiva 1.3.2.33 BUILD 296 (APP_VERSION, APP_FILE, VERSION head, changelog)',
-    APP_VER === '1.3.2.33' && appHtmlName() === 'mri-light-1.3.2.33.html' &&
-    src.includes("const APP_VERSION = '1.3.2.33';") &&
-    /^VERSION=1\.3\.2\.33\nBUILD=296\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.33\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.33\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=296\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.33 BUILD=296/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.33', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.33, BUILD 296\): STALENESS NOWCAST\/RADAR AGGIORNATA/.test(src));
-  ok('A2: sw.js CACHE_NAME mri-1.3.2.33; html 1.3.2.33 presente, 1.3.2.32 rimosso; storico 1.3.2.32 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.33';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.32';") &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.33.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.32.html')) &&
-    /VERSION=1\.3\.2\.32\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=295/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.32', date: '2026-12-30', changes: \[/.test(src));
+  ok('A1: versione attiva 1.3.2.34 BUILD 297 (APP_VERSION, APP_FILE, VERSION head, changelog)',
+    APP_VER === '1.3.2.34' && appHtmlName() === 'mri-light-1.3.2.34.html' &&
+    src.includes("const APP_VERSION = '1.3.2.34';") &&
+    /^VERSION=1\.3\.2\.34\nBUILD=297\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.34\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.34\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=297\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.34 BUILD=297/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.34', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.34, BUILD 297\): PIOGGE PREVISTE MULTIMODELLO/.test(src));
+  ok('A2: sw.js CACHE_NAME mri-1.3.2.34; html 1.3.2.34 presente, 1.3.2.33 rimosso; storico 1.3.2.33 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.34';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.33';") &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.34.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.33.html')) &&
+    /VERSION=1\.3\.2\.33\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=296/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.33', date: '2026-12-30', changes: \[/.test(src));
   ok('A3: html LF, nessun BOM', !src.includes('\r') && !src.startsWith('\ufeff'));
   const bs = fs.readFileSync(path.join(ROOT, 'scripts', 'deploy', 'build_pages_site.sh'), 'utf8');
-  ok('A4: deploy script cita 1.3.2.33, cp data/latest non annidata, copia data_reliability.json',
-    bs.includes('1.3.2.33') && bs.includes('cp -R data/latest/. _site/data/latest/') &&
+  ok('A4: deploy script cita 1.3.2.34, cp data/latest non annidata, copia data_reliability.json',
+    bs.includes('1.3.2.34') && bs.includes('cp -R data/latest/. _site/data/latest/') &&
     bs.includes('cp docs/DATA_RELIABILITY_STATUS.json _site/data/latest/data_reliability.json'));
   const ua = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'UNCERTAINTY_AUDIT.json'), 'utf8'));
-  ok('A5: docs/UNCERTAINTY_AUDIT.json rigenerato su 1.3.2.33 BUILD 296',
-    ua.generated_from && ua.generated_from.app_version === '1.3.2.33' && ua.generated_from.build === 296 &&
-    ua.generated_from.app_file === 'mri-light-1.3.2.33.html');
+  ok('A5: docs/UNCERTAINTY_AUDIT.json rigenerato su 1.3.2.34 BUILD 297',
+    ua.generated_from && ua.generated_from.app_version === '1.3.2.34' && ua.generated_from.build === 297 &&
+    ua.generated_from.app_file === 'mri-light-1.3.2.34.html');
 }
 
 // ------------------------------------------------------------------ B. CSS DESKTOP
@@ -91,7 +91,7 @@ console.log('\nB. CSS: regole P1 1.3.2.28/29 confinate a <=767px');
     /<style id="ui-fix-1-3-2-31">/.test(src) &&
     /#product-data-status \{[^}]*font-size:11px;[^}]*white-space:nowrap;[^}]*cursor:help;/.test(s31) &&
     /#product-data-status \.rel-badge \{[^}]*font-size:11px;[^}]*border-radius:999px;[^}]*white-space:nowrap;/.test(s31));
-  ok('B5: mobile compatto 1.3.2.33: zoom 34px, attribution 9px inline senza min-height 44, bottoni secondari 34-38, select 44/16',
+  ok('B5: mobile compatto 1.3.2.34: zoom 34px, attribution 9px inline senza min-height 44, bottoni secondari 34-38, select 44/16',
     /\.leaflet-control-zoom a \{ width:34px !important; height:34px !important; line-height:34px !important; font-size:19px !important; \}/.test(s31) &&
     /\.leaflet-control-attribution \{[^}]*font-size:11px !important;[^}]*\}/.test(s31) &&
     /\.leaflet-control-attribution a \{[^}]*display:inline !important; min-height:0 !important;/.test(s31) &&

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.33 (BUILD 296) - NAVIGAZIONE MOBILE N1-N2 + G3-G8 + PROFILO NEVE + P1 RESIDUI.
+// TEST 1.3.2.34 (BUILD 297) - NAVIGAZIONE MOBILE N1-N2 + G3-G8 + PROFILO NEVE + P1 RESIDUI.
 'use strict';
 
 import fs from 'node:fs';
@@ -40,26 +40,26 @@ function grabFunction(name) {
 }
 
 // ------------------------------------------------------------------ A. RELEASE
-console.log('A. RELEASE 1.3.2.33 (BUILD 296)');
+console.log('A. RELEASE 1.3.2.34 (BUILD 297)');
 {
   const APP_VER = appVersion();
-  ok('A1: versione attiva 1.3.2.33 BUILD 296 (APP_VERSION, APP_FILE, VERSION head, changelog)',
-    APP_VER === '1.3.2.33' && appHtmlName() === 'mri-light-1.3.2.33.html' &&
-    src.includes("const APP_VERSION = '1.3.2.33';") &&
-    /^VERSION=1\.3\.2\.33\nBUILD=296\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.33\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.33\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=296\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.33 BUILD=296/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.33', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.33, BUILD 296\): STALENESS NOWCAST\/RADAR AGGIORNATA/.test(src));
-  ok('A2: sw.js CACHE_NAME mri-1.3.2.33; html 1.3.2.33 presente, 1.3.2.32 rimosso; storico 1.3.2.32 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.33';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.32';") &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.33.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.32.html')) &&
-    /VERSION=1\.3\.2\.32\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=295/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.32', date: '2026-12-30', changes: \[/.test(src));
+  ok('A1: versione attiva 1.3.2.34 BUILD 297 (APP_VERSION, APP_FILE, VERSION head, changelog)',
+    APP_VER === '1.3.2.34' && appHtmlName() === 'mri-light-1.3.2.34.html' &&
+    src.includes("const APP_VERSION = '1.3.2.34';") &&
+    /^VERSION=1\.3\.2\.34\nBUILD=297\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.34\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.34\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=297\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.34 BUILD=297/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.34', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.34, BUILD 297\): PIOGGE PREVISTE MULTIMODELLO/.test(src));
+  ok('A2: sw.js CACHE_NAME mri-1.3.2.34; html 1.3.2.34 presente, 1.3.2.33 rimosso; storico 1.3.2.33 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.34';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.33';") &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.34.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.33.html')) &&
+    /VERSION=1\.3\.2\.33\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=296/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.33', date: '2026-12-30', changes: \[/.test(src));
   ok('A3: html LF, nessun BOM', !src.includes('\r') && !src.startsWith('\ufeff'));
   const bs = fs.readFileSync(path.join(ROOT, 'scripts', 'deploy', 'build_pages_site.sh'), 'utf8');
-  ok('A4: script canonico di deploy copia data_reliability.json + model_comparison.json (1.3.2.33) ed e\' invocato dai 4 workflow; phenomena-verify committa heartbeat.json',
+  ok('A4: script canonico di deploy copia data_reliability.json + model_comparison.json (1.3.2.34) ed e\' invocato dai 4 workflow; phenomena-verify committa heartbeat.json',
     bs.includes('data/latest/data_reliability.json') && bs.includes('docs/MODEL_COMPARISON.json') &&
-    bs.includes('_site/data/latest/model_comparison.json') && bs.includes('1.3.2.33') &&
+    bs.includes('_site/data/latest/model_comparison.json') && bs.includes('1.3.2.34') &&
     ['deploy-pages.yml', 'radar-engine.yml', 'update-weather-data.yml', 'nowcast-frame.yml'].every(w => {
       const t = fs.readFileSync(path.join(ROOT, '.github', 'workflows', w), 'utf8');
       return t.includes('bash scripts/deploy/build_pages_site.sh');

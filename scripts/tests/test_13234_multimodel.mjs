@@ -1,0 +1,684 @@
+#!/usr/bin/env node
+// TEST 1.3.2.34 (BUILD 297) - PIOGGE PREVISTE MULTIMODELLO (client).
+//
+// COSA COPRE:
+//   A) struttura: selettore #fm-snow-model-select nel pannello preset (visibile
+//      solo per Piogge previste, non e' il selettore dominio generico FM2),
+//      5 opzioni (ECMWF default, ICON-EU, ICON globale, ARPEGE 0.25, ICON-D2
+//      "solo a nord di 43,18N / parziale"), ncep esclusi;
+//   B) helper puri: tabella modelli, titolo/fonte/nota dinamici, parita' ECMWF
+//      (titolo, nota, fonte, righe settori identiche a prima);
+//   C) flusso VM: default ECMWF -> ICON-EU -> ICON-D2 (fuori dominio/parziali/
+//      coverage_fraction/domain_coverage) -> ritorno ECMWF da cache per dominio
+//      -> modello senza composito (assenza dichiarata, nessun fallback, nessun
+//      fetch) -> Orario -> deattivazione (reset default);
+//   D) wiring statico e release attiva 1.3.2.34 BUILD 297.
+'use strict';
+
+import fs from 'fs';
+import path from 'path';
+import vm from 'vm';
+import { fileURLToPath } from 'url';
+import { appPath, appVersion, appHtmlName } from './_app_path.mjs';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const HTML = appPath();
+const src = fs.readFileSync(HTML, 'utf8');
+const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+const versionSrc = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8');
+
+let failures = 0;
+let checks = 0;
+function ok(label, cond, detail = '') {
+  checks++;
+  console.log(`  [${cond ? 'PASS' : 'FAIL'}] ${label}${detail ? ` - ${String(detail).slice(0, 400)}` : ''}`);
+  if (!cond) failures++;
+}
+
+const SECTORS = ['Nord', 'Centro Tirreno', 'Centro Adriatico', 'Sud', 'Sicilia', 'Sardegna'];
+const RUN_EC = '20261229T000000Z';
+const RUN_EU = '20261230T060000Z';
+const RUN_D2 = '20261230T090000Z';
+const RUN_ICON = '20261230T060000Z';
+const RUN_ARP = '20261230T060000Z';
+const DAYS_EC = ['2026-12-29T00:00Z', '2026-12-30T00:00Z', '2026-12-31T00:00Z', '2027-01-01T00:00Z',
+  '2027-01-02T00:00Z', '2027-01-03T00:00Z', '2027-01-04T00:00Z', '2027-01-05T00:00Z',
+  '2027-01-06T00:00Z', '2027-01-07T00:00Z', '2027-01-08T00:00Z', '2027-01-09T00:00Z'];
+
+// ---------- FIXTURE righe (valori reali schema server) ----------
+function ecRow(date, sector, over = {}) {
+  return Object.assign({
+    date, sector, hours_covered: 24, expected_hours: 24, partial: false,
+    cells: 44, cells_total: 44, cells_observed: 44, cells_observed_full: 44,
+    cells_partial_data: 0, cells_no_data: 0, cells_outside_domain: 0,
+    coverage_fraction: 1.0, outside_domain: false, partial_domain: false, null_reason: null,
+    snow_cells: 0, rain_cells: 0, rain_mean_mm: 0, rain_mm_area_total: 0, snow_mm_area_total: 0,
+    max_snow_mm: 0, max_rain_mm: 0, max_rate_mm_h: 0, max_snow_rate_mm_h: 0,
+    snow_min_altitude_m: null, sl_min_on_snow_m: null, sl_min_at_lowest_snow_cell_m: null,
+    lowest_snow_cell_dz_sl_minus_alt: null,
+  }, over);
+}
+const EC_NORD_29 = ecRow('2026-12-29', 'Nord', { cells: 220, cells_total: 220, cells_observed: 220, hours_covered: 23, partial: true });
+const EC_NORD_1_1 = ecRow('2027-01-01', 'Nord', {
+  cells: 220, cells_total: 220, cells_observed: 220, snow_cells: 103, rain_cells: 189,
+  max_snow_mm: 30.8, max_rate_mm_h: 4.87, snow_min_altitude_m: 160,
+  sl_min_on_snow_m: 37, sl_min_at_lowest_snow_cell_m: 680, lowest_snow_cell_dz_sl_minus_alt: 520,
+});
+const EC_SECTORS = {
+  schema: 'meteorisk.precip_snow_daily/1', domain: 'ecmwf_ifs025', region: 'italia',
+  reference_time: '2026-12-29T00:00:00Z', run_id: RUN_EC, sectors: SECTORS,
+  days: [
+    { date: '2026-12-29', token: '2026-12-29T00:00Z', file: '2026-12-29T0000.webp', hours_covered: 23, expected_hours: 24, partial: true, steps: [] },
+    { date: '2027-01-01', token: '2027-01-01T00:00Z', file: '2027-01-01T0000.webp', hours_covered: 24, expected_hours: 24, partial: false, steps: [] },
+  ],
+  omitted_days: [],
+  rows: [
+    EC_NORD_29, ...SECTORS.slice(1).map((s) => ecRow('2026-12-29', s)),
+    EC_NORD_1_1, ...SECTORS.slice(1).map((s) => ecRow('2027-01-01', s)),
+  ],
+};
+// ICON-EU: run 2026-12-30T06Z, giorno 31/12 completo (valori reali daily_real.json)
+function euRow(sector, over = {}) {
+  const cells = { Nord: 3536, 'Centro Tirreno': 1369, 'Centro Adriatico': 687, Sud: 1574, Sicilia: 673, Sardegna: 653 }[sector];
+  return ecRow('2026-12-31', sector, Object.assign({
+    cells, cells_total: cells, cells_observed: cells, cells_observed_full: cells,
+    snow_cells: 0, max_rate_mm_h: sector === 'Nord' ? 10.0 : (sector === 'Centro Tirreno' ? 12.6 : 5.5),
+  }, over));
+}
+const EU_SECTORS = {
+  schema: 'meteorisk.precip_snow_daily/1', domain: 'dwd_icon_eu', region: 'italia',
+  reference_time: '2026-12-30T06:00:00Z', run_id: RUN_EU, sectors: SECTORS,
+  days: [{ date: '2026-12-31', token: '2026-12-31T00:00Z', file: '2026-12-31T0000.webp', hours_covered: 24, expected_hours: 24, partial: false, steps: [] }],
+  omitted_days: [],
+  domain_coverage: { complete: true, sectors_outside_bbox: [], sectors_partial_bbox: [] },
+  rows: [
+    euRow('Nord', { snow_cells: 974, rain_cells: 2687, max_snow_mm: 49.6, max_rain_mm: 84.6,
+      snow_min_altitude_m: 575, sl_min_on_snow_m: 213, sl_min_at_lowest_snow_cell_m: 739,
+      lowest_snow_cell_dz_sl_minus_alt: 164 }),
+    euRow('Centro Tirreno'), euRow('Centro Adriatico'), euRow('Sud'), euRow('Sicilia'), euRow('Sardegna'),
+  ],
+};
+// ICON-D2: run 2026-12-30T09Z, giorno 31/12 parziale 9 h (valori reali daily_real.json)
+const D2_COVERAGE = {
+  complete: false,
+  sectors_outside_bbox: ['Sud', 'Sicilia', 'Sardegna'],
+  sectors_partial_bbox: ['Centro Tirreno', 'Centro Adriatico'],
+  sector_cells_in_region: { Nord: 34550, 'Centro Tirreno': 5074, 'Centro Adriatico': 1741, Sud: 0, Sicilia: 0, Sardegna: 0 },
+  sector_cells_total: { Nord: 34550, 'Centro Tirreno': 13401, 'Centro Adriatico': 6727, Sud: 15398, Sicilia: 6545, Sardegna: 6369 },
+  sector_cells_outside_bbox: { Nord: 0, 'Centro Tirreno': 8327, 'Centro Adriatico': 4986, Sud: 15398, Sicilia: 6545, Sardegna: 6369 },
+};
+const D2_NORD = ecRow('2026-12-31', 'Nord', {
+  hours_covered: 9, partial: true, cells: 34550, cells_total: 34550, cells_observed: 34550,
+  cells_observed_full: 34550, snow_cells: 7973, rain_cells: 26577, max_snow_mm: 29.2,
+  max_rate_mm_h: 3.0, snow_min_altitude_m: 508, sl_min_on_snow_m: 400,
+  sl_min_at_lowest_snow_cell_m: 600, lowest_snow_cell_dz_sl_minus_alt: 92,
+});
+const D2_CT = ecRow('2026-12-31', 'Centro Tirreno', {
+  hours_covered: 9, partial: true, cells: 5074, cells_total: 13401, cells_observed: 2436,
+  cells_observed_full: 2436, cells_no_data: 2638, cells_outside_domain: 8327,
+  coverage_fraction: 0.1818, partial_domain: true, max_rate_mm_h: 4.2, rain_cells: 2436,
+});
+const D2_CA = ecRow('2026-12-31', 'Centro Adriatico', {
+  hours_covered: 9, partial: true, cells: 1741, cells_total: 6727, cells_observed: 598,
+  cells_observed_full: 598, cells_no_data: 1143, cells_outside_domain: 4986,
+  coverage_fraction: 0.0889, partial_domain: true, max_rate_mm_h: 3.1, rain_cells: 598,
+});
+function d2Outside(sector, total) {
+  return ecRow('2026-12-31', sector, {
+    hours_covered: 9, partial: true, cells: 0, cells_total: total, cells_observed: 0,
+    cells_observed_full: 0, cells_no_data: 0, cells_outside_domain: total,
+    coverage_fraction: 0.0, outside_domain: true, partial_domain: false, null_reason: 'outside_domain',
+    snow_cells: null, rain_cells: null, snow_min_altitude_m: null, max_snow_mm: null,
+    max_rate_mm_h: null, sl_min_on_snow_m: null, sl_min_at_lowest_snow_cell_m: null,
+    lowest_snow_cell_dz_sl_minus_alt: null,
+  });
+}
+const D2_SECTORS = {
+  schema: 'meteorisk.precip_snow_daily/1', domain: 'dwd_icon_d2', region: 'italia',
+  reference_time: '2026-12-30T09:00:00Z', run_id: RUN_D2, sectors: SECTORS,
+  days: [{ date: '2026-12-31', token: '2026-12-31T00:00Z', file: '2026-12-31T0000.webp', hours_covered: 9, expected_hours: 24, partial: true, steps: [] }],
+  omitted_days: [], domain_coverage: D2_COVERAGE,
+  rows: [D2_NORD, D2_CT, D2_CA, d2Outside('Sud', 15398), d2Outside('Sicilia', 6545), d2Outside('Sardegna', 6369)],
+};
+const ARP_SECTORS = {
+  schema: 'meteorisk.precip_snow_daily/1', domain: 'meteofrance_arpege_world025', region: 'italia',
+  reference_time: '2026-12-30T06:00:00Z', run_id: RUN_ARP, sectors: SECTORS,
+  days: [{ date: '2026-12-31', token: '2026-12-31T00:00Z', file: '2026-12-31T0000.webp', hours_covered: 24, expected_hours: 24, partial: false, steps: [] }],
+  omitted_days: [], domain_coverage: { complete: true, sectors_outside_bbox: [], sectors_partial_bbox: [] },
+  rows: SECTORS.map((s) => ecRow('2026-12-31', s, { cells: 100, cells_total: 100, cells_observed: 100 })),
+};
+
+// ---------- A. STRUTTURA STATICA ----------
+{
+  const selBlock = (src.match(/<select id="fm-snow-model-select"[\s\S]*?<\/select>/) || [''])[0];
+  ok('A1: select #fm-snow-model-select presente nel pannello preset, onchange=snowModelChanged(this.value)',
+    /<select id="fm-snow-model-select"[^>]*onchange="snowModelChanged\(this\.value\)"/.test(src));
+  const vals = [...selBlock.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
+  ok('A2: 5 opzioni modello nell\'ordine ECMWF(default), ICON-EU, ICON globale, ARPEGE 0.25, ICON-D2',
+    JSON.stringify(vals) === JSON.stringify(['ecmwf_ifs025', 'dwd_icon_eu', 'dwd_icon', 'meteofrance_arpege_world025', 'dwd_icon_d2']), vals.join(','));
+  ok('A3: nessun NCEP nel selettore (esclusi: niente quota neve / nessun campo)',
+    !/ncep_gfs/.test(selBlock));
+  ok('A4: opzione ICON-D2 con etichetta "solo a nord di 43,18N (parziale)" e default ECMWF',
+    /value="dwd_icon_d2">DWD ICON-D2[\s\S]{0,80}43,18&deg;N \(parziale\)</.test(selBlock) &&
+    /value="ecmwf_ifs025">ECMWF IFS 0\.025 \(default\)</.test(selBlock));
+  ok('A5: il selettore generico dominio/variabile/area resta nascosto in preset (.fm-snow-preset .fm-row)',
+    /#forecast-maps-panel\.fm-snow-preset \.fm-row \{ display: none; \}/.test(src));
+  const rowEl = (src.match(/<label id="fm-snow-model-row"[^>]*>/) || [''])[0];
+  ok('A6: riga modello dedicata (#fm-snow-model-row, classe fm-snow-model, hidden di default) distinta da .fm-row',
+    /id="fm-snow-model-row" class="fm-snow-model"/.test(rowEl) && /hidden/.test(rowEl) &&
+    /\.fm-snow-model\[hidden\] \{ display: none; \}/.test(src));
+  const jsModels = (src.match(/var FM_SNOW_MODELS = \[[\s\S]*?\];/) || [''])[0];
+  ok('A7: FM_SNOW_MODELS in JS: 5 domini, ncep assenti, dwd_icon_d2 partial:true',
+    (jsModels.match(/\{ id: '/g) || []).length === 5 && !/ncep/.test(jsModels) &&
+    /id: 'dwd_icon_d2', label: 'DWD ICON-D2', short: 'ICON-D2', source: 'DWD ICON-D2', partial: true/.test(jsModels));
+}
+
+// ---------- MODULO FM IN VM ----------
+const MARK_START = 'MAPPE PREVISIONALI (Open-Meteo Weather Map Layer)';
+const MARK_END = 'Toggle Sviluppo: mostra/nasconde';
+const bStart = src.indexOf(MARK_START);
+const bEnd = src.indexOf(MARK_END, bStart);
+if (bStart < 0 || bEnd <= bStart) { console.error('FATAL: marcatori modulo FM'); process.exit(1); }
+const moduleSrc = src.slice(src.lastIndexOf('\n', bStart) + 1, src.lastIndexOf('\n', bEnd) + 1);
+
+function makeClassList() {
+  const set = new Set();
+  return {
+    add(c) { set.add(c); }, remove(c) { set.delete(c); },
+    contains(c) { return set.has(c); },
+    toggle(c, on) { if (on === undefined) { if (set.has(c)) set.delete(c); else set.add(c); } else if (on) set.add(c); else set.delete(c); },
+    _set: set,
+  };
+}
+function makeEl(extra = {}) {
+  const style = { setProperty(k, v) { this[k] = v; }, removeProperty(k) { delete this[k]; } };
+  return Object.assign({
+    innerHTML: '', textContent: '', hidden: false, value: '', style,
+    attrs: {}, classList: makeClassList(),
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    getAttribute(k) { return this.attrs[k] === undefined ? null : this.attrs[k]; },
+    appendChild() {}, removeAttribute() {}, querySelectorAll() { return []; },
+  }, extra);
+}
+
+function dayFrames(tokens, runId) {
+  return tokens.map((t) => ({ valid_time: t, run_id: runId, bucket: 0, file: t.slice(0, 10) + 'T0000.webp', projection: 'mercator' }));
+}
+function hourFrames(tokens, runId) {
+  return tokens.map((t) => ({ valid_time: t, run_id: runId, bucket: 0, file: t.replace(/[-:]/g, '').replace('Z', '') + '.webp', projection: 'mercator' }));
+}
+function domainVars(daily, hourly) {
+  return { __precip_snow_daily: { group: daily }, __precip_snowlevel: { group: hourly } };
+}
+function idxVar(dir, tokens) {
+  return { unit: 'mm', dir, themes: { light: { count: tokens.length, valid_times: tokens, dir, manifest: null } } };
+}
+function runRec(id, ref) {
+  return { id, reference_time: ref, variables: {}, bounds: [[35.5, 6.5], [47.5, 19]], frames_available: 10, expected_frames: 10 };
+}
+
+function makeEnv(fetchImpl) {
+  const byId = {
+    'forecast-maps-panel': makeEl(),
+    'fm-panel-title': makeEl({ textContent: 'Mappe previsionali' }),
+    'fm-snow-modes': makeEl({ hidden: true }),
+    'fm-snow-mode-daily': makeEl(),
+    'fm-snow-mode-hourly': makeEl(),
+    'fm-snow-model-row': makeEl({ hidden: true }),
+    'fm-snow-model-select': makeEl({ value: 'ecmwf_ifs025' }),
+    'fm-snow-days': makeEl({ hidden: true }),
+    'fm-snow-sectors': makeEl({ hidden: true }),
+    'fm-legend': makeEl(),
+    'fm-time-display': makeEl(),
+    'fm-run-display': makeEl(),
+    'fm-status': makeEl(),
+    'fm-slider': makeEl(),
+    'fm-timeline-run': makeEl(),
+    'hour-slider-wrap': makeEl(),
+    'legend-container': makeEl(),
+    'metric-select': makeEl(),
+    'fm-play-btn': makeEl(),
+    'fm-preload-btn': makeEl(),
+    'fm-preload-status': makeEl(),
+    'fm-newrun': makeEl({ hidden: true }),
+  };
+  const tc = makeEl();
+  const fetchCalls = [];
+  const ctx = {
+    document: {
+      getElementById(id) { return byId[id] || null; },
+      querySelector(sel) { return sel === '.time-controls' ? tc : null; },
+      querySelectorAll() { return []; },
+    },
+    window: { addEventListener() {}, removeEventListener() {} },
+    L: undefined,
+    isFeatureEnabled() { return true; },
+    fetch(url, opts) { fetchCalls.push({ url: String(url), opts: opts || {} }); return fetchImpl(url, opts); },
+    setInterval() { return 0; }, clearInterval() {}, setTimeout() { return 0; }, clearTimeout() {},
+    AbortController: undefined,
+    console,
+  };
+  vm.runInNewContext(moduleSrc, ctx, { filename: 'forecastMaps.js' });
+  const loadCalls = [];
+  ctx.toggleForecastMaps = function () { byId['forecast-maps-panel'].classList.add('active'); };
+  ctx.fmPopulateDomains = function () {};
+  ctx.fmLoadDomain = function (d) { loadCalls.push(d); };
+  // timeline multi-dominio: ecmwf/eu/d2/arpege con i compositi, dwd_icon SENZA
+  ctx.fmTimeline = {
+    file_base: 'data/fm2-rendered/italia/', file_template: '<dominio>/runs/<run_id>/<variabile>/<file>',
+    domains: {
+      ecmwf_ifs025: {
+        current_run: RUN_EC, runs: [{ run_id: RUN_EC, reference_time: '2026-12-29T00:00:00Z' }],
+        variables: domainVars('g_ec_d', 'g_ec_h'),
+        timeline_groups: {
+          g_ec_d: { timeline: dayFrames(DAYS_EC, RUN_EC) },
+          g_ec_h: { timeline: hourFrames(['2026-12-29T03:00Z', '2026-12-29T06:00Z', '2026-12-29T09:00Z'], RUN_EC) },
+        },
+      },
+      dwd_icon_eu: {
+        current_run: RUN_EU, runs: [{ run_id: RUN_EU, reference_time: '2026-12-30T06:00:00Z' }],
+        variables: domainVars('g_eu_d', 'g_eu_h'),
+        timeline_groups: {
+          g_eu_d: { timeline: dayFrames(['2026-12-31T00:00Z'], RUN_EU) },
+          g_eu_h: { timeline: hourFrames(['2026-12-30T07:00Z', '2026-12-30T10:00Z'], RUN_EU) },
+        },
+      },
+      dwd_icon_d2: {
+        current_run: RUN_D2, runs: [{ run_id: RUN_D2, reference_time: '2026-12-30T09:00:00Z' }],
+        variables: domainVars('g_d2_d', 'g_d2_h'),
+        timeline_groups: {
+          g_d2_d: { timeline: dayFrames(['2026-12-31T00:00Z'], RUN_D2) },
+          g_d2_h: { timeline: hourFrames(['2026-12-30T10:00Z'], RUN_D2) },
+        },
+      },
+      meteofrance_arpege_world025: {
+        current_run: RUN_ARP, runs: [{ run_id: RUN_ARP, reference_time: '2026-12-30T06:00:00Z' }],
+        variables: domainVars('g_arp_d', 'g_arp_h'),
+        timeline_groups: {
+          g_arp_d: { timeline: dayFrames(['2026-12-31T00:00Z'], RUN_ARP) },
+          g_arp_h: { timeline: hourFrames(['2026-12-30T07:00Z'], RUN_ARP) },
+        },
+      },
+      dwd_icon: {
+        current_run: RUN_ICON, runs: [{ run_id: RUN_ICON, reference_time: '2026-12-30T06:00:00Z' }],
+        variables: {}, timeline_groups: {},
+      },
+    },
+  };
+  ctx.fmTimelineRegion = 'italia';
+  const idxDomains = {};
+  idxDomains.ecmwf_ifs025 = {
+    current_run: RUN_EC, runs: [runRec(RUN_EC, '2026-12-29T00:00:00Z')],
+    variables: {
+      __precip_snow_daily: idxVar('ecmwf_ifs025/runs/' + RUN_EC + '/__precip_snow_daily', DAYS_EC),
+      __precip_snowlevel: idxVar('ecmwf_ifs025/runs/' + RUN_EC + '/__precip_snowlevel', ['2026-12-29T03:00Z']),
+    },
+  };
+  idxDomains.dwd_icon_eu = {
+    current_run: RUN_EU, runs: [runRec(RUN_EU, '2026-12-30T06:00:00Z')],
+    variables: {
+      __precip_snow_daily: idxVar('dwd_icon_eu/runs/' + RUN_EU + '/__precip_snow_daily', ['2026-12-31T00:00Z']),
+    },
+  };
+  idxDomains.dwd_icon_d2 = {
+    current_run: RUN_D2, runs: [runRec(RUN_D2, '2026-12-30T09:00:00Z')],
+    variables: {
+      __precip_snow_daily: idxVar('dwd_icon_d2/runs/' + RUN_D2 + '/__precip_snow_daily', ['2026-12-31T00:00Z']),
+    },
+  };
+  idxDomains.meteofrance_arpege_world025 = {
+    current_run: RUN_ARP, runs: [runRec(RUN_ARP, '2026-12-30T06:00:00Z')],
+    variables: {
+      __precip_snow_daily: idxVar('meteofrance_arpege_world025/runs/' + RUN_ARP + '/__precip_snow_daily', ['2026-12-31T00:00Z']),
+    },
+  };
+  idxDomains.dwd_icon = { current_run: RUN_ICON, runs: [runRec(RUN_ICON, '2026-12-30T06:00:00Z')], variables: {} };
+  ctx.fmWebpIndex = { generated_at: '2026-12-30T12:00:00Z', domains: idxDomains };
+  ctx.fmWebpIndexRegion = 'italia';
+  ctx.fmMeta = { valid_times: ['2026-12-29T03:00Z', '2026-12-29T06:00Z', '2026-12-29T09:00Z'], reference_time: '2026-12-29T00:00:00Z' };
+  ctx.fmDomain = 'dwd_icon_eu';
+  ctx.fmVariable = 'temperature_2m';
+  ctx.fmRegion = 'europe';
+  ctx.fmRegionUserChosen = true;
+  ctx.fmSelectedRunId = '20261217T120000Z';
+  ctx.fmRunManual = true;
+  ctx.currentMetric = 'precip_snow';
+  ctx.fmSnowTodayKey = function () { return '2026-12-30'; };
+  return { ctx, byId, tc, fetchCalls, loadCalls };
+}
+function flush(n = 10) {
+  let p = Promise.resolve();
+  for (let i = 0; i < n; i++) p = p.then(() => new Promise((r) => setImmediate(r)));
+  return p;
+}
+const FIXTURES = [
+  ['/italia/ecmwf_ifs025/runs/' + RUN_EC + '/__precip_snow_daily/sectors.json', EC_SECTORS],
+  ['/italia/dwd_icon_eu/runs/' + RUN_EU + '/__precip_snow_daily/sectors.json', EU_SECTORS],
+  ['/italia/dwd_icon_d2/runs/' + RUN_D2 + '/__precip_snow_daily/sectors.json', D2_SECTORS],
+  ['/italia/meteofrance_arpege_world025/runs/' + RUN_ARP + '/__precip_snow_daily/sectors.json', ARP_SECTORS],
+];
+function fixtureFetch(url) {
+  const u = String(url);
+  for (const [suffix, payload] of FIXTURES) {
+    if (u.indexOf(suffix) >= 0) return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(payload) });
+  }
+  return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
+}
+
+// ---------- B. HELPER PURI + PARITA' ECMWF ----------
+{
+  const env = makeEnv(fixtureFetch);
+  const ctx = env.ctx;
+  ctx.fmRegion = 'italy';
+  ok('B1: default snowModel = ecmwf_ifs025 e snowModelCurrent() coerente',
+    ctx.snowModel === 'ecmwf_ifs025' && ctx.snowModelCurrent() === 'ecmwf_ifs025');
+  ok('B2: titoli modello (ECMWF, DWD ICON-EU, DWD ICON globale, Meteo-France ARPEGE 0.25, DWD ICON-D2)',
+    ctx.snowModelTitle('ecmwf_ifs025') === 'ECMWF IFS 0.025' &&
+    ctx.snowModelTitle('dwd_icon_eu') === 'DWD ICON-EU' &&
+    ctx.snowModelTitle('dwd_icon') === 'DWD ICON globale' &&
+    ctx.snowModelTitle('meteofrance_arpege_world025') === 'M\u00e9t\u00e9o-France ARPEGE 0.25' &&
+    ctx.snowModelTitle('dwd_icon_d2') === 'DWD ICON-D2');
+  ok('B3: nota quota e fonte ECMWF IDENTICHE a prima (FM_PRECIP_SNOW_NOTE)',
+    ctx.fmSnowNote('ecmwf_ifs025') === ctx.FM_PRECIP_SNOW_NOTE &&
+    ctx.fmSnowNote('ecmwf_ifs025') === 'Quota neve stimata da ECMWF FL\u2212500 (\u00b1300 m) \u00b7 stima' &&
+    ctx.snowModelSource('ecmwf_ifs025') === 'ECMWF IFS 0.025 via Open-Meteo (CC BY 4.0)');
+  ok('B4: nota/fonte modello dinamiche (ICON-EU, ICON-D2 parziale)',
+    ctx.fmSnowNote('dwd_icon_eu') === 'Quota neve stimata da ICON-EU FL\u2212500 (\u00b1300 m) \u00b7 stima' &&
+    ctx.snowModelSource('dwd_icon_eu') === 'DWD ICON-EU via Open-Meteo (CC BY 4.0)' &&
+    ctx.fmSnowNote('dwd_icon_d2').indexOf('ICON-D2') >= 0 &&
+    ctx.snowModelDef('dwd_icon_d2').partial === true && ctx.snowModelDef('dwd_icon_eu').partial === false);
+  ok('B5: fmSnowSectorsUrl per dominio (default ECMWF invariato; D2/ICON-EU nel path del dominio)',
+    ctx.fmSnowSectorsUrl('italia', RUN_EC) ===
+      'https://raw.githubusercontent.com/meteoriskitalia-netizen/MeteoRisk-Light-v2/refs/heads/fm2-rendered/data/fm2-rendered/italia/ecmwf_ifs025/runs/' + RUN_EC + '/__precip_snow_daily/sectors.json?v=' + RUN_EC &&
+    ctx.fmSnowSectorsUrl('italia', RUN_D2, 'dwd_icon_d2').indexOf('/italia/dwd_icon_d2/runs/' + RUN_D2 + '/__precip_snow_daily/sectors.json?v=') >= 0 &&
+    ctx.fmSnowSectorsUrl('italia', RUN_EU, 'dwd_icon_eu').indexOf('/italia/dwd_icon_eu/runs/' + RUN_EU + '/') >= 0);
+  // PARITA' ECMWF: i campi nuovi (coverage 1.0, outside false, partial false) NON cambiano l'HTML
+  const legacyNord = Object.assign({}, EC_NORD_1_1); delete legacyNord.cells_total; delete legacyNord.cells_observed;
+  delete legacyNord.coverage_fraction; delete legacyNord.outside_domain; delete legacyNord.partial_domain; delete legacyNord.null_reason;
+  const legacySic = Object.assign({}, ecRow('2027-01-01', 'Sicilia', { snow_cells: 0 })); delete legacySic.cells_total;
+  ok('B6: parita\' ECMWF riga con neve: HTML identico con o senza i campi di copertura (coverage 1.0)',
+    ctx.fmSnowSectorRowHtml(EC_NORD_1_1) === ctx.fmSnowSectorRowHtml(legacyNord) &&
+    ctx.fmSnowSectorRowHtml(EC_NORD_1_1).indexOf('neve nel modello fino a <b>160 m</b>') >= 0 &&
+    ctx.fmSnowSectorRowHtml(EC_NORD_1_1).indexOf('103/220 celle') >= 0 &&
+    ctx.fmSnowSectorRowHtml(EC_NORD_1_1).indexOf('Con precipitazioni intense (4,9 mm/h) la neve nel modello arriva 520 m pi\u00f9 in basso') >= 0 &&
+    ctx.fmSnowSectorRowHtml(EC_NORD_1_1).indexOf('copertura') < 0);
+  ok('B7: parita\' ECMWF riga senza neve: "n.d. \u00b7 nessuna neve nel modello (0/44 celle con neve)", nessuna copertura',
+    ctx.fmSnowSectorRowHtml(ecRow('2027-01-01', 'Sicilia')) === ctx.fmSnowSectorRowHtml(legacySic) &&
+    /n\.d\. \u00b7 nessuna neve nel modello \(0\/44 celle con neve\)/.test(ctx.fmSnowSectorRowHtml(ecRow('2027-01-01', 'Sicilia'))) &&
+    ctx.fmSnowSectorRowHtml(ecRow('2027-01-01', 'Sicilia')).indexOf('copertura') < 0);
+  // D2: fuori dominio, senza dato, parziale
+  const outRow = ctx.fmSnowSectorRowHtml(D2_SECTORS.rows[3]);
+  ok('B8: riga fuori dominio (D2 Sud): "fuori dominio del modello", MAI "nessuna neve", null_reason e copertura 0,0%',
+    outRow.indexOf('fuori dominio del modello') >= 0 && outRow.indexOf('nessuna neve') < 0 &&
+    outRow.indexOf('data-outside-domain="1"') >= 0 && outRow.indexOf('data-null-reason="outside_domain"') >= 0 &&
+    outRow.indexOf('15398/15398 celle fuori dominio') >= 0 && outRow.indexOf('copertura 0,0%') >= 0 &&
+    !/has-snow/.test(outRow) && !/no-snow/.test(outRow));
+  const nodata = d2Outside('Sud', 15398);
+  nodata.cells = 100; nodata.cells_no_data = 100; nodata.cells_outside_domain = 15398; nodata.null_reason = 'no_data';
+  const ndRow = ctx.fmSnowSectorRowHtml(nodata);
+  ok('B9: riga con celle nel crop ma tutte NaN: null_reason no_data -> "senza dato nel modello" (non "nessuna neve")',
+    ndRow.indexOf('senza dato nel modello') >= 0 && ndRow.indexOf('nessuna neve') < 0 &&
+    ndRow.indexOf('data-null-reason="no_data"') >= 0);
+  const ctRow = ctx.fmSnowSectorRowHtml(D2_CT);
+  ok('B10: settore parziale D2 Centro Tirreno: n.d. senza neve + copertura 18,2% (2.436/13.401 celle) + flag partial',
+    ctRow.indexOf('data-partial-domain="1"') >= 0 && ctRow.indexOf('n.d. \u00b7 nessuna neve nel modello (0/5074 celle con neve)') >= 0 &&
+    ctRow.indexOf('copertura 18,2% (2436/13401 celle)') >= 0);
+  const ctSnow = Object.assign({}, D2_CT, { snow_cells: 12, max_snow_mm: 5.5, snow_min_altitude_m: 900, max_rate_mm_h: 1.0 });
+  const ctSnowRow = ctx.fmSnowSectorRowHtml(ctSnow);
+  ok('B11: settore parziale D2 con neve: meta include copertura 18,2% (2.436/13.401 celle) e data-partial-domain',
+    ctSnowRow.indexOf('12/5074 celle') >= 0 && ctSnowRow.indexOf('copertura 18,2% (2436/13401 celle)') >= 0 &&
+    ctSnowRow.indexOf('data-partial-domain="1"') >= 0 && ctSnowRow.indexOf('fino a <b>900 m</b>') >= 0);
+  ok('B12: assenza composito: fmSnowAbsentMessage null per ECMWF e messaggio per dominio senza variabile (dwd_icon)',
+    (function () {
+      ctx.fmDomain = 'ecmwf_ifs025'; ctx.fmVariable = '__precip_snow_daily';
+      const a = ctx.fmSnowAbsentMessage('__precip_snow_daily');
+      ctx.fmDomain = 'dwd_icon'; ctx.fmVariable = '__precip_snow_daily';
+      const b = ctx.fmSnowAbsentMessage('__precip_snow_daily');
+      ctx.fmVariable = '__precip_snowlevel';
+      const c = ctx.fmSnowAbsentMessage('__precip_snowlevel');
+      ctx.fmDomain = 'ecmwf_ifs025'; ctx.fmVariable = '__precip_snow_daily';
+      return a === null && b === 'Questo modello non ha il composito giornaliero.' &&
+        c === 'Questo modello non ha il composito orario.';
+    })());
+  ok('B13: fmSnowVarState: present per ecmwf/eu/d2/arpege, absent per dwd_icon',
+    (function () {
+      const res = {};
+      for (const d of ['ecmwf_ifs025', 'dwd_icon_eu', 'dwd_icon_d2', 'meteofrance_arpege_world025', 'dwd_icon']) {
+        ctx.fmDomain = d; res[d] = ctx.fmSnowVarState('__precip_snow_daily');
+      }
+      ctx.fmDomain = 'ecmwf_ifs025';
+      return JSON.stringify(res) === JSON.stringify({ ecmwf_ifs025: 'present', dwd_icon_eu: 'present', dwd_icon_d2: 'present', meteofrance_arpege_world025: 'present', dwd_icon: 'absent' });
+    })());
+}
+
+// ---------- C. FLUSSO VM MULTIMODELLO ----------
+{
+  const env = makeEnv(fixtureFetch);
+  const ctx = env.ctx;
+  const byId = env.byId;
+  // attivazione: default ECMWF identico a prima
+  ctx.snowMapActivate();
+  ok('C1: attivazione -> default ECMWF IFS 0.025, Giorni, preset; selettore modello visibile con valore ecmwf',
+    ctx.snowModel === 'ecmwf_ifs025' && ctx.fmDomain === 'ecmwf_ifs025' && ctx.fmVariable === '__precip_snow_daily' &&
+    ctx.snowMode === 'daily' && ctx.fmRegion === 'italy' &&
+    byId['fm-snow-model-row'].hidden === false && byId['fm-snow-model-select'].value === 'ecmwf_ifs025');
+  ok('C2: titolo default IDENTICO a 1.3.2.33 (ECMWF IFS 0.025)',
+    byId['fm-panel-title'].textContent === '\uD83C\uDF27\uFE0F\u2744\uFE0F Piogge previste \u00b7 Giorni (accumulo 24 h) \u00b7 ECMWF IFS 0.025',
+    byId['fm-panel-title'].textContent);
+  ctx.fmIdx = 0;
+  ctx.fmPopulateTimes(ctx.fmDisplayValidTimes());
+  await flush();
+  ok('C3: ECMWF 12 chip giorno + fetch sectors URL ecmwf_ifs025 invariato',
+    (byId['fm-snow-days'].innerHTML.match(/<button type="button" class="fm-snow-day/g) || []).length === 12 &&
+    env.fetchCalls.length === 1 &&
+    env.fetchCalls[0].url.endsWith('/italia/ecmwf_ifs025/runs/' + RUN_EC + '/__precip_snow_daily/sectors.json?v=' + RUN_EC),
+    env.fetchCalls.map((c) => c.url).join(' | '));
+  ctx.fmUpdateLegend();
+  const legEC = byId['fm-legend'].innerHTML;
+  ok('C4: legenda default ECMWF invariata (Fonte ECMWF IFS 0.025, nota FL-500 ECMWF, nessuna nota D2)',
+    legEC.indexOf('Fonte: ECMWF IFS 0.025 via Open-Meteo (CC BY 4.0)') >= 0 &&
+    legEC.indexOf('Quota neve stimata da ECMWF FL\u2212500 (\u00b1300 m) \u00b7 stima') >= 0 &&
+    legEC.indexOf('43,18') < 0);
+
+  // cambio modello -> ICON-EU
+  ctx.snowModelChanged('dwd_icon_eu');
+  await flush();
+  ok('C5: cambio a DWD ICON-EU -> titolo, dominio, reset run/giorno, loadDomain(icon_eu)',
+    ctx.snowModel === 'dwd_icon_eu' && ctx.fmDomain === 'dwd_icon_eu' &&
+    ctx.fmSelectedRunId === null && ctx.fmRunManual === false && ctx.fmUserMovedFrame === false && ctx.fmIdx === 0 &&
+    byId['fm-panel-title'].textContent === '\uD83C\uDF27\uFE0F\u2744\uFE0F Piogge previste \u00b7 Giorni (accumulo 24 h) \u00b7 DWD ICON-EU' &&
+    env.loadCalls[env.loadCalls.length - 1] === 'dwd_icon_eu' &&
+    byId['fm-snow-model-select'].value === 'dwd_icon_eu',
+    byId['fm-panel-title'].textContent);
+  ok('C6: chip giorni dal dominio ICON-EU (1 giorno 2026-12-31, nessun 2026-12-29) e fetch sectors del dominio/run',
+    (byId['fm-snow-days'].innerHTML.match(/<button type="button" class="fm-snow-day/g) || []).length === 1 &&
+    byId['fm-snow-days'].innerHTML.indexOf('data-date="2026-12-31"') >= 0 &&
+    byId['fm-snow-days'].innerHTML.indexOf('2026-12-29') < 0 &&
+    env.fetchCalls.length === 2 &&
+    env.fetchCalls[1].url.endsWith('/italia/dwd_icon_eu/runs/' + RUN_EU + '/__precip_snow_daily/sectors.json?v=' + RUN_EU),
+    env.fetchCalls.map((c) => c.url).join(' | '));
+  const secEU = byId['fm-snow-sectors'].innerHTML;
+  ok('C7: settori ICON-EU reali: Nord 974/3.536 celle, 575 m, 739 m (Delta +164 m), 49,6 mm SWE, 10,0 mm/h, nessun avviso',
+    secEU.indexOf('974/3536 celle') >= 0 && secEU.indexOf('neve nel modello fino a <b>575 m</b>') >= 0 &&
+    secEU.indexOf('quota FL\u2212500 l\u00ec: <b>739 m</b> (\u0394 +164 m)') >= 0 &&
+    secEU.indexOf('49,6 mm SWE') >= 0 && secEU.indexOf('10,0 mm/h') >= 0 &&
+    secEU.slice(secEU.indexOf('data-sector="Nord"'), secEU.indexOf('data-sector="Centro Tirreno"')).indexOf('precipitazioni intense') < 0 &&
+    secEU.indexOf('copertura') < 0 &&
+    secEU.indexOf('data-coverage="partial"') < 0);
+  ctx.fmUpdateLegend();
+  ok('C8: legenda ICON-EU: fonte e nota ICON-EU (stesse scale precipitation_24h/snow_solid)',
+    byId['fm-legend'].innerHTML.indexOf('Fonte: DWD ICON-EU via Open-Meteo (CC BY 4.0)') >= 0 &&
+    byId['fm-legend'].innerHTML.indexOf('Quota neve stimata da ICON-EU FL\u2212500 (\u00b1300 m) \u00b7 stima') >= 0);
+
+  // cambio modello -> ICON-D2
+  ctx.snowModelChanged('dwd_icon_d2');
+  await flush();
+  const secD2 = byId['fm-snow-sectors'].innerHTML;
+  ok('C9: cambio a DWD ICON-D2 -> titolo, run 20261230T090000Z, fetch sectors D2',
+    byId['fm-panel-title'].textContent === '\uD83C\uDF27\uFE0F\u2744\uFE0F Piogge previste \u00b7 Giorni (accumulo 24 h) \u00b7 DWD ICON-D2' &&
+    ctx.fmDomain === 'dwd_icon_d2' && env.fetchCalls.length === 3 &&
+    env.fetchCalls[2].url.endsWith('/italia/dwd_icon_d2/runs/' + RUN_D2 + '/__precip_snow_daily/sectors.json?v=' + RUN_D2),
+    env.fetchCalls.map((c) => c.url).join(' | '));
+  ok('C10: D2 banner copertura parziale (domain_coverage): fuori dominio Sud/Sicilia/Sardegna, parziali CT/CA',
+    secD2.indexOf('data-coverage="partial"') >= 0 &&
+    secD2.indexOf('Copertura del modello parziale') >= 0 &&
+    secD2.indexOf('fuori dominio: Sud, Sicilia, Sardegna') >= 0 &&
+    secD2.indexOf('parziali: Centro Tirreno, Centro Adriatico') >= 0);
+  ok('C11: D2 righe fuori dominio = "fuori dominio del modello" (3 righe, mai "nessuna neve"), null_reason, copertura 0,0%',
+    (secD2.match(/data-outside-domain="1"/g) || []).length === 3 &&
+    (secD2.match(/data-null-reason="outside_domain"/g) || []).length === 3 &&
+    (function () {
+      const sud = secD2.slice(secD2.indexOf('data-sector="Sud"'), secD2.indexOf('data-sector="Sicilia"'));
+      const sic = secD2.slice(secD2.indexOf('data-sector="Sicilia"'), secD2.indexOf('data-sector="Sardegna"'));
+      return sud.indexOf('fuori dominio del modello') >= 0 && sud.indexOf('nessuna neve') < 0 &&
+        sud.indexOf('15398/15398 celle fuori dominio') >= 0 && sud.indexOf('copertura 0,0%') >= 0 &&
+        sic.indexOf('fuori dominio del modello') >= 0 && sic.indexOf('nessuna neve') < 0 &&
+        sic.indexOf('6545/6545 celle fuori dominio') >= 0;
+    })());
+  ok('C12: D2 settori parziali: Centro Tirreno 18,2% (2.436/13.401) e Centro Adriatico 8,9% (598/6.727), data-partial-domain',
+    secD2.indexOf('copertura 18,2% (2436/13401 celle)') >= 0 &&
+    secD2.indexOf('copertura 8,9% (598/6727 celle)') >= 0 &&
+    (secD2.match(/data-partial-domain="1"/g) || []).length === 2);
+  ok('C13: D2 Nord: 7.973/34.550 celle, neve fino a 508 m, 29,2 mm SWE, giorno parziale 9/24 h',
+    secD2.indexOf('7973/34550 celle') >= 0 && secD2.indexOf('neve nel modello fino a <b>508 m</b>') >= 0 &&
+    secD2.indexOf('29,2 mm SWE') >= 0 && secD2.indexOf('parziale \u00b7 9/24 h') >= 0);
+  ctx.fmUpdateLegend();
+  ok('C14: legenda D2: fonte ICON-D2, nota ICON-D2 e avviso "solo a nord di 43,18N (copertura parziale)"',
+    byId['fm-legend'].innerHTML.indexOf('Fonte: DWD ICON-D2 via Open-Meteo (CC BY 4.0)') >= 0 &&
+    byId['fm-legend'].innerHTML.indexOf('Quota neve stimata da ICON-D2 FL\u2212500 (\u00b1300 m) \u00b7 stima') >= 0 &&
+    /solo a nord di 43,18\u00b0N \(copertura parziale; Sud, Sicilia e Sardegna fuori dominio\)/.test(byId['fm-legend'].innerHTML));
+
+  // ritorno a ECMWF: cache per dominio, nessun nuovo fetch e nessun dato D2
+  const fetchesBefore = env.fetchCalls.length;
+  ctx.snowModelChanged('ecmwf_ifs025');
+  await flush();
+  ok('C15: ritorno a ECMWF: settori dalla CACHE per dominio (0 nuovi fetch), tabella ECMWF e non D2',
+    env.fetchCalls.length === fetchesBefore &&
+    byId['fm-snow-sectors'].innerHTML.indexOf('data-coverage="partial"') < 0 &&
+    byId['fm-snow-sectors'].innerHTML.indexOf('fuori dominio del modello') < 0 &&
+    byId['fm-snow-days'].innerHTML.indexOf('2026-12-29') >= 0 &&
+    byId['fm-panel-title'].textContent === '\uD83C\uDF27\uFE0F\u2744\uFE0F Piogge previste \u00b7 Giorni (accumulo 24 h) \u00b7 ECMWF IFS 0.025');
+
+  // modello senza composito (dwd_icon): assenza dichiarata, nessun fallback, nessun fetch
+  const fBefore = env.fetchCalls.length;
+  ctx.snowModelChanged('dwd_icon');
+  await flush();
+  ok('C16: passaggio a DWD ICON globale (senza composito) -> assenza dichiarata in chip, settori e time-display; 0 fetch',
+    byId['fm-panel-title'].textContent === '\uD83C\uDF27\uFE0F\u2744\uFE0F Piogge previste \u00b7 Giorni (accumulo 24 h) \u00b7 DWD ICON globale' &&
+    byId['fm-snow-days'].innerHTML.indexOf('Questo modello non ha il composito giornaliero.') >= 0 &&
+    byId['fm-snow-days'].innerHTML.indexOf('data-state="absent"') >= 0 &&
+    byId['fm-snow-sectors'].innerHTML.indexOf('Questo modello non ha il composito giornaliero.') >= 0 &&
+    byId['fm-time-display'].textContent === 'Questo modello non ha il composito giornaliero.' &&
+    env.fetchCalls.length === fBefore &&
+    byId['fm-snow-days'].innerHTML.indexOf('2026-12-29') < 0 &&
+    byId['fm-snow-days'].innerHTML.indexOf('2026-12-31') < 0,
+    byId['fm-snow-days'].innerHTML + ' | ' + byId['fm-time-display'].textContent);
+  ctx.fmUpdateLegend();
+  ok('C17: legenda DWD ICON globale: fonte e nota aggiornate al modello (nessun dato preso da ECMWF)',
+    byId['fm-legend'].innerHTML.indexOf('Fonte: DWD ICON globale via Open-Meteo (CC BY 4.0)') >= 0 &&
+    byId['fm-legend'].innerHTML.indexOf('Quota neve stimata da ICON globale FL\u2212500 (\u00b1300 m) \u00b7 stima') >= 0);
+  // Orario su dominio senza composito orario
+  ctx.snowModeSet('hourly');
+  await flush();
+  ok('C18: Orario su DWD ICON globale -> "Questo modello non ha il composito orario." e nessun frame inventato',
+    ctx.snowMode === 'hourly' && ctx.fmVariable === '__precip_snowlevel' &&
+    byId['fm-panel-title'].textContent === '\uD83C\uDF27\uFE0F\u2744\uFE0F Piogge previste \u00b7 Orario \u00b7 DWD ICON globale' &&
+    byId['fm-time-display'].textContent === 'Questo modello non ha il composito orario.' &&
+    ctx.fmDisplayValidTimes().length === 0 && env.fetchCalls.length === fBefore,
+    byId['fm-time-display'].textContent);
+  ctx.snowModeSet('daily');
+
+  // Orario su ICON-EU: frames del gruppo orario del dominio
+  ctx.snowModelChanged('dwd_icon_eu');
+  await flush();
+  ctx.snowModeSet('hourly');
+  await flush();
+  ok('C19: Orario su DWD ICON-EU -> 2 frame del gruppo orario icon_eu, titolo Orario · DWD ICON-EU, nessun fetch settori',
+    ctx.fmVariable === '__precip_snowlevel' &&
+    byId['fm-panel-title'].textContent === '\uD83C\uDF27\uFE0F\u2744\uFE0F Piogge previste \u00b7 Orario \u00b7 DWD ICON-EU' &&
+    JSON.stringify(ctx.fmDisplayValidTimes()) === JSON.stringify(['2026-12-30T07:00Z', '2026-12-30T10:00Z']) &&
+    !byId['forecast-maps-panel'].classList.contains('fm-snow-daily') &&
+    env.fetchCalls.length === fetchesBefore,
+    ctx.fmDisplayValidTimes().join(','));
+  ctx.fmUpdateLegend();
+  ok('C20: legenda Orario ICON-EU: Pioggia (passo modello) + Neve + isolinee 100 m, fonte ICON-EU, senza "accumulata 24 h"',
+    byId['fm-legend'].innerHTML.indexOf('Fonte: DWD ICON-EU via Open-Meteo (CC BY 4.0)') >= 0 &&
+    byId['fm-legend'].innerHTML.indexOf('accumulata 24 h') < 0 &&
+    byId['fm-legend'].innerHTML.indexOf('ogni 100 m (maggiori ogni 500 m)') >= 0);
+
+  // deattivazione: reset default e selettore nascosto
+  ctx.snowMapDeactivate();
+  ok('C21: deattivazione -> snowModel torna default ecmwf, riga modello nascosta',
+    ctx.snowModel === 'ecmwf_ifs025' && byId['fm-snow-model-row'].hidden === true &&
+    !byId['forecast-maps-panel'].classList.contains('fm-snow-preset'));
+}
+
+// ---------- D. WIRING STATICO + RELEASE ----------
+{
+  const strip = (s) => s.replace(/\/\/[^\r\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  const fn = (name) => {
+    const i = src.indexOf('function ' + name + '(');
+    if (i < 0) return '';
+    let j = src.indexOf('\n}', i);
+    return src.slice(i, j + 2);
+  };
+  ok('D1: snowModelChanged chiama snowModelSet; snowModelSet resetta run/giorno e chiama fmLoadDomain(snowModel)',
+    /snowModelSet\(value\)/.test(fn('snowModelChanged')) &&
+    /fmSelectedRunId = null/.test(fn('snowModelSet')) && /fmUserMovedFrame = false/.test(fn('snowModelSet')) &&
+    /fmLoadDomain\(snowModel\)/.test(fn('snowModelSet')) && /fmUpdateLegend\(\)/.test(fn('snowModelSet')));
+  ok('D2: fmRebuild dichiara l\'assenza del composito per modello (fmSnowAbsentMessage) e non ricade su .om/altri domini',
+    /fmSnowAbsentMessage\(fmVariable\)/.test(fn('fmRebuild')) &&
+    /Questo modello non ha il composito giornaliero\./.test(src) &&
+    /Questo modello non ha il composito orario\./.test(src) &&
+    /Arriver\\u00e0 col prossimo ciclo ' \+ snowSrc/.test(src));
+  ok('D3: fmSnowDailyEnsureSectors chiave region|domain|run, controllo dominio del payload, cache per dominio',
+    /region \+ '\|' \+ domain \+ '\|' \+ runId/.test(fn('fmSnowDailyEnsureSectors')) &&
+    /snowSectorsCache\[key\]/.test(fn('fmSnowDailyEnsureSectors')) &&
+    /j\.domain !== domain/.test(fn('fmSnowDailyEnsureSectors')) &&
+    /fmSnowSectorsUrl\(region, runId, domain\)/.test(fn('fmSnowDailyEnsureSectors')));
+  ok('D4: legenda dinamica (fmSnowNote/snowModelSource) in entrambe le modalita\' e nota D2 parziale',
+    (fn('fmPrecipSnowLegend').match(/fmSnowNote\(\)/g) || []).length === 4 &&
+    (fn('fmPrecipSnowLegend').match(/snowModelSource\(\)/g) || []).length === 2 &&
+    /solo a nord di 43,18\\u00b0N \(copertura parziale; Sud, Sicilia e Sardegna fuori dominio\)/.test(fn('fmPrecipSnowLegend')));
+  ok('D5: snowMapActivate imposta default ECMWF e azzera cache settori; snowMapDeactivate ripristina default',
+    /snowModel = FM_SYNTH_PRECIP_SNOW_DOMAIN;/.test(fn('snowMapActivate')) &&
+    /fmDomain = \(typeof snowModelCurrent === 'function'\) \? snowModelCurrent\(\) : FM_SYNTH_PRECIP_SNOW_DOMAIN;/.test(fn('snowMapActivate')) &&
+    /snowSectorsCache = Object\.create\(null\);/.test(fn('snowMapActivate')) &&
+    /snowModel = FM_SYNTH_PRECIP_SNOW_DOMAIN;/.test(fn('snowMapDeactivate')));
+  ok('D6: fmSnowSectorRowHtml: ramo outside_domain con null_reason e coverage_fraction; niente "nessuna neve"',
+    /row\.outside_domain/.test(fn('fmSnowSectorRowHtml')) &&
+    /data-null-reason=/.test(fn('fmSnowSectorRowHtml')) &&
+    /fuori dominio del modello/.test(fn('fmSnowSectorRowHtml')) &&
+    /senza dato nel modello/.test(fn('fmSnowSectorRowHtml')) &&
+    /coverage_fraction/.test(fn('fmSnowSectorRowHtml')));
+  ok('D7: fmSnowSectorsBodyHtml mostra il banner domain_coverage (complete false) con settori fuori/parziali',
+    /domain_coverage/.test(fn('fmSnowSectorsBodyHtml')) && /data-coverage="partial"/.test(fn('fmSnowSectorsBodyHtml')) &&
+    /sectors_outside_bbox/.test(fn('fmSnowSectorsBodyHtml')) && /sectors_partial_bbox/.test(fn('fmSnowSectorsBodyHtml')));
+  ok('D8: nessuna modifica al selettore dominio generico ne\' alle altre metriche (fm-domain-select intatto)',
+    /<select id="fm-domain-select" class="fm-select" onchange="fmDomainChanged\(\)"/.test(src) &&
+    !/fm-snow-model-select/.test(fn('fmPopulateDomains')));
+}
+
+// ---------- E. RELEASE ATTIVA 1.3.2.34 (BUILD 297; 1.3.2.33 rimosso) ----------
+{
+  const APP_VER = appVersion();
+  const APP_FILE = appHtmlName();
+  ok('E1: versione attiva 1.3.2.34, file mri-light-1.3.2.34.html, VERSION head BUILD=297',
+    APP_VER === '1.3.2.34' && APP_FILE === 'mri-light-1.3.2.34.html' &&
+    src.includes("const APP_VERSION = '1.3.2.34';") &&
+    src.includes("const APP_RELEASE_DATE = '2026-12-30';") &&
+    /^VERSION=1\.3\.2\.34\nBUILD=297\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.34\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.34\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=297\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.34 BUILD=297/.test(versionSrc));
+  ok('E2: sw.js CACHE_NAME = mri-1.3.2.34; 1.3.2.33 rimosso; changelog 1.3.2.33 e 1.3.2.34 presenti',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.34';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.33.html')) &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.34.html')) &&
+    /\{ version: '1\.3\.2\.33', date: '2026-12-30', changes: \[/.test(src) &&
+    /\{ version: '1\.3\.2\.34', date: '2026-12-30', changes: \[/.test(src));
+  ok('E3: VERSION conserva lo storico 1.3.2.33 (blocco e changelog restano) e 1.3.2.17',
+    /VERSION=1\.3\.2\.33\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=296/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.17\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=280/.test(versionSrc));
+}
+
+console.log(`\nRESULT: ${failures === 0 ? 'PASS' : 'FAIL'} (${checks - failures}/${checks} controlli)`);
+process.exit(failures === 0 ? 0 : 1);
