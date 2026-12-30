@@ -117,7 +117,7 @@ failFast('SimpleFmt non esposto', F && typeof F.fmtNum === 'function');
   ok('IDW k=6 e cutoff 30 km dichiarati', /IDW k=6/.test(html) && /d > 30/.test(html));
   ok('canvas IDW 256x227', /var W = 256, H = 227/.test(html));
   ok('maschera terra via destination-in', /destination-in/.test(html));
-  ok('nessun Service Worker registrato', !/serviceWorker\.register/.test(html));
+  ok('Service Worker proprio della Simple (sw.js, scope ./) e cache coerente', /navigator\.serviceWorker\.register\("sw\.js", \{ scope: "\.\/" \}\)/.test(html) && /SIMPLE_SW_CACHE = "mri-simple-2\.1\.3"/.test(html));
   ok('link alla Pro relativo "../" (sottopercorso Pages)', /href="\.\.\/"/.test(html));
   ok('nessun link assoluto "/" (404 su GitHub Pages in sottopercorso)', !/href="\/"/.test(html));
 }

@@ -6,8 +6,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeteoRisk · Simple</title>
 <meta name="description" content="MeteoRisk Simple: precipitazione prevista per provincia, criticità DPC, radar e centraline. Versione leggera della app completa.">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
 :root{
   --bg:#0b1220; --panel:#0f172a; --panel2:#111c31; --line:#334155; --line2:#1e293b;
@@ -267,9 +266,31 @@ button.card-close{min-width:44px;min-height:44px}
 #layer-hint{font-size:11px;color:var(--muted)}
 #legend-source{font-size:11px!important;color:var(--muted)!important}
 #dpc-disclaimer{color:#fde68a}
+/* Simple 2.1 Fase 3: guida, rischi, accessibilita', contrasto, font >= 11. */
+.app-title span{color:#94a3b8}
+.leaflet-control-zoom a.leaflet-disabled{color:#334155!important;background:#e2e8f0!important}
+.live-panel div,.live-refresh,.nc-lead,.nc-meta,.nc-stats{font-size:11px}
+.simple-intro{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:8px 12px 0;padding:10px 12px;font-size:12px;line-height:1.5;color:var(--txt)}
+.simple-intro[hidden]{display:none}
+.simple-intro h2{margin:0;font-size:14px;line-height:1.25}
+.simple-intro p,.simple-intro li{font-size:12px;margin:0 0 6px}
+.simple-intro ul{margin:0 0 6px;padding-left:18px}
+.simple-intro .si-limits{color:#fde68a;font-size:12px;margin:0 0 8px}
+.si-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.si-head h2{flex:1 1 auto}
+.si-close,.si-ok,.si-reopen,#share-link{min-height:44px;font-size:12px}
+.si-close{padding:0 10px;white-space:nowrap}
+.si-ok{padding:0 12px;background:#1d4ed8;border-color:#3b82f6;color:#fff;font-weight:600}
+.si-reopen{padding:0 10px;white-space:nowrap;background:var(--panel2);border:1px solid var(--line);color:var(--txt)}
+.risk-wrap{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+.risk-wrap select{max-width:min(46vw,260px)}
+.share-msg{font-size:11px;color:#cbd5e1}.share-msg:empty{display:none}
+#status{font-size:11px}
+.radar-tick,#radar-time,.radar-cells-toggle{font-size:11px!important}
+.radar-note,.radar-cells-legend,.radar-cells-legend span,.radar-cells-legend b,.radar-legend sup,.radar-legend .sw{font-size:11px!important}
+@media (max-width:420px){.simple-intro{margin:6px 8px 0;padding:9px 10px}.si-head{flex-wrap:wrap}.risk-wrap select{max-width:100%}}
 </style>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="vendor/leaflet/leaflet.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Salta al contenuto</a>
@@ -277,6 +298,7 @@ button.card-close{min-width:44px;min-height:44px}
   <h1 class="app-title">MeteoRisk · Simple <span>versione leggera</span></h1>
   <span class="updated" id="updated" title="Ora di generazione del dataset meteo usato dalla pagina">dati aggiornati alle —</span>
   <span class="header-spacer"></span>
+  <button type="button" id="simple-intro-reopen" class="si-reopen" onclick="openSimpleIntro(true)" title="Apri la guida d'uso di MeteoRisk Simple (layer, fonti, limiti)" aria-label="Apri la guida d'uso">Guida</button>
   <div class="geo-wrap">
     <input id="geo-input" type="search" autocomplete="off" spellcheck="false"
            placeholder="Cerca comune…" aria-label="Cerca comune"
@@ -287,7 +309,7 @@ button.card-close{min-width:44px;min-height:44px}
             title="Usa la posizione del browser per aprire la provincia che contiene il punto: il calcolo resta nel browser, nessun dato viene inviato">La mia posizione</button>
     <div id="geo-list" role="listbox" aria-label="Risultati della ricerca comune"></div>
   </div>
-  <select id="app-mode-select" class="app-mode-select" onchange="applyAppMode(this.value)"
+  <select id="app-mode-select" class="app-mode-select" onchange="applyAppMode(this.value)" aria-label="Modalità dell'app: Pro, Semplice o Sviluppo"
           title="Modalità dell'app: Pro (completa), Semplice (versione leggera) o Sviluppo (Pro con le funzioni sperimentali attive)">
     <option value="pro">Pro</option>
     <option value="simple" selected>Semplice</option>
@@ -296,16 +318,46 @@ button.card-close{min-width:44px;min-height:44px}
 </header>
 
 <main id="main">
-<div class="controls">
+<section id="simple-intro" class="simple-intro" role="region" aria-labelledby="simple-intro-title" hidden>
+  <div class="si-head">
+    <h2 id="simple-intro-title">Come funziona MeteoRisk &#183; Simple (guida)</h2>
+    <button type="button" id="simple-intro-close" class="si-close" onclick="closeSimpleIntro()" title="Chiudi la guida (non verr&#224; mostrata di nuovo)" aria-label="Chiudi la guida">Chiudi &#10005;</button>
+  </div>
+  <p><b>Cosa vedi.</b> Una versione leggera della mappa meteo: scegli il contenuto con <b>Cosa mostrare</b>. <b>Precipitazione prevista</b>: cumulo giornaliero per provincia dal modello Open-Meteo <code>best_match</code> (previsione). <b>In Italia ora (LIVE)</b>: eventi osservati da radar DPC e centraline, METAR, nowcast del radar fino a <b>+60 minuti</b> (trasporto del radar, non previsione NWP) e satellite EUMETSAT; caricati solo aprendo il layer. <b>Rischi (semplificata)</b>: livello per provincia da soglie semplici dichiarate (sperimentale, non validato). <b>Criticit&#224; DPC</b>: bollettino ufficiale delle zone di allertamento. <b>Radar</b>: ultimi 12 frame VMI ricoloriti. <b>Centraline</b>: osservazioni MeteoHub con marker e interpolazione.</p>
+  <ul>
+    <li><b>Osservato</b> (radar, centraline, METAR, satellite) e <b>previsto</b> (modello) sono distinti e dichiarati nel layer e nella legenda.</li>
+    <li>Tasti: Tab/Invio per navigare, frecce per i tab del dettaglio, <b>Esc</b> chiude guida, scheda e popup. Lo stato (layer, posizione, provincia, giorno) resta nell'indirizzo: <b>Copia link</b> lo condivide.</li>
+  </ul>
+  <p class="si-limits"><b>Limiti:</b> non &#232; un bollettino di allerta e non sostituisce i bollettini ufficiali (Dipartimento della Protezione Civile). Le soglie sono scelte ingegneristiche dichiarate e non calibrate; un dato assente &#232; mostrato come <b>n.d.</b> (mai 0 inventato). Offline resta l'ultima copia in cache: le tile di base e il geocoding non sono in cache.</p>
+  <button type="button" id="simple-intro-ok" class="si-ok" onclick="closeSimpleIntro()" title="Chiudi la guida: non verr&#224; mostrata di nuovo (salvo storage disabilitato)">Ho capito, chiudi la guida</button>
+</section>
+<div class="controls" role="group" aria-label="Controlli della mappa">
   <label for="layer-select">Cosa mostrare</label>
   <select id="layer-select" onchange="setLayer(this.value)"
           title="Scegli il contenuto della mappa: precipitazione prevista, eventi LIVE In Italia ora, criticità DPC, radar o centraline osservate">
     <option value="precip" selected>Precipitazione prevista</option>
     <option value="live">In Italia ora (LIVE)</option>
+    <option value="risks">Rischi (semplificata)</option>
     <option value="hydro">Criticità DPC</option>
     <option value="radar">Radar</option>
     <option value="stations">Centraline</option>
   </select>
+  <button type="button" id="share-link" onclick="copyShareLink()" title="Copia l'indirizzo (permalink) con layer, posizione, provincia, giorno e slot radar attuali">Copia link</button>
+  <span id="share-msg" class="share-msg" role="status" aria-live="polite"></span>
+  <span id="risk-wrap" class="risk-wrap" style="display:none">
+    <label for="risk-day-select">Giorno rischi</label>
+    <select id="risk-day-select" onchange="setRiskDay(this.value)"
+            title="Giorno della mappa dei rischi semplificata: Oggi, Domani o Dopodomani (indice del giorno nel dataset previsionale provinciale)">
+      <option value="0" selected>Oggi</option>
+      <option value="1">Domani</option>
+      <option value="2">Dopodomani</option>
+    </select>
+    <label for="risk-prov-select">Provincia</label>
+    <select id="risk-prov-select" onchange="riskProvincePicked(this.value)"
+            title="Scegli una provincia per aprire la scheda con il dettaglio dei rischi del giorno (elenco ordinato per livello: Forte, Moderato, Nessuno, n.d.)">
+      <option value="">— scegli —</option>
+    </select>
+  </span>
   <span id="hydro-day-wrap" class="hydro-day-wrap" style="display:none">
     <label for="hydro-day-select">Giorno DPC</label>
     <select id="hydro-day-select" onchange="setHydroDay(this.value)"
@@ -349,8 +401,8 @@ button.card-close{min-width:44px;min-height:44px}
   <span class="hint" id="layer-hint">mm cumulati previsti nella giornata di oggi, per provincia.</span>
 </div>
 
-<div id="map-wrap">
-  <div id="map"></div>
+<div id="map-wrap" role="region" aria-label="Mappa interattiva">
+  <div id="map" aria-label="Mappa: frecce per spostarti, + e - per lo zoom"></div>
   <div class="map-note" id="map-note">Clicca una provincia per il dettaglio</div>
   <aside id="radar-detail" class="radar-detail" role="region" aria-label="Dettaglio cella o struttura convettiva" aria-live="polite"></aside>
   <aside id="live-panel" class="live-panel" role="region" aria-label="In Italia ora: eventi LIVE, nowcast e satellite">
@@ -360,37 +412,37 @@ button.card-close{min-width:44px;min-height:44px}
     </div>
     <div id="live-counts" class="live-counts" role="group" aria-label="Conteggi eventi in Italia ora">Caricamento eventi LIVE…</div>
     <details id="live-events-details" class="live-details">
-      <summary>Elenco eventi (top 5 per tipo, fonti e disclaimer)</summary>
+      <summary title="Mostra o nascondi l'elenco eventi (top 5 per tipo, fonti e disclaimer)">Elenco eventi (top 5 per tipo, fonti e disclaimer)</summary>
       <div id="live-events-list"></div>
     </details>
     <section class="live-sec" id="live-nowcast-sec" aria-labelledby="live-nowcast-title">
       <h3 id="live-nowcast-title">Pioverà nelle prossime 3 ore?</h3>
-      <p class="live-sub"><b>Risposta parziale:</b> il nowcast copre fino a <b>+90 minuti</b>, non 3 ore piene: <b>trasporto del radar (nowcasting, non previsione NWP)</b>.</p>
+      <p class="live-sub"><b>Risposta parziale:</b> il nowcast copre fino a <b>+60 minuti</b> (mini-player Simple limitato a +60; il payload può dichiarare fino a +90), non 3 ore piene: <b>trasporto del radar (nowcasting, non previsione NWP)</b>.</p>
       <div id="nowcast-body" class="nc-box"><p class="live-zero">Caricamento nowcast…</p></div>
     </section>
     <section class="live-sec" id="live-sat-sec" aria-labelledby="live-sat-title">
       <h3 id="live-sat-title">Satellite (EUMETSAT)</h3>
-      <p class="live-sub">IR + Geo Colour RGB più recenti da <code>satellite-cache</code>, © EUMETSAT · <a href="https://view.eumetsat.int/" target="_blank" rel="noopener">EUMETView</a>.</p>
+      <p class="live-sub">IR + Geo Colour RGB più recenti da <code>satellite-cache</code>, © EUMETSAT · <a href="https://view.eumetsat.int/" target="_blank" rel="noopener" title="Apri EUMETView (EUMETSAT) in una nuova scheda: immagini satellitari originali">EUMETView</a>.</p>
       <div id="sat-body" class="sat-body"><p class="live-zero">Caricamento satellite…</p></div>
     </section>
   </aside>
-  <aside id="card" role="dialog" aria-label="Dettaglio provincia">
+  <aside id="card" role="dialog" aria-labelledby="card-title">
     <div class="card-head">
       <div class="card-head-row">
         <div>
           <h2 id="card-title">—</h2>
           <div class="region" id="card-region">—</div>
         </div>
-        <button class="card-close" id="card-close" onclick="closeCard()" title="Chiudi il pannello di dettaglio">×</button>
+        <button class="card-close" id="card-close" onclick="closeCard()" title="Chiudi il pannello di dettaglio" aria-label="Chiudi il pannello di dettaglio">×</button>
       </div>
-      <div class="card-tabs" role="tablist" aria-label="Sezioni della previsione">
-        <button type="button" class="card-tab on" id="tab-d3" data-tab="d3" role="tab"
+      <div class="card-tabs" role="tablist" aria-label="Sezioni della previsione" onkeydown="tabsKeyDown(event)">
+        <button type="button" class="card-tab on" id="tab-d3" data-tab="d3" role="tab" tabindex="0"
                 aria-selected="true" aria-controls="pane-d3" onclick="selectTab('d3')"
                 title="Mostra il riepilogo dei prossimi 3 giorni (oggi, domani, dopodomani)">3 giorni</button>
-        <button type="button" class="card-tab" id="tab-d7" data-tab="d7" role="tab"
+        <button type="button" class="card-tab" id="tab-d7" data-tab="d7" role="tab" tabindex="-1"
                 aria-selected="false" aria-controls="pane-d7" onclick="selectTab('d7')"
                 title="Mostra la tendenza a 7 giorni: clicca un giorno per le sue ore">7 giorni</button>
-        <button type="button" class="card-tab" id="tab-hour" data-tab="hour" role="tab"
+        <button type="button" class="card-tab" id="tab-hour" data-tab="hour" role="tab" tabindex="-1"
                 aria-selected="false" aria-controls="pane-hour" onclick="selectTab('hour')"
                 title="Mostra la tabella ora per ora da adesso: prossime 24, 48 o 72h (ora corrente Europe/Rome)">Ora per ora</button>
       </div>
@@ -400,22 +452,24 @@ button.card-close{min-width:44px;min-height:44px}
   </aside>
 </div>
 
-<div class="legend-bar">
+<div class="legend-bar" role="region" aria-label="Legenda">
   <div class="legend-items" id="legend-items"></div>
   <div style="flex:1 1 100%"></div>
   <div id="legend-source" style="font-size:10px;color:var(--dim)"></div>
 </div>
-<div id="status">Caricamento dati…</div>
+<div id="status" role="status" aria-live="polite">Caricamento dati…</div>
 
 </main>
 
 <footer class="site-footer">
   <p class="row disclaimer" id="dpc-disclaimer">Criticità DPC: il disclaimer ufficiale del bollettino (Dipartimento della Protezione Civile) compare quando si apre il layer «Criticità DPC».</p>
-  <p class="row"><b>Fonti e licenze</b> — Previsioni: <a href="https://open-meteo.com/" target="_blank" rel="noopener" title="Open-Meteo: previsioni del modello best_match usate in questa pagina (licenza CC BY 4.0)">Open-Meteo</a> (CC BY 4.0), modello <span id="ft-model">best_match</span>. Radar e bollettini di criticità: <a href="https://www.protezionecivile.gov.it/" target="_blank" rel="noopener" title="Dipartimento della Protezione Civile: bollettini di criticità e Radar-DPC (CC BY-SA 4.0)">Dipartimento della Protezione Civile</a> (Radar-DPC CC BY-SA 4.0). Centraline: <a href="https://meteohub.agenziaitaliameteo.it/" target="_blank" rel="noopener" title="MeteoHub / Agenzia ItaliaMeteo: osservazioni delle centraline (CC BY 4.0)">MeteoHub / Agenzia ItaliaMeteo</a> (CC BY 4.0, attribuzione per rete). Cartografia: OpenStreetMap (ODbL). Libreria mappe: Leaflet 1.9.4 (BSD-2-Clause).</p>
-  <p class="row"><b>Questa pagina non registra un Service Worker</b>: la modalità offline è gestita dalla versione completa (<a href="../" title="Apri la versione completa (Pro)">Pro</a>). I valori nulli sono mostrati come “—” e non vengono sostituiti da zero.</p>
+  <p class="row"><b>Fonti e licenze</b> — Previsioni: <a href="https://open-meteo.com/" target="_blank" rel="noopener" title="Open-Meteo: previsioni del modello best_match usate in questa pagina (licenza CC BY 4.0)">Open-Meteo</a> (CC BY 4.0), modello <span id="ft-model">best_match</span>. Radar e bollettini di criticità: <a href="https://www.protezionecivile.gov.it/" target="_blank" rel="noopener" title="Dipartimento della Protezione Civile: bollettini di criticità e Radar-DPC (CC BY-SA 4.0)">Dipartimento della Protezione Civile</a> (Radar-DPC CC BY-SA 4.0). Centraline: <a href="https://meteohub.agenziaitaliameteo.it/" target="_blank" rel="noopener" title="MeteoHub / Agenzia ItaliaMeteo: osservazioni delle centraline (CC BY 4.0)">MeteoHub / Agenzia ItaliaMeteo</a> (CC BY 4.0, attribuzione per rete). Cartografia: OpenStreetMap (ODbL). Libreria mappe: Leaflet 1.9.4 servita localmente da <code>simple/vendor/leaflet/</code> (BSD-2-Clause, licenza inclusa).</p>
+  <p class="row"><b>Service Worker e offline</b> — questa pagina registra un proprio Service Worker (<code>simple/sw.js</code>, scope <code>/simple/</code>, cache <code>mri-simple-2.1.3</code>): precarica pagina, offline e Leaflet locale e conserva l'ultima copia dei dati letti (online vince la rete, offline la cache). Le tile OpenStreetMap, il geocoding e le altre risorse di altri domini non sono in cache: offline restano i dati salvati e i confini provinciali, ciò che manca è dichiarato (n.d., nessun valore inventato). Il Service Worker della <a href="../" title="Apri la versione completa (Pro)">Pro</a> condivide l'origine e alla sua attivazione può rimuovere la cache di Simple, ricreata al successivo caricamento online.</p>
+  <p class="row"><b>Guida, stato e permalink</b> — la guida iniziale è ricordata in <code>localStorage</code> (<code>mri.simpleIntro.v1</code>); se lo storage è disabilitato ricompare a ogni apertura. L'indirizzo tiene lo stato (<code>layer</code>, <code>lat</code>, <code>lon</code>, <code>zoom</code>, <code>prov</code>, <code>day</code>, <code>var</code>, <code>win</code>, <code>slot</code>, <code>tab</code>): «Copia link» copia il permalink. I valori nulli sono mostrati come «n.d.» e non vengono sostituiti da zero.</p>
   <p class="row"><b>Aggiornamento automatico</b> — i dati vengono riletti ogni 12 minuti (e quando la pagina torna visibile) senza cache: scheda, legenda e layer attivo si ridisegnano senza ricaricare la pagina; al cambio di giorno «Oggi» diventa il nuovo giorno. Le variabili correnti delle centraline leggono <code>data/stations/index.json</code> (stesse stazioni di <code>latest.json</code> senza serie orarie; fallback dichiarato su <code>latest.json</code>), mentre la finestra «oggi» di massima/minima legge il riepilogo leggero <code>daily_summary.json</code>. Le soglie dei badge sono semplici e dichiarate, non calibrate.</p>
   <p class="row"><b>Ricerca comune</b> — Geocoding su richiesta: <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener" title="Documentazione dell'API di geocoding Open-Meteo (licenza CC BY 4.0)">Open-Meteo Geocoding API</a> (CC BY 4.0), dati di località da <a href="https://www.geonames.org/" target="_blank" rel="noopener" title="GeoNames: base di dati delle località usata dal geocoding (CC BY 4.0)">GeoNames</a> (CC BY 4.0). La chiamata parte solo quando scrivi nel campo (nessun dato aggiuntivo al boot) ed è filtrata all'Italia. La scheda che si apre è la <b>previsione della provincia</b> che contiene il comune: questa versione non interroga un modello puntuale e non inventa valori per il punto.</p>
   <p class="row"><b>Radar</b> — il tile DPC porta il valore nel solo canale R (VMI dBZ = R × 60 / 255) e viene ricolorato nel browser con la stessa palette Universal Blue della versione completa; il tile è lossy (±1-2 dBZ) e la VMI è il massimo sulla verticale. L'animazione usa gli ultimi 12 frame dell'archivio rolling <code>data/radar/history/index.json</code> e i tile VMI storici del bucket DPC (se l'archivio non risponde resta il solo ultimo frame, dichiarato). L'overlay leggero «Celle/tracce» legge <code>convective_structures.json</code> (381 KB) e <code>storm_tracks.json</code> (672 KB) — ~1,05 MB raw / ~107 KB gzip — solo quando si apre il layer Radar: SOI, classi e moto sono un <b>descrittore morfologico, non una probabilità</b>, e la rotazione non è misurabile dalla VMI 2D DPC.</p>
+  <p class="row"><b>Rischi (semplificata)</b> — mappa provinciale sperimentale e non validata: cinque pericoli (pioggia, vento/raffica, temporali, neve, caldo/freddo) con soglie semplici dichiarate (pioggia ≥5/15 mm, raffica ≥40/60 km/h o vento ≥30/50, temporali ≥1/3 h, neve ≥1/3 h, caldo ≥32/35 °C, freddo ≤0/−5 °C), livello massimo 0-2. Non è il bollettino DPC e non sostituisce avvisi ufficiali: per quello usa il layer «Criticità DPC». Dati dal dataset previsionale Open-Meteo best_match già in memoria (nessun file extra).</p>
   <p class="row"><b>Mare</b> — bollettino coste, episodi mareggiata e mappa onde/livello: <a href="../mare/" title="Apri la pagina Mare: onde, mareggiate, livello del mare (stime da modello, non un bollettino di allerta)">Mare</a>.</p>
   <p class="row">MeteoRisk · Simple — uso educativo e sperimentale. Non sostituisce i bollettini ufficiali.</p>
 </footer>
@@ -1352,11 +1406,11 @@ var SimpleFmt = (function () {
     }
     return out.length > n ? out.slice(out.length - n) : out;
   }
-  var HAIL_MESH_THRESHOLD_MM=19.05;var LIVE_GUST_THRESHOLDS_KMH=[25,40,60,80];var LIVE_MAX_OBS_AGE_MIN=90;var SATELLITE_FRAME_DEFS=[{key:"ir",source:"eumetsat_italy",label:"IR 10,5 µm",layer:"mtg_fd:ir105_hrfi"},{key:"geocolour",source:"eumetsat_geocolour_italy",label:"Geo Colour RGB",layer:"mtg_fd:rgb_geocolour"}];function addMinutesIso(iso,minutes){var t=Date.parse(iso==null?"":iso);if(!isFinite(t)||!isNum(minutes))return null;return new Date(t+minutes*60000).toISOString().replace(/\.\d{3}Z$/,"Z");}
-function nowcastLeads(doc){var out={available:false,reason:null,sourceSlot:null,leadOrigin:null,maxLeadMin:null,frames:[]};if(!doc||typeof doc!=="object"){out.reason="nowcast.json assente";return out;}
-out.sourceSlot=doc.source_slot?radarIsoNorm(doc.source_slot):null;out.leadOrigin=doc.lead_origin||"source_slot";if(doc.truncation&&isNum(doc.truncation.max_lead_min))out.maxLeadMin=doc.truncation.max_lead_min;if(doc.available!==true){out.reason=doc.null_reason||"nowcast non disponibile (available=false)";return out;}
+  var NOWCAST_MAX_LEAD_MIN=60;var HAIL_MESH_THRESHOLD_MM=19.05;var LIVE_GUST_THRESHOLDS_KMH=[25,40,60,80];var LIVE_MAX_OBS_AGE_MIN=90;var SATELLITE_FRAME_DEFS=[{key:"ir",source:"eumetsat_italy",label:"IR 10,5 µm",layer:"mtg_fd:ir105_hrfi"},{key:"geocolour",source:"eumetsat_geocolour_italy",label:"Geo Colour RGB",layer:"mtg_fd:rgb_geocolour"}];function addMinutesIso(iso,minutes){var t=Date.parse(iso==null?"":iso);if(!isFinite(t)||!isNum(minutes))return null;return new Date(t+minutes*60000).toISOString().replace(/\.\d{3}Z$/,"Z");}
+function nowcastLeads(doc){var out={available:false,reason:null,sourceSlot:null,leadOrigin:null,maxLeadMin:NOWCAST_MAX_LEAD_MIN,payloadMaxLeadMin:null,frames:[]};if(!doc||typeof doc!=="object"){out.reason="nowcast.json assente";return out;}
+out.sourceSlot=doc.source_slot?radarIsoNorm(doc.source_slot):null;out.leadOrigin=doc.lead_origin||"source_slot";if(doc.truncation&&isNum(doc.truncation.max_lead_min)){out.payloadMaxLeadMin=doc.truncation.max_lead_min;out.maxLeadMin=Math.min(doc.truncation.max_lead_min,NOWCAST_MAX_LEAD_MIN);}if(doc.available!==true){out.reason=doc.null_reason||"nowcast non disponibile (available=false)";return out;}
 var leads=Array.isArray(doc.leads)?doc.leads:[];if(!leads.length){out.reason="nowcast senza lead pubblicati";return out;}
-var official=(Array.isArray(doc.official_leads)&&doc.official_leads.length?doc.official_leads:[15,30,60]).map(Number);var chosen=[],seen={};function add(l){if(!l||!isNum(l.lead_min)||seen[l.lead_min])return;var img=(typeof l.image==="string"&&/^[A-Za-z0-9_.-]+$/.test(l.image))?l.image:("nowcast_lead"+("000"+Math.round(l.lead_min)).slice(-3)+".webp");var st=(l.stats&&typeof l.stats==="object")?l.stats:{};var a=(st.area_by_threshold_km2&&typeof st.area_by_threshold_km2==="object")?st.area_by_threshold_km2:{};seen[l.lead_min]=1;chosen.push({leadMin:l.lead_min,official:l.official===true,validTime:l.valid_time?radarIsoNorm(l.valid_time):addMinutesIso(out.sourceSlot,l.lead_min),image:img,maxMmh:isNum(st.max_mmh)?st.max_mmh:null,area05Km2:isNum(a["0.5"])?a["0.5"]:null});}
+var official=(Array.isArray(doc.official_leads)&&doc.official_leads.length?doc.official_leads:[15,30,60]).map(Number);var chosen=[],seen={};function add(l){if(!l||!isNum(l.lead_min)||l.lead_min<=0||l.lead_min>NOWCAST_MAX_LEAD_MIN||seen[l.lead_min])return;var img=(typeof l.image==="string"&&/^[A-Za-z0-9_.-]+$/.test(l.image))?l.image:("nowcast_lead"+("000"+Math.round(l.lead_min)).slice(-3)+".webp");var st=(l.stats&&typeof l.stats==="object")?l.stats:{};var a=(st.area_by_threshold_km2&&typeof st.area_by_threshold_km2==="object")?st.area_by_threshold_km2:{};seen[l.lead_min]=1;chosen.push({leadMin:l.lead_min,official:l.official===true,validTime:l.valid_time?radarIsoNorm(l.valid_time):addMinutesIso(out.sourceSlot,l.lead_min),image:img,maxMmh:isNum(st.max_mmh)?st.max_mmh:null,area05Km2:isNum(a["0.5"])?a["0.5"]:null});}
 var i;for(i=0;i<leads.length;i++)if(leads[i]&&official.indexOf(Number(leads[i].lead_min))>=0)add(leads[i]);if(!chosen.length)for(i=0;i<leads.length;i++)if(leads[i]&&[15,30,60].indexOf(Number(leads[i].lead_min))>=0)add(leads[i]);if(!chosen.length)for(i=0;i<leads.length&&i<3;i++)add(leads[i]);chosen.sort(function(x,y){return x.leadMin-y.leadMin;});out.frames=chosen;out.available=chosen.length>0;if(!out.available)out.reason="nowcast senza lead utilizzabili";return out;}
 function hailMeshOf(s){var h=(s&&s.hail)||{},m=h.mesh_mm;if(m&&typeof m==="object")return{value:isNum(m.value)?m.value:null,nullReason:m.null_reason||h.mesh_unavailable_reason||null};if(isNum(m))return{value:m,nullReason:null};return{value:null,nullReason:h.mesh_unavailable_reason||"mesh_missing"};}
 function rainEventsFrom(doc){var out={available:false,reason:null,threshold:30,slot:null,count:0,events:[],coverage:null};if(!doc||typeof doc!=="object"){out.reason="rain_intense.json assente";return out;}
@@ -1384,6 +1438,90 @@ for(var i=0;i<SATELLITE_FRAME_DEFS.length;i++){var d=SATELLITE_FRAME_DEFS[i],slo
 if(!chosen){out.missing.push({key:d.key,label:d.label,reason:"nessuno slot valido per "+d.source});continue;}
 out.frames.push({key:d.key,source:d.source,label:d.label,layer:d.layer,slot:chosen,slotIso:iso,url:"../satellite/"+d.source+"/"+chosen+".webp"});}
 out.partial=out.frames.length<SATELLITE_FRAME_DEFS.length;out.ok=out.frames.length>0;if(!out.ok)out.reason="nessuna immagine satellite nel manifest";return out;}
+  /* --- Simple 2.1 Fase 3: mappa dei rischi semplificata --------------------
+     Livelli per un singolo giorno (prov.days[i]) dagli stessi campi e con le
+     stesse soglie semplici dei badge (dichiarate, non calibrate):
+       pioggia: precip_sum >= 5 / >= 15 mm -> 1/2
+       vento: raffica >= 40 / >= 60 km/h (vento >= 30/50 se raffica null) -> 1/2
+       temporali: thunder_hours >= 1 / >= 3 -> 1/2
+       neve: snow_hours >= 1 / >= 3 -> 1/2
+       caldo/freddo: tmax >= 32 / 35 C oppure tmin <= 0 / -5 C -> 1/2
+     Livello 0 = sotto soglia, 1 = moderato, 2 = forte, "nd" = dato assente.
+     maxLevel = massimo dei livelli numerici; allNd = tutti i pericoli nd.
+     Sperimentale, non validato: NON e' il bollettino DPC. */
+  var RISK_LEVEL_LABELS = { 0: "Nessuno", 1: "Moderato", 2: "Forte", nd: "n.d." };
+  function riskForDay(day) {
+    day = day || {};
+    var hz = [];
+    function lvl2(v, a, b) { return v >= b ? 2 : (v >= a ? 1 : 0); }
+    function push(key, label, raw, level, valueText) {
+      hz.push({ key: key, label: label, level: (level === "nd" ? "nd" : level), valueText: valueText });
+    }
+    if (isNum(day.precip_sum)) push("rain", "Pioggia", day.precip_sum, lvl2(day.precip_sum, 5, 15), fmtNum(day.precip_sum, 1) + " mm");
+    else push("rain", "Pioggia", null, "nd", "n.d.");
+    if (isNum(day.gusts)) push("wind", "Vento/Raffica", day.gusts, lvl2(day.gusts, 40, 60), "raffica " + fmtNum(day.gusts, 1) + " km/h");
+    else if (isNum(day.wind_max)) push("wind", "Vento/Raffica", day.wind_max, lvl2(day.wind_max, 30, 50), "vento " + fmtNum(day.wind_max, 1) + " km/h");
+    else push("wind", "Vento/Raffica", null, "nd", "n.d.");
+    if (isNum(day.thunder_hours)) push("thunder", "Temporali", day.thunder_hours, lvl2(day.thunder_hours, 1, 3), fmtNum(day.thunder_hours, 0) + " h");
+    else push("thunder", "Temporali", null, "nd", "n.d.");
+    if (isNum(day.snow_hours)) push("snow", "Neve", day.snow_hours, lvl2(day.snow_hours, 1, 3), fmtNum(day.snow_hours, 0) + " h");
+    else push("snow", "Neve", null, "nd", "n.d.");
+    var heat = isNum(day.temp_max) ? lvl2(day.temp_max, 32, 35) : null;
+    var cold = isNum(day.temp_min) ? (day.temp_min <= -5 ? 2 : (day.temp_min <= 0 ? 1 : 0)) : null;
+    if (heat === null && cold === null) push("temp", "Caldo/Freddo", null, "nd", "n.d.");
+    else {
+      var sev = Math.max(heat === null ? 0 : heat, cold === null ? 0 : cold);
+      var vt;
+      if (heat !== null && heat > 0 && heat >= (cold === null ? 0 : cold)) vt = "caldo " + fmtNum(day.temp_max, 1) + " °C";
+      else if (cold !== null && cold > 0) vt = "freddo " + fmtNum(day.temp_min, 1) + " °C";
+      else vt = "max " + (isNum(day.temp_max) ? fmtNum(day.temp_max, 1) + " °C" : "n.d.") + " / min " + (isNum(day.temp_min) ? fmtNum(day.temp_min, 1) + " °C" : "n.d.");
+      push("temp", "Caldo/Freddo", sev, sev, vt);
+    }
+    var maxLevel = 0, numeric = 0, ndCount = 0;
+    for (var i = 0; i < hz.length; i++) {
+      if (hz[i].level === "nd") ndCount++;
+      else { numeric++; if (hz[i].level > maxLevel) maxLevel = hz[i].level; }
+    }
+    return { hazards: hz, maxLevel: maxLevel, numericCount: numeric, ndCount: ndCount, allNd: numeric === 0, anyNd: ndCount > 0,
+      label: (numeric === 0 ? "n.d." : RISK_LEVEL_LABELS[maxLevel]) };
+  }
+  function riskSummaryText(res) {
+    if (!res) return "n.d.";
+    if (res.allNd) return "n.d. (nessun dato)";
+    var bits = [];
+    for (var i = 0; i < res.hazards.length; i++) {
+      var h = res.hazards[i];
+      if (h.level === "nd") continue;
+      bits.push(h.label + " " + (h.level > 0 ? RISK_LEVEL_LABELS[h.level].toLowerCase() + " (" + h.valueText + ")" : "sotto soglia (" + h.valueText + ")"));
+    }
+    if (res.anyNd) bits.push(res.ndCount + " pericoli n.d.");
+    return bits.join(" · ");
+  }
+  /* --- Simple 2.1 Fase 3: permalink (stato in URL), funzione PURA ----------
+     Chiavi accettate: layer (precip|live|risks|hydro|radar|stations), lat/lon
+     (Italia 35..48.5 N, 5..19.5 E), zoom 4..12, prov (sigla 2 lettere),
+     day 0..2, var (STATION_VARS), win (day|1h|3h), slot (ISO radar 10..40
+     caratteri sicuri), tab (d3|d7|hour). Parametri non validi: ignorati. */
+  var PERMALINK_LAYERS = ["precip", "live", "risks", "hydro", "radar", "stations"];
+  function parseSimpleState(search) {
+    var out = {}, sp;
+    try { sp = new URLSearchParams(search || ""); } catch (e) { return out; }
+    var l = sp.get("layer"); if (l && PERMALINK_LAYERS.indexOf(l) >= 0) out.layer = l;
+    var lat = parseFloat(sp.get("lat")), lon = parseFloat(sp.get("lon")), z = parseInt(sp.get("zoom"), 10);
+    if (isFinite(lat) && isFinite(lon) && lat >= 35 && lat <= 48.5 && lon >= 5 && lon <= 19.5) {
+      out.lat = lat; out.lon = lon;
+      if (isFinite(z) && z >= 4 && z <= 12) out.zoom = z;
+    }
+    var prov = String(sp.get("prov") || "").toUpperCase();
+    if (/^[A-Z]{2}$/.test(prov)) out.prov = prov;
+    var day = parseInt(sp.get("day"), 10);
+    if (day === 0 || day === 1 || day === 2) out.day = day;
+    var v = sp.get("var"); if (v && STATION_VARS && STATION_VARS[v]) out.var = v;
+    var w = sp.get("win"); if (w === "day" || w === "1h" || w === "3h") out.win = w;
+    var slot = sp.get("slot"); if (slot && /^[0-9T:\-Z+.]{10,40}$/.test(slot)) out.slot = slot;
+    var tab = sp.get("tab"); if (tab === "d3" || tab === "d7" || tab === "hour") out.tab = tab;
+    return out;
+  }
   return {
     WMO: WMO, PRECIP_CLASSES: PRECIP_CLASSES, THERMAL: THERMAL, RAIN_STOPS: RAIN_STOPS,
     WIND_CLASSES: WIND_CLASSES, isNum: isNum, fmtNum: fmtNum, fmtInt: fmtInt,
@@ -1418,7 +1556,10 @@ out.partial=out.frames.length<SATELLITE_FRAME_DEFS.length;out.ok=out.frames.leng
     LIVE_GUST_THRESHOLDS_KMH: LIVE_GUST_THRESHOLDS_KMH, nowcastLeads: nowcastLeads, hailMeshOf: hailMeshOf,
     rainEventsFrom: rainEventsFrom, hailEventsFrom: hailEventsFrom, windEventsFrom: windEventsFrom,
     snowEventsFrom: snowEventsFrom, liveEventsFrom: liveEventsFrom, liveCountParts: liveCountParts,
-    liveSummaryText: liveSummaryText, satelliteFrames: satelliteFrames
+    liveSummaryText: liveSummaryText, satelliteFrames: satelliteFrames,
+    NOWCAST_MAX_LEAD_MIN: NOWCAST_MAX_LEAD_MIN,
+    RISK_LEVEL_LABELS: RISK_LEVEL_LABELS, riskForDay: riskForDay, riskSummaryText: riskSummaryText,
+    PERMALINK_LAYERS: PERMALINK_LAYERS, parseSimpleState: parseSimpleState
   };
 })();
 if (typeof window !== "undefined") { window.SimpleFmt = SimpleFmt; }
@@ -1478,6 +1619,9 @@ var RADAR_MAX_FRAMES = 12;
 var RADAR_PLAY_MS = 900;
 var RADAR_OVERLAY_WEIGHT_NOTE = "convective_structures.json 381 KB + storm_tracks.json 672 KB = ~1,05 MB raw / ~107 KB gzip, caricati solo aprendo il layer Radar";
 var NOWCAST_PLAY_MS = 1100;
+var SIMPLE_STORAGE_KEY = "mri.simpleIntro.v1";
+var SIMPLE_SW_CACHE = "mri-simple-2.1.3";
+var PERMALINK = F.parseSimpleState(window.location.search || "");
 var LIVE_TOP_N = 5;
 var LIVE_WIND_LABELS = { 1: "Lieve", 2: "Moderato", 3: "Forte", 4: "Estremo" };
 var LIVE_WIND_COLORS = { 1: "#a3e635", 2: "#eab308", 3: "#f97316", 4: "#ef4444" };
@@ -1488,6 +1632,8 @@ var DPC_LABELS = { none: "Nessuna", yellow: "Gialla", orange: "Arancione", red: 
 
 var state = {
   layer: "precip", stationsVar: "gust", stationsWindow: "3h", map: null, base: null,
+  riskDay: 0, riskLayer: null, permalinkReady: false,
+  pendingRadarSlot: PERMALINK.layer === "radar" ? (PERMALINK.slot || null) : null,
   provLayer: null, hydroLayer: null, radarLayer: null, stationOverlay: null,
   stationMarkers: null, stationRenderer: null, stationPopup: null, stationsUsedPts: [],
   stationsSource: null, stationsIndexError: null,
@@ -1544,7 +1690,7 @@ function getJSON(url) {
 function initMap() {
   var map = L.map("map", { zoomControl: true, minZoom: 4, maxZoom: 12,
     worldCopyJump: false }).setView([42.4, 12.6], 6);
-  map.fitBounds(ITALY_BOUNDS, { padding: [8, 8] });
+  map.fitBounds(ITALY_BOUNDS, { padding: [8, 8], animate: false });
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, opacity: 0.9,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
@@ -1553,6 +1699,7 @@ function initMap() {
   state.base = L.layerGroup().addTo(map);
   state.noteEl = q("map-note");
   map.on("click", onMapClick);
+  map.on("moveend", function () { if (state.permalinkReady) { if (state._pmTimer) clearTimeout(state._pmTimer); state._pmTimer = setTimeout(updatePermalink, 250); } });
   return map;
 }
 // Click sulla mappa: in Radar chiude il dettaglio celle; in Centraline apre le
@@ -1680,6 +1827,20 @@ function scenarioLegend() {
     } else {
       src.textContent = "bollettino ufficiale DPC (criticità prevista), validità " + vdTop;
     }
+  } else if (state.layer === "risks") {
+    sw("#334155", "Nessuno (sotto soglia)");
+    sw("#f59e0b", "Moderato (L1)");
+    sw("#dc2626", "Forte (L2)");
+    sw("#64748b", "n.d. (dato assente)");
+    var rcnt = riskCounts();
+    if (!rcnt.total) {
+      src.textContent = "Rischi (semplificata): caricamento dei dati provinciali…";
+    } else {
+      src.textContent = "Rischi SEMPLIFICATI e SPERIMENTALI (non validati; soglie semplici dichiarate, non calibrate) · " +
+        riskDayLabel(state.riskDay) + (riskDayIso() ? " " + riskDayIso() : "") + " · " + rcnt.total + " province: " +
+        rcnt.strong + " forti (L2), " + rcnt.moderate + " moderati (L1), " + rcnt.none + " sotto soglia, " + rcnt.nd + " n.d." +
+        " · NON è il bollettino DPC: per quello usa il layer Criticità DPC · non sostituisce avvisi ufficiali";
+    }
   } else if (state.layer === "live") {
     sw("#f97316", "Pioggia intensa SRI");
     sw("#f59e0b", "Grandine MESH (stima)");
@@ -1790,15 +1951,20 @@ function setLayer(name) {
   if (rw) rw.style.display = name === "radar" ? "" : "none";
   var hw = q("hydro-day-wrap");
   if (hw) hw.style.display = name === "hydro" ? "" : "none";
+  var rkw = q("risk-wrap");
+  if (rkw) rkw.style.display = name === "risks" ? "" : "none";
+  var rds = q("risk-day-select");
+  if (rds) rds.value = String(state.riskDay || 0);
   var lp = q("live-panel");
   if (lp) lp.classList.toggle("open", name === "live");
   var hs = q("hydro-day-select");
   if (hs) hs.value = String(state.hydroDay || 0);
-  if (name !== "precip" && state.selected) closeCard();
+  if (name !== "precip" && name !== "risks" && state.selected) closeCard();
   if (name !== "radar") { stopRadarPlay(); hideRadarDetail(); }
   if (name !== "live") { stopNowcastPlay(); clearLiveLayers(); }
   var notes = {
     precip: "Clicca una provincia per il dettaglio",
+    risks: "Clicca una provincia (o scegli dal menu Provincia) per il dettaglio del rischio; legenda e limiti sotto la mappa",
     live: "Clicca una voce dell'elenco o un marker per centrare la mappa",
     hydro: "Clicca una zona per il dettaglio",
     radar: "Play/pausa o slider sugli ultimi 12 frame VMI · clicca una cella/struttura per il dettaglio",
@@ -1807,7 +1973,8 @@ function setLayer(name) {
   q("map-note").textContent = notes[name] || "";
   var hints = {
     precip: "mm cumulati previsti nella giornata di oggi, per provincia.",
-    live: "eventi da radar DPC, centraline e METAR + nowcast (fino a +90 min) + satellite EUMETSAT: caricati solo aprendo questo layer; conteggi descrittivi, non un'allerta.",
+    live: "eventi da radar DPC, centraline e METAR + nowcast (fino a +60 min) + satellite EUMETSAT: caricati solo aprendo questo layer; conteggi descrittivi, non un'allerta.",
+    risks: "rischi essenziali per provincia dal dataset previsionale (Open-Meteo best_match): pioggia, vento/raffica, temporali, neve, caldo/freddo. Sperimentale, non validato; NON è un'allerta ufficiale (per quello usa Criticità DPC).",
     hydro: "criticità idrogeologica/idraulica/temporali prevista dal bollettino DPC (non è un avviso emesso da MeteoRisk).",
     radar: "ultimi 12 frame VMI da history/index.json (se disponibile), ricoloriti nel browser; celle/tracce caricate solo in questo layer (~1,05 MB raw / ~107 KB gzip): SOI = descrittore morfologico, non probabilità.",
     stations: "osservazioni delle centraline da index.json (fallback latest.json), variabile e finestra selezionabili; all'apertura Raffica 3 ore. Marker cliccabili e interpolazione IDW; dove non ci sono stazioni la mappa resta trasparente."
@@ -1816,16 +1983,19 @@ function setLayer(name) {
   if (state.map) {
     applyProvinceLayer();
     if (state.hydroLayer && name !== "hydro") { state.map.removeLayer(state.hydroLayer); }
+    if (name !== "risks") clearRiskLayer();
     if (name !== "radar") clearRadarLayers();
     if (name !== "stations") clearStationLayers();
     if (name !== "live") clearLiveLayers();
     if (state.map) state.map.closePopup();
   }
   scenarioLegend();
+  if (name === "risks") renderRisks();
   if (name === "hydro") loadHydro();
   if (name === "radar") loadRadar();
   if (name === "stations") loadStations();
   if (name === "live") loadLive(false);
+  if (state.permalinkReady) updatePermalink();
 }
 
 /* ---------------- Provincia: card ---------------- */
@@ -2043,6 +2213,7 @@ function syncTabs() {
     if (btn) {
       btn.classList.toggle("on", on);
       btn.setAttribute("aria-selected", on ? "true" : "false");
+      btn.setAttribute("tabindex", on ? "0" : "-1");
     }
     if (pane) pane.classList.toggle("on", on);
   });
@@ -2051,6 +2222,7 @@ function selectTab(name) {
   state.tab = F.normalizeTab(name);
   syncTabs();
   scrollHourlyToNow(q("card-body"));
+  if (state.permalinkReady) updatePermalink();
 }
 function selectDay(i) {
   var n = parseInt(i, 10);
@@ -2081,6 +2253,7 @@ function selectProvince(sigla, bannerText) {
   var prov = findProv(sigla);
   if (!prov) return;
   state.selected = sigla;
+  if (!bannerText && state.layer === "risks") { var provB = findProv(sigla); if (provB) bannerText = riskBannerText(provB); }
   setCardBanner(bannerText || "");
   var need = [];
   if (!state.weekly) need.push(getJSON(DATA.weekly).then(function (w) {
@@ -2093,6 +2266,7 @@ function selectProvince(sigla, bannerText) {
   Promise.all(need).then(function () { if (state.selected === sigla) renderCard(prov); });
   renderCard(prov); // subito con cio' che c'e' (campi daily gia' in memoria)
   highlightSelectedProvince();
+  if (state.permalinkReady) updatePermalink();
 }
 function closeCard() {
   q("card").classList.remove("open");
@@ -2101,6 +2275,7 @@ function closeCard() {
   state.selected = null;
   state.cardSigla = null;
   highlightSelectedProvince();
+  if (state.permalinkReady) updatePermalink();
 }
 function setHourlyLimit(n) {
   var val = parseInt(n, 10);
@@ -2409,6 +2584,7 @@ function setHydroDay(val) {
   state.hydroDay = (parseInt(val, 10) === 1) ? 1 : 0;
   var hs = q("hydro-day-select");
   if (hs) hs.value = String(state.hydroDay);
+  if (state.permalinkReady) updatePermalink();
   if (state.layer !== "hydro") return;
   if (state.hydro) renderHydro(); else loadHydro();
 }
@@ -2626,6 +2802,7 @@ function setRadarFrame(value) {
   syncRadarControls();
   scenarioLegend();
   updateRadarStatus();
+  if (state.permalinkReady && !state.radarPlaying) updatePermalink();
 }
 function onRadarTileLoad() {
   if (!state.radarTileStats || !state.radarTileStats.active) return;
@@ -2801,8 +2978,15 @@ function renderRadar(r) {
   var frames = F.radarFramesFrom(r, state.radarHistory, RADAR_MAX_FRAMES);
   state.radarFrames = frames;
   state.radarFrameIdx = frames.length - 1;
+  if (state.pendingRadarSlot && frames.length) {
+    var wantSlot = F.radarIsoNorm(state.pendingRadarSlot);
+    for (var pmi = 0; pmi < frames.length; pmi++) {
+      if (F.radarIsoNorm(frames[pmi]) === wantSlot) { state.radarFrameIdx = pmi; break; }
+    }
+    state.pendingRadarSlot = null;
+  }
   if (frames.length) {
-    var lastIso = frames[frames.length - 1];
+    var lastIso = frames[state.radarFrameIdx];
     // Bucket DPC: z6 e' il livello nativo minimo utilizzabile (z4/z5 rispondono
     // 403 su quasi tutti i tile del riquadro Italia, MISURATO il 2026-12-28:
     // 20/24 tile z5 in 403). Sotto z6 Leaflet scala i tile z6 invece di
@@ -2820,6 +3004,7 @@ function renderRadar(r) {
   syncRadarControls();
   scenarioLegend();
   updateRadarStatus();
+  if (state.permalinkReady && !state.radarPlaying) updatePermalink();
   ensureRadarOverlay();
 }
 function fetchRadarHistory() {
@@ -2869,14 +3054,14 @@ function renderLiveMsg(mode,msg){var load=mode==="load";var upd=q("live-updated"
 function renderLive(){var panel=q("live-panel");if(!panel||state.layer!=="live")return;panel.classList.add("open");if(!state.liveLoaded){if(!state.liveLoading)loadLive(false);return;}
 var btn=q("live-refresh");if(btn)btn.disabled=false;var upd=q("live-updated");if(upd)upd.textContent="Dati letti alle "+F.fmtClockRome(new Date(state.liveLoadedAt))+" (Roma) · fonti e slot qui sotto";renderLiveCountsAndLists();renderNowcast();renderSatellite();renderLiveMarkers();scenarioLegend();updateLiveStatus();}
 function openLiveGroup(key){var det=q("live-events-details");if(det)det.open=true;var g=q("live-group-"+key);if(g&&g.scrollIntoView){try{g.scrollIntoView({block:"nearest"});}catch(e){}}}
-function liveRowBtn(kind,idx,main,sub){return'<button type="button" class="live-row" data-live-kind="'+kind+'" data-live-idx="'+idx+'" onclick="focusLiveEvent(\''+kind+'\','+idx+')"><b>'+esc(main)+'</b>'+(sub?'<br><small>'+esc(sub)+'</small>':'')+'</button>';}
+function liveRowBtn(kind,idx,main,sub){return'<button type="button" class="live-row" data-live-kind="'+kind+'" data-live-idx="'+idx+'" title="Centra sulla mappa e apri il dettaglio" onclick="focusLiveEvent(\''+kind+'\','+idx+')"><b>'+esc(main)+'</b>'+(sub?'<br><small>'+esc(sub)+'</small>':'')+'</button>';}
 function liveMore(shown,total){return total>shown?'<p class="live-more">… primi '+shown+' di '+total+': gli altri sono marker sulla mappa.</p>':'';}
 function liveEventByKind(kind,idx){var ev=state.liveEvents;if(!ev)return null;var l=kind==="rain"?ev.rain.events:kind==="hail"?ev.hail.events:kind==="wind"?ev.wind.events:kind==="snowMetar"?ev.snow.metar.events:null;return l&&l[idx]?l[idx]:null;}
 function liveEventCoords(kind,x){return x&&kind!=="snowEst"&&F.isNum(x.lat)&&F.isNum(x.lon)?{lat:x.lat,lon:x.lon}:null;}
 function coordsText(lat,lon){return F.isNum(lat)&&F.isNum(lon)?(F.fmtNum(lat,2)+'°N '+F.fmtNum(lon,2)+'°E'):'posizione n/d';}
 function liveItemTitle(kind,x){if(!x)return"evento";if(kind==="rain")return"Pioggia intensa area #"+x.rank+" · max "+F.fmtNum(x.maxMmh,2)+" mm/h";if(kind==="hail")return"Grandine (stima) "+(x.name||x.structureId||"")+" · MESH "+F.fmtNum(x.meshMm,2)+" mm";if(kind==="wind")return"Raffica "+F.fmtNum(x.gustKmh,1)+" km/h · "+(x.name||x.id||"centralina")+(x.network?" ("+x.network+")":"");if(kind==="snowMetar")return"Neve METAR · "+(x.id||"")+" "+(x.name||"")+" · "+(x.label||"neve");return"evento";}
 function livePopupHtml(kind,x){if(!x)return"";var b='<b>'+esc(liveItemTitle(kind,x))+'</b>';if(kind==="rain")b+='<br>media '+F.fmtNum(x.meanMmh,2)+' mm/h · area '+(x.areaKm2!=null?F.fmtNum(x.areaKm2,1)+' km²':'n/d');else if(kind==="hail")b+='<br>'+esc(x.structureId||'')+' · SOI '+(x.soi!=null?F.fmtNum(x.soi,0):'n/d')+' · '+esc(x.status||'n/d');else if(kind==="wind")b+='<br>'+F.fmtNum(x.gustKmh,1)+' km/h ('+F.fmtNum(x.gustMs,1)+' m/s) · '+esc(LIVE_WIND_LABELS[x.level]||'')+' (L'+x.level+') · lettura '+(x.timeIso?F.fmtUtcClock(x.timeIso)+' UTC':'n/d');else if(kind==="snowMetar")b+='<br>'+esc(x.label||'')+' · quota '+(x.elevationM!=null?F.fmtNum(x.elevationM,0)+' m':'n/d')+' · Tw '+(x.twC!=null?F.fmtNum(x.twC,1)+' °C':'n/d');return'<div class="st-pop">'+b+'</div>';}
-function renderLiveCountsAndLists(){var ev=state.liveEvents;if(!ev)return;var parts=F.liveCountParts(ev),cHtml="";for(var pi=0;pi<parts.length;pi++){var p=parts[pi];if(pi)cHtml+='<span class="live-sep" aria-hidden="true">·</span>';cHtml+='<button type="button" class="live-chip" data-live-count="'+esc(p.key)+'" onclick="openLiveGroup(\''+p.key+'\')">'+esc(p.label)+': <b>'+esc(p.value)+'</b></button>';}
+function renderLiveCountsAndLists(){var ev=state.liveEvents;if(!ev)return;var parts=F.liveCountParts(ev),cHtml="";for(var pi=0;pi<parts.length;pi++){var p=parts[pi];if(pi)cHtml+='<span class="live-sep" aria-hidden="true">·</span>';cHtml+='<button type="button" class="live-chip" data-live-count="'+esc(p.key)+'" title="Apri il dettaglio: '+esc(p.label)+'" onclick="openLiveGroup(\''+p.key+'\')">'+esc(p.label)+': <b>'+esc(p.value)+'</b></button>';}
 q("live-counts").innerHTML=cHtml;var html="",rain=ev.rain,hail=ev.hail,wind=ev.wind,snow=ev.snow||{},metar=snow.metar||{},est=snow.est||{};var body="";if(!rain.available)body='<p class="live-unavail">Pioggia intensa non disponibile: '+esc(rain.reason||'motivo non dichiarato')+'. Non significa 0 aree.</p>';else if(!rain.count){var cov=rain.coverage||{};body='<p class="live-zero">Nessun evento: <b>0 aree</b> con SRI ≥ '+esc(F.fmtNum(rain.threshold,1))+' mm/h (<b>0 dichiarato</b>) in questo slot'+
 (F.isNum(cov.sri_max_mmh)?' (max SRI '+F.fmtNum(cov.sri_max_mmh,2)+' mm/h su '+F.fmtInt(cov.valid_pixels)+' pixel validi)':'')+'.</p>';}else{var lim=Math.min(rain.events.length,LIVE_TOP_N);for(var i=0;i<lim;i++){var x=rain.events[i];body+=liveRowBtn("rain",i,"Area #"+x.rank+" · max "+F.fmtNum(x.maxMmh,2)+" mm/h","area "+(x.areaKm2!=null?F.fmtNum(x.areaKm2,1)+" km²":"n/d")+" · "+coordsText(x.lat,x.lon));}
 body+=liveMore(lim,rain.events.length);}
@@ -2916,7 +3101,7 @@ if(pv)pv.disabled=n<2;if(nx)nx.disabled=n<2;var lbs=document.querySelectorAll("#
 var fm=q("nowcast-frame-meta");if(fm)fm.innerHTML="Lead <b>+"+F.fmtNum(f.leadMin,0)+" min</b> dallo slot · valido <b>"+esc(F.radarTimeLabel(f.validTime))+"</b>";var fs=q("nowcast-frame-stats");if(fs)fs.textContent=nowcastFrameStatsText(f);if(!img)return;var key=String(f.leadMin);img.alt="Nowcast radar +"+F.fmtNum(f.leadMin,0)+" min · valido "+F.radarTimeLabel(f.validTime);if(state.nowcastImgErrors&&state.nowcastImgErrors[key]){img.style.display="none";if(fb){fb.style.display="block";fb.innerHTML='<b>Immagine +'+F.fmtNum(f.leadMin,0)+' min non disponibile</b> (errore di caricamento): resta il dato testuale ('+esc(nowcastFrameStatsText(f))+'). Nessuna immagine inventata.';}}else if(state.nowcastImgKey!==key){state.nowcastImgKey=key;if(fb){fb.style.display="none";fb.innerHTML="";}
 img.style.display="";img.setAttribute("data-lead",key);img.src=DATA.nowcastImageBase+f.image;}}
 function renderNowcast(){stopNowcastPlay();var body=q("nowcast-body");if(!body)return;var info=state.nowcastInfo;if(!info||!info.available){body.innerHTML='<div class="live-fallback">Nowcast non disponibile'+(info&&info.reason?': '+esc(info.reason):'')+'. Nessuna immagine o previsione inventata (prodotto distinto dal modello NWP).</div>';return;}
-var frames=info.frames;if(!(state.nowcastIdx>=0&&state.nowcastIdx<frames.length))state.nowcastIdx=0;var ml=F.isNum(info.maxLeadMin)?info.maxLeadMin:null;var note="<b>Trasporto del radar (nowcasting, non previsione NWP)</b> — "+(ml!==null?("max +"+ml+" min (truncation.max_lead_min="+ml+")"+(ml<180?": non copre 3 ore piene":"")):"orizzonte non dichiarato")+". Trasporto puro senza crescita/decadimento fisico; moto da flusso ottico; oltre l'orizzonte troncato. Non è una previsione del modello NWP.";var leads="";for(var i=0;i<frames.length;i++)leads+='<button type="button" class="nc-lead" data-lead="'+frames[i].leadMin+'" onclick="setNowcastLead('+frames[i].leadMin+')" aria-pressed="false">+'+frames[i].leadMin+'′</button>';body.innerHTML='<div class="nc-img-wrap"><img id="nowcast-img" alt="Nowcast radar" loading="eager" decoding="async" onload="nowcastImgLoaded(this)" onerror="nowcastImgError(this)" /><div id="nowcast-fallback" class="live-fallback" style="display:none"></div></div>'+'<div class="nc-controls"><button type="button" class="nc-btn" id="nowcast-prev" onclick="stepNowcast(-1)" aria-label="Frame nowcast precedente">‹</button>'+'<button type="button" class="nc-btn" id="nowcast-play" onclick="toggleNowcastPlay()" aria-pressed="false" aria-label="Riproduci o metti in pausa il nowcast">▶</button>'+'<button type="button" class="nc-btn" id="nowcast-next" onclick="stepNowcast(1)" aria-label="Frame nowcast successivo">›</button>'+'<span class="nc-leads" role="group" aria-label="Lead nowcast">'+leads+'</span></div>'+'<div class="nc-meta" id="nowcast-slot">'+(info.sourceSlot?'Slot <b>'+esc(F.radarTimeLabel(info.sourceSlot))+'</b> · ':'Slot non dichiarato · ')+'origine lead: <b>'+esc(info.leadOrigin||'—')+'</b></div>'+'<div class="nc-meta" id="nowcast-frame-meta" aria-live="polite"></div><div class="nc-stats" id="nowcast-frame-stats"></div><p class="nc-note">'+note+'</p>';state.nowcastImgKey=null;state.nowcastImgErrors={};for(var k=0;k<frames.length;k++){try{var pre=new Image();pre.src=DATA.nowcastImageBase+frames[k].image;}catch(e){}}
+var frames=info.frames;if(!(state.nowcastIdx>=0&&state.nowcastIdx<frames.length))state.nowcastIdx=0;var ml=F.isNum(info.maxLeadMin)?info.maxLeadMin:null;var note="<b>Trasporto del radar (nowcasting, non previsione NWP)</b> — "+(ml!==null?("max +"+ml+" min (limite mini-player Simple"+(F.isNum(info.payloadMaxLeadMin)?"; payload truncation.max_lead_min="+info.payloadMaxLeadMin:"")+")"+(ml<180?": non copre 3 ore piene":"")):"orizzonte non dichiarato")+". Trasporto puro senza crescita/decadimento fisico; moto da flusso ottico; oltre l'orizzonte troncato. Non è una previsione del modello NWP.";var leads="";for(var i=0;i<frames.length;i++)leads+='<button type="button" class="nc-lead" data-lead="'+frames[i].leadMin+'" title="Mostra il frame nowcast +'+frames[i].leadMin+' min" onclick="setNowcastLead('+frames[i].leadMin+')" aria-pressed="false">+'+frames[i].leadMin+'′</button>';body.innerHTML='<div class="nc-img-wrap"><img id="nowcast-img" alt="Nowcast radar" loading="eager" decoding="async" onload="nowcastImgLoaded(this)" onerror="nowcastImgError(this)" /><div id="nowcast-fallback" class="live-fallback" style="display:none"></div></div>'+'<div class="nc-controls"><button type="button" class="nc-btn" id="nowcast-prev" onclick="stepNowcast(-1)" title="Frame nowcast precedente" aria-label="Frame nowcast precedente">‹</button>'+'<button type="button" class="nc-btn" id="nowcast-play" onclick="toggleNowcastPlay()" title="Riproduci o metti in pausa il nowcast" aria-pressed="false" aria-label="Riproduci o metti in pausa il nowcast">▶</button>'+'<button type="button" class="nc-btn" id="nowcast-next" onclick="stepNowcast(1)" title="Frame nowcast successivo" aria-label="Frame nowcast successivo">›</button>'+'<span class="nc-leads" role="group" aria-label="Lead nowcast">'+leads+'</span></div>'+'<div class="nc-meta" id="nowcast-slot">'+(info.sourceSlot?'Slot <b>'+esc(F.radarTimeLabel(info.sourceSlot))+'</b> · ':'Slot non dichiarato · ')+'origine lead: <b>'+esc(info.leadOrigin||'—')+'</b></div>'+'<div class="nc-meta" id="nowcast-frame-meta" aria-live="polite"></div><div class="nc-stats" id="nowcast-frame-stats"></div><p class="nc-note">'+note+'</p>';state.nowcastImgKey=null;state.nowcastImgErrors={};for(var k=0;k<frames.length;k++){try{var pre=new Image();pre.src=DATA.nowcastImageBase+frames[k].image;}catch(e){}}
 syncNowcast();}
 function satLabelForKey(key){var fr=state.satelliteInfo&&state.satelliteInfo.frames?state.satelliteInfo.frames:[];for(var i=0;i<fr.length;i++)if(fr[i].key===key)return fr[i].label;return key;}
 function satImgLoaded(key){var img=q("sat-img-"+key);if(!img)return;img.style.display="";var c=img.closest?img.closest(".sat-card"):null;if(c){var f=c.querySelector(".sat-fallback");if(f)f.remove();}}
@@ -3165,6 +3350,7 @@ function stationsVarChanged(v) {
   syncStationWindow();
   if (state.stations) redrawStations();
   scenarioLegend();
+  if (state.permalinkReady) updatePermalink();
 }
 function stationsWindowChanged(w) {
   state.stationsWindow = w;
@@ -3172,6 +3358,7 @@ function stationsWindowChanged(w) {
   syncStationWindow();
   if (state.stations) redrawStations();
   scenarioLegend();
+  if (state.permalinkReady) updatePermalink();
 }
 // IDW k=6, cutoff 30 km, canvas 256x227, maschera terra dai poligoni provinciali.
 // Sopra l'IDW: un marker per stazione usata (stessi punti, stesso valore).
@@ -3443,6 +3630,7 @@ function refreshAll() {
       var prov = findProv(state.selected);
       if (prov) renderCard(prov);
     }
+    if (state.layer === "risks" && changedProv) renderRisks();
     if (state.layer === "hydro" && state.hydro) renderHydro();
     if (state.layer === "radar" && changedRadar && state.radar) {
       renderRadar(state.radar);
@@ -3463,10 +3651,211 @@ function onVisibilityChange() {
   if (document.visibilityState === "visible" && Date.now() - state.lastRefreshAt > 30000) refreshAll();
 }
 
+/* ---------------- Simple 2.1 Fase 3: guida, rischi, permalink, SW ---------------- */
+function initSimpleIntro() {
+  var b = q("simple-intro");
+  if (!b) return;
+  var seen = false;
+  try { seen = window.localStorage.getItem(SIMPLE_STORAGE_KEY) === "1"; } catch (e) { seen = false; }
+  b.hidden = !!seen;
+}
+function openSimpleIntro(focus) {
+  var b = q("simple-intro");
+  if (!b) return;
+  b.hidden = false;
+  if (focus) { var ok = q("simple-intro-ok"); if (ok && ok.focus) ok.focus(); }
+}
+function closeSimpleIntro() {
+  var b = q("simple-intro");
+  if (!b) return;
+  b.hidden = true;
+  try { window.localStorage.setItem(SIMPLE_STORAGE_KEY, "1"); } catch (e) { }
+  var rb = q("simple-intro-reopen");
+  if (rb && rb.focus) { try { rb.focus(); } catch (e) { } }
+}
+function registerSimpleSW() {
+  try {
+    if (typeof navigator !== "undefined" && "serviceWorker" in navigator && navigator.serviceWorker && typeof navigator.serviceWorker.register === "function") {
+      navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function (e) {
+        console.warn("[simple] service worker non registrato:", e && e.message ? e.message : e);
+      });
+    }
+  } catch (e) { }
+}
+function updatePermalink() {
+  try {
+    if (!state.permalinkReady) return;
+    if (!window.history || typeof window.history.replaceState !== "function") return;
+    var p = new URLSearchParams();
+    if (state.layer && state.layer !== "precip") p.set("layer", state.layer);
+    if (state.map) {
+      var c = state.map.getCenter();
+      p.set("lat", c.lat.toFixed(4)); p.set("lon", c.lng.toFixed(4)); p.set("zoom", String(state.map.getZoom()));
+    }
+    if (state.selected) p.set("prov", state.selected);
+    if (state.layer === "radar") { var iso = radarFrameIso(); if (iso) p.set("slot", iso); }
+    if (state.layer === "risks" && state.riskDay) p.set("day", String(state.riskDay));
+    if (state.layer === "hydro" && state.hydroDay) p.set("day", String(state.hydroDay));
+    if (state.layer === "stations") { p.set("var", state.stationsVar); p.set("win", state.stationsWindow); }
+    if (state.selected && state.tab && state.tab !== "d3") p.set("tab", state.tab);
+    var qs = p.toString();
+    var url = window.location.pathname + (qs ? "?" + qs : "") + (window.location.hash || "");
+    window.history.replaceState(null, "", url);
+  } catch (e) { }
+}
+function copyShareLink() {
+  updatePermalink();
+  var url = window.location.href;
+  function msg(t) { var m = q("share-msg"); if (m) m.textContent = t; setStatus(t + ": " + url); }
+  function ok() { msg("Link copiato negli appunti"); }
+  function fail() { msg("Copia automatica non disponibile: copia l'indirizzo dalla barra"); }
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(url).then(ok, fail);
+    } else fail();
+  } catch (e) { fail(); }
+}
+function riskDayLabel(i) { return i === 1 ? "Domani" : (i === 2 ? "Dopodomani" : "Oggi"); }
+function riskDayIso() {
+  var list = provinceList();
+  if (list.length && list[0].days && list[0].days[state.riskDay]) return list[0].days[state.riskDay].day || "";
+  return "";
+}
+function riskForProv(prov) { return F.riskForDay(prov && prov.days ? prov.days[state.riskDay] : null); }
+function riskBannerText(prov) {
+  var r = riskForProv(prov);
+  return "Rischio semplificato " + riskDayLabel(state.riskDay) + ": " + r.label +
+    (r.allNd ? "" : " — " + F.riskSummaryText(r)) + ". Sperimentale, non validato; non è il bollettino DPC (vedi Criticità DPC).";
+}
+function riskCounts() {
+  var out = { total: 0, none: 0, moderate: 0, strong: 0, nd: 0 };
+  provinceList().forEach(function (p) {
+    out.total++;
+    var r = riskForProv(p);
+    if (r.allNd) out.nd++;
+    else if (r.maxLevel >= 2) out.strong++;
+    else if (r.maxLevel >= 1) out.moderate++;
+    else out.none++;
+  });
+  return out;
+}
+function riskStyleForProv(prov) {
+  var r = riskForProv(prov);
+  if (r.allNd) return { color: "#94a3b8", weight: 0.7, opacity: 0.85, dashArray: "3 3", fillColor: "#64748b", fillOpacity: 0.28 };
+  if (r.maxLevel >= 2) return { color: "#7f1d1d", weight: 0.5, opacity: 0.85, fillColor: "#dc2626", fillOpacity: 0.62 };
+  if (r.maxLevel >= 1) return { color: "#78350f", weight: 0.5, opacity: 0.85, fillColor: "#f59e0b", fillOpacity: 0.55 };
+  return { color: "#0f172a", weight: 0.5, opacity: 0.85, fillColor: "#334155", fillOpacity: 0.10 };
+}
+function riskProvinceStyle(feature) {
+  var sigla = feature && feature.properties && feature.properties.SIGLA;
+  return riskStyleForProv(findProv(sigla));
+}
+function clearRiskLayer() {
+  if (state.riskLayer && state.map) { try { state.map.removeLayer(state.riskLayer); } catch (e) { } }
+  state.riskLayer = null;
+}
+function renderRiskProvSelect() {
+  var sel = q("risk-prov-select");
+  if (!sel) return;
+  var list = provinceList().slice().sort(function (a, b) {
+    var ra = riskForProv(a), rb = riskForProv(b);
+    var la = ra.allNd ? -1 : ra.maxLevel, lb = rb.allNd ? -1 : rb.maxLevel;
+    return (lb - la) || String(a.prov).localeCompare(String(b.prov), "it");
+  });
+  var out = '<option value="">— scegli —</option>';
+  list.forEach(function (p) {
+    var r = riskForProv(p);
+    out += '<option value="' + esc(p.sigla) + '" title="' + esc(riskBannerText(p)) + '">' + esc(p.prov) + ": " + esc(r.label) + (r.allNd ? "" : " (L" + r.maxLevel + ")") + '</option>';
+  });
+  sel.innerHTML = out;
+  if (state.selected && findProv(state.selected)) sel.value = state.selected;
+}
+function renderRisks() {
+  if (!state.map || state.layer !== "risks") return;
+  clearRiskLayer();
+  if (!state.provinces || !state.geo) {
+    setStatus("Rischi (semplificata): dati provinciali non ancora caricati…");
+    scenarioLegend();
+    return;
+  }
+  if (state.provLayer && state.map.hasLayer(state.provLayer)) state.map.removeLayer(state.provLayer);
+  if (state.hydroLayer && state.map.hasLayer(state.hydroLayer)) state.map.removeLayer(state.hydroLayer);
+  clearStationLayers(); stopRadarPlay(); clearRadarLayers(); clearLiveLayers();
+  var layer = L.geoJSON(state.geo, {
+    style: riskProvinceStyle,
+    onEachFeature: function (feature, lyr) {
+      var sigla = feature.properties && feature.properties.SIGLA;
+      var p = findProv(sigla);
+      if (!p) return;
+      var r = riskForProv(p);
+      lyr.bindTooltip(p.prov + " — Rischio " + riskDayLabel(state.riskDay) + ": " + r.label + (r.allNd ? "" : " · " + F.riskSummaryText(r)), { sticky: true, direction: "top", opacity: 0.95 });
+      lyr.on("click", function () { selectProvince(sigla, riskBannerText(p)); });
+    }
+  });
+  state.riskLayer = layer.addTo(state.map);
+  var cnt = riskCounts();
+  setStatus("Rischi (semplificata, sperimentale non validata): " + riskDayLabel(state.riskDay) + (riskDayIso() ? " " + riskDayIso() : "") +
+    " — " + cnt.total + " province: " + cnt.strong + " forti (L2), " + cnt.moderate + " moderati (L1), " + cnt.none + " sotto soglia, " + cnt.nd + " n.d. — non è il bollettino DPC");
+  renderRiskProvSelect();
+  scenarioLegend();
+}
+function setRiskDay(val) {
+  var n = parseInt(val, 10);
+  state.riskDay = (n === 1 || n === 2) ? n : 0;
+  var s = q("risk-day-select");
+  if (s) s.value = String(state.riskDay);
+  if (state.layer === "risks") renderRisks();
+  if (state.permalinkReady) updatePermalink();
+}
+function riskProvincePicked(sigla) {
+  if (!sigla) return;
+  var p = findProv(sigla);
+  if (!p) return;
+  selectProvince(sigla, riskBannerText(p));
+}
+function tabsKeyDown(ev) {
+  var keys = ["d3", "d7", "hour"];
+  var idx = keys.indexOf(F.normalizeTab(state.tab));
+  var next = -1;
+  if (ev.key === "ArrowRight") next = (idx + 1) % keys.length;
+  else if (ev.key === "ArrowLeft") next = (idx + keys.length - 1) % keys.length;
+  else if (ev.key === "Home") next = 0;
+  else if (ev.key === "End") next = keys.length - 1;
+  if (next < 0) return;
+  ev.preventDefault();
+  selectTab(keys[next]);
+  var b = q("tab-" + keys[next]);
+  if (b && b.focus) b.focus();
+}
+function onGlobalKeyDown(ev) {
+  if (ev.key !== "Escape" && ev.key !== "Esc") return;
+  var gl = q("geo-list");
+  if (gl && gl.classList.contains("open")) { closeGeoList(); var gi = q("geo-input"); if (gi && gi.focus) gi.focus(); ev.preventDefault(); return; }
+  var rd = q("radar-detail");
+  if (rd && rd.classList.contains("open")) { hideRadarDetail(); ev.preventDefault(); return; }
+  if (state.map && state.map._popup && typeof state.map._popup.isOpen === "function" && state.map._popup.isOpen()) { state.map.closePopup(); ev.preventDefault(); return; }
+  var card = q("card");
+  if (card && card.classList.contains("open")) { closeCard(); ev.preventDefault(); return; }
+  var intro = q("simple-intro");
+  if (intro && !intro.hidden) { closeSimpleIntro(); ev.preventDefault(); return; }
+}
+document.addEventListener("keydown", onGlobalKeyDown);
+
 /* ---------------- boot ---------------- */
 function boot() {
   state.statusEl = q("status");
+  var mnEl = q("main"); if (mnEl && !mnEl.hasAttribute("tabindex")) mnEl.setAttribute("tabindex", "-1");
+  var skEl = document.querySelector("a.skip"); if (skEl && !skEl.getAttribute("title")) skEl.setAttribute("title", "Vai al contenuto principale (salta intestazione e controlli)");
   initMap();
+  initSimpleIntro();
+  if (PERMALINK.var) state.stationsVar = PERMALINK.var;
+  if (PERMALINK.win) state.stationsWindow = PERMALINK.win;
+  if (PERMALINK.day != null) {
+    state.riskDay = Math.min(2, PERMALINK.day);
+    state.hydroDay = Math.min(1, PERMALINK.day);
+    var rds0 = q("risk-day-select"); if (rds0) rds0.value = String(state.riskDay);
+    var hds0 = q("hydro-day-select"); if (hds0) hds0.value = String(state.hydroDay);
+  }
   var jobs = [
     getJSON(DATA.provinces).then(function (p) {
       state.provinces = p;
@@ -3483,13 +3872,24 @@ function boot() {
     renderProvinces();
     scenarioLegend();
     if (state.layer === "stations" && state.stations) drawIdw();
-    // La mappa parte sulla precipitazione; gli altri layer caricano su richiesta.
+    if (state.layer === "risks") renderRisks();
+    if (PERMALINK.lat != null && PERMALINK.lon != null) {
+      state.map.setView([PERMALINK.lat, PERMALINK.lon], PERMALINK.zoom || 7, { animate: false });
+    }
+    if (PERMALINK.prov && findProv(PERMALINK.prov)) {
+      if (PERMALINK.tab) { state.tab = F.normalizeTab(PERMALINK.tab); syncTabs(); }
+      var pp0 = findProv(PERMALINK.prov);
+      selectProvince(PERMALINK.prov, state.layer === "risks" ? riskBannerText(pp0) : "");
+    }
+    state.permalinkReady = true;
+    // La mappa parte dal layer nel permalink (default: precipitazione); gli altri layer caricano su richiesta.
   }).catch(function (e) {
     console.warn("[simple] boot:", e);
     setStatus("Dati iniziali non disponibili: " + e.message);
   });
-  setLayer("precip");
+  setLayer(PERMALINK.layer || "precip");
   syncStationWindow();
+  registerSimpleSW();
   state.lastRefreshAt = Date.now();
   if (state.refreshTimer) clearInterval(state.refreshTimer);
   state.refreshTimer = setInterval(function () { refreshAll(); }, REFRESH_INTERVAL_MS);
@@ -3529,6 +3929,12 @@ window.geoKeyDown = geoKeyDown;
 window.geoPick = geoPick;
 window.geoRowKey = geoRowKey;
 window.geoLocateMe = geoLocateMe;
+window.openSimpleIntro = openSimpleIntro;
+window.closeSimpleIntro = closeSimpleIntro;
+window.setRiskDay = setRiskDay;
+window.riskProvincePicked = riskProvincePicked;
+window.copyShareLink = copyShareLink;
+window.tabsKeyDown = tabsKeyDown;
 window.SimpleApp = {
   selectProvince: selectProvince, setLayer: setLayer, selectTab: selectTab,
   selectDay: selectDay, geoInputChanged: geoInputChanged, geocodeComune: geocodeComune,
@@ -3539,6 +3945,12 @@ window.SimpleApp = {
   toggleNowcastPlay: toggleNowcastPlay, stepNowcast: stepNowcast, setNowcastLead: setNowcastLead,
   REFRESH_INTERVAL_MS: REFRESH_INTERVAL_MS, RADAR_MAX_FRAMES: RADAR_MAX_FRAMES, RADAR_PLAY_MS: RADAR_PLAY_MS,
   NOWCAST_PLAY_MS: NOWCAST_PLAY_MS, LIVE_TOP_N: LIVE_TOP_N,
+  openSimpleIntro: openSimpleIntro, closeSimpleIntro: closeSimpleIntro,
+  setRiskDay: setRiskDay, riskProvincePicked: riskProvincePicked, riskBannerText: riskBannerText,
+  updatePermalink: updatePermalink, copyShareLink: copyShareLink,
+  parseSimpleState: F.parseSimpleState, riskForDay: F.riskForDay, riskSummaryText: F.riskSummaryText,
+  SIMPLE_STORAGE_KEY: SIMPLE_STORAGE_KEY, SIMPLE_SW_CACHE: SIMPLE_SW_CACHE,
+  SIMPLE_NOWCAST_MAX_LEAD_MIN: F.NOWCAST_MAX_LEAD_MIN,
   state: state
 };
 // Chiude la lista dei risultati cliccando fuori dal campo di ricerca.

@@ -88,6 +88,10 @@ cp client/nowcast-worker.js _site/client/nowcast-worker.js
 # 1.3.0.59 - VISTA SIMPLE: unico file servito su /simple/.
 mkdir -p _site/simple
 if [ -f simple/index.html ]; then cp simple/index.html _site/simple/index.html; fi
+# Simple 2.1 Fase 3 - Service Worker dedicato, pagina offline e Leaflet locale.
+if [ -f simple/sw.js ]; then cp simple/sw.js _site/simple/sw.js; fi
+if [ -f simple/offline.html ]; then cp simple/offline.html _site/simple/offline.html; fi
+if [ -d simple/vendor ]; then cp -R simple/vendor _site/simple/vendor; fi
 # Dominio MARE: pagina statica /mare/ (dati marine*.json in data/latest).
 mkdir -p _site/mare
 if [ -f mare/index.html ]; then cp mare/index.html _site/mare/index.html; fi

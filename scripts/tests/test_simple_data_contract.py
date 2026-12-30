@@ -378,3 +378,43 @@ def test_temperature_metric_coherent_with_weekly():
     assert (mismatches_max, mismatches_min) == (0, 0), \
         "temperature disallineate da weekly: tmax=%d tmin=%d su %d" % (
             mismatches_max, mismatches_min, len(provs) * 3)
+
+
+# ---------------------------------------------------------------------------
+# Simple 2.1 Fase 3: asset locali (Leaflet vendor, SW/offline), rischi
+# semplificati (soglie e campi gia' nel contratto provinces), permalink.
+# ---------------------------------------------------------------------------
+def test_simple_phase3_assets_and_risks_contract():
+    """Fase 3: nessun CDN esterno (Leaflet in simple/vendor), Service Worker
+    dedicato con cache allineata, offline.html, licenza Leaflet, e i campi
+    usati dalla mappa dei rischi sono gli stessi del contratto provinces."""
+    simple_dir = os.path.join(ROOT, "simple")
+    html = io.open(SIMPLE_HTML, encoding="utf-8").read()
+    for rel in ("sw.js", "offline.html", "vendor/leaflet/leaflet.js",
+                "vendor/leaflet/leaflet.css", "vendor/leaflet/LICENSE"):
+        p = os.path.join(simple_dir, rel.replace("/", os.sep))
+        assert os.path.exists(p) and os.path.getsize(p) > 0, "asset Fase 3 mancante: " + rel
+        raw = open(p, "rb").read()
+        assert not raw.startswith(b"\xef\xbb\xbf") and b"\r" not in raw, "EOL/BOM in " + rel
+    assert "unpkg.com" not in html and "cdn.jsdelivr.net" not in html
+    assert '<script src="vendor/leaflet/leaflet.js">' in html
+    assert '<link rel="stylesheet" href="vendor/leaflet/leaflet.css">' in html
+    sw = io.open(os.path.join(simple_dir, "sw.js"), encoding="utf-8").read()
+    import re
+    mh = re.search(r'SIMPLE_SW_CACHE = "([^"]+)"', html)
+    ms = re.search(r"var CACHE_NAME = '([^']+)'", sw)
+    assert mh and ms and mh.group(1) == ms.group(1)
+    assert "mri-simple-" in sw
+    # la mappa dei rischi legge solo campi daily gia' garantiti dal contratto
+    # provinces (precip_sum, gusts, wind_max, thunder_hours, snow_hours,
+    # temp_max, temp_min): il test non richiede file aggiuntivi.
+    provs = _load(PROVINCES)["provinces"]
+    assert len(provs) == 107
+    for p in provs[:10]:
+        for day in p["days"]:
+            assert "precip_sum" in day and "gusts" in day and "wind_max" in day
+            assert "thunder_hours" in day and "snow_hours" in day
+            assert "temp_max" in day and "temp_min" in day
+    assert 'value="risks"' in html and 'id="risk-day-select"' in html
+    assert 'id="simple-intro"' in html and 'mri.simpleIntro.v1' in html
+    assert 'id="simple-intro-reopen"' in html

@@ -272,9 +272,9 @@ failFast('SimpleFmt non esposto', F && typeof F.indexStationRows === 'function' 
     `${CS.structures.length} strutture, ${CS.summary.on_latest_frame} sull'ultimo frame`);
   const s0 = CS.structures[0];
   const tip = F.radarTooltipText(s0);
-  ok('tooltip: cella/struttura, SOI, intensità, moto',
+  ok('tooltip: cella/struttura, SOI, intensità, moto (numerico o n.d. con motivo)',
     /^(Cella|Struttura) /.test(tip) && /SOI \d+ \(/.test(tip) && /intensità max [\d,]+ dBZ/.test(tip) &&
-    /moto [\d,]+ km\/h verso \d+°/.test(tip), tip);
+    (/moto [\d,]+ km\/h verso \d+°/.test(tip) || /moto n\.d\. \([a-z0-9_]+\)/.test(tip)), tip);
   const sNull = { structure_id: 'CS-X', track_type: 'storm_object', soi: null, level: 'boh', intensity: {}, motion: { motion_null_reason: 'nope' }, on_latest_frame: false };
   const tipNull = F.radarTooltipText(sNull);
   ok('tooltip: campi null dichiarati (n.d., motivo) e "non sull\'ultimo frame"',

@@ -51,7 +51,7 @@ const TOP = 5;
   ok('payload reale: available=true, slot sorgente normalizzato, lead_origin source_slot',
     n.available === true && n.sourceSlot === NC.source_slot && n.leadOrigin === NC.lead_origin,
     `slot ${n.sourceSlot} · origine ${n.leadOrigin}`);
-  ok('truncation.max_lead_min = 90 (non 3 ore piene)', n.maxLeadMin === 90 && NC.truncation.max_lead_min === 90, `max ${n.maxLeadMin}`);
+  ok('mini-player Simple limitato a +60 (payload truncation.max_lead_min = 90 dichiarato)', n.maxLeadMin === 60 && n.payloadMaxLeadMin === 90 && NC.truncation.max_lead_min === 90, `max ${n.maxLeadMin} payload ${n.payloadMaxLeadMin}`);
   const wantLeads = (NC.official_leads || [15, 30, 60]).slice().sort((a, b) => a - b);
   ok('3 frame ufficiali +15/+30/+60 dal payload', n.frames.length === 3 && n.frames.map((f) => f.leadMin).join(',') === wantLeads.join(','),
     n.frames.map((f) => '+' + f.leadMin + ' ' + f.image).join(' | '));
@@ -91,10 +91,12 @@ const TOP = 5;
     available: true, source_slot: '2026-01-01T00:00:00Z',
     leads: [{ lead_min: 10, image: 'a.webp' }, { lead_min: 15, image: 'b.webp' }, { lead_min: 30, image: 'c.webp' }, { lead_min: 60, image: 'd.webp' }]
   });
-  ok('official_leads assente -> fallback ai lead 15/30/60 presenti', syn2.frames.map((f) => f.leadMin).join(',') === '15,30,60');
+  ok('official_leads assente -> fallback ai lead 15/30/60 presenti; lead > +60 esclusi', syn2.frames.map((f) => f.leadMin).join(',') === '15,30,60');
+  const syn90 = F.nowcastLeads({ available: true, source_slot: '2026-01-01T00:00:00Z', official_leads: [15, 30, 60, 90], leads: [{ lead_min: 15, image: 'a.webp' }, { lead_min: 30, image: 'b.webp' }, { lead_min: 60, image: 'c.webp' }, { lead_min: 90, image: 'd.webp' }] });
+  ok('lead +90 del payload escluso dal mini-player Simple (max +60)', syn90.frames.map((f) => f.leadMin).join(',') === '15,30,60' && syn90.maxLeadMin === 60 && F.NOWCAST_MAX_LEAD_MIN === 60, syn90.frames.map((f) => f.leadMin).join(','));
 
-  ok('HTML: titolo «Pioverà nelle prossime 3 ore?» + risposta parziale +90 minuti (non 3 ore piene)',
-    html.includes('Pioverà nelle prossime 3 ore?') && /Risposta parziale:<\/b> il nowcast copre fino a <b>\+90 minuti<\/b>, non 3 ore piene/.test(html));
+  ok('HTML: titolo «Pioverà nelle prossime 3 ore?» + risposta parziale +60 minuti (non 3 ore piene; payload può dichiarare +90)',
+    html.includes('Pioverà nelle prossime 3 ore?') && /Risposta parziale:<\/b> il nowcast copre fino a <b>\+60 minuti<\/b> \(mini-player Simple limitato a \+60; il payload può dichiarare fino a \+90\), non 3 ore piene/.test(html));
   ok('HTML: etichetta «trasporto del radar (nowcasting, non previsione NWP)» e limiti (truncation.max_lead_min)',
     html.includes('Trasporto del radar (nowcasting, non previsione NWP)') && /truncation\.max_lead_min=/.test(html) &&
     /Trasporto puro senza crescita\/decadimento fisico/.test(html) && /Non è una previsione del modello NWP/.test(html));
@@ -320,14 +322,14 @@ const TOP = 5;
 
   ok('HTML: riga conteggi cliccabile (openLiveGroup) + dettagli espandibili (details/summary) + top 5 (LIVE_TOP_N)',
     /<option value="live">In Italia ora \(LIVE\)<\/option>/.test(html) && /<aside id="live-panel" class="live-panel"/.test(html) &&
-    /id="live-counts" class="live-counts"/.test(html) && /id="live-events-details"/.test(html) && /<summary>Elenco eventi \(top 5 per tipo, fonti e disclaimer\)<\/summary>/.test(html) &&
+    /id="live-counts" class="live-counts"/.test(html) && /id="live-events-details"/.test(html) && /<summary[^>]*>Elenco eventi \(top 5 per tipo, fonti e disclaimer\)<\/summary>/.test(html) &&
     /function openLiveGroup\(/.test(html) && /LIVE_TOP_N = 5/.test(html) && /class="live-chip"[^>]*onclick="openLiveGroup\(/.test(html));
   ok('HTML: elenco top limitato a LIVE_TOP_N, note «altri sono marker sulla mappa» e stati zero/non disponibile',
     /Math\.min\(rain\.events\.length,\s*LIVE_TOP_N\)/.test(html) && /Math\.min\(hail\.events\.length,\s*LIVE_TOP_N\)/.test(html) &&
     /Math\.min\(wind\.events\.length,\s*LIVE_TOP_N\)/.test(html) && /Math\.min\(metar\.events\.length,\s*LIVE_TOP_N\)/.test(html) &&
     /altri sono marker sulla mappa/.test(html) && /Nessun evento: <b>0 aree<\/b>/.test(html) && /Nessun evento: <b>0<\/b> strutture/.test(html) &&
     /Pioggia intensa non disponibile:/.test(html) && /Grandine \(stima MESH\) non disponibile:/.test(html) && /Raffiche forti non disponibili:/.test(html));
-  const clickRow = "class=\"live-row\" data-live-kind=\"'+kind+'\" data-live-idx=\"'+idx+'\" onclick=\"focusLiveEvent(\\''+kind+'\\','+idx+')\"";
+  const clickRow = "class=\"live-row\" data-live-kind=\"'+kind+'\" data-live-idx=\"'+idx+'\" title=\"Centra sulla mappa e apri il dettaglio\" onclick=\"focusLiveEvent(\\''+kind+'\\','+idx+')\"";
   ok('HTML: click su riga -> focusLiveEvent -> setView con zoom >=9, pan sul pannello mobile, popup marker',
     /function focusLiveEvent\(kind,\s*idx\)/.test(html) && /state\.map\.setView\(\[pos\.lat,pos\.lon\],Math\.max\(state\.map\.getZoom\(\),9\),\{animate:false\}\)/.test(html) &&
     /state\.map\.panBy\(\[0,off\],\{animate:false\}\)/.test(html) && /mk\.openPopup\(\)/.test(html) && html.includes(clickRow));
@@ -337,7 +339,7 @@ const TOP = 5;
     /Raffica >25 km\/h/.test(html) && /Neve METAR \/ stima/.test(html));
   ok('HTML: layer LIVE caricato on-demand (nessuna chiamata al boot) e spento uscendo dal layer',
     /if \(name === "live"\) loadLive\(false\);/.test(html) && /if \(name !== "live"\) \{ stopNowcastPlay\(\); clearLiveLayers\(\); \}/.test(html) &&
-    (() => { const b = /function boot\(\) \{[\s\S]*?setLayer\("precip"\);/.exec(html); return !!b && !/loadLive|fetchLiveDocs|DATA\.nowcast|DATA\.liveRain|DATA\.satelliteManifest/.test(b[0]); })());
+    (() => { const b = /function boot\(\) \{[\s\S]*?setLayer\(PERMALINK\.layer \|\| "precip"\);/.exec(html); return !!b && !/loadLive|fetchLiveDocs|DATA\.nowcast|DATA\.liveRain|DATA\.satelliteManifest/.test(b[0]); })());
   ok('HTML: auto-refresh LIVE solo a layer attivo e dati caricati (fetchLiveDocs(true)); stop nowcast se pagina nascosta',
     /if \(state\.layer === "live" && state\.liveLoaded\) jobs\.live = fetchLiveDocs\(true\);/.test(html) &&
     /if \(state\.layer === "live" && changedLive\) renderLive\(\);/.test(html) &&
@@ -411,7 +413,7 @@ const TOP = 5;
   } else {
     console.log('  [SKIP] copia base_copy assente nel checkout: delta gzip rispetto alla base misurato in fase di sviluppo (15.096 B Node zlib / 14.998 B gzip9 Python), non ricalcolabile qui.');
   }
-  ok('nessun riferimento a Service Worker nella Simple (resta senza SW)', !/serviceWorker\.register/.test(html));
+  ok('Service Worker proprio della Simple (sw.js scope ./) e cache mri-simple-2.1.3', /navigator\.serviceWorker\.register\("sw\.js", \{ scope: "\.\/" \}\)/.test(html) && /SIMPLE_SW_CACHE = "mri-simple-2\.1\.3"/.test(html));
   ok('nessun asset nuovo: solo simple/index.html + test; fonti dati esistenti su Pages/satellite-cache', !/http:\/\/127\.0\.0\.1|file:\/\//.test(html));
 }
 
