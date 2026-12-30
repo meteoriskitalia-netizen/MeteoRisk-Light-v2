@@ -11,7 +11,14 @@
 # con un fetch superficiale e passato al motore. Se il branch non esiste la
 # sorgente satellite risulta NOT_COLLECTED (dichiarato nel JSON).
 #
-# Cadenza: ogni 3 ore (25 */3 * * *) + workflow_dispatch. Nessun token
+# Cadenza: ogni 3 ore (25 */3 * * *) + workflow_dispatch + workflow_run sul
+# completamento di Update Weather Data (Centralized Data Pipeline — Production
+# Hardened): la pipeline pubblica solo su nuovo run ECMWF o cambio best_match
+# (le run ogni 20' sono quasi sempre no-op e l'audit non deve rincorrerle). Il
+# gate step successivo confronta il generated_at del dataset con il
+# last_data_utc dell'ultima audit e salta le run senza nuovo dataset; il cron
+# resta per le altre sorgenti. Nessun loop: data-quality committa solo i 2 JSON
+# in docs/ e update-weather-data non ha trigger su push. Nessun token
 # personale: solo GITHUB_TOKEN implicito.
 
 name: Data Quality Audit (sorgenti, sola lettura)
@@ -20,6 +27,11 @@ on:
   schedule:
     - cron: "25 */3 * * *"
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - "Update Weather Data (Centralized Data Pipeline — Production Hardened)"
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
@@ -31,6 +43,11 @@ concurrency:
 jobs:
   audit:
     name: Audit qualita' dataset -> docs/DATA_SOURCE_STATUS.json
+    # workflow_run conclusa cancelled non porta un nuovo dataset. Una run
+    # conclusa failure puo' invece aver pubblicato il dataset (osservato il
+    # 2026-12-30: pipeline success + deploy-pages failure, dataset 17:25:15Z
+    # committato): decide il gate step successivo sui file, non l'esito.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -41,20 +58,68 @@ jobs:
           fetch-depth: 1
           persist-credentials: true
 
+      - name: "Gate: nuovo dataset forecast rispetto all'ultima audit? (solo workflow_run)"
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import datetime as dt
+          import json
+          import os
+
+          def parse(value):
+              if not isinstance(value, str) or not value:
+                  return None
+              text = value[:-1] + "+00:00" if value.endswith("Z") else value
+              try:
+                  moment = dt.datetime.fromisoformat(text)
+              except ValueError:
+                  return None
+              if moment.tzinfo is None:
+                  moment = moment.replace(tzinfo=dt.timezone.utc)
+              return moment.astimezone(dt.timezone.utc)
+
+          run = True
+          detail = "evento non workflow_run: audit sempre eseguito"
+          if os.environ.get("EVENT_NAME") == "workflow_run":
+              try:
+                  meta = json.load(open("data/latest/metadata.json", encoding="utf-8"))
+                  status = json.load(open("docs/DATA_SOURCE_STATUS.json", encoding="utf-8"))
+                  source = next((s for s in status.get("sources", []) if s.get("id") == "forecast_openmeteo"), None)
+                  new_gen = parse(meta.get("generated_at"))
+                  old_gen = parse((source or {}).get("last_data_utc"))
+                  if new_gen is not None and old_gen is not None:
+                      run = new_gen > old_gen
+                      detail = "dataset %s vs ultima audit %s -> %s" % (
+                          meta.get("generated_at"), source.get("last_data_utc"),
+                          "nuovo dataset, eseguo l'audit" if run else "nessun nuovo dataset, salto")
+              except Exception as exc:  # file assente/rotto: prudente, esegui l'audit
+                  detail = "gate non valutabile (%s: %s): eseguo l'audit" % (type(exc).__name__, exc)
+          print("[GATE]", detail)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write("run=%s\n" % ("true" if run else "false"))
+          PY
+
       - name: Setup Python
+        if: steps.gate.outputs.run == 'true'
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.13"
 
       - name: Installa pytest
+        if: steps.gate.outputs.run == 'true'
         run: python -m pip install --quiet pytest
 
       - name: Test motori qualita' e affidabilita' (nessuna rete)
+        if: steps.gate.outputs.run == 'true'
         env:
           PYTHONIOENCODING: utf-8
         run: python -m pytest scripts/tests/test_quality_engine.py scripts/tests/test_reliability_engine.py -q --capture=sys
 
       - name: Recupera il manifest satellite dal branch satellite-cache
+        if: steps.gate.outputs.run == 'true'
         id: satellite
         run: |
           set -euo pipefail
@@ -74,6 +139,7 @@ jobs:
           fi
 
       - name: Esegui audit qualita' e affidabilita' (sola lettura sui dati)
+        if: steps.gate.outputs.run == 'true'
         id: audit
         env:
           SAT_MANIFEST: ${{ steps.satellite.outputs.manifest }}
@@ -115,6 +181,7 @@ jobs:
           PY
 
       - name: Commit docs/DATA_SOURCE_STATUS.json + docs/DATA_RELIABILITY_STATUS.json (solo se cambiati)
+        if: steps.gate.outputs.run == 'true'
         env:
           PYTHONIOENCODING: utf-8
         run: |

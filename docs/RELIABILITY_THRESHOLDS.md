@@ -59,7 +59,14 @@ Per ogni sorgente `realtime=true` si calcola il **rapporto di freschezza** `r = 
 | sorgente `realtime=false` | `non_applicabile` (non concorre) | — |
 | nessun rapporto disponibile | `non_misurabile` → tetto **LIMITATA** (§4.2) | — |
 
-Esempi misurati (snapshot 2026-12-29T23:10:00Z): `forecast_openmeteo` 4,87/45 = 0,108 → OTTIMA; `radar_nowcast` 15,00/25 = 0,600 (slot sorgente) → BUONA; `radar_availability_opera` 27,72/75 = 0,370 → OTTIMA; `climate_teleconnections` lag AO/NAO 71,17/96 = 0,741 → BUONA; `marine_forecast` 201,95/420 = 0,481 → OTTIMA.
+Il limite `max_age_min` è una soglia per sorgente del **catalogo QC** (`scripts/quality/catalog.py`), non una costante del motore di affidabilità. Limite del dataset previsionale, aggiornato il **2026-12-30**:
+
+| Sorgente | Cadenza pipeline | Vecchio `max_age_min` | Nuovo `max_age_min` | Perché |
+| :--- | :--- | :--- | :--- | :--- |
+| `forecast_openmeteo` | run ogni 20', **pubblicazione solo su nuovo run ECMWF/cambio best_match** | 45 min | **190 min** | 600 pubblicazioni (2026-12-14 → 2026-12-30, 599 intervalli fra `generated_at`): p50 39,98 · p90 60,60 · p95 79,93 · p99 100,05 · max 180,06 min; 198/599 intervalli (33,1%) oltre 45 min. 190 = max misurato + ~10 min di margine: p50/p95 → OTTIMA (`r` 0,21/0,42), p99 → BUONA (0,53), max misurato → LIMITATA (0,95), INSUFFICIENTE solo oltre ~3h10m |
+| `derived_forecast_products` | stesso ciclo del dataset base (stessi `generated_at`) | 45 min | **190 min** | eredita lo stesso limite (`FORECAST_FRESHNESS_MAX_AGE_MIN` in `catalog.py`) |
+
+Esempi misurati (snapshot 2026-12-29T23:10:00Z, con il vecchio limite di 45 min): `forecast_openmeteo` 4,87/45 = 0,108 → OTTIMA; lo stesso dato a 106,55 min con il nuovo limite 190 è 0,561 → BUONA (con 45 era STALE, 2,37). `radar_nowcast` 15,00/25 = 0,600 (slot sorgente) → BUONA; `radar_availability_opera` 27,72/75 = 0,370 → OTTIMA; `climate_teleconnections` lag AO/NAO 71,17/96 = 0,741 → BUONA; `marine_forecast` 201,95/420 = 0,481 → OTTIMA.
 
 ### 3.2 Completezza (`completeness`)
 
@@ -230,3 +237,4 @@ Sorgenti senza tetto (possono raggiungere OTTIMA se tutte le componenti misurate
 | Versione | Data | Modifica |
 | :--- | :--- | :--- |
 | 1.0.0 | 2026-12-30 | prima versione: 5 livelli, 9 componenti, gate, tetti per sorgente, soglie sopra dichiarate |
+| 1.0.0 (catalogo QC) | 2026-12-30 | `max_age_min` di `forecast_openmeteo` e `derived_forecast_products`: 45 → **190 min** (cadenza reale misurata su 599 intervalli, max 180,06 min); nessuna costante di `reliability.py` cambiata |

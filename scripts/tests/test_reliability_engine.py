@@ -190,6 +190,26 @@ def test_freschezza_soglie(ratio, expected):
     assert comp["metrics"]["freshness_ratio"] == round(ratio, 4)
 
 
+def test_freschezza_forecast_limite_catalogo_190_min():
+    # Il catalogo QC (scripts/quality/catalog.py) fissa 190 min per
+    # forecast_openmeteo e derived_forecast_products (misura 2026-12-30:
+    # 599 intervalli, p50 39,98 / p95 79,93 / p99 100,05 / max 180,06 min).
+    from scripts.quality import catalog
+
+    for sid in ("forecast_openmeteo", "derived_forecast_products"):
+        max_age = catalog.SOURCES_BY_ID[sid].max_age_min
+        assert max_age == 190.0
+        for age, expected in ((95.0, "OTTIMA"), (152.0, "BUONA"),
+                              (190.0, "LIMITATA"), (190.1, "INSUFFICIENTE")):
+            src = _src(sid, age=age, max_age=max_age)
+            comp = R.evaluate_source(src)["components"]["freshness"]
+            assert comp["level"] == expected, (sid, age, comp)
+    # il caso reale del 2026-12-30T17:11:33Z (106,55 min) passa da STALE a BUONA
+    comp = R.evaluate_source(_src("forecast_openmeteo", age=106.55, max_age=190.0))["components"]["freshness"]
+    assert comp["level"] == "BUONA"
+    assert comp["metrics"]["freshness_ratio"] == 0.5608
+
+
 def test_freschezza_peggiore_fra_controlli_primari_e_secondari():
     checks = [
         _chk("schema.test", "schema", "PASS", "ok"),
@@ -509,7 +529,7 @@ def test_fallback_tetto_per_sorgente():
     assert res_st["level"] == "BUONA"
 
     # fallback su sorgente OTTIMA senza tetto specifico -> LIMITATA (default prudente)
-    forecast = _src("forecast_openmeteo", age=5.0, max_age=45.0, checks=fb_checks(), fallback=fb_st)
+    forecast = _src("forecast_openmeteo", age=5.0, max_age=190.0, checks=fb_checks(), fallback=fb_st)
     assert R.evaluate_source(forecast)["level"] == "LIMITATA"
 
 

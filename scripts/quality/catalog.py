@@ -159,6 +159,19 @@ def _ts(ctx: Context, value: Any) -> Any:
 # ---------------------------------------------------------------------------
 # 1. Previsioni Open-Meteo (dataset a punti + validazione)
 # ---------------------------------------------------------------------------
+# Limite di freschezza del dataset previsionale (forecast_openmeteo e
+# derived_forecast_products, stesso ciclo di pubblicazione).
+# MISURATO il 2026-12-30 sui commit di data/latest/meteorisk-points.json
+# (600 pubblicazioni, 2026-12-14 -> 2026-12-30, 599 intervalli fra generated_at
+# consecutivi): p50 39,98 / p75 59,84 / p90 60,60 / p95 79,93 / p99 100,05 /
+# max 180,06 min (2026-12-28 03:04->06:05Z). La pipeline pubblica solo su nuovo
+# run ECMWF o cambio best_match: le run ogni 20' sono quasi sempre no-op e
+# 198 intervalli su 599 (33,1%) superano i 45 min del vecchio limite. Con
+# 190 min (= max misurato + ~10 min di margine) nessun intervallo osservato
+# diventa STALE: p50/p95 restano OTTIMA (0,21/0,42), p99 BUONA (0,53), il max
+# misurato LIMITATA (0,95); INSUFFICIENTE solo oltre ~3h10m di fermo reale.
+FORECAST_FRESHNESS_MAX_AGE_MIN = 190.0
+
 FORECAST_PHYS = {
     "temperature_2m": ("degC", -60.0, 60.0, -30.0, 45.0),
     "relativehumidity_2m": ("%", 0.0, 100.0, None, None),
@@ -231,7 +244,8 @@ def eval_forecast(ctx: Context, spec: SourceSpec) -> dict:
     ch.append(check_schema("schema.metadata", meta, "derived_meteorological_risk_data", field="dataset_type"))
     ch.append(C.from_bool("schema.metadata_live", "schema", meta.get("status") == "live",
                           "metadata.status=live", "metadata.status=%r" % meta.get("status")))
-    ch.append(check_freshness("freshness.primary", ctx.now, meta.get("generated_at"), 45.0, "metadata.generated_at"))
+    ch.append(check_freshness("freshness.primary", ctx.now, meta.get("generated_at"),
+                              FORECAST_FRESHNESS_MAX_AGE_MIN, "metadata.generated_at"))
     if validation is not None:
         ch.append(C.from_bool(
             "coherence.validation_gate", "coherence",
@@ -243,14 +257,16 @@ def eval_forecast(ctx: Context, spec: SourceSpec) -> dict:
         ch.append(C.info("info.validation_checks", "coherence",
                          "validation.json riporta %d controlli PASS" % len(validation.get("checks") or []),
                          checks=len(validation.get("checks") or [])))
-        ch.append(check_freshness("freshness.validation", ctx.now, validation.get("checked_at"), 45.0, "validation.checked_at"))
+        ch.append(check_freshness("freshness.validation", ctx.now, validation.get("checked_at"),
+                                  FORECAST_FRESHNESS_MAX_AGE_MIN, "validation.checked_at"))
     if state is not None and isinstance(meta.get("run_info"), dict):
         ch.append(check_equal(
             "coherence.run_key",
             {"metadata.run_info.run_key": str(meta["run_info"].get("run_key")), "last_model_run.run_key": str(state.get("run_key"))},
             label="run_key",
         ))
-        ch.append(check_freshness("freshness.state", ctx.now, state.get("last_processed_at"), 45.0, "last_model_run.last_processed_at"))
+        ch.append(check_freshness("freshness.state", ctx.now, state.get("last_processed_at"),
+                                  FORECAST_FRESHNESS_MAX_AGE_MIN, "last_model_run.last_processed_at"))
     markers: list[str] = []
     if points is not None:
         ch.append(C.from_bool("schema.points_live", "schema", points.get("status") == "live",
@@ -370,7 +386,8 @@ def eval_derived_forecast(ctx: Context, spec: SourceSpec) -> dict:
     if ext is None:
         return {"checks": ch}
     ch.append(check_schema("schema.hourly_extended", ext, "meteorisk.hourly-ext/1"))
-    ch.append(check_freshness("freshness.primary", ctx.now, ext.get("generated_at"), 45.0, "hourly_extended.generated_at"))
+    ch.append(check_freshness("freshness.primary", ctx.now, ext.get("generated_at"),
+                              FORECAST_FRESHNESS_MAX_AGE_MIN, "hourly_extended.generated_at"))
     if meta is not None:
         ch.append(check_equal("coherence.generated_at_meta",
                               {"metadata": meta.get("generated_at"), "hourly_extended": ext.get("generated_at")},
@@ -1636,7 +1653,7 @@ SOURCES: tuple[SourceSpec, ...] = (
         name="Previsioni Open-Meteo (best_match + ecmwf_ifs, 306 punti)",
         category="previsione_nwp",
         producer_workflow="update-weather-data.yml (dispatch ops_update_weather_data)",
-        cadence_min=20, max_age_min=45.0,
+        cadence_min=20, max_age_min=FORECAST_FRESHNESS_MAX_AGE_MIN,
         files=("data/latest/metadata.json", "data/latest/meteorisk-points.json",
                "data/latest/validation.json", "data/state/last_model_run.json"),
         time_kind="emissione (generated_at) + validita' oraria (time_base/day0)",
@@ -1653,7 +1670,7 @@ SOURCES: tuple[SourceSpec, ...] = (
         name="Prodotti derivati forecast (hourly_extended, simple_hourly, weekly, province)",
         category="previsione_derivata",
         producer_workflow="update-weather-data.yml (stesso ciclo del dataset base)",
-        cadence_min=20, max_age_min=45.0,
+        cadence_min=20, max_age_min=FORECAST_FRESHNESS_MAX_AGE_MIN,
         files=("data/latest/hourly_extended.json", "data/latest/simple_hourly.json",
                "data/latest/weekly.json", "data/latest/meteorisk-provinces.json"),
         time_kind="emissione (generated_at) + ore locali Europe/Rome",

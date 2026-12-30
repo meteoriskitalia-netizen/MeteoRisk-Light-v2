@@ -371,6 +371,57 @@ def test_now_non_valido(tmp_path):
 
 
 # ---------------------------------------------------------------------------
+# limite di freschezza del dataset forecast (catalogo, 2026-12-30)
+# ---------------------------------------------------------------------------
+def test_catalogo_freschezza_forecast_190_min(tmp_path):
+    # Misura 2026-12-30: 600 pubblicazioni, 599 intervalli fra generated_at
+    # (p50 39,98 / p95 79,93 / p99 100,05 / max 180,06 min; 198/599 > 45 min).
+    assert catalog.FORECAST_FRESHNESS_MAX_AGE_MIN == 190.0
+    fc = catalog.SOURCES_BY_ID["forecast_openmeteo"]
+    der = catalog.SOURCES_BY_ID["derived_forecast_products"]
+    assert fc.max_age_min == 190.0
+    assert der.max_age_min == 190.0
+    # snow_metar ha un altro ciclo di pubblicazione: il suo limite resta 45 min
+    assert catalog.SOURCES_BY_ID["snow_metar"].max_age_min == 45.0
+
+    # 106,55 min e' l'eta' reale del dataset nello snapshot 2026-12-30T17:11:33Z
+    # (allora STALE con limite 45): con 190 min e' fresco.
+    ts = "2026-12-29T20:53:27Z"  # NOW - 106,55 min
+    fresh = check_freshness("freshness.primary", NOW, ts, 190.0, "metadata.generated_at")
+    assert fresh.status == C.CHECK_PASS and fresh.freshness is True
+    assert fresh.metrics["age_min"] == 106.55
+    assert fresh.metrics["max_age_min"] == 190.0
+    old = check_freshness("freshness.primary", NOW, ts, 45.0, "metadata.generated_at")
+    assert old.status == C.CHECK_FAIL and old.freshness is True
+
+    # boundary: 190,0 min passa, 190,5 min e' STALE (FAIL freshness)
+    at_limit = check_freshness("f", NOW, "2026-12-29T19:30:00Z", 190.0, "g")
+    assert at_limit.metrics["age_min"] == 190.0 and at_limit.status == C.CHECK_PASS
+    over = check_freshness("f", NOW, "2026-12-29T19:29:30Z", 190.0, "g")
+    assert over.metrics["age_min"] == 190.5 and over.status == C.CHECK_FAIL
+
+    # gli evaluator usano il limite del catalogo (non un 45.0 letterale)
+    meta_dir = tmp_path / "data" / "latest"
+    meta_dir.mkdir(parents=True)
+    (meta_dir / "metadata.json").write_text(json.dumps({
+        "dataset_type": "derived_meteorological_risk_data",
+        "status": "live",
+        "generated_at": ts,
+    }), encoding="utf-8")
+    ctx = catalog.Context(str(tmp_path), NOW)
+    res_fc = catalog.evaluate_source(ctx, fc)
+    prim = [c for c in res_fc["checks"] if c["id"] == "freshness.primary"][0]
+    assert prim["status"] == C.CHECK_PASS and prim["metrics"]["max_age_min"] == 190.0
+
+    (meta_dir / "hourly_extended.json").write_text(json.dumps({
+        "generated_at": ts,
+    }), encoding="utf-8")
+    res_der = catalog.evaluate_source(ctx, der)
+    prim_d = [c for c in res_der["checks"] if c["id"] == "freshness.primary"][0]
+    assert prim_d["status"] == C.CHECK_PASS and prim_d["metrics"]["max_age_min"] == 190.0
+
+
+# ---------------------------------------------------------------------------
 # smoke test sul repository reale (struttura, non valori)
 # ---------------------------------------------------------------------------
 def test_smoke_repo_reale_struttura():

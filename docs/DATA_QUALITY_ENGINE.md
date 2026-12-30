@@ -238,12 +238,12 @@ QC già presenti nel produttore esposti come `INFO` (non rifatti dal motore): pu
 
 ## 6. Catalogo delle sorgenti (19)
 
-Colonna «età max» = `max_age_min` del catalogo; «cadenza» = cadenza attesa dal workflow/dispatcher (non è un SLA contrattuale, è la soglia operativa scelta per distinguere un ritardo da un fermo; il margine è almeno una run mancata, salvo il limite di 7 h per il mare che copre il ritardo di pubblicazione del run).
+Colonna «età max» = `max_age_min` del catalogo; «cadenza» = cadenza attesa dal workflow/dispatcher (non è un SLA contrattuale, è la soglia operativa scelta per distinguere un ritardo da un fermo; il margine è almeno una run mancata, salvo il limite di 7 h per il mare che copre il ritardo di pubblicazione del run). Per `forecast_openmeteo`/`derived_forecast_products` la cadenza del dispatcher (20') non è la cadenza di **pubblicazione**: la pipeline pubblica solo su nuovo run ECMWF o cambio best_match. Misurato il 2026-12-30 su 600 pubblicazioni (599 intervalli fra `generated_at`, 2026-12-14 → 2026-12-30): p50 39,98 · p90 60,60 · p95 79,93 · p99 100,05 · max 180,06 min; 45 min veniva superato in 198 intervalli su 599 (33,1%), quindi il limite è 190 min (= max misurato + ~10 min, vedi `docs/RELIABILITY_THRESHOLDS.md` §3.1).
 
 | # | id | Categoria | File primari | Cadenza / età max | Timestamp primario | Fallback marker |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `forecast_openmeteo` | previsione NWP | `latest/metadata.json`, `meteorisk-points.json`, `validation.json`, `state/last_model_run.json` | 20 / 45 min | `generated_at` (+ `checked_at`, `last_processed_at`) | assente (solo `generated_at`) |
-| 2 | `derived_forecast_products` | previsione derivata | `hourly_extended`, `simple_hourly`, `weekly`, `meteorisk-provinces` | 20 / 45 min | `generated_at` | assente |
+| 1 | `forecast_openmeteo` | previsione NWP | `latest/metadata.json`, `meteorisk-points.json`, `validation.json`, `state/last_model_run.json` | 20 / 190 min | `generated_at` (+ `checked_at`, `last_processed_at`) | assente (solo `generated_at`) |
+| 2 | `derived_forecast_products` | previsione derivata | `hourly_extended`, `simple_hourly`, `weekly`, `meteorisk-provinces` | 20 / 190 min | `generated_at` | assente |
 | 3 | `stations_meteohub` | osservazione stazioni | `stations/latest.json`, `index.json`, `daily_summary.json` | 10 / 30 min | `generated_at` (+ `obs_time` per stazione) | `gust_est_*` separato e dichiarato |
 | 4 | `snow_metar` | osservazione METAR | `latest/snow_metar.json` | 10 / 45 min | `generated_at` | assente |
 | 5 | `radar_engine_dpc` | radar | `radar/latest.json`, `convective_structures.json`, `tracks.json`, `storm_tracks.json`, `storms.geojson`, `storm_objects.geojson` | 10 / 25 min | `generated_at` + `radar_timestamp` | `warnings` (volume conservato) |
