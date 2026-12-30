@@ -115,7 +115,7 @@ const label25 = ctx.nowcastFrameLabel(item25);
 ok('etichetta +25: «+25 min · HH:MM»', /^\+25 min · \d{2}:\d{2}$/.test(label25), label25);
 const item30 = ctx.nowcastLeadList(data).find(x => x.lead === 30);
 ok('+30 ufficiale resta marcato', /· ufficiale$/.test(ctx.nowcastFrameLabel(item30)));
-// 1.3.2.30 - B3: oltre +30 il frame e' ri-ancorato (ancora = source_slot 16:15 UTC)
+// 1.3.2.31 - B3: oltre +30 il frame e' ri-ancorato (ancora = source_slot 16:15 UTC)
 const item35 = ctx.nowcastLeadList(data).find(x => x.lead === 35);
 ok('+35: «+35 min · HH:MM · ri-ancorato 16:15 UTC» (lead > 30)',
   /^\+35 min · \d{2}:\d{2} · ri-ancorato 16:15 UTC$/.test(ctx.nowcastFrameLabel(item35)),

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MeteoRisk Italia – Light v1.3.2.31 - Educational / Public Edition</title>
+    <title>MeteoRisk Italia – Light v1.3.2.32 - Educational / Public Edition</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -3016,7 +3016,7 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
 
 <div class="app-header">
     <div class="app-title">
-        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.31</span></h1>
+        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.32</span></h1>
         <p>Mappa geografica reale — Previsioni &amp; Modelli Comparati · Uso educativo e sperimentale · Non sostituisce bollettini o allerte ufficiali</p>
         <button type="button" id="intro-reopen" class="intro-reopen" aria-controls="intro-banner" aria-expanded="false" aria-label="Riapri il banner introduttivo: cos'è MeteoRisk?" onclick="mriIntroBannerShow()" title="Riapri il banner introduttivo su MeteoRisk Light v2 (cos'è e cosa si vede)">Info · Cos'è MeteoRisk?</button>
     </div>
@@ -6065,9 +6065,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.31';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.32';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-30';
     const APP_CHANGELOG = [
+{ version: '1.3.2.32', date: '2026-12-30', changes: [
+"CLIENT (1.3.2.32, BUILD 295): P2 PERFORMANCE FASE 0 - BOOT SENZA LAVORO INUTILE. (1) applyStaticDataset non chiama piu renderContinuousOverlay() incondizionata: con Sfuma OFF il raster continuo non veniva usato (updateMapColors lo nasconde) e con Sfuma ON updateMapColors lo disegna gia; misurato Edge headless 390x844 CPU 1x: 1 chiamata / 884 ms in meno al boot, 0 chiamate con Sfuma OFF, overlay e hash raster identici con Sfuma ON. (2) I virtuali IDW del dual_best_ecmwf sono identici ai 39 di best_match (rawPointStores dual e copia del primario): applyStaticDataset li riusa invece di ricalcolarli con una terza densificazione; densifyVirtualPoints da 3 a 2 chiamate, -33% di tempo. Parita verificata su rawPointStores 3 modelli x 345 record, 107 province x 3 giorni x 25 stati ora x 3 modelli (aggregati, fill, badge), scheda 3 giorni, indici, weekly, copertura ECMWF e Sfuma ON (hash raster identici): 0 differenze. Misure: dataLoaded CPU1 4,26 -> 2,96 s, CPU4 11,99 -> 8,71 s, heap 47,6 -> 45,3 MB, DOM 3617 invariato. File: mri-light-1.3.2.32.html (rimosso mri-light-1.3.2.31.html), VERSION BUILD=295, sw.js CACHE_NAME=mri-1.3.2.32; nuovo test test_13232_fase0.mjs."
+] },
 { version: '1.3.2.31', date: '2026-12-30', changes: [
 "CLIENT (1.3.2.31, BUILD 294): DESKTOP COME 1.3.2.27 + STATO DATO DISCRETO E CHIARITO. (1) FIX DESKTOP: le regole P1 touch/font di 1.3.2.28/1.3.2.29 (min-height/min-width 44 px, font 11 px, zoom Leaflet 44 px, slider 44 px, ecc.) erano globali e ingrandivano anche il desktop: ora valgono solo <=767 px. Su desktop 1440x950 tornano le misure 1.3.2.27: #product-select 173x28 font 11, #metric-select 210x28 font 12, 24h/48h/72h pillole 32.7x19 font 10 raggio 999 (non piu cerchi 44x44), day-btn 32, help 34x34, mp-switch 22, legend-chip 18.5, zoom 30x30; su mobile restano 48 px/16 px per i select, 44 px per i pulsanti 24h e tutti i target >=44 px/font >=11. (2) #product-data-status discreto: pillola compatta con il solo badge di livello (es. LIMITATA) e dettagli (motivi, completezza, eta) in title/aria-label e nel pannello Fonti; prima occupava 604-925 px in riga, ora ~70 px. (3) FORMULAZIONE CHIARITA: il motivo di forecast_openmeteo e la valutazione del dataset NWP (306 punti x 2 modelli x 52 campi x 72 h), non del punto selezionato: 67,17% valori presenti, 32,83% celle nulle (752.262 su 2.291.328), 34/104 serie mancanti (33 campi non forniti da ECMWF IFS + k_index di best_match; 3.174 nulli parziali in ECMWF convective_inhibition). reliability.py aggiornato e docs/DATA_RELIABILITY_STATUS.json rigenerato. (4) STRISCIA ORARIA NWP: la pioggia non mostra piu precipitation[nowIdx] come adesso; intervallo H-1..H esplicito (es. 10-11), prima finestra ancora aperta (nowIdx+1), cella adesso solo sull'intervallo in corso. (5) PRODOTTO NOWCAST: la striscia oraria e il nowcast puntuale campionato dai WebP server al punto selezionato (lead +5..+90, mm/h istantanei non cumulo, maschera copertura: fuori copertura radar dichiarato, mai 0.0; cache per slot; nessun NWP nel prodotto Nowcast). (6) DEFAULT PLAYER NOWCAST: primo lead con valid_time >= adesso (non slot+5 gia passato). File: mri-light-1.3.2.31.html (rimosso mri-light-1.3.2.30.html), VERSION BUILD=294, sw.js CACHE_NAME=mri-1.3.2.31; nuovi test test_13231_integrazione.mjs, test_13231_nowcast_strip.mjs, test_13231_backend.py."
 ] },
@@ -55904,9 +55907,35 @@ syncSelect('lightning-source-select', [
         // operativa dell'Ensemble e i lettori esistenti continuano a trovarli popolati.
         datasetBestMatchByCoord = datasetModelByCoord[primaryModel] || {};
         datasetEcmwfByCoord = datasetModelByCoord['ecmwf_ifs'] || {};
+        // P2 Fase 0 (1.3.2.32): i virtuali del dual sono IDENTICI a quelli del modello
+        // primario (rawPointStores[dual] e' la copia di rawPointStores[primario] e
+        // densifyBuildVirtualRecord legge solo quel modello): si riusano i record
+        // virtuali gia' calcolati per il primario invece di ricalcolarli (39/39).
         if (typeof densifyVirtualPoints === 'function' && provinceGeoJsonData) {
+            var _densifiedModels = {};
             for (i = 0; i < covered.length; i++) {
-                try { densifyVirtualPoints(covered[i]); } catch (e) { /* virtuale non indispensabile */ }
+                m = covered[i];
+                try {
+                    if (m === dualModel && _densifiedModels[primaryModel] &&
+                        rawPointStores[dualModel] && rawPointStores[primaryModel]) {
+                        var _vStart = (typeof DENSIFY !== 'undefined' && DENSIFY && typeof DENSIFY.VIRTUAL_INDEX_START === 'number') ? DENSIFY.VIRTUAL_INDEX_START : 100000;
+                        var _rawPrimary = rawPointStores[primaryModel];
+                        var _reused = 0;
+                        for (var _vk in _rawPrimary) {
+                            if (Object.prototype.hasOwnProperty.call(_rawPrimary, _vk) &&
+                                Number(_vk) >= _vStart && _rawPrimary[_vk]) {
+                                rawPointStores[dualModel][_vk] = _rawPrimary[_vk];
+                                _reused++;
+                            }
+                        }
+                        if (_reused > 0) {
+                            _densifiedModels[m] = true;
+                            continue;
+                        }
+                    }
+                    densifyVirtualPoints(m);
+                    _densifiedModels[m] = true;
+                } catch (e) { /* virtuale non indispensabile */ }
             }
         }
         // Store di provincia per OGNI modello coperto: stesso collasso "worst point" del
@@ -55951,7 +55980,10 @@ syncSelect('lightning-source-select', [
         }
         zonePreview = null;
         updateMapColors();
-        if (typeof renderContinuousOverlay === 'function') renderContinuousOverlay();
+        // P2 Fase 0 (1.3.2.32): nessuna renderContinuousOverlay() incondizionata qui.
+        // updateMapColors() disegna gia' il gradiente quando continuousMode e' ON
+        // (ramo continuousMode) e lo nasconde quando OFF: la chiamata storica costava
+        // ~860 ms al boot con Sfuma OFF ed era duplicata con Sfuma ON.
         datasetState.loaded = true;
         rebuildForecastSlotOptions();
         datasetState.generatedAt = meta.generated_at || '';

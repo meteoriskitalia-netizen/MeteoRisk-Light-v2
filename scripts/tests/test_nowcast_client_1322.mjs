@@ -186,7 +186,7 @@ ok('HTML: config worker B_FAST 4/3 iter 2 coppie (non piu\' 8/5 3)',
   !/n1: \{ itersQ: 8, itersH: 5, pairs: 3/.test(src));
 ok('HTML: worker config passa tileBaseUrls, skipTiles, concurrency 24',
   /tileBaseUrls: NOWCAST_CLIENT_TILE_ORIGINS\.slice\(\),\s*\n\s*skipTiles: NOWCAST_CLIENT_SKIP_TILES\.slice\(\),\s*\n\s*concurrency: NOWCAST_CLIENT_CONCURRENCY,/.test(src));
-ok('HTML: nowcastClientPreconnect chiamato in nowcastProductOn e Refresh; preload N1 lazy in nowcastProductOn (non piu\' in nowcastBoot, 1.3.2.31)',
+ok('HTML: nowcastClientPreconnect chiamato in nowcastProductOn e Refresh; preload N1 lazy in nowcastProductOn (non piu\' in nowcastBoot, 1.3.2.32)',
   /function nowcastProductOn\(\) \{[\s\S]*?nowcastClientPreconnect\(\)[\s\S]*?nowcastClientPreloadAssets\(\)[\s\S]*?nowcastLoad/.test(src) &&
   /function nowcastClientRefresh\(force\) \{[\s\S]*?nowcastClientPreconnect\(\)[\s\S]*?nowcastClientEnsureWorker\(\)[\s\S]*?nowcastClientFetchLatestSlot/.test(src) &&
   !/function nowcastBoot\(\) \{\s*\n\s*if \(typeof nowcastClientPreloadAssets === 'function'\) nowcastClientPreloadAssets\(\);/.test(src));
@@ -194,12 +194,12 @@ ok('HTML: nowcastClientPreloadAssets preload as=script di worker e core con ?v=A
   /function nowcastClientPreloadAssets\(\) \{[\s\S]*?var urls = \[NOWCAST_CLIENT_WORKER_URL \+ v, 'client\/nowcast-core\.js' \+ v\];[\s\S]*?l\.rel = 'preload'; l\.as = 'script'; l\.href = urls\[i\];/.test(src));
 ok('HTML: nowcastClientPreconnect crea link preconnect crossorigin per i 4 origin + API',
   /function nowcastClientPreconnect\(\) \{[\s\S]*?NOWCAST_CLIENT_TILE_ORIGINS\.concat\(\[NOWCAST_CLIENT_SLOT_API\]\)[\s\S]*?l\.rel = 'preconnect'; l\.href = origin; l\.crossOrigin = 'anonymous';/.test(src));
-ok('HTML: fallback silenzioso, timeout 30 s e badge invariati (1.3.2.31: soglie coperte da nowcastClientCoverageCheck)',
+ok('HTML: fallback silenzioso, timeout 30 s e badge invariati (1.3.2.32: soglie coperte da nowcastClientCoverageCheck)',
   /var NOWCAST_CLIENT_TIMEOUT_MS = 30000;/.test(src) &&
   /txt = 'Server \(fallback\)';/.test(src) &&
   /NOWCAST_CLIENT_MIN_FRAMES = 4;/.test(src) && /NOWCAST_CLIENT_MAX_SKIPPED_FRAMES = 1;/.test(src) &&
   /NOWCAST_CLIENT_MAX_OLD_TILE_ERRORS = 2;/.test(src) && /function nowcastClientCoverageCheck\(meta, slotMs\)/.test(src));
-// 1.3.2.30 - B3: i lead client 35..60 sono ri-ancorati allo slot client, non cambiano worker/core
+// 1.3.2.31 - B3: i lead client 35..60 sono ri-ancorati allo slot client, non cambiano worker/core
 ok('HTML: nowcastClientLeads marca i lead >30 ri-ancorati (ancora slot client / server)',
   /function nowcastClientLeads\(baseLeads\) \{[\s\S]*?reanchored: lead > win,[\s\S]*?anchored_at: lead > win \? \(res\.slotIso \|\| nowcastClientSlotIso\(L\)\) : null/.test(src) &&
   /serverLead: b\.lead, reanchored: true,\s*\n\s*anchored_at: srvIso \|\| nowcastClientSlotIso\(L\)/.test(src));

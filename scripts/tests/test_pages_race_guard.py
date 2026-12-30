@@ -5,8 +5,8 @@
 Contesto misurato: una run vecchia di nowcast-frame.yml (trigger workflow_run)
 partita PRIMA di una release pubblicava dopo la release un artefatto _site
 costruito con la VECCHIA definizione del workflow (lista di copia inline del
-commit dell'evento) e sovrascriveva Pages (1.3.2.30: rimossi i JSON di
-affidabilita'; 1.3.2.31: rimosso model_comparison.json; in un caso anche
+commit dell'evento) e sovrascriveva Pages (1.3.2.31: rimossi i JSON di
+affidabilita'; 1.3.2.32: rimosso model_comparison.json; in un caso anche
 l'albero vecchio perche' il checkout era sullo SHA dell'evento).
 
 Fix verificato qui:

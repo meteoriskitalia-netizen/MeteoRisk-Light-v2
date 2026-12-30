@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.31 (BUILD 294) - F1 intervalli pioggia H-1..H + F2 striscia Nowcast puntuale (mm/h, copertura) + F4 default lead >= adesso.
+// TEST 1.3.2.32 (BUILD 295) - F1 intervalli pioggia H-1..H + F2 striscia Nowcast puntuale (mm/h, copertura) + F4 default lead >= adesso.
 'use strict';
 
 import fs from 'node:fs';

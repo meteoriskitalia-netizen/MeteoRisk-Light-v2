@@ -177,7 +177,7 @@ ok('worker: messaggi config/ready e compute senza slot -> errore no_slot',
 ok('APP_VERSION = versione del file attivo (' + APP_VER + ')', new RegExp("const APP_VERSION = '" + APP_VER.replace(/\./g, '\\.') + "';").test(src));
 ok('HTML: badge #nowcast-client-badge nel markup della riga slot',
   /<span id="nowcast-slot"[^>]*>slot -<\/span>\s*\n\s*<span id="nowcast-client-badge" data-state="off" style="display:none;"/.test(src));
-// 1.3.2.30 - B3: badge del regime ri-ancorato accanto ai badge dello slot
+// 1.3.2.31 - B3: badge del regime ri-ancorato accanto ai badge dello slot
 ok('HTML: badge #nowcast-reanchor-badge nella riga slot e nota #nowcast-reanchor-note in legenda',
   /<span id="nowcast-client-badge"[^>]*><\/span>\s*\n\s*<span id="nowcast-reanchor-badge" data-state="standard" style="display:none;"/.test(src) &&
   /id="nowcast-reanchor-note"[^>]*>[^<]*ri-ancorato[^<]*non una previsione a 60\/90 min/.test(src));
@@ -202,7 +202,7 @@ ok('HTML: cancel client su nowcastProductOff e nowcastProductChanged',
   /function nowcastProductChanged\(\) \{[\s\S]*?nowcastClientCancel\(\)/.test(src));
 ok('HTML: nowcastApplyFreshData allinea il client al payload server',
   /nowcastCloudsRefresh\(\);[\s\S]{0,400}nowcastClientOnServerData\(d\);/.test(src));
-ok('HTML: fallback copertura (1.3.2.31: soglie min frame / max saltati / max errori vecchi / ultimo slot / errore ultimo frame) e lead incomplete',
+ok('HTML: fallback copertura (1.3.2.32: soglie min frame / max saltati / max errori vecchi / ultimo slot / errore ultimo frame) e lead incomplete',
   /NOWCAST_CLIENT_MIN_FRAMES = 4;/.test(src) && /NOWCAST_CLIENT_MAX_SKIPPED_FRAMES = 1;/.test(src) &&
   /NOWCAST_CLIENT_MAX_OLD_TILE_ERRORS = 2;/.test(src) && /function nowcastClientCoverageCheck\(meta, slotMs\)/.test(src) &&
   /nowcastClientCoverageCheck\(meta, slotMs\)/.test(src) && /leads_incomplete/.test(src) && /coverage_incomplete/.test(src));

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Test 1.3.2.31 (BUILD 294) - G3/G4 estesi: satellite, mare, teleconnessioni, dataset punti.
+"""Test 1.3.2.32 (BUILD 295) - G3/G4 estesi: satellite, mare, teleconnessioni, dataset punti.
 
 Verifica che i produttori emettano `data_status` (meteorisk.data_status/1) e
 `fallback` (meteorisk.fallback/1, quest'ultimo con i soli campi previsti) e che
