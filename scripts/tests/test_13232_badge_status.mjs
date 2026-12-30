@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.32 (BUILD 295) - badge #product-data-status cliccabile/tappabile con popover:
+// TEST 1.3.2.33 (BUILD 296) - badge #product-data-status cliccabile/tappabile con popover:
 //   - productStatusPopoverData/Html: livello, TUTTI i motivi del documento, evaluated_at,
 //     nota dataset NWP, avviso fotografia >6 h, rimando a Fonti e metodologie;
 //   - binding statico: ruolo button/tabindex/aria-expanded sul badge, popover fixed con

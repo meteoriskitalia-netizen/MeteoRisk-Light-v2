@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.32 (BUILD 295) - QUATTRO INTERVENTI CLIENT.
+// TEST 1.3.2.33 (BUILD 296) - QUATTRO INTERVENTI CLIENT.
 //   A) #product-select fermo: CSS toolbar in colonna, riga prodotto prima riga a piena
 //      larghezza, toggle contestuali e controlli radar sotto; status con ellipsis + title;
 //   B) rimosso div#italia-synth-disclaimer (markup, CSS, runtime, stringa);
@@ -8,7 +8,7 @@
 //      nota legenda "Verde != nessuna allerta ufficiale";
 //   D) P-F riga fasce orarie nazionali (mattina 06-12, pomeriggio 12-18, sera 18-24,
 //      notte 00-06) sotto l'header, fuori dal cap 200, con n.d. se mancano dati orari;
-//   E) release attiva 1.3.2.32 BUILD 295.
+//   E) release attiva 1.3.2.33 BUILD 296.
 'use strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -281,23 +281,23 @@ console.log('\nD. P-F RIGA FASCE');
 }
 
 // ===========================================================================
-// E. Release 1.3.2.32 BUILD 295
+// E. Release 1.3.2.33 BUILD 296
 // ===========================================================================
-console.log('\nE. RELEASE 1.3.2.32 (BUILD 295)');
+console.log('\nE. RELEASE 1.3.2.33 (BUILD 296)');
 {
-  ok('E1: versione attiva 1.3.2.32 BUILD 295 (APP_VERSION, APP_FILE, VERSION head, changelog)',
-    APP_VER === '1.3.2.32' && APP_FILE === 'mri-light-1.3.2.32.html' &&
-    src.includes("const APP_VERSION = '1.3.2.32';") &&
-    /^VERSION=1\.3\.2\.32\nBUILD=295\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.32\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.32\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=295\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.32 BUILD=295/.test(versionSrc) &&
-    /\{ version: '1\.3\.2\.32', date: '2026-12-30', changes: \[/.test(src) &&
-    /1\.3\.2\.32, BUILD 295/.test(src));
-  ok('E2: sw.js CACHE_NAME = mri-1.3.2.32; mri-light-1.3.2.31.html rimosso; 1.3.2.32 presente; storico 1.3.2.31 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.32';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.31.html')) &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.32.html')) &&
-    /VERSION=1\.3\.2\.31\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=294/.test(versionSrc) &&
-    /\{ version: '1\.3\.2\.31', date: '2026-12-30', changes: \[/.test(src));
+  ok('E1: versione attiva 1.3.2.33 BUILD 296 (APP_VERSION, APP_FILE, VERSION head, changelog)',
+    APP_VER === '1.3.2.33' && APP_FILE === 'mri-light-1.3.2.33.html' &&
+    src.includes("const APP_VERSION = '1.3.2.33';") &&
+    /^VERSION=1\.3\.2\.33\nBUILD=296\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.33\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.33\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=296\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.33 BUILD=296/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.33', date: '2026-12-30', changes: \[/.test(src) &&
+    /1\.3\.2\.33, BUILD 296/.test(src));
+  ok('E2: sw.js CACHE_NAME = mri-1.3.2.33; mri-light-1.3.2.32.html rimosso; 1.3.2.33 presente; storico 1.3.2.32 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.33';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.32.html')) &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.33.html')) &&
+    /VERSION=1\.3\.2\.32\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=295/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.32', date: '2026-12-30', changes: \[/.test(src));
 }
 
 console.log(`\nRESULT: ${failures === 0 ? 'PASS' : 'FAIL'} (${checks - failures}/${checks} controlli)`);

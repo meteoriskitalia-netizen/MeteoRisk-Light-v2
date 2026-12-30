@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.32 (BUILD 295) - MOBILE N3/N6 RESTANTI + G3/G4 SATELLITE/MARE/TELECONNESSIONI/INDICI + RIFINITURE.
+// TEST 1.3.2.33 (BUILD 296) - MOBILE N3/N6 RESTANTI + G3/G4 SATELLITE/MARE/TELECONNESSIONI/INDICI + RIFINITURE.
 'use strict';
 
 import fs from 'node:fs';
@@ -40,34 +40,34 @@ function grabFunction(name) {
 }
 
 // ------------------------------------------------------------------ A. RELEASE
-console.log('A. RELEASE 1.3.2.32 (BUILD 295)');
+console.log('A. RELEASE 1.3.2.33 (BUILD 296)');
 {
   const APP_VER = appVersion();
-  ok('A1: versione attiva 1.3.2.32 BUILD 295 (APP_VERSION, APP_FILE, VERSION head, changelog)',
-    APP_VER === '1.3.2.32' && appHtmlName() === 'mri-light-1.3.2.32.html' &&
-    src.includes("const APP_VERSION = '1.3.2.32';") &&
-    /^VERSION=1\.3\.2\.32\nBUILD=295\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.32\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.32\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=295\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.32 BUILD=295/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.32', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.32, BUILD 295\): P2 PERFORMANCE FASE 0/.test(src));
-  ok('A2: sw.js CACHE_NAME mri-1.3.2.32; html 1.3.2.32 presente, 1.3.2.31 rimosso; storico 1.3.2.31 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.32';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.31';") &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.32.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.31.html')) &&
-    /VERSION=1\.3\.2\.31\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=294/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.31', date: '2026-12-30', changes: \[/.test(src));
+  ok('A1: versione attiva 1.3.2.33 BUILD 296 (APP_VERSION, APP_FILE, VERSION head, changelog)',
+    APP_VER === '1.3.2.33' && appHtmlName() === 'mri-light-1.3.2.33.html' &&
+    src.includes("const APP_VERSION = '1.3.2.33';") &&
+    /^VERSION=1\.3\.2\.33\nBUILD=296\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.33\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.33\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=296\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.33 BUILD=296/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.33', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.33, BUILD 296\): STALENESS NOWCAST\/RADAR AGGIORNATA/.test(src));
+  ok('A2: sw.js CACHE_NAME mri-1.3.2.33; html 1.3.2.33 presente, 1.3.2.32 rimosso; storico 1.3.2.32 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.33';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.32';") &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.33.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.32.html')) &&
+    /VERSION=1\.3\.2\.32\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=295/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.32', date: '2026-12-30', changes: \[/.test(src));
   ok('A3: html LF, nessun BOM', !src.includes('\r') && !src.startsWith('\ufeff'));
   const bs = fs.readFileSync(path.join(ROOT, 'scripts', 'deploy', 'build_pages_site.sh'), 'utf8');
-  ok('A4: script canonico di deploy cita 1.3.2.32 (nessuna nuova copia _site), copia data/latest NON annidata, resta invocato dai 4 workflow',
-    bs.includes('1.3.2.32') && bs.includes('data_reliability.json') && bs.includes('model_comparison.json') &&
+  ok('A4: script canonico di deploy cita 1.3.2.33 (nessuna nuova copia _site), copia data/latest NON annidata, resta invocato dai 4 workflow',
+    bs.includes('1.3.2.33') && bs.includes('data_reliability.json') && bs.includes('model_comparison.json') &&
     bs.includes('cp -R data/latest/. _site/data/latest/') && !bs.includes('cp -R data/latest _site/data/latest;') &&
     ['deploy-pages.yml', 'radar-engine.yml', 'update-weather-data.yml', 'nowcast-frame.yml'].every(w => {
       const t = fs.readFileSync(path.join(ROOT, '.github', 'workflows', w), 'utf8');
       return t.includes('bash scripts/deploy/build_pages_site.sh');
     }));
   const ua = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'UNCERTAINTY_AUDIT.json'), 'utf8'));
-  ok('A5: docs/UNCERTAINTY_AUDIT.json rigenerato su 1.3.2.32 BUILD 295',
-    ua.schema === 'meteorisk.uncertainty_audit/1' && ua.generated_from && ua.generated_from.app_version === '1.3.2.32' &&
-    ua.generated_from.build === 295 && ua.generated_from.app_file === 'mri-light-1.3.2.32.html' &&
+  ok('A5: docs/UNCERTAINTY_AUDIT.json rigenerato su 1.3.2.33 BUILD 296',
+    ua.schema === 'meteorisk.uncertainty_audit/1' && ua.generated_from && ua.generated_from.app_version === '1.3.2.33' &&
+    ua.generated_from.build === 296 && ua.generated_from.app_file === 'mri-light-1.3.2.33.html' &&
     ua.nowcast_ensemble && ua.nowcast_ensemble.payload && ua.nowcast_ensemble.payload.images_present_on_disk === 90);
 }
 
