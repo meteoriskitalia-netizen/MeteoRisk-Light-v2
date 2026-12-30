@@ -391,7 +391,9 @@ def test_client_static_audit(audit):
     assert gq["global_tracking_quality_line_present"] is True
     ct = c["cone_texts"]
     # 1.3.2.29 G5: dichiarazione esplicita "Estrapolazione cinematica ... non e' una previsione completa"
-    assert ct["estrapolaz_occurrences"] == 1
+    # 1.3.2.35: il pannello Diagnostica scientifica (F TRACKING) aggiunge il disclaimer di
+    # estrapolazione; resta richiesta almeno la dichiarazione esplicita (>= 1).
+    assert ct["estrapolaz_occurrences"] >= 1
     assert ct["previsione_completa_occurrences"] == 2
     assert ct["non_e_una_previsione_occurrences"] == 2
     assert ct["non_e_una_previsione_in_cone_context"] is False

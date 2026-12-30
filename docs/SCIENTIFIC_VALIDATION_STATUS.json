@@ -1,5 +1,5 @@
 {
- "app_version": "1.3.2.33",
+ "app_version": "1.3.2.35",
  "areas": [
   {
    "evidence": "44 indici catalogati in scripts/quality/index_catalog.py (schema meteorisk.index_catalog/1) con schede in docs/INDEX_FORMULAS.md (44 voci, 931 righe) e audit in docs/SCIENTIFIC_INDEX_AUDIT.md (46.923 B); ancore 109/109; verifiche numeriche su 22.032 righe x 306 punti (theta-e, EHI, SCP, STP, SHIP, SWEAT, geopotenziale, PWAT); 2 fix reali in scripts/radar_engine/phase2/environment.py (stp_env magnitudine CIN; wind_profile_nodes quote AGL/elevation)",
@@ -270,18 +270,26 @@
    "state": "IMPLEMENTATO NON VALIDATO"
   },
   {
-   "evidence": "0 occorrenze di 'Scientific Diagnostics'/'diagnostica scientifica'/'scientific-diagnostics' nell'HTML 1.3.2.33; il fabbisogno informativo e' coperto solo in parte da Fonti (affidabilita' dato), docs/UNCERTAINTY_AUDIT.json e JSON di audit statici, non da un pannello che legga lo stato effettivo dell'applicazione",
+   "evidence": "Modulo implementato in mri-light-1.3.2.35.html (BUILD 298) come prodotto Pro 'Diagnostica scientifica' (non dev): pannello con 7 sezioni A-G che leggono lo stato reale dai JSON pubblicati su Pages - data/latest/data_source_status.json + data_reliability.json (A), data/latest/scientific_validation_status.json (B), data/radar/nowcast_reliability_live.json + data/latest/nowcast_performance.json (C), data/latest/soi_mesh_audit.json + scientific_validation_status.json (D), data/latest/model_comparison.json (E), data/radar/storm_tracks.json + tracks.json + data/latest/tracking_audit.json (F), validazioni mancanti e gap da scientific_validation_status.json / tracking_audit.json / model_comparison.json (G). Documento o campo mancante -> n.d.; nessun PASS dichiarato se il test non e' stato eseguito; legenda dei 4 stati §17; caricamento lazy alla prima apertura (0 richieste al boot) con link diretto ?scientdiag=1 / #diagnostica; copie _site in scripts/deploy/build_pages_site.sh con guardia 'se esiste'. Test software: scripts/tests/test_13235_diagnostics.mjs (VM con fixture JSON reali: sezioni popolate, documenti mancanti -> n.d., nessuno stato VALIDATO inventato); test_html_js_syntax; Edge.",
    "id": "scientific_diagnostics_module",
-   "limits": "Modulo non implementato; una UI statica non soddisfarebbe il requisito §15 (deve leggere lo stato reale).",
+   "limits": "Visualizzatore dello stato dichiarato dai JSON: non esegue nuovi calcoli scientifici e non dichiara PASS se un test non e' stato eseguito; se un documento manca o un campo non c'e' mostra n.d.; gli esiti dei test automatici non sono pubblicati su Pages e restano n.d.; la validazione scientifica di ciascuna area resta quella dei documenti citati (0 aree VALIDATO).",
    "master_section": "§15",
    "name": "Modulo interno 'MeteoRisk Scientific Diagnostics' (§15 A-G)",
    "sources": [
-    "verifica statica su mri-light-1.3.2.33.html (work_master_fase1/tools/peek.py)"
+    "mri-light-1.3.2.35.html",
+    "scripts/deploy/build_pages_site.sh",
+    "scripts/tests/test_13235_diagnostics.mjs",
+    "docs/DATA_SOURCE_STATUS.json",
+    "docs/DATA_RELIABILITY_STATUS.json",
+    "docs/SOI_MESH_AUDIT.json",
+    "docs/TRACKING_AUDIT.json",
+    "docs/NOWCAST_PERFORMANCE.json",
+    "docs/MODEL_COMPARISON.json"
    ],
-   "state": "NON DISPONIBILE"
+   "state": "IMPLEMENTATO NON VALIDATO"
   }
  ],
- "build": 296,
+ "build": 298,
  "cross_refs": {
   "feature_preservation": "docs/FEATURE_PRESERVATION_REPORT.md",
   "final_audit": "docs/METEORISK_FINAL_AUDIT.md",
@@ -304,7 +312,7 @@
  "date": "2026-12-30",
  "reproduce": "Documento redatto da work_master_fase1/tools/gen_scientific_status.py sui report/JSON citati; verifica: python -m scripts.quality.disciplinare_audit --root . --check",
  "schema": "meteorisk.scientific_validation_status/1",
- "snapshot_main": "9bbbe294434bf7c5653a3b05f59b80a0ad9c3",
+ "snapshot_main": "0e018f5c820fa61558a957df92ce9105e869c659",
  "states_allowed": [
   "VALIDATO",
   "IMPLEMENTATO NON VALIDATO",
@@ -320,8 +328,8 @@
  "summary": {
   "areas_total": 21,
   "by_state": {
-   "IMPLEMENTATO NON VALIDATO": 14,
-   "NON DISPONIBILE": 4,
+   "IMPLEMENTATO NON VALIDATO": 15,
+   "NON DISPONIBILE": 3,
    "SPERIMENTALE": 3,
    "VALIDATO": 0
   },

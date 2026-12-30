@@ -5,8 +5,8 @@
 Contesto misurato: una run vecchia di nowcast-frame.yml (trigger workflow_run)
 partita PRIMA di una release pubblicava dopo la release un artefatto _site
 costruito con la VECCHIA definizione del workflow (lista di copia inline del
-commit dell'evento) e sovrascriveva Pages (1.3.2.33: rimossi i JSON di
-affidabilita'; 1.3.2.34: rimosso model_comparison.json; in un caso anche
+commit dell'evento) e sovrascriveva Pages (1.3.2.34: rimossi i JSON di
+affidabilita'; 1.3.2.35: rimosso model_comparison.json; in un caso anche
 l'albero vecchio perche' il checkout era sullo SHA dell'evento).
 
 Fix verificato qui:
@@ -23,7 +23,9 @@ Fix verificato qui:
      esegue lo script del main corrente (niente piu' _site incompleti);
   4. lo script canonico contiene TUTTE le copie/restore della catena
      (app, sw, manifest, offline, client nowcast, simple, mare, icone,
-     data/latest, JSON affidabilita'/sorgenti/modello, geography, climate,
+     data/latest, JSON affidabilita'/sorgenti/modello, JSON diagnostica scientifica
+     (scientific_validation_status, soi_mesh_audit, tracking_audit, nowcast_performance),
+     geography, climate,
      stations, hydro, radar-history, phenomena, satellite-cache, mare-map,
      daily_series) e non tocca il compatto nowcast_reliability_live.json.
 """
@@ -113,6 +115,10 @@ def test_script_canonico_contiene_tutte_le_copie_e_restore():
         "cp docs/DATA_RELIABILITY_STATUS.json _site/data/latest/data_reliability.json",
         "cp docs/DATA_SOURCE_STATUS.json _site/data/latest/data_source_status.json",
         "cp docs/MODEL_COMPARISON.json _site/data/latest/model_comparison.json",
+        "cp docs/SCIENTIFIC_VALIDATION_STATUS.json _site/data/latest/scientific_validation_status.json",
+        "cp docs/SOI_MESH_AUDIT.json _site/data/latest/soi_mesh_audit.json",
+        "cp docs/TRACKING_AUDIT.json _site/data/latest/tracking_audit.json",
+        "cp docs/NOWCAST_PERFORMANCE.json _site/data/latest/nowcast_performance.json",
         "cp -R data/geography _site/data/geography",
         "cp -R data/climate _site/data/climate",
         "cp -R data/stations _site/data/stations",

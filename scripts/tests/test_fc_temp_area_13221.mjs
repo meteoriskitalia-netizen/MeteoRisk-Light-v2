@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.34 (BUILD 297) - FIX TEMPERATURE AREE E GELATE.
+// TEST 1.3.2.35 (BUILD 298) - FIX TEMPERATURE AREE E GELATE.
 // Verifica con fixture dichiarate le funzioni reali estratte dall'html attivo:
 //  A) buildItaliaSynthesis calcola gli estremi REALI su tutti i punti dell'area
 //     (tmin..tminMax, tmaxMin..tmax) oltre ai minimi/massimi di banda;
@@ -161,7 +161,7 @@ console.log('\nB. FALLBACK SENZA NUOVI CAMPI (fixture/payload vecchi)');
     subzeroBands: [{ band: 'pianura', tmin: -3.3 }, { band: 'collina', tmin: -1.0 }, { band: 'montagna', tmin: -2.1 }],
   };
   const sFb = F.italiaTempPhrase(stFb, {});
-  ok('B1: senza tmin/tminMax/tmaxMin/tmax usa gli estremi per fascia mostrata (comportamento 1.3.2.33)',
+  ok('B1: senza tmin/tminMax/tmaxMin/tmax usa gli estremi per fascia mostrata (comportamento 1.3.2.34)',
     sFb === 'Massime comprese tra 9 e 15 °C, minime comprese tra \u22123 e \u22121 °C.', sFb);
   const stFb2 = {
     bandShown: ['pianura', 'collina'],
@@ -225,11 +225,11 @@ console.log('\nD. wkNum: normalizza -0');
 // ============ E. Contesto visibile: disclaimer, title, wk-scope ============
 console.log('\nE. CONTESTO VISIBILE (disclaimer / title / wk-scope)');
 {
-  ok('E1 (1.3.2.33): #italia-synth-disclaimer rimosso (nessun elemento, nessun popolamento runtime, nessun CSS .is-disclaimer); #italia-synth-cols e badge restano',
+  ok('E1 (1.3.2.34): #italia-synth-disclaimer rimosso (nessun elemento, nessun popolamento runtime, nessun CSS .is-disclaimer); #italia-synth-cols e badge restano',
     !/italia-synth-disclaimer/.test(ACTIVE) && !/is-disclaimer/.test(ACTIVE) && !/nonWeightedNote/.test(ACTIVE) &&
     /id="italia-synth-cols"/.test(ACTIVE) && /id="italia-synth-badge"/.test(ACTIVE));
   const discCount = (ACTIVE.match(/estremi su tutti i punti dell/g) || []).length;
-  ok('E2 (1.3.2.33): il title di #italia-synth conserva la precisazione "estremi su tutti i punti dell\'area, non del punto selezionato nella scheda 7 giorni" (1 sola occorrenza, quella del title); rimossa la vecchia dicitura "fra le fasce mostrate"',
+  ok('E2 (1.3.2.34): il title di #italia-synth conserva la precisazione "estremi su tutti i punti dell\'area, non del punto selezionato nella scheda 7 giorni" (1 sola occorrenza, quella del title); rimossa la vecchia dicitura "fra le fasce mostrate"',
     discCount === 1 && /non del punto selezionato nella scheda 7 giorni/.test(ACTIVE) &&
     !/massime e minime comprese fra le fasce mostrate/.test(ACTIVE) &&
     !/comprese tra sono gli estremi/.test(ACTIVE), String(discCount));
@@ -241,26 +241,26 @@ console.log('\nE. CONTESTO VISIBILE (disclaimer / title / wk-scope)');
     !/Gelate ovunque/.test(ACTIVE));
 }
 
-// ============ F. Release 1.3.2.34 (BUILD 297) ============
-console.log('\nF. RELEASE 1.3.2.34 (BUILD 297)');
+// ============ F. Release 1.3.2.35 (BUILD 298) ============
+console.log('\nF. RELEASE 1.3.2.35 (BUILD 298)');
 {
   const APP_VER = appVersion();
   const APP_FILE = appHtmlName();
   const versionSrc = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8');
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  ok('F1: versione attiva 1.3.2.34 BUILD 297 (APP_VERSION, APP_FILE, VERSION head, changelog)',
-    APP_VER === '1.3.2.34' && APP_FILE === 'mri-light-1.3.2.34.html' &&
-    src.includes("const APP_VERSION = '1.3.2.34';") &&
-    /^VERSION=1\.3\.2\.34\nBUILD=297\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.34\.html\n/.test(versionSrc) &&
-    /VERSION=1\.3\.2\.34\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=297\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.34 BUILD=297/.test(versionSrc) &&
-    /\{ version: '1\.3\.2\.34', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.34, BUILD 297\): PIOGGE PREVISTE MULTIMODELLO/.test(src));
-  ok('F2: sw.js CACHE_NAME = mri-1.3.2.34; mri-light-1.3.2.33.html rimosso; 1.3.2.34 presente; storico 1.3.2.33 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.34';") &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.33.html')) &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.34.html')) &&
-    /VERSION=1\.3\.2\.33\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=296/.test(versionSrc) &&
-    /\{ version: '1\.3\.2\.33', date: '2026-12-30', changes: \[/.test(src));
+  ok('F1: versione attiva 1.3.2.35 BUILD 298 (APP_VERSION, APP_FILE, VERSION head, changelog)',
+    APP_VER === '1.3.2.35' && APP_FILE === 'mri-light-1.3.2.35.html' &&
+    src.includes("const APP_VERSION = '1.3.2.35';") &&
+    /^VERSION=1\.3\.2\.35\nBUILD=298\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.35\.html\n/.test(versionSrc) &&
+    /VERSION=1\.3\.2\.35\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=298\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.35 BUILD=298/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.35', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.35, BUILD 298\): METEORISK SCIENTIFIC DIAGNOSTICS/.test(src));
+  ok('F2: sw.js CACHE_NAME = mri-1.3.2.35; mri-light-1.3.2.34.html rimosso; 1.3.2.35 presente; storico 1.3.2.34 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.35';") &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.34.html')) &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.35.html')) &&
+    /VERSION=1\.3\.2\.34\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=297/.test(versionSrc) &&
+    /\{ version: '1\.3\.2\.34', date: '2026-12-30', changes: \[/.test(src));
 }
 
 console.log(`\nRESULT: ${failures === 0 ? 'PASS' : 'FAIL'} (${checks - failures}/${checks} controlli)`);

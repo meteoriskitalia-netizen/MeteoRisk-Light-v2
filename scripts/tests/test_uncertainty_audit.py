@@ -124,7 +124,7 @@ def test_design_constants(audit):
     assert ec["MOTION_BLOCK_KM"] == 100.0
     assert ec["MAX_PERTURBATION_MS"] == 60.0
     assert ec["PROB_IMAGE_SMOOTH_PX"] == 1.5
-    # 1.3.2.34 (G7/P2): palette incertezza dedicata a 5 stop (blu-slate, mai verde)
+    # 1.3.2.35 (G7/P2): palette incertezza dedicata a 5 stop (blu-slate, mai verde)
     assert len(ec["PROB_PALETTE"]) == 5
     assert all(not (c[1][1] > c[1][0] and c[1][1] > c[1][2]) for c in ec["PROB_PALETTE"])
     nw = d["nwp_motion_constants"]
@@ -338,7 +338,7 @@ def test_client_labels_and_nowcast_ui(audit):
     assert lb["non_probabilita_fisica_calibrata_occurrences"] > 0
     assert lb["incertezza_del_moto_occurrences"] > 0
     assert lb["calibrat_lines"] > 0
-    # 1.3.2.34 (G7/P1): il client legge spread, quantili e stats.prob del lead
+    # 1.3.2.35 (G7/P1): il client legge spread, quantili e stats.prob del lead
     assert lb["spread_mean_mmh_occurrences"] > 0
     assert lb["spread_max_mmh_occurrences"] > 0
     assert lb["quantiles_occurrences"] > 0
@@ -357,7 +357,7 @@ def test_client_labels_and_nowcast_ui(audit):
     assert ui["nowcast_rel_lazy_load"] is True
     assert ui["coverage_legend_tratteggio_present"] is True
     assert ui["coverage_mask_occurrences"] > 0
-    # 1.3.2.34 (G1/P5): il client ora legge data/latest/data_reliability.json e lo
+    # 1.3.2.35 (G1/P5): il client ora legge data/latest/data_reliability.json e lo
     # mostra in Fonti; le occorrenze nel sorgente non sono piu' zero.
     drc = ui["data_reliability_in_client"]
     assert drc["DATA_RELIABILITY"] > 0 and drc["data_reliability"] > 0 and drc["reliability_status"] > 0
@@ -387,7 +387,7 @@ def test_point_ensemble_client(audit):
     assert pe["chart_counts"] == {"spaghetti": 16, "bars": 1, "composite": 1}
     assert pe["bars_vars"] == ["snowfall"]
     assert pe["rain_threshold_mm"] == 0.1
-    # 1.3.2.34 (G7/P3): statistiche complete (mediana, p10, p90, stdev) + etichetta non calibrata
+    # 1.3.2.35 (G7/P3): statistiche complete (mediana, p10, p90, stdev) + etichetta non calibrata
     assert pe["stats_keys"] == ["min", "max", "p25", "p75", "p10", "median", "p90", "stdev"]
     assert pe["stats_mean_source"] is True
     assert pe["stats_has_min"] and pe["stats_has_max"]
@@ -406,7 +406,7 @@ def test_point_ensemble_client(audit):
 # Colori e tracking
 # --------------------------------------------------------------------------- #
 def test_coloring_distances(audit):
-    # 1.3.2.34 (G7/P2): palette incertezza dedicata distinta da intensita e rischio (>=60)
+    # 1.3.2.35 (G7/P2): palette incertezza dedicata distinta da intensita e rischio (>=60)
     col = audit["coloring"]
     assert len(col["probability_palette"]) == 5
     assert len(col["intensity_legend"]) == 6

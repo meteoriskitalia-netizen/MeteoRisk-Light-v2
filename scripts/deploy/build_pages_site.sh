@@ -113,6 +113,9 @@ if [ -f docs/DATA_SOURCE_STATUS.json ]; then
   mkdir -p _site/data/latest
   cp docs/DATA_SOURCE_STATUS.json _site/data/latest/data_source_status.json
 fi
+# 1.3.2.35 - Diagnostica scientifica (§15): nuove copie docs/ -> _site/data/latest/
+# (scientific_validation_status.json, soi_mesh_audit.json, tracking_audit.json,
+# nowcast_performance.json) con guardia "se esiste".
 # 1.3.2.32 - badge #product-data-status cliccabile con popover (solo client, nessuna copia _site).
 # 1.3.2.34 - Piogge previste multimodello (client): selettore modello nel preset, nessuna
 # nuova copia _site (stesso index.html, dati fm2-rendered sul branch dati).
@@ -131,6 +134,24 @@ fi
 if [ -f docs/MODEL_COMPARISON.json ]; then
   mkdir -p _site/data/latest
   cp docs/MODEL_COMPARISON.json _site/data/latest/model_comparison.json
+fi
+# 1.3.2.35 - Diagnostica scientifica (§15): stato di validazione e audit su Pages,
+# con guardia "se esiste" (un documento assente non rompe il deploy: il client mostra n.d.).
+if [ -f docs/SCIENTIFIC_VALIDATION_STATUS.json ]; then
+  mkdir -p _site/data/latest
+  cp docs/SCIENTIFIC_VALIDATION_STATUS.json _site/data/latest/scientific_validation_status.json
+fi
+if [ -f docs/SOI_MESH_AUDIT.json ]; then
+  mkdir -p _site/data/latest
+  cp docs/SOI_MESH_AUDIT.json _site/data/latest/soi_mesh_audit.json
+fi
+if [ -f docs/TRACKING_AUDIT.json ]; then
+  mkdir -p _site/data/latest
+  cp docs/TRACKING_AUDIT.json _site/data/latest/tracking_audit.json
+fi
+if [ -f docs/NOWCAST_PERFORMANCE.json ]; then
+  mkdir -p _site/data/latest
+  cp docs/NOWCAST_PERFORMANCE.json _site/data/latest/nowcast_performance.json
 fi
 if [ -d data/geography ]; then cp -R data/geography _site/data/geography; fi
 if [ -d data/climate ]; then cp -R data/climate _site/data/climate; fi

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MeteoRisk Italia – Light v1.3.2.34 - Educational / Public Edition</title>
+    <title>MeteoRisk Italia – Light v1.3.2.35 - Educational / Public Edition</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -2816,7 +2816,7 @@ button.tool-btn[onclick*="requestWeatherData"], #fm-preload-btn, #sync-speed, .h
 .hourly-toolbar { margin-bottom:2px; gap:4px; }
 body[data-product="live"] #hourly-strip-block, body[data-product="radar-player"] #hourly-strip-block,
 body[data-product="forecast-maps"] #hourly-strip-block, body[data-product="teleconn"] #hourly-strip-block,
-body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #hourly-strip-block { display:none !important; }
+body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #hourly-strip-block, body[data-product="scientdiag"] #hourly-strip-block { display:none !important; }
 #live-panel-toggle { display:none; }
 @media (max-width:767px) {
   /* 1.3.2.31 - controlli compatti: primari >=44, secondari 32-38 (prima tutto 44-48) */
@@ -3057,7 +3057,7 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
 
 <div class="app-header">
     <div class="app-title">
-        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.34</span></h1>
+        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.35</span></h1>
         <p>Mappa geografica reale — Previsioni &amp; Modelli Comparati · Uso educativo e sperimentale · Non sostituisce bollettini o allerte ufficiali</p>
         <button type="button" id="intro-reopen" class="intro-reopen" aria-controls="intro-banner" aria-expanded="false" aria-label="Riapri il banner introduttivo: cos'è MeteoRisk?" onclick="mriIntroBannerShow()" title="Riapri il banner introduttivo su MeteoRisk Light v2 (cos'è e cosa si vede)">Info · Cos'è MeteoRisk?</button>
     </div>
@@ -3112,6 +3112,7 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
             <option value="live">Pannello LIVE</option>
             <option value="sources">Fonti e metodologie</option>
             <option value="teleconn">Teleconnessioni e indici</option>
+            <option value="scientdiag" title="Diagnostica scientifica (§15): stato reale di sorgenti dati, indici scientifici, nowcasting, SOI/MESH, confronto modelli, tracking e problemi aperti, letto dai JSON pubblicati (nessun valore statico)">Diagnostica scientifica</option>
             <option value="indici" data-dev="1" title="Indici sperimentali (solo modalità Sviluppo): PWAT, K-index, Total Totals, SWEAT, Theta-e 850 hPa, BRN, lapse rate 850-700 e 700-500 da best_match. SPERIMENTALE — non validato; n.d. con motivo dove non calcolabile.">Indici sperimentali</option>
         </select>
         <!-- FIX 1.3.0.7 - #btn-high-risk subito dopo il selettore prodotto (non in fondo).
@@ -4358,12 +4359,135 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
       </details>
       <p class="syn-stamp" id="indici-stamp">Fonte dati: Open-Meteo (dataset derivato MeteoRisk) · calcolo lato client · SPERIMENTALE — non validato · nessuna richiesta di rete.</p>
     </div>
+    <!-- ===================================================================
+         1.3.2.35 - DIAGNOSTICA SCIENTIFICA (§15): prodotto Pro (non dev).
+         7 sezioni A-G che leggono lo stato REALE dai JSON pubblicati su Pages
+         (data/latest/*.json, data/radar/*.json). Nessun valore statico: se un
+         documento o un campo manca si mostra "n.d."; nessun PASS dichiarato se
+         il test non e' stato eseguito. Lazy: zero richieste al boot, i JSON si
+         scaricano alla prima apertura del pannello (o con il link ?scientdiag=1
+         / #diagnostica).
+         =================================================================== -->
+    <style id="scientdiag-style">
+        .scientdiag-panel { border-color: #0ea5e9; }
+        .scientdiag-panel .syn-title { color: #7dd3fc; }
+        .sd-head { align-items: center; }
+        .sd-head-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .sd-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 6px 10px; font-size: 11px; font-weight: 600; color: #e2e8f0; background: #0b1220; border: 1px solid #0ea5e9; border-radius: 8px; cursor: pointer; }
+        .sd-btn:hover, .sd-btn:focus-visible { background: #0f2540; outline: 2px solid #7dd3fc; outline-offset: 1px; }
+        .sd-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px; margin: 8px 0; }
+        .sd-legend-item { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 6px 8px; font-size: 10.5px; line-height: 1.45; color: #cbd5e1; overflow-wrap: anywhere; }
+        .sd-state { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; border: 1px solid transparent; white-space: normal; }
+        .sd-st-validato { background: #1d4ed8; color: #dbeafe; border-color: #60a5fa; }
+        .sd-st-implementato { background: #b45309; color: #fef3c7; border-color: #fbbf24; }
+        .sd-st-sperimentale { background: #6b21a8; color: #f3e8ff; border-color: #c084fc; }
+        .sd-st-nondisponibile { background: #334155; color: #e2e8f0; border-color: #64748b; }
+        .sd-toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+        .sd-toc a { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 9px; font-size: 11px; color: #7dd3fc; background: #0f172a; border: 1px solid #334155; border-radius: 999px; text-decoration: none; }
+        .sd-toc a:hover, .sd-toc a:focus-visible { border-color: #7dd3fc; outline: 2px solid #7dd3fc; outline-offset: 1px; }
+        .sd-msg { font-size: 12px; color: #cbd5e1; margin: 6px 0; overflow-wrap: anywhere; }
+        .sd-msg[hidden] { display: none; }
+        .sd-sec { margin: 14px 0 0 0; padding-top: 10px; border-top: 1px solid #334155; min-width: 0; }
+        .sd-h { font-size: 13px; font-weight: 700; color: #e2e8f0; margin: 0 0 6px 0; overflow-wrap: anywhere; scroll-margin-top: 12px; }
+        .sd-letter { display: inline-block; min-width: 20px; text-align: center; background: #0ea5e9; color: #0b1220; border-radius: 4px; font-weight: 800; margin-right: 4px; }
+        .sd-stamp { font-size: 10.5px; color: #94a3b8; margin: 0 0 6px 0; overflow-wrap: anywhere; }
+        .sd-nd { color: #94a3b8; font-size: 11px; font-style: italic; overflow-wrap: anywhere; }
+        .sd-p { margin: 4px 0; font-size: 11px; line-height: 1.5; color: #cbd5e1; overflow-wrap: anywhere; }
+        .sd-meta { color: #94a3b8; }
+        .sd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; font-size: 11px; color: #cbd5e1; }
+        .sd-chip { background: #0f172a; border: 1px solid #334155; border-radius: 999px; padding: 2px 8px; overflow-wrap: anywhere; max-width: 100%; }
+        .sd-scroll { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; border: 1px solid #334155; border-radius: 8px; margin: 6px 0; }
+        .sd-table { width: 100%; border-collapse: collapse; font-size: 11px; color: #e2e8f0; }
+        .sd-table caption { text-align: left; padding: 4px 6px; color: #94a3b8; font-size: 10.5px; }
+        .sd-table th, .sd-table td { padding: 5px 6px; border-bottom: 1px solid #1e293b; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+        .sd-table th { color: #94a3b8; font-weight: 600; background: #0f172a; }
+        .sd-list { margin: 4px 0 0 0; padding-left: 16px; font-size: 11px; line-height: 1.5; color: #cbd5e1; }
+        .sd-list li { margin-bottom: 4px; overflow-wrap: anywhere; }
+        .sd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px; min-width: 0; }
+        .sd-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; margin: 6px 0; min-width: 0; }
+        .sd-card-head { font-size: 11.5px; color: #e2e8f0; margin-bottom: 4px; overflow-wrap: anywhere; }
+        .sd-details { margin: 6px 0; background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 6px 8px; min-width: 0; }
+        .sd-details > summary { cursor: pointer; font-size: 11.5px; color: #e2e8f0; padding: 4px 0; min-height: 32px; overflow-wrap: anywhere; }
+        .sd-details > summary:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 1px; }
+        .sd-src > summary { line-height: 1.5; }
+        @media (max-width: 600px) {
+            .sd-h { font-size: 12px; }
+            .sd-table { font-size: 10.5px; }
+            .sd-legend { grid-template-columns: 1fr; }
+            .sd-toc a { min-height: 44px; }
+            .sd-btn { min-height: 44px; }
+            .sd-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+    <div id="scientdiag-panel" class="syn-panel scientdiag-panel" role="region" aria-label="Diagnostica scientifica: stato reale di sorgenti dati, indici scientifici, nowcasting, SOI e MESH, confronto modelli, tracking e problemi scientifici">
+        <div class="syn-head sd-head">
+            <span class="syn-title">🔬 Diagnostica scientifica</span>
+            <span class="sd-head-actions">
+                <span class="syn-badge" id="sd-loaded-at" role="status" aria-live="polite">non caricata</span>
+                <button type="button" class="sd-btn" id="sd-refresh" onclick="scientDiagReload()" title="Ricarica i documenti di stato dal sito (nessun dato salvato in cache)" aria-label="Ricarica i documenti di stato della diagnostica scientifica">↻ Ricarica</button>
+            </span>
+        </div>
+        <div class="syn-notice" role="note">
+            <b>Stato reale, non una pagella.</b> Ogni sezione dichiara il documento di origine e la sua data (<code>evaluated_at</code> / <code>generated_at</code> / <code>date</code>); se un documento o un campo manca si mostra <b>n.d.</b> — nessun valore inventato. <b>Nessun algoritmo è dichiarato VALIDATO senza prova empirica</b> (§17): lo stato compare solo se il documento di validazione lo dichiara. Questa sezione non dichiara PASS se un test non è stato eseguito.
+        </div>
+        <div class="sd-legend" id="sd-legend" role="note" aria-label="Legenda dei quattro stati di validazione (§17)">
+            <div class="sd-legend-item" data-legend-state="VALIDATO"><span class="sd-state sd-st-validato">VALIDATO</span> Esistono verifiche empiriche adeguate e documentate per lo specifico utilizzo. Il superamento dei test software non basta.</div>
+            <div class="sd-legend-item" data-legend-state="IMPLEMENTATO NON VALIDATO"><span class="sd-state sd-st-implementato">IMPLEMENTATO NON VALIDATO</span> Il calcolo è implementato, ma non è stata completata una verifica empirica adeguata.</div>
+            <div class="sd-legend-item" data-legend-state="SPERIMENTALE"><span class="sd-state sd-st-sperimentale">SPERIMENTALE</span> Algoritmo o metodologia ancora in valutazione.</div>
+            <div class="sd-legend-item" data-legend-state="NON DISPONIBILE"><span class="sd-state sd-st-nondisponibile">NON DISPONIBILE</span> Mancano dati o condizioni necessarie.</div>
+        </div>
+        <nav class="sd-toc" aria-label="Indice delle sezioni della diagnostica scientifica">
+            <a href="#sd-sec-a">A Sorgenti dati</a>
+            <a href="#sd-sec-b">B Indici scientifici</a>
+            <a href="#sd-sec-c">C Nowcasting</a>
+            <a href="#sd-sec-d">D SOI / MESH</a>
+            <a href="#sd-sec-e">E Confronto modelli</a>
+            <a href="#sd-sec-f">F Tracking</a>
+            <a href="#sd-sec-g">G Problemi scientifici</a>
+        </nav>
+        <p class="sd-msg" id="scientdiag-msg" role="status" aria-live="polite">Apri il pannello per caricare i documenti di stato…</p>
+        <section class="sd-sec" id="sd-sec-a" aria-labelledby="sd-h-a">
+            <h3 class="sd-h" id="sd-h-a"><span class="sd-letter">A</span> DATA SOURCES — Sorgenti dati</h3>
+            <div class="sd-body" id="sd-body-a"><p class="sd-nd">n.d. — sezione non ancora caricata.</p></div>
+        </section>
+        <section class="sd-sec" id="sd-sec-b" aria-labelledby="sd-h-b">
+            <h3 class="sd-h" id="sd-h-b"><span class="sd-letter">B</span> SCIENTIFIC INDICES — Indici scientifici</h3>
+            <div class="sd-body" id="sd-body-b"><p class="sd-nd">n.d. — sezione non ancora caricata.</p></div>
+        </section>
+        <section class="sd-sec" id="sd-sec-c" aria-labelledby="sd-h-c">
+            <h3 class="sd-h" id="sd-h-c"><span class="sd-letter">C</span> NOWCASTING — Nowcasting</h3>
+            <div class="sd-body" id="sd-body-c"><p class="sd-nd">n.d. — sezione non ancora caricata.</p></div>
+        </section>
+        <section class="sd-sec" id="sd-sec-d" aria-labelledby="sd-h-d">
+            <h3 class="sd-h" id="sd-h-d"><span class="sd-letter">D</span> SOI / MESH — SOI e MESH</h3>
+            <div class="sd-body" id="sd-body-d"><p class="sd-nd">n.d. — sezione non ancora caricata.</p></div>
+        </section>
+        <section class="sd-sec" id="sd-sec-e" aria-labelledby="sd-h-e">
+            <h3 class="sd-h" id="sd-h-e"><span class="sd-letter">E</span> MODEL COMPARISON — Confronto modelli</h3>
+            <div class="sd-body" id="sd-body-e"><p class="sd-nd">n.d. — sezione non ancora caricata.</p></div>
+        </section>
+        <section class="sd-sec" id="sd-sec-f" aria-labelledby="sd-h-f">
+            <h3 class="sd-h" id="sd-h-f"><span class="sd-letter">F</span> TRACKING — Tracking</h3>
+            <div class="sd-body" id="sd-body-f"><p class="sd-nd">n.d. — sezione non ancora caricata.</p></div>
+        </section>
+        <section class="sd-sec" id="sd-sec-g" aria-labelledby="sd-h-g">
+            <h3 class="sd-h" id="sd-h-g"><span class="sd-letter">G</span> SCIENTIFIC ISSUES — Problemi scientifici</h3>
+            <div class="sd-body" id="sd-body-g"><p class="sd-nd">n.d. — sezione non ancora caricata.</p></div>
+        </section>
+        <p class="syn-stamp" id="sd-stamp">Fonti: data/latest/data_source_status.json, data/latest/data_reliability.json, data/latest/scientific_validation_status.json, data/radar/nowcast_reliability_live.json, data/latest/nowcast_performance.json, data/latest/soi_mesh_audit.json, data/latest/model_comparison.json, data/radar/storm_tracks.json, data/radar/tracks.json, data/latest/tracking_audit.json — lettura lazy alla prima apertura (0 richieste al boot).</p>
+    </div>
     <div id="sources-panel" class="forecast-legend-panel sources-panel">
         <div class="fl-title" role="button" tabindex="0" title="Apri o chiudi il pannello con fonti dati e metodologie" onclick="toggleSourcesPanelCollapse()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleSourcesPanelCollapse();}">
             <span class="fl-chevron">▼</span>
             📚 Fonti Dati &amp; Metodologie
         </div>
         <div class="fl-body">
+            <!-- ===== 1.3.2.35 - LINK ALLA DIAGNOSTICA SCIENTIFICA (§15) ===== -->
+            <div class="fl-section" id="scientdiag-link-section">
+                <div class="fl-section-title">Diagnostica scientifica (§15)</div>
+                <p class="rd-line">Pannello dedicato con lo stato reale di sorgenti dati, indici scientifici, nowcasting, SOI/MESH, confronto modelli, tracking e problemi aperti, letto dai JSON pubblicati (nessun valore statico; <b>n.d.</b> se un documento manca).</p>
+                <p class="rd-line"><button type="button" class="sd-btn" id="btn-scientdiag" onclick="openScientDiag()" title="Apri il pannello Diagnostica scientifica" aria-label="Apri il pannello Diagnostica scientifica">🔬 Apri Diagnostica scientifica</button></p>
+            </div>
             <!-- ===== VERIFICA OPERATIVA DEL NOWCAST (1.3.2.25) =====
                  Dato live data/radar/nowcast_reliability_live.json (schema
                  meteorisk.nowcast_reliability_live/1), caricato LAZY solo
@@ -6116,9 +6240,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.34';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.35';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-30';
     const APP_CHANGELOG = [
+{ version: '1.3.2.35', date: '2026-12-30', changes: [
+"CLIENT (1.3.2.35, BUILD 298): METEORISK SCIENTIFIC DIAGNOSTICS (§15). Nuovo prodotto Pro 'Diagnostica scientifica' (#scientdiag-panel, non dev, voce in #product-select e nel foglio mobile, pulsante in Fonti e link diretto ?scientdiag=1 / #diagnostica): 7 sezioni A-G che leggono lo STATO REALE dai JSON pubblicati su Pages. A DATA SOURCES: 19 sorgenti da data_source_status.json + data_reliability.json (stati, eta, motivi, limiti, 5 livelli di affidabilita con palette dedicata, riepilogo controlli QC). B SCIENTIFIC INDICES: 21 aree da scientific_validation_status.json con stato §17 (VALIDATO / IMPLEMENTATO NON VALIDATO / SPERIMENTALE / NON DISPONIBILE), evidenza, limiti, fonti; 0 VALIDATO dichiarati. C NOWCASTING: nowcast_reliability_live.json (POD/FAR/CSI/bias per lead 15/30/60 x soglie 0.5/2/5, persistenza, +90 e limiti) + ledger da nowcast_performance.json. D SOI / MESH: stato SPERIMENTALE e limiti da scientific_validation_status.json + formula Witt 1998, config live, potere statistico, 0 etichette di grandine in finestra da soi_mesh_audit.json. E MODEL COMPARISON: copertura best_match ed ecmwf_ifs (19/52 campi), 7 domini FM2 (run, variabili, frame, render), valid time comuni, differenze (weathercode accordo esatto 33,23% orario e 20,15% giornaliero; bias/MAE/RMSE/r) e limiti da model_comparison.json. F TRACKING: oggetti attivi/terminati e quality_class (5 classi) da storm_tracks.json e tracks.json, punti estrapolati/coasting, disclaimer estrapolazione e limiti da tracking_audit.json. G SCIENTIFIC ISSUES: aree non VALIDATO, gap aperti del tracking, limiti del confronto modelli, esiti test non pubblicati mostrati come n.d. (nessun PASS dichiarato senza esecuzione). Ogni riga dichiara documento e data (evaluated_at / generated_at / date); documento o campo mancante -> n.d., nessun valore statico. Caricamento LAZY alla prima apertura (0 richieste al boot). build_pages_site.sh copia con guardia scientific_validation_status.json, soi_mesh_audit.json, tracking_audit.json, nowcast_performance.json in _site/data/latest/. Test nuovo test_13235_diagnostics.mjs (VM con fixture JSON reali, documenti mancanti -> n.d., nessun PASS inventato); docs/SCIENTIFIC_VALIDATION_STATUS.json aggiornato (modulo -> IMPLEMENTATO NON VALIDATO). File: mri-light-1.3.2.35.html (rimosso mri-light-1.3.2.34.html), VERSION BUILD=298, sw.js CACHE_NAME=mri-1.3.2.35."
+] },
 { version: '1.3.2.34', date: '2026-12-30', changes: [
 "CLIENT (1.3.2.34, BUILD 297): PIOGGE PREVISTE MULTIMODELLO. (1) Selettore modello dedicato nel preset Piogge previste (non il selettore dominio generico FM2, che resta nascosto): ECMWF IFS 0.025 (default), DWD ICON-EU, DWD ICON globale, Meteo-France ARPEGE 0.25, DWD ICON-D2 (solo a nord di 43,18N, parziale); NCEP escluso. Il dominio scelto pilota titolo #fm-panel-title, WebP/manifest/timeline, URL sectors.json, chip giorni, legenda (stesse scale precipitation_24h/snow_solid), avviso quota e serie oraria; cambio modello azzera run/giorno e carica il nuovo dominio, con cache settori per dominio (chiave regione|dominio|run). (2) Modello senza composito: assenza dichiarata (Questo modello non ha il composito giornaliero/orario), nessun fallback su un altro dominio e nessun fetch. (3) Settori ICON-D2 da sectors.json: righe fuori dominio del modello o senza dato (null_reason outside_domain/no_data, mai nessuna neve), settori parziali con copertura (coverage_fraction, cells_observed/cells_total) e banner domain_coverage; per ECMWF titolo, legenda e righe restano identici a prima. (4) Test nuovo test_13234_multimodel.mjs + aggiornati pinned/13218/precip_snow_map; Edge locale su fixture reali e live. File: mri-light-1.3.2.34.html (rimosso mri-light-1.3.2.33.html), VERSION BUILD=297, sw.js CACHE_NAME=mri-1.3.2.34."
 ] },
@@ -33900,6 +34027,12 @@ function productDefs() {
            legge solo data/climate/teleconnections.json, lazy, zero fetch al boot. */
         'teleconn':      { run: toggleTeleconn, off: toggleTeleconn, dev: false,
             on: function () { var p = document.getElementById('teleconn-panel'); return !!(p && p.classList.contains('active')); }, label: 'Teleconnessioni e indici' },
+        /* 1.3.2.35 - DIAGNOSTICA SCIENTIFICA (§15): prodotto Pro (non dev),
+           pannello dedicato al posto della mappa; legge i JSON di stato pubblicati
+           su Pages alla prima apertura (lazy, zero richieste al boot). */
+        'scientdiag':    { run: function () { return (typeof toggleScientDiag === 'function') ? toggleScientDiag() : undefined; },
+            off: function () { return (typeof toggleScientDiag === 'function') ? toggleScientDiag() : undefined; }, dev: false,
+            on: function () { var p = document.getElementById('scientdiag-panel'); return !!(p && p.classList.contains('active')); }, label: 'Diagnostica scientifica' },
         /* 1.3.2.14 - INDICI SPERIMENTALI: prodotto DEV (visibile solo con Sviluppo ON),
            pannello dedicato al posto della mappa. Stessi pattern di Teleconnessioni. */
         'indici':        { run: toggleIndici, off: toggleIndici, dev: true,
@@ -33923,6 +34056,7 @@ var PRODUCT_STATUS_SOURCES = {
   'teleconn': ['climate_teleconnections'],
   'indici': ['forecast_openmeteo'],
   'sources': [],
+  'scientdiag': [],
   'mare_mareggiate': ['marine_forecast'],
   'mare_coste': ['marine_map_meteohub'],
   'mare_onde': ['marine_map_meteohub']
@@ -34375,6 +34509,7 @@ function syncMapCardForProduct(productId) {
         return;
     }
     var hide = (productId === 'teleconn' || productId === 'synwebp' || productId === 'indici');
+    if (productId === 'scientdiag') hide = true;
     mapCard.style.display = hide ? 'none' : '';
     mapCard.style.height = hide ? '0px' : '';
     mapCard.style.minHeight = hide ? '0px' : '';
@@ -34417,6 +34552,7 @@ function syncProductUI() {
     syncContextualToggles();
     syncTeleconnMapCard();
     if (typeof indiciSyncPanelVisibility === "function") indiciSyncPanelVisibility();
+    if (typeof syncScientDiagPanelVisibility === 'function') syncScientDiagPanelVisibility();
     if (typeof syncSynWebpMapCard === 'function') syncSynWebpMapCard();
     if (typeof syncRadarProductVisuals === 'function') syncRadarProductVisuals();
     // 1.3.0.76 - il nowcast pioggia e' un layer radar-derivato: fuori da radar/LIVE
@@ -54449,6 +54585,681 @@ function snowPhaseHtml(res, hour) {
         }
     }
 
+    // ====== 1.3.2.35 - DIAGNOSTICA SCIENTIFICA (§15): caricamento LAZY ======
+    // I JSON di stato vivono su Pages: data/latest/*.json (copie da docs/ fatte da
+    // scripts/deploy/build_pages_site.sh) e data/radar/*.json (live). Nessun fetch
+    // al boot: scientDiagEnsureLoaded parte solo all'apertura del pannello (o dal
+    // link ?scientdiag=1 / #diagnostica). Errore/404 su un documento -> n.d.
+    var SCIENTDIAG_URLS = {
+      sources: 'data/latest/data_source_status.json',
+      reliability: 'data/latest/data_reliability.json',
+      sci: 'data/latest/scientific_validation_status.json',
+      nowcastLive: 'data/radar/nowcast_reliability_live.json',
+      nowcastPerf: 'data/latest/nowcast_performance.json',
+      soiMesh: 'data/latest/soi_mesh_audit.json',
+      models: 'data/latest/model_comparison.json',
+      stormTracks: 'data/radar/storm_tracks.json',
+      cellTracks: 'data/radar/tracks.json',
+      trackingAudit: 'data/latest/tracking_audit.json'
+    };
+    var SCIENTDIAG_STATE = { promise: null, data: null, error: '', loadedAt: 0 };
+
+    //#pure# BEGIN scientDiag
+    // 1.3.2.35 - DIAGNOSTICA SCIENTIFICA (§15): costruttori puri delle 7 sezioni A-G.
+    // Ogni sezione legge SOLO i documenti passati (JSON reali pubblicati su Pages):
+    // nessun valore statico, nessun PASS/LESS dichiarato; se un documento o un campo
+    // manca si mostra "n.d." con il motivo. Gli stati sono quelli scritti nei documenti.
+    var SD_STATES = {
+      'VALIDATO': { order: 0, cls: 'sd-st-validato', def: 'Esistono verifiche empiriche adeguate e documentate per lo specifico utilizzo. Il superamento dei test software non basta.' },
+      'IMPLEMENTATO NON VALIDATO': { order: 1, cls: 'sd-st-implementato', def: 'Il calcolo e\u2019 implementato, ma non \u00e8 stata completata una verifica empirica adeguata.' },
+      'SPERIMENTALE': { order: 2, cls: 'sd-st-sperimentale', def: 'Algoritmo o metodologia ancora in valutazione.' },
+      'NON DISPONIBILE': { order: 3, cls: 'sd-st-nondisponibile', def: 'Mancano dati o condizioni necessarie.' }
+    };
+    var SD_STATE_ORDER = ['VALIDATO', 'IMPLEMENTATO NON VALIDATO', 'SPERIMENTALE', 'NON DISPONIBILE'];
+
+    function sdEsc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function sdNd(text) {
+      return '<span class="sd-nd">n.d.' + (text ? ' \u2014 ' + sdEsc(text) : '') + '</span>';
+    }
+    function sdIsDoc(doc, schema) {
+      if (!doc || typeof doc !== 'object') return false;
+      if (schema && doc.schema !== schema) return false;
+      return true;
+    }
+    function sdNumStr(v, dec) {
+      if (v === null || v === undefined || v === '' || typeof v === 'boolean') return 'n.d.';
+      var n = Number(v);
+      if (!isFinite(n)) return 'n.d.';
+      if (dec === undefined || dec === null) return String(n).replace('.', ',');
+      return n.toFixed(dec).replace('.', ',');
+    }
+    function sdIntStr(v) {
+      if (v === null || v === undefined || v === '' || typeof v === 'boolean') return 'n.d.';
+      var n = Number(v);
+      if (!isFinite(n)) return 'n.d.';
+      return String(Math.round(n));
+    }
+    function sdRelBadge(level) {
+      if (typeof dataRelBadgeHtml === 'function') { try { return dataRelBadgeHtml(level); } catch (e) {} }
+      return '<span class="rel-badge" data-level="' + sdEsc(level) + '">' + sdEsc(level) + '</span>';
+    }
+    function sdStateBadge(state) {
+      var s = String(state === null || state === undefined ? '' : state);
+      if (!SD_STATES[s]) return '<span class="sd-nd">n.d. \u2014 stato non riconosciuto' + (s ? ' (' + sdEsc(s) + ')' : '') + '</span>';
+      return '<span class="sd-state ' + SD_STATES[s].cls + '" data-valid-state="' + sdEsc(s) + '" title="' + sdEsc(SD_STATES[s].def) + '">' + sdEsc(s) + '</span>';
+    }
+    function sdSourceStamp(file, label, dateIso) {
+      return '<p class="sd-stamp" data-sd-source="' + sdEsc(file) + '">Fonte: <b>' + sdEsc(file) + '</b>' + (label ? ' \u2014 ' + sdEsc(label) + ' <b>' + sdEsc(dateIso || 'n.d.') + '</b>' : '') + '</p>';
+    }
+    function sdRelOrder(relDoc) {
+      var lv = (relDoc && Array.isArray(relDoc.levels)) ? relDoc.levels : [];
+      var out = [];
+      for (var i = 0; i < lv.length; i++) { if (lv[i] && lv[i].code) out.push(lv[i].code); }
+      if (!out.length) out = ['OTTIMA', 'BUONA', 'LIMITATA', 'INSUFFICIENTE', 'NON DISPONIBILE'];
+      return out;
+    }
+    function sdSrcFallbackText(fb) {
+      if (!fb) return '';
+      if (typeof fb === 'string') return fb;
+      var parts = [];
+      if (fb.active !== undefined) parts.push('attivo: ' + (fb.active ? 's\u00ec' : 'no'));
+      if (fb.reason) parts.push('motivo: ' + fb.reason);
+      if (fb.policy) parts.push(fb.policy);
+      if (!parts.length && Array.isArray(fb.markers)) parts.push('marker: ' + (fb.markers.length ? fb.markers.join(', ') : 'nessuno'));
+      return parts.join(' \u00b7 ');
+    }
+
+    // ---------- A. DATA SOURCES ----------
+    function sdSourcesHtml(srcDoc, relDoc) {
+      var hasSrc = sdIsDoc(srcDoc, 'meteorisk.data_quality_status/1');
+      var hasRel = sdIsDoc(relDoc, 'meteorisk.data_reliability_status/1');
+      if (!hasSrc && !hasRel) {
+        return '<p class="sd-nd" data-sd-missing="sources">n.d. \u2014 documenti sorgenti non disponibili (data_source_status.json, data_reliability.json): nessun valore mostrato.</p>';
+      }
+      var h = '';
+      var relById = {};
+      if (hasRel) { (relDoc.sources || []).forEach(function (r) { if (r && r.id) relById[r.id] = r; }); }
+      if (hasSrc) {
+        var sum = srcDoc.summary || {};
+        var by = sum.by_status || {};
+        var chk = sum.checks_by_status || {};
+        h += sdSourceStamp('data_source_status.json', 'fotografia', srcDoc.evaluated_at || srcDoc.generated_at);
+        h += '<div class="sd-chips" aria-label="Riepilogo sorgenti per stato">';
+        h += '<span class="sd-chip">Sorgenti: <b>' + sdIntStr(sum.sources_total) + '</b></span>';
+        Object.keys(by).forEach(function (k) {
+          h += '<span class="sd-chip" data-src-status="' + sdEsc(k) + '">' + sdEsc(k) + ': <b>' + sdIntStr(by[k]) + '</b></span>';
+        });
+        h += '<span class="sd-chip">Controlli QC: <b>' + sdIntStr(sum.checks_total) + '</b></span>';
+        ['PASS', 'WARN', 'FAIL', 'INFO', 'N/A'].forEach(function (k) {
+          if (chk[k] !== undefined) h += '<span class="sd-chip" data-qc="' + sdEsc(k) + '">' + sdEsc(k) + ': <b>' + sdIntStr(chk[k]) + '</b></span>';
+        });
+        h += '</div>';
+        var deg = Array.isArray(sum.sources_degraded) ? sum.sources_degraded : [];
+        if (deg.length) h += '<p class="sd-p"><b>Sorgenti DEGRADED:</b> ' + deg.map(sdEsc).join(', ') + '</p>';
+        var fbAct = Array.isArray(sum.sources_with_fallback_active) ? sum.sources_with_fallback_active : [];
+        if (fbAct.length) h += '<p class="sd-p"><b>Fallback attivo:</b> ' + fbAct.map(sdEsc).join(', ') + '</p>';
+      } else {
+        h += '<p class="sd-nd" data-sd-missing="sources">n.d. \u2014 data_source_status.json non disponibile: elenco sorgenti, stati ed et\u00e0 non mostrato.</p>';
+      }
+      if (hasRel) {
+        var rsum = relDoc.summary || {};
+        var rby = rsum.by_level || {};
+        h += sdSourceStamp('data_reliability.json', 'affidabilit\u00e0 del dato (5 livelli, palette dedicata, non pericolo)', relDoc.evaluated_at || relDoc.generated_at);
+        h += '<div class="sd-chips" aria-label="Riepilogo affidabilit\u00e0 del dato per livello">';
+        sdRelOrder(relDoc).forEach(function (k) {
+          var n = (typeof rby[k] === 'number') ? rby[k] : (rby[k] === undefined ? 'n.d.' : sdIntStr(rby[k]));
+          h += '<span class="sd-chip" data-rel-level="' + sdEsc(k) + '">' + sdRelBadge(k) + ' <b>' + n + '</b></span>';
+        });
+        h += '</div>';
+        if (relDoc.disclaimer) h += '<p class="sd-p"><b>Nota:</b> ' + sdEsc(relDoc.disclaimer) + '</p>';
+      } else {
+        h += '<p class="sd-nd" data-sd-missing="reliability">n.d. \u2014 data_reliability.json non disponibile: livelli di affidabilit\u00e0 non mostrati.</p>';
+      }
+      var list = (hasSrc && Array.isArray(srcDoc.sources)) ? srcDoc.sources : (hasRel && Array.isArray(relDoc.sources) ? relDoc.sources : []);
+      if (list.length) {
+        h += '<div class="sd-list-src" role="list" aria-label="Sorgenti dati: stato, et\u00e0, motivi, limiti">';
+        list.forEach(function (s) {
+          if (!s || typeof s !== 'object') return;
+          var id = s.id || '';
+          var rel = relById[id] || null;
+          var st = s.status || (rel && rel.status) || '';
+          var level = (rel && rel.level) || s.level || '';
+          var lu = s.last_update || (rel && rel.last_update) || null;
+          var age = (typeof s.age_min === 'number') ? s.age_min : (lu && typeof lu.age_min === 'number' ? lu.age_min : null);
+          var maxAge = (typeof s.max_age_min === 'number') ? s.max_age_min : (lu && typeof lu.max_age_min === 'number' ? lu.max_age_min : null);
+          var lastUtc = s.last_data_utc || (lu && lu.last_data_utc) || '';
+          var checks = s.check_summary || {};
+          var reasons = Array.isArray(s.reasons) ? s.reasons : (rel && Array.isArray(rel.reasons) ? rel.reasons : []);
+          var lims = Array.isArray(s.limitations) ? s.limitations : (rel && Array.isArray(rel.limitations) ? rel.limitations : []);
+          var fbTxt = sdSrcFallbackText(s.fallback || (rel && rel.fallback));
+          h += '<details class="sd-details sd-src" role="listitem" data-source="' + sdEsc(id) + '" data-source-status="' + sdEsc(st) + '" data-reliability-level="' + sdEsc(level) + '">';
+          h += '<summary><b>' + sdEsc(s.name || id || 'sorgente') + '</b> \u00b7 ' + (st ? sdEsc(st) : sdNd()) + (level ? ' \u00b7 ' + sdRelBadge(level) : '') +
+            ' \u00b7 et\u00e0 ' + (age === null ? 'n.d.' : sdNumStr(age, 1) + ' min') + (lastUtc ? ' (' + sdEsc(lastUtc) + ')' : '') + '</summary>';
+          h += '<p class="sd-p"><b>ID:</b> <code>' + sdEsc(id || 'n.d.') + '</code>' + (s.category ? ' \u00b7 <b>categoria:</b> ' + sdEsc(s.category) : '') +
+            (s.expected_cadence_min != null ? ' \u00b7 <b>cadenza attesa:</b> ' + sdNumStr(s.expected_cadence_min, 0) + ' min' : '') +
+            (maxAge != null ? ' \u00b7 <b>et\u00e0 massima:</b> ' + sdNumStr(maxAge, 1) + ' min' : '') + '</p>';
+          h += '<p class="sd-p"><b>Ultimo dato:</b> ' + (lastUtc ? sdEsc(lastUtc) : 'n.d.') + ' \u00b7 <b>et\u00e0:</b> ' + (age === null ? 'n.d.' : sdNumStr(age, 1) + ' min') +
+            ' \u00b7 <b>stato:</b> ' + (st ? sdEsc(st) : 'n.d.') + (level ? ' \u00b7 <b>affidabilit\u00e0:</b> ' + sdEsc(level) : '') + '</p>';
+          if (checks && typeof checks.total === 'number') {
+            h += '<p class="sd-p"><b>Controlli QC:</b> ' + sdIntStr(checks.total) + ' (PASS ' + sdIntStr(checks.PASS) + ', WARN ' + sdIntStr(checks.WARN) + ', FAIL ' + sdIntStr(checks.FAIL) + ', INFO ' + sdIntStr(checks.INFO) + ', N/A ' + sdIntStr(checks['N/A']) + ')</p>';
+          }
+          if (fbTxt) h += '<p class="sd-p"><b>Fallback:</b> ' + sdEsc(fbTxt) + '</p>';
+          if (reasons.length) h += '<p class="sd-p"><b>Motivi:</b> ' + reasons.map(sdEsc).join('; ') + '</p>';
+          if (lims.length) h += '<div class="sd-p"><b>Limiti (' + lims.length + '):</b><ul class="sd-list">' + lims.map(function (x) { return '<li>' + sdEsc(x) + '</li>'; }).join('') + '</ul></div>';
+          h += '</details>';
+        });
+        h += '</div>';
+      }
+      return h;
+    }
+
+    // ---------- B. SCIENTIFIC INDICES ----------
+    function sdIndicesHtml(sciDoc) {
+      if (!sdIsDoc(sciDoc, 'meteorisk.scientific_validation_status/1')) {
+        return '<p class="sd-nd" data-sd-missing="sci">n.d. \u2014 scientific_validation_status.json non disponibile: stato di validazione delle aree non mostrato.</p>';
+      }
+      var areas = Array.isArray(sciDoc.areas) ? sciDoc.areas : [];
+      var sum = sciDoc.summary || {};
+      var by = sum.by_state || {};
+      var h = sdSourceStamp('scientific_validation_status.json', 'data', sciDoc.date);
+      h += '<p class="sd-p"><b>Documento:</b> schema <code>' + sdEsc(sciDoc.schema) + '</code> \u00b7 app ' + sdEsc(sciDoc.app_version || 'n.d.') + ' \u00b7 build ' + sdIntStr(sciDoc.build) + ' \u00b7 snapshot main <code>' + sdEsc(sciDoc.snapshot_main || 'n.d.') + '</code></p>';
+      h += '<div class="sd-chips" aria-label="Aree per stato di validazione">';
+      h += '<span class="sd-chip">Aree totali: <b>' + areas.length + '</b></span>';
+      SD_STATE_ORDER.forEach(function (st) {
+        var n = (typeof by[st] === 'number') ? by[st] : null;
+        h += '<span class="sd-chip" data-state-count="' + sdEsc(st) + '">' + sdStateBadge(st) + ' <b>' + (n === null ? 'n.d.' : n) + '</b></span>';
+      });
+      h += '</div>';
+      var val = (typeof sum.validated_count === 'number') ? sum.validated_count : null;
+      h += '<p class="sd-p" data-validated-count="' + (val === null ? 'nd' : val) + '"><b>Aree dichiarate VALIDATO nel documento:</b> ' + (val === null ? 'n.d.' : val) +
+        '. ' + (sum.note ? sdEsc(sum.note) : '') + '</p>';
+      var defs = sciDoc.states_definition || {};
+      h += '<details class="sd-details" id="sd-states-legend"><summary>Definizioni dei 4 stati (\u00a717) dal documento</summary>';
+      SD_STATE_ORDER.forEach(function (st) {
+        h += '<p class="sd-p">' + sdStateBadge(st) + ' \u2014 ' + (defs[st] ? sdEsc(defs[st]) : sdEsc(SD_STATES[st].def)) + '</p>';
+      });
+      h += '</details>';
+      if (!areas.length) { h += '<p class="sd-nd">n.d. \u2014 nessuna area nel documento.</p>'; return h; }
+      h += '<div class="sd-grid">';
+      areas.forEach(function (a) {
+        if (!a || typeof a !== 'object') return;
+        h += '<div class="sd-card" data-area="' + sdEsc(a.id || '') + '" data-state="' + sdEsc(a.state || '') + '">';
+        h += '<div class="sd-card-head">' + sdStateBadge(a.state) + ' <b>' + sdEsc(a.name || a.id || 'area') + '</b></div>';
+        h += '<p class="sd-p sd-meta"><code>' + sdEsc(a.id || 'n.d.') + '</code>' + (a.master_section ? ' \u00b7 ' + sdEsc(a.master_section) : '') + '</p>';
+        if (a.evidence) h += '<p class="sd-p"><b>Evidenza:</b> ' + sdEsc(a.evidence) + '</p>';
+        if (a.limits) h += '<p class="sd-p"><b>Limiti / approssimazioni:</b> ' + sdEsc(a.limits) + '</p>';
+        var srcs = Array.isArray(a.sources) ? a.sources : [];
+        if (srcs.length) h += '<p class="sd-p"><b>Fonti:</b> ' + srcs.map(sdEsc).join(', ') + '</p>';
+        h += '</div>';
+      });
+      h += '</div>';
+      return h;
+    }
+
+    // ---------- C. NOWCASTING ----------
+    function sdNcEntry(hor, thr) {
+      if (!hor || !hor.thresholds) return null;
+      var t = hor.thresholds;
+      var want = Number(thr);
+      if (Object.prototype.toString.call(t) === '[object Array]') {
+        for (var i = 0; i < t.length; i++) {
+          var x = t[i];
+          if (x && (Number(x.threshold_mmh) === want || Number(x.threshold) === want)) return x;
+        }
+        return null;
+      }
+      if (typeof t === 'object') {
+        if (t[String(thr)] !== undefined) return t[String(thr)];
+        var ks = Object.keys(t);
+        for (var j = 0; j < ks.length; j++) { if (Number(ks[j]) === want) return t[ks[j]]; }
+      }
+      return null;
+    }
+    function sdNowcastHtml(liveDoc, perfDoc) {
+      var hasLive = sdIsDoc(liveDoc, 'meteorisk.nowcast_reliability_live/1');
+      var hasPerf = sdIsDoc(perfDoc, 'meteorisk.nowcast_performance/1');
+      if (!hasLive && !hasPerf) {
+        return '<p class="sd-nd" data-sd-missing="nowcast">n.d. \u2014 nowcast_reliability_live.json e nowcast_performance.json non disponibili: nessuna metrica mostrata.</p>';
+      }
+      var h = '';
+      if (hasLive) {
+        var leads = Array.isArray(liveDoc.leads_official_min) ? liveDoc.leads_official_min : [15, 30, 60];
+        var thrs = Array.isArray(liveDoc.thresholds_mmh) ? liveDoc.thresholds_mmh : [0.5, 2, 5];
+        var hz = (liveDoc.horizons && typeof liveDoc.horizons === 'object') ? liveDoc.horizons : {};
+        var smp = liveDoc.sample || {};
+        h += sdSourceStamp('nowcast_reliability_live.json', 'generato', liveDoc.generated_at);
+        h += '<p class="sd-p"><b>Variante:</b> ' + sdEsc(liveDoc.variant || 'n.d.') + ' \u00b7 <b>casi</b> ' + sdIntStr(liveDoc.cases) + ' \u00b7 <b>giorni</b> ' + sdIntStr(liveDoc.days) +
+          ' \u00b7 <b>measured_on</b> ' + sdEsc(liveDoc.measured_on || 'n.d.') + ' \u00b7 retention ' + (smp.retention_days != null ? sdIntStr(smp.retention_days) + ' g' : 'n.d.') +
+          ' \u00b7 lead ufficiali ' + leads.join('/') + ' min \u00b7 soglie ' + thrs.join('/') + ' mm/h</p>';
+        if (liveDoc.source) h += '<p class="sd-p"><b>Dati:</b> ' + sdEsc(liveDoc.source) + '</p>';
+        if (liveDoc.method) h += '<p class="sd-p"><b>Algoritmo/metodo:</b> ' + sdEsc(liveDoc.method) + '</p>';
+        h += '<div class="sd-scroll" tabindex="0" role="region" aria-label="Tabella nowcasting live: POD, FAR, CSI, bias per lead e soglia"><table class="sd-table" id="sd-nowcast-table"><caption>Verifica operativa live: metriche adimensionali, soglie in mm/h. Persistenza = SRI dello slot sorgente tenuto fermo.</caption><thead><tr><th scope="col">Lead</th><th scope="col">Soglia (mm/h)</th><th scope="col">POD</th><th scope="col">FAR</th><th scope="col">CSI</th><th scope="col">bias</th><th scope="col">CSI persist.</th><th scope="col">Casi</th></tr></thead><tbody>';
+        leads.forEach(function (lead) {
+          var hor = hz[String(lead)] || null;
+          thrs.forEach(function (thr) {
+            var e = sdNcEntry(hor, thr);
+            var nc = (e && e.nowcast) ? e.nowcast : null;
+            var pe = (e && e.persistence) ? e.persistence : null;
+            var casesV = (e && e.cases !== undefined) ? e.cases : (hor && hor.cases !== undefined ? hor.cases : null);
+            var reason = (e && e.null_reason) || (hor && hor.null_reason) || '';
+            h += '<tr data-lead="' + sdEsc(lead) + '" data-thr="' + sdEsc(thr) + '"' + (reason ? ' title="' + sdEsc(reason) + '"' : '') + '>' +
+              '<td>+' + sdEsc(lead) + ' min</td><td>' + sdEsc(String(thr).replace('.', ',')) + '</td>' +
+              '<td>' + sdNumStr(nc ? nc.pod : null, 4) + '</td><td>' + sdNumStr(nc ? nc.far : null, 4) + '</td><td>' + sdNumStr(nc ? nc.csi : null, 4) + '</td><td>' + sdNumStr(nc ? nc.bias : null, 4) + '</td><td>' + sdNumStr(pe ? pe.csi : null, 4) + '</td><td>' + (casesV === null || casesV === undefined ? 'n.d.' : sdIntStr(casesV)) + '</td></tr>';
+          });
+        });
+        h += '</tbody></table></div>';
+        var h90 = hz['90'] || null;
+        h += '<p class="sd-p" data-nowcast-lead90="1"><b>+90 min:</b> ' + ((h90 && h90.null_reason) ? 'non misurato dalla verifica operativa (' + sdEsc(h90.null_reason) + ')' : 'n.d.') + '.</p>';
+        var bt = liveDoc.reliability_backtest || null;
+        if (bt && bt.by_lead) {
+          var b90 = bt.by_lead['90'] || null;
+          if (b90 && b90.nowcast_csi !== undefined && b90.nowcast_csi !== null) {
+            h += '<p class="sd-p" data-nowcast-backtest="1"><b>Backtest statico +90 min</b> (' + sdIntStr(bt.cases) + ' casi, ' + sdIntStr(bt.days) + ' giorni, ' + sdEsc(bt.measured_on || 'n.d.') + '): CSI nowcast <b>' + sdNumStr(b90.nowcast_csi, 4) + '</b> vs persistenza <b>' + sdNumStr(b90.persistence_csi, 4) + '</b>.</p>';
+          } else {
+            h += '<p class="sd-p" data-nowcast-backtest="1"><b>Backtest statico +90 min:</b> ' + sdNd('valore assente nel documento') + '</p>';
+          }
+        } else {
+          h += '<p class="sd-p" data-nowcast-backtest="1"><b>Backtest statico +90 min:</b> ' + sdNd('blocco assente nel documento') + '</p>';
+        }
+        var lim = Array.isArray(liveDoc.limits) ? liveDoc.limits : [];
+        h += '<details class="sd-details"><summary>Limiti della verifica operativa live (' + lim.length + ')</summary>' + (lim.length ? '<ul class="sd-list">' + lim.map(function (x) { return '<li>' + sdEsc(x) + '</li>'; }).join('') + '</ul>' : '<p class="sd-nd">n.d. \u2014 nessun limite dichiarato nel documento.</p>') + '</details>';
+      } else {
+        h += '<p class="sd-nd" data-sd-missing="nowcastLive">n.d. \u2014 nowcast_reliability_live.json non disponibile: tabella POD/FAR/CSI/bias non mostrata.</p>';
+      }
+      if (hasPerf) {
+        var ol = perfDoc.operational_ledger || {};
+        var per = ol.period || {};
+        var smp2 = ol.sample || {};
+        h += sdSourceStamp('nowcast_performance.json', 'generato', perfDoc.generated_at);
+        h += '<p class="sd-p"><b>Ledger storico (operational_ledger):</b> stato ' + sdEsc(ol.status || 'n.d.') + ' \u00b7 ' + (per.days != null ? sdIntStr(per.days) + ' giorni' : 'n.d.') +
+          (per.from || per.to ? ' (' + sdEsc(per.from || 'n.d.') + ' \u2192 ' + sdEsc(per.to || 'n.d.') + ')' : '') + ' \u00b7 record ' + sdIntStr(smp2.records != null ? smp2.records : ol.records) +
+          ' \u00b7 slot ' + sdIntStr(smp2.slots != null ? smp2.slots : ol.slots) + ' \u00b7 file ' + sdIntStr(ol.files != null ? ol.files : smp2.files) + '</p>';
+        var le = ol.leads || {};
+        var lparts = [];
+        Object.keys(le).forEach(function (k) {
+          var L = le[k] || {};
+          if (L.status) lparts.push('+' + sdEsc(k) + ' min: ' + sdEsc(L.status) + (L.reason ? ' (' + sdEsc(L.reason) + ')' : ''));
+        });
+        if (lparts.length) h += '<ul class="sd-list" aria-label="Stato dei lead nel ledger">' + lparts.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
+        var vs = perfDoc.validation_summary || {};
+        if (vs.independent_validation) h += '<p class="sd-p"><b>Validazione indipendente:</b> ' + sdEsc(vs.independent_validation) + '</p>';
+        var plim = Array.isArray(perfDoc.limits) ? perfDoc.limits : [];
+        if (plim.length) h += '<details class="sd-details"><summary>Limiti del ledger storico (' + plim.length + ')</summary><ul class="sd-list">' + plim.map(function (x) { return '<li>' + sdEsc(x) + '</li>'; }).join('') + '</ul></details>';
+      } else {
+        h += '<p class="sd-nd" data-sd-missing="nowcastPerf">n.d. \u2014 nowcast_performance.json (ledger storico) non disponibile.</p>';
+      }
+      return h;
+    }
+
+    // ---------- D. SOI / MESH ----------
+    function sdSoiMeshHtml(sciDoc, auditDoc) {
+      var hasSci = sdIsDoc(sciDoc, 'meteorisk.scientific_validation_status/1');
+      var hasAudit = sdIsDoc(auditDoc, 'meteorisk.soi_mesh_audit/1');
+      if (!hasSci && !hasAudit) {
+        return '<p class="sd-nd" data-sd-missing="soimesh">n.d. \u2014 documenti SOI/MESH non disponibili (scientific_validation_status.json, soi_mesh_audit.json).</p>';
+      }
+      var h = '';
+      if (hasAudit) {
+        var dec = auditDoc.declared || {};
+        var mesh = dec.mesh || {};
+        var f = mesh.formula || {};
+        var lc = dec.live_check || {};
+        h += sdSourceStamp('soi_mesh_audit.json', 'tool_version', auditDoc.tool_version);
+        h += '<p class="sd-p"><b>MESH (Witt et al. 1998 eq. 1-3, 6):</b> coefficiente ' + sdNumStr(mesh.coefficient_mm, 2) + ' mm \u00b7 dh ' + sdIntStr(mesh.dh_m) + ' m \u00b7 livelli CAPPI ' +
+          (Array.isArray(mesh.cappi_levels_km) ? sdEsc(mesh.cappi_levels_km.join(', ')) + ' km' : 'n.d.') + ' \u00b7 min livelli ' + sdIntStr(mesh.min_levels) +
+          ' \u00b7 calibrazione USA n=' + sdIntStr(mesh.calibration_n_usa) + '</p>';
+        var fk = ['E_Z', 'SHI', 'W_T', 'MEHS', 'W_Z'];
+        var fl = [];
+        fk.forEach(function (k) { if (f[k]) fl.push('<li><code>' + sdEsc(k) + '</code> = ' + sdEsc(f[k]) + '</li>'); });
+        if (fl.length) h += '<ul class="sd-list" aria-label="Formule MESH">' + fl.join('') + '</ul>';
+        var lcp = [];
+        if (lc.soi_v1_weights_match !== undefined) lcp.push('SOI v1 pesi allineati: ' + (lc.soi_v1_weights_match ? 's\u00ec' : 'no'));
+        if (lc.soi_v2_default_weights_match !== undefined) lcp.push('SOI v2 pesi allineati: ' + (lc.soi_v2_default_weights_match ? 's\u00ec' : 'no'));
+        if (lc.config_matches_default !== undefined) lcp.push('config = default: ' + (lc.config_matches_default ? 's\u00ec' : 'no'));
+        if (lc.witt_calibration_constant_present !== undefined) lcp.push('costante Witt presente: ' + (lc.witt_calibration_constant_present ? 's\u00ec' : 'no'));
+        if (lcp.length) h += '<p class="sd-p"><b>Config live:</b> ' + lcp.join(' \u00b7 ') + '</p>';
+        var st = auditDoc.status_14 || {};
+        if (st.mesh_implementation) h += '<p class="sd-p"><b>Implementazione MESH:</b> ' + sdEsc(st.mesh_implementation) + (st.mesh_proxy_only ? ' \u00b7 proxy (non misura al suolo)' : '') + '</p>';
+        if (st.mesh_validation_italy) h += '<p class="sd-p"><b>Validazione italiana MESH:</b> ' + sdEsc(st.mesh_validation_italy) + '</p>';
+        if (Array.isArray(st.mesh_validation_reason) && st.mesh_validation_reason.length) h += '<p class="sd-p"><b>Motivo:</b> ' + st.mesh_validation_reason.map(sdEsc).join('; ') + '</p>';
+        if (st.soi_calibration_weights) h += '<p class="sd-p"><b>Calibrazione pesi SOI:</b> ' + sdEsc(st.soi_calibration_weights) + (st.soi_calibration_reason ? ' \u2014 ' + sdEsc(st.soi_calibration_reason) : '') + '</p>';
+        var v1 = st.soi_v1;
+        var v1txt = Array.isArray(v1) ? v1.join('; ') : (v1 ? String(v1) : '');
+        if (v1txt) h += '<p class="sd-p"><b>SOI v1:</b> ' + sdEsc(v1txt) + '</p>';
+        if (auditDoc.power) {
+          var pw = auditDoc.power;
+          var wil = Array.isArray(pw.wilson) ? ' [' + sdNumStr(pw.wilson[0], 4) + ', ' + sdNumStr(pw.wilson[1], 4) + ']' : '';
+          h += '<p class="sd-p"><b>Potere statistico:</b> n richiesto <b>' + sdIntStr(pw.n_required) + '</b> (POD ' + sdNumStr(pw.pod, 1) + ' \u00b1 ' + sdNumStr(pw.target_half_width, 2) + ', Wilson 95%' + wil + ')</p>';
+        }
+        var mm = auditDoc.mesh_matching || {};
+        h += '<p class="sd-p"><b>Etichette di grandine nella finestra dell\u2019archivio previsioni:</b> ' + (mm.hail_labels_in_window === undefined ? 'n.d.' : sdIntStr(mm.hail_labels_in_window)) +
+          ' \u00b7 <b>matching grandine:</b> ' + (mm.hail_matches === null || mm.hail_matches === undefined ? 'n.d. (non calcolabile)' : sdIntStr(mm.hail_matches)) +
+          (mm.reason ? ' (' + sdEsc(mm.reason) + ')' : '') + (mm.status ? ' \u00b7 stato: ' + sdEsc(mm.status) : '') + '</p>';
+        if (mm.mesh_threshold_mm != null) h += '<p class="sd-p"><b>Soglia di matching:</b> ' + sdNumStr(mm.mesh_threshold_mm, 2) + ' mm \u00b7 raggio ' + sdNumStr(mm.radius_km, 1) + ' km \u00b7 finestra ' + sdNumStr(mm.window_min, 0) + ' min \u00b7 etichette in finestra ' + sdIntStr(mm.labels_in_prediction_window) + '</p>';
+        var co = mm.descriptive_cooccurrence_only || null;
+        if (co && co.note) h += '<p class="sd-p"><b>Nota:</b> ' + sdEsc(co.note) + '</p>';
+      } else {
+        h += '<p class="sd-nd" data-sd-missing="soiMeshAudit">n.d. \u2014 soi_mesh_audit.json non disponibile: formula, versione e stato della calibrazione non mostrati.</p>';
+      }
+      if (hasSci) {
+        var ids = ['soi_v1', 'soi_v2', 'soi_calibration', 'mesh_witt', 'mesh_validation_italy'];
+        var areas = (Array.isArray(sciDoc.areas) ? sciDoc.areas : []).filter(function (a) { return a && ids.indexOf(a.id) >= 0; });
+        h += sdSourceStamp('scientific_validation_status.json', 'data', sciDoc.date);
+        if (!areas.length) {
+          h += '<p class="sd-nd" data-sd-missing="soimeshSci">n.d. \u2014 nessuna area SOI/MESH in scientific_validation_status.json.</p>';
+        } else {
+          areas.forEach(function (a) {
+            h += '<div class="sd-card" data-area="' + sdEsc(a.id || '') + '" data-state="' + sdEsc(a.state || '') + '">';
+            h += '<div class="sd-card-head">' + sdStateBadge(a.state) + ' <b>' + sdEsc(a.name || a.id || 'area') + '</b></div>';
+            if (a.evidence) h += '<p class="sd-p"><b>Evidenza:</b> ' + sdEsc(a.evidence) + '</p>';
+            if (a.limits) h += '<p class="sd-p"><b>Limiti:</b> ' + sdEsc(a.limits) + '</p>';
+            h += '</div>';
+          });
+        }
+      } else {
+        h += '<p class="sd-nd" data-sd-missing="sci">n.d. \u2014 scientific_validation_status.json non disponibile: stati SOI/MESH non mostrati.</p>';
+      }
+      return h;
+    }
+
+    // ---------- E. MODEL COMPARISON ----------
+    function sdModelsHtml(mDoc) {
+      if (!sdIsDoc(mDoc, 'meteorisk.model_comparison/1')) {
+        return '<p class="sd-nd" data-sd-missing="models">n.d. \u2014 model_comparison.json non disponibile: confronto modelli non mostrato.</p>';
+      }
+      var gf = mDoc.generated_from || {};
+      var h = sdSourceStamp('model_comparison.json', 'dati punti', gf.points_generated_at);
+      h += '<p class="sd-p"><b>Snapshot:</b> schema <code>' + sdEsc(mDoc.schema) + '</code>' + (gf.fm2_live_fetched_at ? ' \u00b7 FM2 live ' + sdEsc(gf.fm2_live_fetched_at) : '') + (mDoc.tool_version ? ' \u00b7 tool ' + sdEsc(mDoc.tool_version) : '') + '</p>';
+      var cov = mDoc.coverage || {};
+      var ph = cov.points_hourly || {};
+      var mods = (ph.models && typeof ph.models === 'object') ? ph.models : {};
+      h += '<p class="sd-p"><b>Modelli disponibili (dataset puntuale, campi orari, ' + sdIntStr(ph.fields_total) + ' campi):</b></p><ul class="sd-list">';
+      Object.keys(mods).forEach(function (id) {
+        var m = mods[id] || {};
+        var miss = Array.isArray(m.missing_fields) ? m.missing_fields : [];
+        h += '<li data-model="' + sdEsc(id) + '"><b>' + sdEsc(id) + '</b>: <b>' + sdIntStr(m.fields_covered) + '/' + sdIntStr(m.fields_total) + '</b> campi coperti (' + sdNumStr(m.null_pct, 2) + '% celle nulle; ' + sdIntStr(m.fields_null) + ' campi vuoti' +
+          (miss.length ? '; mancanti: ' + miss.map(sdEsc).join(', ') : '') + ')</li>';
+      });
+      if (!Object.keys(mods).length) h += '<li>' + sdNd('coverage.points_hourly.models assente') + '</li>';
+      h += '</ul>';
+      var inv = (mDoc.inventory && mDoc.inventory.fm2) || {};
+      var pub = inv.published_var_counts || {};
+      var fl = cov.fm2_live || {};
+      var mf = (fl.manifests && typeof fl.manifests === 'object') ? fl.manifests : {};
+      var rdom = (fl.rendered && fl.rendered.domain && fl.rendered.domain.domains) ? fl.rendered.domain.domains : {};
+      var ta = mDoc.time_alignment || {};
+      var rts = ta.fm2_reference_times || {};
+      var doms = Object.keys(pub).length ? Object.keys(pub) : Object.keys(mf);
+      h += '<p class="sd-p"><b>Mappe previsionali FM2 (' + doms.length + ' domini):</b></p>';
+      if (doms.length) {
+        h += '<div class="sd-scroll" tabindex="0" role="region" aria-label="Copertura e run dei domini FM2"><table class="sd-table"><caption>Domini FM2: run di riferimento, variabili pubblicate, frame, run renderizzata</caption><thead><tr><th scope="col">Dominio</th><th scope="col">Run</th><th scope="col">Var pubbl.</th><th scope="col">Frame</th><th scope="col">Render</th></tr></thead><tbody>';
+        doms.forEach(function (d) {
+          var man = mf[d] || {};
+          var rn = rdom[d] ? rdom[d].current_run : null;
+          var rtxt = rn ? (sdEsc(rn.id || '') + (rn.completion_pct != null ? ' (' + sdNumStr(rn.completion_pct, 0) + '%)' : '')) : 'n.d.';
+          h += '<tr data-domain="' + sdEsc(d) + '"><td>' + sdEsc(d) + '</td><td>' + (rts[d] ? sdEsc(rts[d]) : (man.reference_time ? sdEsc(man.reference_time) : 'n.d.')) + '</td><td>' + (pub[d] != null ? sdIntStr(pub[d]) : 'n.d.') + '</td><td>' + (man.frames_n != null ? sdIntStr(man.frames_n) + (man.expected_frames != null ? '/' + sdIntStr(man.expected_frames) : '') : 'n.d.') + '</td><td>' + rtxt + '</td></tr>';
+        });
+        h += '</tbody></table></div>';
+      } else {
+        h += '<p class="sd-nd">n.d. \u2014 inventario FM2 assente nel documento.</p>';
+      }
+      var cvt = fl.common_valid_times_all_domains || {};
+      h += '<p class="sd-p"><b>Run e valid time:</b> punti run <b>' + sdEsc(ta.points_run_reference || 'n.d.') + '</b> \u00b7 valid time punti ' + sdEsc(ta.points_valid_times_utc_first || 'n.d.') + ' \u2192 ' + sdEsc(ta.points_valid_times_utc_last || 'n.d.') +
+        ' (' + sdIntStr(ta.points_valid_times_utc_n) + ' ore, ' + sdEsc(ta.points_timezone || 'n.d.') + ') \u00b7 ore comuni ai 7 domini FM2 (punti): ' + sdIntStr(ta.points_72h_overlap_with_all_domains) +
+        ' \u00b7 valid time comuni FM2: ' + (cvt.n != null ? sdIntStr(cvt.n) + (cvt.first ? ' (' + sdEsc(cvt.first) + ' \u2192 ' + sdEsc(cvt.last) + ')' : '') : 'n.d.') + '</p>';
+      var ds = mDoc.diff_stats || {};
+      var dh = ds.hourly || {};
+      var dd = ds.daily || {};
+      function sdAgree(o) {
+        if (!o || o.exact_agreement_pct === undefined) return 'n.d.';
+        return sdNumStr(o.exact_agreement_pct, 2) + '% (' + sdIntStr(o.exact_agreement) + '/' + sdIntStr(o.n) + ')';
+      }
+      function sdDiffLine(o) {
+        if (!o || o.bias_bm_minus_ec === undefined) return 'n.d.';
+        return 'bias ' + sdNumStr(o.bias_bm_minus_ec, 2) + ' \u00b7 MAE ' + sdNumStr(o.mae, 3) + ' \u00b7 RMSE ' + sdNumStr(o.rmse, 3) + ' \u00b7 r ' + sdNumStr(o.corr, 3) + ' (n=' + sdIntStr(o.n) + ')';
+      }
+      h += '<p class="sd-p"><b>Differenze best_match vs ecmwf_ifs</b> (' + (ds.basis ? sdEsc(ds.basis) : 'stessa cella, stessa ora') + '):</p>';
+      h += '<div class="sd-scroll" tabindex="0" role="region" aria-label="Tabella differenze fra modelli"><table class="sd-table" id="sd-model-diff"><caption>Accordo esatto e differenze numeriche dai diff_stats del documento</caption><thead><tr><th scope="col">Campo</th><th scope="col">Passo</th><th scope="col">Accordo esatto / diff</th></tr></thead><tbody>';
+      h += '<tr data-diff="weathercode.hourly"><td>weathercode</td><td>orario</td><td>' + sdAgree(dh.weathercode) + '</td></tr>';
+      h += '<tr data-diff="weathercode.daily"><td>weathercode</td><td>giornaliero</td><td>' + sdAgree(dd.weathercode) + '</td></tr>';
+      h += '<tr data-diff="temperature_2m.hourly"><td>temperature_2m</td><td>orario</td><td>' + sdDiffLine(dh.temperature_2m) + '</td></tr>';
+      h += '<tr data-diff="precipitation.hourly"><td>precipitation</td><td>orario</td><td>' + sdDiffLine(dh.precipitation) + '</td></tr>';
+      h += '<tr data-diff="precipitation_sum.daily"><td>precipitation_sum</td><td>giornaliero</td><td>' + sdDiffLine(dd.precipitation_sum) + '</td></tr>';
+      h += '<tr data-diff="temperature_2m_max.daily"><td>temperature_2m_max</td><td>giornaliero</td><td>' + sdDiffLine(dd.temperature_2m_max) + '</td></tr>';
+      h += '</tbody></table></div>';
+      var hk = Object.keys(dh).filter(function (k) { return k !== 'weathercode' && k !== 'temperature_2m' && k !== 'precipitation'; });
+      if (hk.length) {
+        h += '<details class="sd-details"><summary>Altri campi orari confrontati (' + hk.length + ')</summary><ul class="sd-list">';
+        hk.forEach(function (k) {
+          var o = dh[k] || {};
+          h += '<li><b>' + sdEsc(k) + '</b>: ' + (o.exact_agreement_pct !== undefined ? 'accordo esatto ' + sdNumStr(o.exact_agreement_pct, 2) + '%; ' : '') + (o.bias_bm_minus_ec !== undefined ? sdDiffLine(o) : 'n.d.') + '</li>';
+        });
+        h += '</ul></details>';
+      }
+      var geoC = (mDoc.geometry && mDoc.geometry.common_all_domains) ? mDoc.geometry.common_all_domains : null;
+      if (geoC) h += '<p class="sd-p"><b>Area comune ai 7 domini:</b> ' + sdNumStr(geoC.area_km2, 1) + ' km\u00b2 \u00b7 copertura Italia ' + sdNumStr((geoC.italy_coverage_fraction || 0) * 100, 2) + '% (bbox ' + (Array.isArray(geoC.bbox) ? sdEsc(geoC.bbox.join(', ')) : 'n.d.') + ')</p>';
+      var lim = Array.isArray(mDoc.limitations) ? mDoc.limitations : [];
+      h += '<details class="sd-details"><summary>Limiti del confronto modelli (' + lim.length + ')</summary>' + (lim.length ? '<ul class="sd-list">' + lim.map(function (x) { return '<li>' + sdEsc(x) + '</li>'; }).join('') + '</ul>' : '<p class="sd-nd">n.d.</p>') + '</details>';
+      return h;
+    }
+
+    // ---------- F. TRACKING ----------
+    function sdTrackSummaryHtml(doc, label) {
+      if (!doc || typeof doc !== 'object' || !Array.isArray(doc.tracks)) {
+        return '<p class="sd-nd" data-sd-missing="' + sdEsc(label) + '">n.d. \u2014 ' + sdEsc(label) + ' non disponibile.</p>';
+      }
+      var tr = doc.tracks;
+      var active = 0, dead = 0, other = 0;
+      var qc = {};
+      var pts = 0, coasted = 0;
+      tr.forEach(function (t) {
+        if (!t) return;
+        var st = String(t.status || '');
+        if (st === 'active') active++; else if (st === 'dead') dead++; else other++;
+        var q = t.quality_class || 'n.d.';
+        qc[q] = (qc[q] || 0) + 1;
+        var p = Array.isArray(t.points) ? t.points : [];
+        pts += p.length;
+        p.forEach(function (x) { if (x && (x.observed === false || x.position_source === 'coasted')) coasted++; });
+      });
+      var h = '<div class="sd-card" data-track-doc="' + sdEsc(label) + '">';
+      h += '<p class="sd-stamp">Fonte: <b>' + sdEsc(label) + '</b> \u2014 generato <b>' + sdEsc(doc.generated_at || 'n.d.') + '</b> \u00b7 radar_timestamp ' + sdEsc(doc.radar_timestamp || 'n.d.') + ' \u00b7 status ' + sdEsc(doc.status || 'n.d.') + '</p>';
+      h += '<p class="sd-p"><b>Oggetti:</b> ' + tr.length + ' \u00b7 <b>attivi:</b> ' + active + ' \u00b7 <b>terminati:</b> ' + dead + (other ? ' \u00b7 altro stato: ' + other : '') + '</p>';
+      h += '<div class="sd-chips" aria-label="Classi di qualit\u00e0 del tracking">';
+      ['OTTIMA', 'BUONA', 'INCERTA', 'INSTABILE', 'INTERROTTA'].forEach(function (k) {
+        h += '<span class="sd-chip" data-quality-class="' + sdEsc(k) + '">' + sdEsc(k) + ': <b>' + (qc[k] || 0) + '</b></span>';
+      });
+      if (qc['n.d.']) h += '<span class="sd-chip">quality_class assente: <b>' + qc['n.d.'] + '</b></span>';
+      h += '</div>';
+      h += '<p class="sd-p"><b>Punti traiettoria:</b> ' + pts + ' \u00b7 <b>estrapolati/coasting (observed=false o position_source=coasted):</b> ' + coasted + '</p>';
+      if (doc.data_status && typeof doc.data_status === 'object') {
+        h += '<p class="sd-p"><b>Stato dato:</b> ' + sdEsc(doc.data_status.source_status || 'n.d.') + (doc.data_status.reliability_level ? ' \u00b7 affidabilit\u00e0 ' + sdEsc(doc.data_status.reliability_level) : '') + (doc.fallback && doc.fallback.active ? ' \u00b7 fallback attivo' : '') + '</p>';
+      }
+      h += '</div>';
+      return h;
+    }
+    function sdTrackingHtml(stormDoc, tracksDoc, auditDoc) {
+      var hasStorm = !!(stormDoc && typeof stormDoc === 'object' && Array.isArray(stormDoc.tracks));
+      var hasCells = !!(tracksDoc && typeof tracksDoc === 'object' && Array.isArray(tracksDoc.tracks));
+      var hasAudit = sdIsDoc(auditDoc, 'meteorisk.tracking_audit/1');
+      if (!hasStorm && !hasCells && !hasAudit) {
+        return '<p class="sd-nd" data-sd-missing="tracking">n.d. \u2014 storm_tracks.json, tracks.json e tracking_audit.json non disponibili: nessun dato di tracking mostrato.</p>';
+      }
+      var h = '<p class="sd-p"><b>Oggetti:</b> storm object (strutture convettive) e celle radar; qualit\u00e0 a 5 classi dal campo <code>quality_class</code> dei payload live.</p>';
+      h += sdTrackSummaryHtml(stormDoc, 'data/radar/storm_tracks.json');
+      h += sdTrackSummaryHtml(tracksDoc, 'data/radar/tracks.json');
+      if (hasAudit) {
+        var qp = auditDoc.quality_proposal || {};
+        var cls = Array.isArray(qp.classes) ? qp.classes : [];
+        h += sdSourceStamp('tracking_audit.json', 'schema', auditDoc.schema);
+        if (cls.length) h += '<p class="sd-p"><b>Classi proposte dall\u2019audit:</b> ' + cls.map(sdEsc).join(', ') + '</p>';
+        var lim = Array.isArray(auditDoc.limitations) ? auditDoc.limitations : [];
+        if (lim.length) h += '<details class="sd-details"><summary>Limiti e disclaimer del tracking (' + lim.length + ')</summary><ul class="sd-list">' + lim.map(function (x) { return '<li>' + sdEsc(x) + '</li>'; }).join('') + '</ul></details>';
+      } else {
+        h += '<p class="sd-nd" data-sd-missing="trackingAudit">n.d. \u2014 tracking_audit.json non disponibile: limiti dell\u2019audit non mostrati.</p>';
+      }
+      h += '<p class="sd-p" id="sd-tracking-disclaimer"><b>Disclaimer estrapolazione:</b> i punti con <code>observed=false</code> o <code>position_source=coasted</code> sono stimati (coasting su un buco di osservazione); il cono/traiettoria futura \u00e8 un\u2019estrapolazione cinematica, non un\u2019osservazione. La classificazione di qualit\u00e0 a 5 classi \u00e8 una proposta derivata da campi pubblicati e non \u00e8 validata su etichette (vedi tracking_audit.json).</p>';
+      return h;
+    }
+
+    // ---------- G. SCIENTIFIC ISSUES ----------
+    function sdIssuesHtml(sciDoc, trackingAudit, modelsDoc) {
+      var hasSci = sdIsDoc(sciDoc, 'meteorisk.scientific_validation_status/1');
+      var hasAudit = sdIsDoc(trackingAudit, 'meteorisk.tracking_audit/1');
+      var hasModels = sdIsDoc(modelsDoc, 'meteorisk.model_comparison/1');
+      var h = '';
+      if (hasSci) {
+        var areas = Array.isArray(sciDoc.areas) ? sciDoc.areas : [];
+        var bad = areas.filter(function (a) { return a && a.state !== 'VALIDATO'; });
+        h += sdSourceStamp('scientific_validation_status.json', 'data', sciDoc.date);
+        h += '<p class="sd-p" data-open-areas="' + bad.length + '"><b>Validazioni mancanti / problemi aperti:</b> ' + bad.length + ' aree su ' + areas.length + ' non sono nello stato VALIDATO (stato dichiarato nel documento).</p>';
+        if (bad.length) {
+          h += '<ul class="sd-list" id="sd-issue-areas">';
+          bad.forEach(function (a) {
+            h += '<li data-issue-area="' + sdEsc(a.id || '') + '" data-state="' + sdEsc(a.state || '') + '">' + sdStateBadge(a.state) + ' <b>' + sdEsc(a.name || a.id || 'area') + '</b>' + (a.master_section ? ' (' + sdEsc(a.master_section) + ')' : '') +
+              (a.limits ? '<br><span class="sd-meta">Limiti:</span> ' + sdEsc(a.limits) : '') + '</li>';
+          });
+          h += '</ul>';
+        } else {
+          h += '<p class="sd-p">Nessuna area non VALIDATO nel documento.</p>';
+        }
+      } else {
+        h += '<p class="sd-nd" data-sd-missing="sci">n.d. \u2014 scientific_validation_status.json non disponibile: elenco delle validazioni mancanti non mostrato.</p>';
+      }
+      if (hasAudit) {
+        var gaps = Array.isArray(trackingAudit.gaps) ? trackingAudit.gaps : [];
+        h += sdSourceStamp('tracking_audit.json', 'schema', trackingAudit.schema);
+        if (gaps.length) {
+          h += '<details class="sd-details" open><summary>Problemi aperti dal tracking audit (' + gaps.length + ')</summary><ul class="sd-list" id="sd-issue-gaps">';
+          gaps.forEach(function (g) {
+            h += '<li data-gap="' + sdEsc(g.id || '') + '" data-gravity="' + sdEsc(g.gravita || '') + '"><b>' + sdEsc(g.id || '') + '</b> (' + sdEsc(g.gravita || 'n.d.') + '): ' + sdEsc(g.titolo || '') + (g.evidenza ? ' <span class="sd-meta">\u2014 ' + sdEsc(g.evidenza) + '</span>' : '') + '</li>';
+          });
+          h += '</ul></details>';
+        } else {
+          h += '<p class="sd-p">Nessun gap dichiarato in tracking_audit.json.</p>';
+        }
+      } else {
+        h += '<p class="sd-nd" data-sd-missing="trackingAudit">n.d. \u2014 tracking_audit.json non disponibile: problemi aperti del tracking non mostrati.</p>';
+      }
+      if (hasModels) {
+        var mlim = Array.isArray(modelsDoc.limitations) ? modelsDoc.limitations : [];
+        h += sdSourceStamp('model_comparison.json', 'schema', modelsDoc.schema);
+        if (mlim.length) {
+          h += '<details class="sd-details"><summary>Limiti dichiarati del confronto modelli (' + mlim.length + ')</summary><ul class="sd-list">' + mlim.map(function (x) { return '<li>' + sdEsc(x) + '</li>'; }).join('') + '</ul></details>';
+        } else {
+          h += '<p class="sd-nd">n.d. \u2014 nessun limite dichiarato in model_comparison.json.</p>';
+        }
+      } else {
+        h += '<p class="sd-nd" data-sd-missing="models">n.d. \u2014 model_comparison.json non disponibile: limiti del confronto modelli non mostrati.</p>';
+      }
+      h += '<p class="sd-p" id="sd-tests-status"><b>Esiti dei test automatici:</b> ' + sdNd('nessun documento di esito test pubblicato su Pages in questa sezione; nessun PASS dichiarato se il test non \u00e8 stato eseguito') + '</p>';
+      return h;
+    }
+
+    function sdAllHtml(d) {
+      d = d || {};
+      return {
+        a: sdSourcesHtml(d.sources, d.reliability),
+        b: sdIndicesHtml(d.sci),
+        c: sdNowcastHtml(d.nowcastLive, d.nowcastPerf),
+        d: sdSoiMeshHtml(d.sci, d.soiMesh),
+        e: sdModelsHtml(d.models),
+        f: sdTrackingHtml(d.stormTracks, d.cellTracks, d.trackingAudit),
+        g: sdIssuesHtml(d.sci, d.trackingAudit, d.models)
+      };
+    }
+    //#pure# END scientDiag
+
+    function scientDiagFetchJson(url) {
+      if (typeof fetch !== 'function') return Promise.resolve(null);
+      try {
+        return fetch(url, { cache: 'no-store' }).then(function (r) {
+          if (!r || !r.ok) return null;
+          return r.json().catch(function () { return null; });
+        }).catch(function () { return null; });
+      } catch (e) { return Promise.resolve(null); }
+    }
+    function scientDiagLoadAll() {
+      var keys = Object.keys(SCIENTDIAG_URLS);
+      var jobs = keys.map(function (k) { return scientDiagFetchJson(SCIENTDIAG_URLS[k]); });
+      return Promise.all(jobs).then(function (arr) {
+        var out = {};
+        for (var i = 0; i < keys.length; i++) out[keys[i]] = arr[i] || null;
+        return out;
+      });
+    }
+    function scientDiagRender() {
+      if (typeof document === 'undefined') return;
+      var st = SCIENTDIAG_STATE;
+      var msg = document.getElementById('scientdiag-msg');
+      var stampEl = document.getElementById('sd-loaded-at');
+      if (!st.data) {
+        if (msg) { msg.hidden = false; msg.textContent = st.error ? ('Documenti non caricati: ' + st.error) : 'Caricamento dei documenti di stato\u2026'; }
+      } else if (msg) { msg.hidden = true; msg.textContent = ''; }
+      var map = sdAllHtml(st.data || {});
+      ['a', 'b', 'c', 'd', 'e', 'f', 'g'].forEach(function (k) {
+        var el = document.getElementById('sd-body-' + k);
+        if (el) el.innerHTML = map[k];
+      });
+      if (stampEl) stampEl.textContent = st.loadedAt ? ('aggiornata ' + new Date(st.loadedAt).toISOString().replace(/\.\d+Z$/, 'Z')) : 'non caricata';
+    }
+    function scientDiagEnsureLoaded(force) {
+      var st = SCIENTDIAG_STATE;
+      if (st.promise && !force) return st.promise;
+      if (st.data && !force) { scientDiagRender(); return Promise.resolve(st.data); }
+      st.error = '';
+      if (typeof fetch !== 'function') { st.error = 'fetch non disponibile'; scientDiagRender(); return Promise.resolve(null); }
+      scientDiagRender();
+      st.promise = scientDiagLoadAll().then(function (out) {
+        st.data = out; st.loadedAt = Date.now(); st.error = '';
+      }).catch(function (err) {
+        st.data = null; st.error = (err && err.message) ? err.message : 'errore di rete';
+      }).then(function () {
+        st.promise = null;
+        scientDiagRender();
+        return st.data;
+      });
+      return st.promise;
+    }
+    function scientDiagReload() {
+      SCIENTDIAG_STATE.data = null;
+      SCIENTDIAG_STATE.promise = null;
+      return scientDiagEnsureLoaded(true);
+    }
+    function toggleScientDiag() {
+      var panel = document.getElementById('scientdiag-panel');
+      if (!panel) return;
+      if (panel.classList.contains('active')) { panel.classList.remove('active'); return; }
+      panel.classList.add('active');
+      if (typeof scientDiagEnsureLoaded === 'function') scientDiagEnsureLoaded(false);
+    }
+    function openScientDiag() {
+      var sel = document.getElementById('product-select');
+      if (sel) sel.value = 'scientdiag';
+      if (typeof selectProduct === 'function') selectProduct('scientdiag');
+      var panel = document.getElementById('scientdiag-panel');
+      if (panel && panel.scrollIntoView) { try { panel.scrollIntoView({ block: 'start' }); } catch (e) {} }
+    }
+    function syncScientDiagPanelVisibility() {
+      if (typeof document === 'undefined') return;
+      var panel = document.getElementById('scientdiag-panel');
+      if (!panel || !panel.classList) return;
+      var active = (typeof activeProductId !== 'undefined' && activeProductId === 'scientdiag');
+      if (!active && panel.classList.contains('active')) panel.classList.remove('active');
+    }
+    if (typeof window !== 'undefined') {
+      window.MRIScientDiag = {
+        urls: SCIENTDIAG_URLS, state: SCIENTDIAG_STATE, stateOrder: SD_STATE_ORDER,
+        all: sdAllHtml,
+        build: { sources: sdSourcesHtml, indices: sdIndicesHtml, nowcast: sdNowcastHtml, soimesh: sdSoiMeshHtml, models: sdModelsHtml, tracking: sdTrackingHtml, issues: sdIssuesHtml },
+        ensureLoaded: scientDiagEnsureLoaded, reload: scientDiagReload, render: scientDiagRender, open: openScientDiag
+      };
+    }
+
     function buildForecastLegend() {
         var wGrid = document.getElementById('fl-weather-grid');
         var windGrid = document.getElementById('fl-wind-grid');
@@ -56945,6 +57756,11 @@ initMap();
             var wantDev = /(?:^|[?&])dev=1(?:&|$)/.test(window.location.search || '');
             if (wantDev && typeof toggleSviluppo === 'function') toggleSviluppo(true);
             syncAppModeSelect();
+            // 1.3.2.35 - link diretto alla Diagnostica scientifica: ?scientdiag=1 o #diagnostica / #scientdiag
+            var qsSci = window.location.search || '';
+            var hsSci = window.location.hash || '';
+            var wantSci = /(?:^|[?&])(?:scientdiag|diagnostica)=1(?:&|$)/.test(qsSci) || hsSci === '#diagnostica' || hsSci === '#scientdiag';
+            if (wantSci && typeof openScientDiag === 'function') { try { openScientDiag(); } catch (eSci) {} }
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootAppMode);
         else bootAppMode();
@@ -59283,6 +60099,7 @@ window.MRI_STATION_FIELD_DEM = {"schema":"meteorisk.stationfield.dem/1","id":"or
   <div class="ms-group">Informazioni</div>
   <button type="button" class="ms-item" data-sheet-product="sources" onclick="mobSheetPick('sources')"><span>Fonti e metodologie</span><span class="ms-sub">affidabilit&agrave; del dato, limiti</span></button>
   <button type="button" class="ms-item" data-sheet-product="teleconn" onclick="mobSheetPick('teleconn')"><span>Teleconnessioni e indici</span><span class="ms-sub">AO, NAO, QBO</span></button>
+  <button type="button" class="ms-item" data-sheet-product="scientdiag" onclick="mobSheetPick('scientdiag')"><span>Diagnostica scientifica</span><span class="ms-sub">stato reale, limiti, audit</span></button>
   <button type="button" class="ms-item" data-sheet-product="indici" data-dev="1" onclick="mobSheetPick('indici')"><span>Indici sperimentali</span><span class="ms-sub">solo Sviluppo</span></button>
   <button type="button" class="ms-item" id="mob-sheet-help" onclick="mobSheetHelp()"><span>Guida</span><span class="ms-sub">come leggere la mappa</span></button>
   <button type="button" class="ms-item" id="mob-sheet-intro" onclick="mobSheetIntro()"><span>Cos'&egrave; MeteoRisk?</span><span class="ms-sub">banner introduttivo</span></button>
