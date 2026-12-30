@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MeteoRisk Italia – Light v1.3.2.38 - Educational / Public Edition</title>
+    <title>MeteoRisk Italia – Light v1.3.2.39 - Educational / Public Edition</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -3057,7 +3057,7 @@ body[data-product="sources"] #hourly-strip-block, body[data-product="indici"] #h
 
 <div class="app-header">
     <div class="app-title">
-        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.38</span></h1>
+        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.39</span></h1>
         <p>Mappa geografica reale — Previsioni &amp; Modelli Comparati · Uso educativo e sperimentale · Non sostituisce bollettini o allerte ufficiali</p>
         <button type="button" id="intro-reopen" class="intro-reopen" aria-controls="intro-banner" aria-expanded="false" aria-label="Riapri il banner introduttivo: cos'è MeteoRisk?" onclick="mriIntroBannerShow()" title="Riapri il banner introduttivo su MeteoRisk Light v2 (cos'è e cosa si vede)">Info · Cos'è MeteoRisk?</button>
     </div>
@@ -6241,9 +6241,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.38';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_VERSION = '1.3.2.39';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
     const APP_RELEASE_DATE = '2026-12-30';
     const APP_CHANGELOG = [
+{ version: '1.3.2.39', date: '2026-12-30', changes: [
+"CLIENT (1.3.2.39, BUILD 302): PIOGGE PREVISTE - NCEP GFS 0.013 CON QUOTA NEVE GUIDATA DAI FLAG DEL MANIFEST; P2 FASE 1 CLIENT - ASSET COLONNARE meteorisk-points-client.json CON FALLBACK AL CANONICO. (1) GFS 0.013: il client non decide piu' dal nome dominio, ma legge dal manifest latest.json (composite/daily) e da sectors.json i flag snow_level_available, snow_level_null_reason, snow_level_source, snow_level_resolution_deg, snow_level_regridded, snow_level_partial, snow_level_missing_valid_times, snow_level_missing_days, snow_level_days_without_data. Con snow_level_available true: etichetta nel selettore 'NCEP GFS 0.013 (quota neve da GFS 0.25)', legenda con isolinee quota, toggle Orario attivo (__precip_snowlevel), settori con sl_*; nota sorgente 'da GFS 0.25 (0.25 gradi, riproiettata)'. Con snow_level_available false: quota n.d. con motivo (gfs025_frame_missing). Giorni e righe senza quota: n.d. + motivo; snow_level_partial dichiarato in legenda, chip giorni e tabella settori (celle sl_undefined dichiarate). Manifest legacy senza flag: fallback alla capacita' statica del modello (comportamento invariato). (2) P2 Fase 1 client: loadStaticDataset prova prima data/latest/meteorisk-points-client.json (schema mri-points-client/1); se 404, schema errato o errore ricade su meteorisk-points.json (fallback dichiarato in console.warn, datasetState.clientAsset/clientFallbackReason/clientStats e barra di stato) e poi sul compatto. normalizeClientPayload ricostruisce i punti riusando gli array colonna senza materializzare [null x 72]; i campi omessi restano assenti (equivalenti a null). ecmwfHourlyCoverage usa coverage.ecmwf_ifs (fast-path; stessi numeri 19/52, 33 vuoti, 63,7% celle nulle); il file canonico resta intatto. Test: nuovo test_13239_points_client.mjs (normalizzazione vs canonico reale, parita' valori, coverage, fallback 404/schema/errore, parita' applyStaticDataset), nuovo test_13239_release.mjs, test_13234_multimodel esteso (flag GFS013 available true/false, parziale, giorno senza quota, manifest 404 + sectors). File: mri-light-1.3.2.39.html (rimosso mri-light-1.3.2.38.html), VERSION BUILD=302, sw.js CACHE_NAME=mri-1.3.2.39."
+] },
 { version: '1.3.2.38', date: '2026-12-30', changes: [
 "CLIENT (1.3.2.38, BUILD 301): NOWCAST FINO A +60 MINUTI E NCEP GFS 0.013 NELLE PIOGGE PREVISTE. (1) NOWCAST: il prodotto si ferma a +60 minuti (orizzonte di prodotto: oltre +60 il nowcast non e' utilizzabile). Motore: 12 lead da 5 a 60 minuti (prima 18 lead 5..90), 12 WebP deterministica (prima 18), ensemble 12 lead x 5 soglie = 60 WebP probabilita' (prima 90), nuvole per lead 12 (prima 18), payload truncation.max_lead_min 60. Client: nowcastLeadList scarta i lead oltre +60 (anche con payload vecchio); timeline, player, striscia, legenda, verifica e diagnostica mostrano solo 5..60 minuti; rimossi i blocchi +90. (2) PIOGGE PREVISTE: aggiunto NCEP GFS 0.013 al selettore modello (solo accumulo pioggia/neve, senza quota neve: quota n.d. dichiarata, mai 0; nessun isolinea quota). GFS 0.025 resta escluso (nessun campo precipitazione). Test aggiornati. File: mri-light-1.3.2.38.html (rimosso mri-light-1.3.2.37.html), VERSION BUILD=301, sw.js CACHE_NAME=mri-1.3.2.38."
 ] },
@@ -30533,15 +30536,210 @@ function snowModelSource(id) {
     var d = snowModelDef(id);
     return (d ? d.source : 'ECMWF IFS 0.025') + ' via Open-Meteo (CC BY 4.0)';
 }
+// 1.3.2.39 - QUOTA NEVE GUIDATA DAI FLAG DI MANIFEST/SECTORS (non dal nome
+// dominio). Il renderer pubblica in latest.json (composite/daily) e in
+// sectors.json: snow_level_available, snow_level_null_reason,
+// snow_level_source (es. ncep_gfs025), snow_level_resolution_deg,
+// snow_level_regridded, snow_level_partial, snow_level_missing_valid_times,
+// snow_level_missing_days, snow_level_days_without_data.
+// snow_level_available e' la fonte di verita': true -> quota (isolinee,
+// etichetta, settori con sl_*), false -> n.d. + motivo, assente (manifest
+// legacy senza il campo) -> fallback alla capacita' statica del modello.
+var snowFlagsCache = Object.create(null);   // regione|dominio|run|variabile -> {status, flags, error}
+var snowFlagsLatest = Object.create(null);  // dominio -> {runId, variable, flags}
+function fmSnowFlagsNormalize(o) {
+    if (!o || typeof o !== 'object' || typeof o.snow_level_available === 'undefined') return null;
+    var av = o.snow_level_available;
+    var res = (o.snow_level_resolution_deg !== undefined) ? o.snow_level_resolution_deg : null;
+    return {
+        available: (av === true) ? true : ((av === false) ? false : null),
+        nullReason: o.snow_level_null_reason || null,
+        source: o.snow_level_source || null,
+        resolutionDeg: res,
+        regridded: o.snow_level_regridded === true,
+        partial: o.snow_level_partial === true,
+        missingValidTimes: Array.isArray(o.snow_level_missing_valid_times) ? o.snow_level_missing_valid_times.slice() : [],
+        missingDays: Array.isArray(o.snow_level_missing_days) ? o.snow_level_missing_days.slice() : [],
+        daysWithoutData: Array.isArray(o.snow_level_days_without_data) ? o.snow_level_days_without_data.slice() : []
+    };
+}
+function fmSnowFlagsFromManifest(j, variable) {
+    if (!j || typeof j !== 'object') return null;
+    var comp = (j.composite && typeof j.composite === 'object') ? j.composite : null;
+    var daily = (j.daily && typeof j.daily === 'object') ? j.daily : null;
+    var src = null;
+    if (variable === FM_SYNTH_PRECIP_SNOW_DAILY) src = (daily && typeof daily.snow_level_available !== 'undefined') ? daily : comp;
+    else src = (comp && typeof comp.snow_level_available !== 'undefined') ? comp : daily;
+    return fmSnowFlagsNormalize(src);
+}
+function fmSnowFlagsFromSectors(j) {
+    return fmSnowFlagsNormalize(j);
+}
+function fmSnowFlagsRegister(domain, runId, variable, flags) {
+    if (!domain || !flags) return;
+    var prev = snowFlagsLatest[domain];
+    if (prev && prev.runId === runId && prev.variable === FM_SYNTH_PRECIP_SNOW_DAILY &&
+        variable === FM_SYNTH_PRECIP_SNOW && prev.flags && prev.flags.available !== null) return;
+    snowFlagsLatest[domain] = { runId: runId || null, variable: variable || null, flags: flags };
+}
+function fmSnowCurrentRunId() {
+    try {
+        var frames = (typeof fmTimelineFramesActive === 'function') ? fmTimelineFramesActive() : [];
+        if (frames.length) {
+            var e = frames[Math.max(0, Math.min(fmIdx, frames.length - 1))] || frames[0];
+            if (e && e.run_id) return e.run_id;
+        }
+        var run = (typeof fmSelectedRun === 'function') ? fmSelectedRun() : null;
+        if (run && run.id) return run.id;
+    } catch (e) {}
+    return (typeof fmSelectedRunId !== 'undefined' && fmSelectedRunId) || null;
+}
+function fmSnowFlagsForModel(domain) {
+    var dom = domain || snowModelCurrent();
+    var rec = snowFlagsLatest[dom];
+    if (!rec || !rec.flags) return null;
+    var rid = fmSnowCurrentRunId();
+    if (rid && rec.runId && rec.runId !== rid) return null;
+    return rec.flags;
+}
+function fmSnowVarManifestRel(v) {
+    if (!v || typeof v !== 'object') return null;
+    var th = null;
+    try { th = (v.themes && typeof fmWebpTheme === 'function') ? v.themes[fmWebpTheme()] : null; } catch (e) {}
+    if (!th && v.themes) th = v.themes.light || null;
+    return (th && typeof th.manifest === 'string' && th.manifest) ? th.manifest : null;
+}
+function fmSnowManifestUrl(variable, region, runId, domain) {
+    if (!runId || !region || typeof fmWebpIndex === 'undefined' || !fmWebpIndex || !fmWebpIndex.domains) return null;
+    var d = fmWebpIndex.domains[domain || snowModelCurrent()];
+    if (!d) return null;
+    var rel = null, v = null, i;
+    if (Array.isArray(d.runs)) {
+        for (i = 0; i < d.runs.length; i++) {
+            if (d.runs[i] && d.runs[i].id === runId) {
+                v = d.runs[i].variables && d.runs[i].variables[variable];
+                if (v) { rel = fmSnowVarManifestRel(v); if (rel) break; }
+            }
+        }
+    }
+    if (!rel) {
+        v = d.variables && d.variables[variable];
+        if (v) rel = fmSnowVarManifestRel(v);
+    }
+    if (!rel) return null;
+    return FM_RENDERED_BASE + encodeURIComponent(region) + '/' + String(rel).replace(/^\/+/, '');
+}
+function fmSnowRefreshAfterFlags(domain) {
+    try {
+        if (domain && domain !== snowModelCurrent()) return;
+        snowUpdateModelOptionLabels();
+        if (typeof snowSyncUI === 'function') snowSyncUI();
+        if (typeof fmUpdateLegend === 'function') fmUpdateLegend();
+    } catch (e) {}
+}
+function fmSnowFlagsEnsure(variable) {
+    if (!(typeof snowMapActive !== 'undefined' && snowMapActive)) return;
+    var v = variable || fmVariable;
+    if (v !== FM_SYNTH_PRECIP_SNOW && v !== FM_SYNTH_PRECIP_SNOW_DAILY) return;
+    var domain = snowModelCurrent();
+    var region = (typeof fmWebpIndexRegion !== 'undefined' && fmWebpIndexRegion) || ((typeof fmRenderRegionId === 'function') ? fmRenderRegionId() : null);
+    var runId = fmSnowCurrentRunId();
+    if (!region || !runId) return;
+    var key = region + '|' + domain + '|' + runId + '|' + v;
+    if (snowFlagsCache[key]) return;
+    var url = fmSnowManifestUrl(v, region, runId, domain);
+    if (!url) { snowFlagsCache[key] = { status: 'empty', flags: null, error: null }; return; }
+    snowFlagsCache[key] = { status: 'loading', flags: null, error: null };
+    try {
+        fetch(url, { cache: 'no-store' }).then(function (r) {
+            if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : '?'));
+            return r.json();
+        }).then(function (j) {
+            var flags = fmSnowFlagsFromManifest(j, v);
+            if (!flags) { snowFlagsCache[key] = { status: 'empty', flags: null, error: 'senza flag quota' }; return; }
+            snowFlagsCache[key] = { status: 'ok', flags: flags, error: null };
+            fmSnowFlagsRegister(domain, runId, v, flags);
+            fmSnowRefreshAfterFlags(domain);
+        })['catch'](function (e) {
+            snowFlagsCache[key] = { status: 'error', flags: null, error: (e && e.message) ? e.message : 'errore' };
+        });
+    } catch (e) {
+        snowFlagsCache[key] = { status: 'error', flags: null, error: 'fetch' };
+    }
+}
+function fmSnowSourceText(flags) {
+    if (!flags || flags.source !== 'ncep_gfs025') return '';
+    var res = (flags.resolutionDeg !== null && flags.resolutionDeg !== undefined) ? (' (' + flags.resolutionDeg + '\u00b0, riproiettata)') : '';
+    return 'da GFS 0.25' + res;
+}
+function fmSnowNoLevelReasonText(flags) {
+    return (flags && flags.nullReason) ? String(flags.nullReason) : '';
+}
+function fmSnowPartialText(flags) {
+    if (!flags || !flags.partial) return '';
+    var bits = [];
+    var vt = flags.missingValidTimes ? flags.missingValidTimes.length : 0;
+    var dd = flags.daysWithoutData || [];
+    if (vt) bits.push(vt + ' passi senza GFS 0.25');
+    if (dd.length) bits.push('giorni senza quota: ' + dd.join(', '));
+    var txt = 'Quota neve parziale';
+    if (bits.length) txt += ': ' + bits.join('; ');
+    txt += ' (gfs025_frame_missing)';
+    return txt;
+}
 function snowModelHasSnowLevel(id) {
-    var d = snowModelDef(id);
+    var dom = (typeof id === 'string' && id) ? id : snowModelCurrent();
+    var f = fmSnowFlagsForModel(dom);
+    if (f && f.available === true) return true;
+    if (f && f.available === false) return false;
+    var d = snowModelDef(dom);
     return !(d && d.snowlevel === false);
 }
 function fmSnowNote(id) {
-    if (!snowModelHasSnowLevel(id)) {
-        return 'Quota neve non disponibile: ' + snowModelShort(id) + ' solo accumulo pioggia/neve (nessun campo di quota neve)';
+    var dom = (typeof id === 'string' && id) ? id : snowModelCurrent();
+    var flags = fmSnowFlagsForModel(dom);
+    if (!snowModelHasSnowLevel(dom)) {
+        var reason = fmSnowNoLevelReasonText(flags);
+        if (reason) {
+            return 'Quota neve non disponibile (' + reason + '): ' + snowModelShort(dom) + ' solo accumulo pioggia/neve (nessun campo di quota neve)';
+        }
+        return 'Quota neve non disponibile: ' + snowModelShort(dom) + ' solo accumulo pioggia/neve (nessun campo di quota neve)';
     }
-    return 'Quota neve stimata da ' + snowModelShort(id) + ' FL\u2212500 (\u00b1300 m) \u00b7 stima';
+    var note = 'Quota neve stimata da ' + snowModelShort(dom) + ' FL\u2212500 (\u00b1300 m)';
+    var srcTxt = fmSnowSourceText(flags);
+    if (srcTxt) note += ' \u00b7 ' + srcTxt;
+    return note + ' \u00b7 stima';
+}
+function snowUpdateModelOptionLabels() {
+    var sel = (typeof document !== 'undefined' && document) ? document.getElementById('fm-snow-model-select') : null;
+    if (!sel || !sel.options) return;
+    var hasG = snowModelHasSnowLevel('ncep_gfs013');
+    var flagsG = fmSnowFlagsForModel('ncep_gfs013');
+    var reasonG = fmSnowNoLevelReasonText(flagsG);
+    var srcG = fmSnowSourceText(flagsG);
+    for (var i = 0; i < sel.options.length; i++) {
+        var o = sel.options[i];
+        if (!o || o.value !== 'ncep_gfs013') continue;
+        if (hasG) {
+            o.textContent = 'NCEP GFS 0.013 ' + (srcG ? '(quota neve da GFS 0.25)' : '(con quota neve)');
+            o.title = 'Quota neve ' + (srcG || 'disponibile') + ((flagsG && flagsG.partial) ? ' (parziale)' : '') + '. GFS 0.025 escluso: il modello non fornisce campi precipitazione';
+        } else {
+            o.textContent = 'NCEP GFS 0.013 (solo accumulo, senza quota neve)';
+            o.title = 'Solo accumulo pioggia/neve: quota neve n.d.' + (reasonG ? ' (' + reasonG + ')' : ' (campi quota non forniti dal modello)') + '. GFS 0.025 escluso: il modello non fornisce campi precipitazione';
+        }
+    }
+    if (sel.title) {
+        var gPart = hasG
+            ? ('NCEP GFS 0.013: quota neve ' + (srcG || 'disponibile') + ((flagsG && flagsG.partial) ? ' (parziale)' : '') + '.')
+            : ('NCEP GFS 0.013: solo accumulo pioggia/neve, senza quota neve' + (reasonG ? ' (' + reasonG + ')' : '') + '.');
+        sel.title = 'Scegli il modello per Piogge previste: composito giornaliero, serie oraria e (dove disponibile) quota neve per settore seguono il modello scelto. ' + gPart + ' GFS 0.025 escluso: il modello non fornisce campi precipitazione';
+    }
+}
+function fmSnowRegisterSectors(j, domain, runId) {
+    var f = fmSnowFlagsFromSectors(j);
+    if (!f) return false;
+    fmSnowFlagsRegister(domain, runId, FM_SYNTH_PRECIP_SNOW_DAILY, f);
+    return true;
 }
 function fmRasterVarFor(v) {
     v = v || fmVariable;
@@ -33229,16 +33427,26 @@ function fmPrecipSnowLegend(el) {
         return '<div class="fm-legend-bar">' + bands.join('') + '</div>'
             + '<div class="fm-legend-labels"><span>' + fmFmtNum(bp[0]) + '</span><span>' + unit + '</span><span>' + fmFmtNum(bp[bp.length - 1]) + '</span></div>';
     };
+    var hasSL = (typeof snowModelHasSnowLevel === 'function' ? snowModelHasSnowLevel() : true);
+    var flags = (typeof fmSnowFlagsForModel === 'function') ? fmSnowFlagsForModel() : null;
+    var reason = (typeof fmSnowNoLevelReasonText === 'function') ? fmSnowNoLevelReasonText(flags) : '';
+    var noLevelTxt = reason
+        ? ('Quota neve: n.d. (' + fmSnowEsc(reason) + ') \u2014 ' + fmSnowEsc(snowModelTitle()) + ': solo accumulo pioggia/neve')
+        : ('Quota neve: n.d. \u2014 ' + snowModelTitle() + ' non fornisce campi di quota neve (solo accumulo pioggia/neve)');
+    var partialHtml = (hasSL && flags && flags.partial)
+        ? '<div class="fm-legend-note" data-snow-level-partial="1">' + fmSnowEsc(fmSnowPartialText(flags)) + '</div>'
+        : '';
     if (fmVariable === FM_SYNTH_PRECIP_SNOW_DAILY) {
         el.innerHTML = '<div class="fm-legend-cat">Pioggia accumulata 24 h</div>'
             + barHtml(FM_PRECIP24H_BREAKPOINTS, FM_PRECIP24H_COLORS, 'mm / 24 h')
             + '<div class="fm-legend-overlay">Neve accumulata 24 h (acqua equivalente) \u00b7 mm \u00b7 viola/lavanda (mm SWE \u2248 cm neve)</div>'
             + barHtml(FM_SNOWSOLID_BREAKPOINTS, FM_SNOWSOLID_COLORS, 'mm')
             + '<div class="fm-legend-overlay">Neve colorata dove snow_fraction \u2265 0,5 (SWE &gt; 0)</div>'
-            + ((typeof snowModelHasSnowLevel === 'function' ? snowModelHasSnowLevel() : true)
+            + (hasSL
                 ? '<div class="fm-legend-overlay">Isolinee bianche: quota neve minima del giorno (m) = zero termico \u2212 500 m \u00b7 ogni 100 m (maggiori ogni 500 m)</div>'
-                : '<div class="fm-legend-overlay">Quota neve: n.d. \u2014 ' + snowModelTitle() + ' non fornisce campi di quota neve (solo accumulo pioggia/neve)</div>')
+                : '<div class="fm-legend-overlay">' + noLevelTxt + '</div>')
             + '<div class="fm-legend-note" title="' + fmSnowNote() + '">' + fmSnowNote() + '</div>'
+            + partialHtml
             + '<div class="fm-legend-note">Fonte: ' + snowModelSource() + '</div>'
             + ((snowModelDef() && snowModelDef().partial) ? '<div class="fm-legend-note">' + snowModelTitle() + ': solo a nord di 43,18\u00b0N (copertura parziale; Sud, Sicilia e Sardegna fuori dominio)</div>' : '');
         return;
@@ -33251,10 +33459,11 @@ function fmPrecipSnowLegend(el) {
         + '<div class="fm-legend-overlay">Neve (acqua equivalente) \u00b7 mm \u00b7 viola/lavanda</div>'
         + barHtml(FM_SNOWSOLID_BREAKPOINTS, FM_SNOWSOLID_COLORS, 'mm')
         + '<div class="fm-legend-overlay">Neve colorata dove snow_fraction \u2265 0,5 (SWE &gt; 0)</div>'
-        + ((typeof snowModelHasSnowLevel === 'function' ? snowModelHasSnowLevel() : true)
+        + (hasSL
             ? '<div class="fm-legend-overlay">Isolinee bianche: quota neve (m) = zero termico \u2212 500 m \u00b7 ogni 100 m (maggiori ogni 500 m)</div>'
-            : '<div class="fm-legend-overlay">Quota neve: n.d. \u2014 ' + snowModelTitle() + ' non fornisce campi di quota neve (solo accumulo pioggia/neve)</div>')
+            : '<div class="fm-legend-overlay">' + noLevelTxt + '</div>')
         + '<div class="fm-legend-note" title="' + fmSnowNote() + '">' + fmSnowNote() + '</div>'
+        + partialHtml
         + '<div class="fm-legend-note">Fonte: ' + snowModelSource() + '</div>'
         + ((snowModelDef() && snowModelDef().partial) ? '<div class="fm-legend-note">' + snowModelTitle() + ': solo a nord di 43,18\u00b0N (copertura parziale; Sud, Sicilia e Sardegna fuori dominio)</div>' : '');
 }
@@ -33266,6 +33475,7 @@ function fmUpdateLegend() {
     // Orario = passo del modello precipitation + isolinee 100 m).
     if (typeof FM_SYNTH_PRECIP_SNOW !== 'undefined' &&
         (fmVariable === FM_SYNTH_PRECIP_SNOW || fmVariable === FM_SYNTH_PRECIP_SNOW_DAILY)) {
+        if (typeof fmSnowFlagsEnsure === 'function') fmSnowFlagsEnsure(fmVariable);
         fmPrecipSnowLegend(el);
         return;
     }
@@ -34881,25 +35091,30 @@ function fmSnowSectorAlert(row) {
     }
     return null;
 }
-function fmSnowSectorRowHtml(row) {
+function fmSnowRowNoLevelSuffix(row, dayInfo) {
+    if (!row || row.snow_level_available !== false) return '';
+    var why = row.snow_level_null_reason || (dayInfo && dayInfo.snow_level_null_reason) || '';
+    return ' \u00b7 quota n.d.' + (why ? (' (' + fmSnowEsc(why) + ')') : '');
+}
+function fmSnowSectorRowHtml(row, dayInfo) {
     var sec = fmSnowEsc(row && row.sector);
     var dateAttr = fmSnowEsc(row && row.date);
     // 1.3.2.34 - righe FUORI DOMINIO (D2: Sud, Sicilia, Sardegna) o senza dato:
     // mai "nessuna neve" (le statistiche sono null), si dichiara il motivo
     // (null_reason) e la copertura.
     if (row && row.outside_domain) {
-        var reason = row.null_reason || 'outside_domain';
+        var reasonOut = row.null_reason || 'outside_domain';
         var totOut = fmSnowNum(row.cells_total);
         var outCells = fmSnowNum(row.cells_outside_domain);
         if (outCells === null && totOut !== null) outCells = totOut;
-        var outsideLabel = (reason === 'no_data') ? 'senza dato nel modello' : 'fuori dominio del modello';
+        var outsideLabel = (reasonOut === 'no_data') ? 'senza dato nel modello' : 'fuori dominio del modello';
         var metaOut = [outsideLabel];
         if (totOut !== null) metaOut.push((outCells === null ? '?' : fmSnowFmtNum(outCells, 0)) + '/' + fmSnowFmtNum(totOut, 0) + ' celle fuori dominio');
         var cfOut = fmSnowCoveragePct(row);
         metaOut.push('copertura ' + (cfOut === null ? '?' : fmSnowFmtNum(cfOut * 100, 1) + '%'));
         if (row.coverage_fraction !== undefined && row.coverage_fraction !== null) metaOut.push('coverage_fraction ' + fmSnowFmtNum(row.coverage_fraction, 4));
         return '<div class="fm-snow-sec outside-domain" data-sector="' + sec + '" data-date="' + dateAttr +
-            '" data-outside-domain="1" data-null-reason="' + fmSnowEsc(reason) + '" title="null_reason: ' + fmSnowEsc(reason) + '">' +
+            '" data-outside-domain="1" data-null-reason="' + fmSnowEsc(reasonOut) + '" title="null_reason: ' + fmSnowEsc(reasonOut) + '">' +
             '<div class="fm-snow-sec-head"><span class="fm-snow-sec-name">' + sec + '</span>' +
             '<span class="fm-snow-sec-meta">' + metaOut.join(' \u00b7 ') + '</span></div></div>';
     }
@@ -34917,6 +35132,7 @@ function fmSnowSectorRowHtml(row) {
             (row && row.partial_domain === true ? ' data-partial-domain="1"' : '') + '>' +
             '<div class="fm-snow-sec-head"><span class="fm-snow-sec-name">' + sec + '</span>' +
             '<span class="fm-snow-sec-meta">n.d. \u00b7 dato neve assente nel modello' +
+            fmSnowRowNoLevelSuffix(row, dayInfo) +
             (covTxt ? ' \u00b7 ' + covTxt : '') + '</span></div></div>';
     }
     if (!(snowCells > 0)) {
@@ -34924,6 +35140,7 @@ function fmSnowSectorRowHtml(row) {
             (row && row.partial_domain === true ? ' data-partial-domain="1"' : '') + '>' +
             '<div class="fm-snow-sec-head"><span class="fm-snow-sec-name">' + sec + '</span>' +
             '<span class="fm-snow-sec-meta">n.d. \u00b7 nessuna neve nel modello (' + fmSnowFmtNum(snowCells, 0) + '/' + cellsTxt + ' celle con neve)' +
+            fmSnowRowNoLevelSuffix(row, dayInfo) +
             (covTxt ? ' \u00b7 ' + covTxt : '') + '</span></div></div>';
     }
     var alt = fmSnowNum(row.snow_min_altitude_m);
@@ -34936,10 +35153,22 @@ function fmSnowSectorRowHtml(row) {
     if (covTxt) meta.push(covTxt);
     if (maxSnow !== null) meta.push('max ' + fmSnowFmtNum(maxSnow, 1) + ' mm SWE (\u2248 ' + fmSnowFmtNum(maxSnow, 0) + ' cm neve)');
     if (rate !== null) meta.push('max ' + fmSnowFmtNum(rate, 1) + ' mm/h');
+    var flags = (typeof fmSnowFlagsForModel === 'function') ? fmSnowFlagsForModel(snowModelCurrent()) : null;
+    var rowAvail = (row && typeof row.snow_level_available === 'boolean') ? row.snow_level_available :
+        ((dayInfo && typeof dayInfo.snow_level_available === 'boolean') ? dayInfo.snow_level_available : null);
+    var hasSL, noReason = '';
+    if (rowAvail !== null) {
+        hasSL = rowAvail;
+        noReason = (row && row.snow_level_null_reason) || (dayInfo && dayInfo.snow_level_null_reason) ||
+            ((typeof fmSnowNoLevelReasonText === 'function') ? fmSnowNoLevelReasonText(flags) : '');
+    } else {
+        hasSL = (typeof snowModelHasSnowLevel === 'function') ? snowModelHasSnowLevel() : true;
+        if (!hasSL) noReason = (typeof fmSnowNoLevelReasonText === 'function') ? fmSnowNoLevelReasonText(flags) : '';
+    }
     var detail = [];
-    var hasSL = (typeof snowModelHasSnowLevel === 'function') ? snowModelHasSnowLevel() : true;
     if (!hasSL) {
-        detail.push('quota neve: n.d. (non fornita dal modello)');
+        detail.push('quota neve: n.d.' + (noReason ? (' (' + fmSnowEsc(noReason) + ')') : ' (non fornita dal modello)'));
+        if (rowAvail === false && alt !== null) detail.push('neve nel modello fino a <b>' + fmSnowFmtNum(alt, 0) + ' m</b>');
     } else {
         if (alt !== null) detail.push('neve nel modello fino a <b>' + fmSnowFmtNum(alt, 0) + ' m</b>');
         else detail.push('quota neve pi\u00f9 bassa n.d.');
@@ -34948,6 +35177,9 @@ function fmSnowSectorRowHtml(row) {
             if (delta !== null) slTxt += ' (\u0394 ' + (delta > 0 ? '+' : '') + fmSnowFmtNum(delta, 0) + ' m)';
             detail.push(slTxt);
         }
+        if (row && row.snow_level_partial === true) detail.push('quota neve parziale (passi senza GFS 0.25: gfs025_frame_missing)');
+        var undefCells = fmSnowNum(row && row.snow_cells_sl_undefined);
+        if (undefCells !== null && undefCells > 0) detail.push(fmSnowFmtNum(undefCells, 0) + ' celle con neve in passi senza quota');
     }
     var alert = hasSL ? fmSnowSectorAlert(row) : null;
     var warn = '';
@@ -34987,13 +35219,30 @@ function fmSnowSectorsBodyHtml(dateKey) {
     if (!rows) return null;
     var dayInfo = fmSnowSectorDayInfo(dateKey);
     var label = fmSnowDayLabel(dateKey + 'T00:00Z');
-    var hasSL = (typeof snowModelHasSnowLevel === 'function') ? snowModelHasSnowLevel() : true;
+    var flags = (typeof fmSnowFlagsForModel === 'function') ? fmSnowFlagsForModel(snowModelCurrent()) : null;
+    var dayAvail = (dayInfo && typeof dayInfo.snow_level_available === 'boolean') ? dayInfo.snow_level_available : null;
+    if (dayAvail === null && rows.length) {
+        var anyTrue = false, allFalse = true;
+        for (var ri = 0; ri < rows.length; ri++) {
+            if (rows[ri] && typeof rows[ri].snow_level_available === 'boolean') {
+                if (rows[ri].snow_level_available) anyTrue = true;
+            } else { allFalse = false; }
+        }
+        if (allFalse) dayAvail = false;
+        else if (anyTrue) dayAvail = true;
+    }
+    var hasSL = (dayAvail !== null) ? dayAvail : ((typeof snowModelHasSnowLevel === 'function') ? snowModelHasSnowLevel() : true);
+    var reason = (dayInfo && dayInfo.snow_level_null_reason) || (rows[0] && rows[0].snow_level_null_reason) ||
+        ((typeof fmSnowNoLevelReasonText === 'function') ? fmSnowNoLevelReasonText(flags) : '');
     var title = (hasSL ? 'Quota neve per settore \u00b7 <b>' : 'Accumulo pioggia/neve per settore \u00b7 <b>') + fmSnowEsc(label ? label.text : dateKey) + '</b>';
     if (dayInfo && dayInfo.partial) {
         title += ' <span class="fm-snow-partial">parziale';
         var hc = fmSnowNum(dayInfo.hours_covered), he = fmSnowNum(dayInfo.expected_hours);
         if (hc !== null && he !== null) title += ' \u00b7 ' + fmSnowFmtNum(hc, 0) + '/' + fmSnowFmtNum(he, 0) + ' h';
         title += '</span>';
+    }
+    if (!hasSL && reason) {
+        title += ' <span class="fm-snow-sl-none" data-snow-level-available="0" data-reason="' + fmSnowEsc(reason) + '">quota neve n.d. (' + fmSnowEsc(reason) + ')</span>';
     }
     // 1.3.2.34 - copertura del dominio (domini con crop parziale, es. ICON-D2):
     // si mostra il blocco domain_coverage di sectors.json (settori fuori dominio /
@@ -35010,18 +35259,34 @@ function fmSnowSectorsBodyHtml(dateKey) {
         covHtml = '<div class="fm-snow-coverage" data-coverage="partial">' + cparts.join(' \u00b7 ') +
             '. Le celle fuori dominio o senza dato non sono \u00abnessuna neve\u00bb.</div>';
     }
-    var body = rows.map(fmSnowSectorRowHtml).join('');
-    var notes = hasSL
-        ? ('<div class="fm-snow-notes">' +
+    var partialBits = [];
+    if (!hasSL && reason) partialBits.push('Quota neve n.d. in questo giorno (' + fmSnowEsc(reason) + ').');
+    if (dayInfo && dayInfo.snow_level_partial === true) partialBits.push('Quota neve parziale: alcuni passi del giorno senza GFS 0.25 (gfs025_frame_missing).');
+    if (flags && flags.partial && !(dayInfo && dayInfo.snow_level_partial === true)) partialBits.push(fmSnowEsc(fmSnowPartialText(flags)) + '.');
+    var partialHtml = partialBits.length
+        ? '<div class="fm-snow-sl-partial" data-snow-level-partial="' + (((dayInfo && dayInfo.snow_level_partial === true) || (flags && flags.partial)) ? '1' : '0') + '">' + partialBits.join(' ') + '</div>'
+        : '';
+    var body = rows.map(function (r) { return fmSnowSectorRowHtml(r, dayInfo); }).join('');
+    var srcNote = (typeof fmSnowSourceText === 'function') ? fmSnowSourceText(flags) : '';
+    var notes;
+    if (hasSL) {
+        notes = '<div class="fm-snow-notes">' +
+            (srcNote ? ('Quota neve ' + fmSnowEsc(srcNote) + '. ') : '') +
             'Quota FL\u2212500 \u00b1300 m; etichette isolinee ogni 100 m (maggiori 500 m). ' +
             'L\u2019avviso di quota pi\u00f9 bassa con precipitazioni intense deriva dal campo snow_fraction del modello (neve dove snow_fraction \u2265 0,5): non \u00e8 una previsione fisica validata. ' +
             'ARPAV, ARPA Piemonte e MeteoSwiss documentano che con precipitazioni intense la quota neve pu\u00f2 scendere di qualche centinaio di metri. ' +
-            'Stima: non sostituisce i bollettini ufficiali.</div>')
-        : ('<div class="fm-snow-notes">' +
+            'Stima: non sostituisce i bollettini ufficiali.</div>';
+    } else if (reason) {
+        notes = '<div class="fm-snow-notes">Quota neve n.d. in questo giorno (' + fmSnowEsc(reason) + '): ' + fmSnowEsc(snowModelTitle()) +
+            ' senza quota neve (valore n.d., nessun valore inventato). Sono mostrati solo l\u2019accumulo di pioggia e di neve (acqua equivalente, mm), le celle con neve e la quota altimetrica della neve (DEM). ' +
+            'Stima: non sostituisce i bollettini ufficiali.</div>';
+    } else {
+        notes = '<div class="fm-snow-notes">' +
             'Quota neve non disponibile: ' + fmSnowEsc(snowModelTitle()) + ' non fornisce i campi di quota neve (valore n.d., nessun valore inventato). ' +
             'Sono mostrati solo l\u2019accumulo di pioggia e di neve (acqua equivalente, mm) e le celle con neve. ' +
-            'Stima: non sostituisce i bollettini ufficiali.</div>');
-    return '<div class="fm-snow-sectors-title">' + title + '</div>' + covHtml + '<div class="fm-snow-sectors-list">' + body + '</div>' + notes;
+            'Stima: non sostituisce i bollettini ufficiali.</div>';
+    }
+    return '<div class="fm-snow-sectors-title">' + title + '</div>' + covHtml + partialHtml + '<div class="fm-snow-sectors-list">' + body + '</div>' + notes;
 }
 function fmSnowDailyTimesReady() {
     if (fmVariable !== FM_SYNTH_PRECIP_SNOW_DAILY) return false;
@@ -35064,15 +35329,21 @@ function snowDailyRenderDays() {
         var info = fmSnowDayLabel(times[i], today);
         if (!info) continue;
         var dday = fmSnowSectorDayInfo(info.date);
+        var slNo = !!(dday && dday.snow_level_available === false);
+        var slPart = !!(dday && dday.snow_level_partial === true);
+        var slReason = (dday && dday.snow_level_null_reason) ? dday.snow_level_null_reason : '';
         var cls = 'fm-snow-day' + (i === fmIdx ? ' active' : '') +
             (info.tag === 'oggi' ? ' is-today' : (info.tag === 'domani' ? ' is-tomorrow' : '')) +
-            ((dday && dday.partial) ? ' is-partial' : '');
+            ((dday && dday.partial) ? ' is-partial' : '') +
+            (slNo ? ' is-sl-na' : '') + (slPart ? ' is-sl-partial' : '');
         var tags = '';
         if (info.tag) tags += '<span class="fm-snow-day-tag">' + info.tag + '</span>';
         if (dday && dday.partial) tags += '<span class="fm-snow-day-tag fm-snow-day-tag-partial">parziale</span>';
+        if (slNo) tags += '<span class="fm-snow-day-tag fm-snow-day-tag-sl-na" data-snow-level-available="0" title="Quota neve n.d.' + (slReason ? ' (' + fmSnowEsc(slReason) + ')' : '') + '">quota n.d.</span>';
+        if (slPart) tags += '<span class="fm-snow-day-tag fm-snow-day-tag-sl-partial" data-snow-level-partial="1" title="Quota neve parziale (gfs025_frame_missing)">quota parziale</span>';
         html.push('<button type="button" class="' + cls + '" data-day-idx="' + i + '" data-date="' + info.date +
             '" aria-pressed="' + (i === fmIdx ? 'true' : 'false') + '" onclick="snowDaySelect(' + i + ')" title="Accumulo 24 h del ' +
-            info.date + (dday && dday.partial ? ' (giorno parziale)' : '') + '">' + info.text + tags + '</button>');
+            info.date + (dday && dday.partial ? ' (giorno parziale)' : '') + (slNo ? (' (quota neve n.d.' + (slReason ? ' (' + slReason + ')' : '') + ')') : (slPart ? ' (quota neve parziale)' : '')) + '">' + info.text + tags + '</button>');
     }
     wrap.innerHTML = html.join('');
 }
@@ -35124,6 +35395,10 @@ function fmSnowDailyEnsureSectors() {
     }
     if (snowSectorsCache[key]) {
         snowSectorsState = { key: key, status: 'ok', data: snowSectorsCache[key], error: null };
+        if (typeof fmSnowRegisterSectors === 'function' && fmSnowRegisterSectors(snowSectorsCache[key], domain, runId)) {
+            if (typeof snowUpdateModelOptionLabels === 'function') snowUpdateModelOptionLabels();
+            if (typeof fmUpdateLegend === 'function') fmUpdateLegend();
+        }
         snowDailyRenderDays();
         snowDailyRenderSectors();
         if (typeof fmUpdateTimeDisplay === 'function') fmUpdateTimeDisplay();
@@ -35143,6 +35418,10 @@ function fmSnowDailyEnsureSectors() {
             if (j.domain && j.domain !== domain) throw new Error('dominio non coerente');
             snowSectorsCache[key] = j;
             snowSectorsState = { key: key, status: 'ok', data: j, error: null };
+            if (typeof fmSnowRegisterSectors === 'function' && fmSnowRegisterSectors(j, domain, runId)) {
+                if (typeof snowUpdateModelOptionLabels === 'function') snowUpdateModelOptionLabels();
+                if (typeof fmUpdateLegend === 'function') fmUpdateLegend();
+            }
             snowDailyRenderDays();
             snowDailyRenderSectors();
             if (typeof fmUpdateTimeDisplay === 'function') fmUpdateTimeDisplay();
@@ -35178,6 +35457,7 @@ function snowSyncUI() {
     if (modes) modes.hidden = !active;
     var mrow = document.getElementById('fm-snow-model-row');
     if (mrow) mrow.hidden = !active;
+    if (typeof snowUpdateModelOptionLabels === 'function') snowUpdateModelOptionLabels();
     var msel = document.getElementById('fm-snow-model-select');
     if (msel) msel.value = snowModelCurrent();
     var bD = document.getElementById('fm-snow-mode-daily');
@@ -39870,6 +40150,20 @@ function nowcastUpdateLegend(view) {
             var t = densifyTypeOf(field);
             if (vMetaTypes[t].indexOf(field) < 0) vMetaTypes[t].push(field);
         });
+        // 1.3.2.39 - campi tutti-null omessi dall'asset client: nel canonico
+        // sono array di null e compaiono nei tipi interpolati del virtuale;
+        // qui entrano nei tipi e restano non materializzati (solo marcatore).
+        if (protoH.__omittedNull) {
+            var _omField;
+            for (_omField in protoH.__omittedNull) {
+                if (!Object.prototype.hasOwnProperty.call(protoH.__omittedNull, _omField)) continue;
+                if (!protoH.__omittedNull[_omField]) continue;
+                if (Object.prototype.hasOwnProperty.call(vHourly, _omField)) continue;
+                var _omT = densifyTypeOf(_omField);
+                if (vMetaTypes[_omT].indexOf(_omField) < 0) vMetaTypes[_omT].push(_omField);
+            }
+            try { Object.defineProperty(vHourly, '__omittedNull', { value: protoH.__omittedNull, enumerable: false, configurable: true }); } catch (eOm) {}
+        }
 
         // --- DAILY: interpola campi numerici col metodo corretto; copia i non-interpolabili ---
         var protoD = pairs[0].rec.daily;
@@ -44260,6 +44554,14 @@ function renderModelComparison() {
             }
             if (_n24 > 0) _swe24Cold = _sum24;
         }
+        // 1.3.2.39 - parita' canonico/client: un campo tutto-null omesso
+        // dall'asset colonnare (__omittedNull) nel canonico e' un array di null:
+        // stessa finestra della serie, senza materializzare i 72 valori.
+        var _flCut = _scut(_sh.freezing_level_height);
+        if (!_flCut && _sh.__omittedNull && _sh.__omittedNull.freezing_level_height) {
+            _flCut = [];
+            for (var _fli = _sFrom; _fli < _sTo; _fli++) _flCut.push(null);
+        }
         return {
             temperature_2m: tArr,
             precipitation: _scut(_sh.precipitation),
@@ -44270,7 +44572,7 @@ function renderModelComparison() {
             dew_point_2m: _scut(_sh.dew_point_2m),
             weathercode: _scut(_sh.weathercode),
             /* 1.3.1.24 - quota dello zero termico per la stima 'Neve possibile' (FL_min - 500 m) */
-            freezing_level_height: _scut(_sh.freezing_level_height),
+            freezing_level_height: _flCut,
             temperature_2m_max: singleHour ? singleT : ((_wMaxT !== null) ? _wMaxT : dmax),
             temperature_2m_min: singleHour ? singleT : ((_wMinT !== null) ? _wMinT : dmin),
             swe_24h_cold_mm: _swe24Cold,
@@ -49768,9 +50070,30 @@ function renderContinuousOverlay() {
     // quota zero termico, livelli di pressione, lifted/k index; PWAT coperto): il client non deve presentarlo come "dual"
     // dove il dato e' vuoto. Conteggio eseguito una volta sul payload.
     function ecmwfHourlyCoverage(points) {
+        // 1.3.2.39 - il secondo argomento opzionale (arguments[1]) e' il blocco
+        // coverage.ecmwf_ifs del payload client; la firma resta (points) per
+        // compatibilita' con l'estrattore statico di model_comparison.py.
+        var coverageHint = (arguments.length > 1) ? arguments[1] : null;
         var out = { fields_total: 0, fields_full: 0, fields_partial: 0, fields_null: 0,
                     fields_covered: 0, cells_total: 0, cells_null: 0, null_pct: 0,
                     missing_fields: [] };
+        // 1.3.2.39 - fast path sui metadati di copertura del payload client
+        // (payload.coverage.ecmwf_ifs): stessi numeri dello scan (52/18/1/33/19,
+        // celle nulle e null_pct), zero scansione di 1,14 M celle. Lo scan legacy
+        // resta per il canonico e per i test (secondo argomento assente).
+        if (coverageHint && typeof coverageHint === 'object' && coverageHint.fields_total) {
+            out.fields_total = Number(coverageHint.fields_total) || 0;
+            out.fields_full = Number(coverageHint.fields_full) || 0;
+            out.fields_partial = Number(coverageHint.fields_partial) || 0;
+            out.fields_null = Number(coverageHint.fields_null) || 0;
+            out.fields_covered = (coverageHint.fields_covered !== undefined && coverageHint.fields_covered !== null)
+                ? Number(coverageHint.fields_covered) : Math.max(0, out.fields_total - out.fields_null);
+            out.cells_total = Number(coverageHint.cells_total) || 0;
+            out.cells_null = Number(coverageHint.cells_null) || 0;
+            out.null_pct = (coverageHint.null_pct !== undefined && coverageHint.null_pct !== null) ? Number(coverageHint.null_pct) : 0;
+            out.missing_fields = Array.isArray(coverageHint.missing_fields) ? coverageHint.missing_fields.slice() : [];
+            return out;
+        }
         if (!Array.isArray(points) || !points.length) return out;
         var fieldKeys = null, i, m;
         for (i = 0; i < points.length; i++) {
@@ -55762,7 +56085,7 @@ syncSelect('lightning-source-select', [
     // Alias storici (1.2.4.57): restano valorizzati per i lettori esistenti.
     var datasetEcmwfByCoord = {};
     var datasetBestMatchByCoord = {};
-    var datasetState = { loaded: false, generatedAt: null, day0: null, pointCount: 0, virtualCount: 0, hours: 0, days: 0 };
+    var datasetState = { loaded: false, generatedAt: null, day0: null, pointCount: 0, virtualCount: 0, hours: 0, days: 0, clientAsset: null, clientFallbackReason: null, clientStats: null, coverage: null, ecmwfCoverageSource: null };
 
     // Unisce models_covered e models_derived in UNA lista (dedupe, ordine dei metadati).
     // Se i campi mancano o sono vuoti si tiene il fallback statico.
@@ -55854,6 +56177,108 @@ syncSelect('lightning-source-select', [
             days: payload.days || payload.forecast_days || 0,
             forecast_days: payload.forecast_days || 0
         };
+    }
+
+    // 1.3.2.39 - P2 FASE 1 CLIENT: asset colonnare meteorisk-points-client.json
+    // (schema mri-points-client/1). Ricostruisce la forma a punti riusando gli
+    // array colonna (nessuna copia dei valori, nessun [null x 72] materializzato):
+    // hourly[field][punto] e' la serie del punto; daily[field][punto] i 3 giorni.
+    // I campi omessi restano assenti (il client li legge gia' come null tranne
+    // la copertura, che arriva da payload.coverage.ecmwf_ifs). Ritorna null se
+    // lo schema non e' valido: il chiamante ricade sul canonico.
+    function normalizeClientPayload(payload) {
+        if (!payload || typeof payload !== 'object') return null;
+        if (payload.client_format !== 'mri-points-client/1') return null;
+        var meta = payload.points_meta;
+        var cols = payload.models_columnar;
+        if (!Array.isArray(meta) || !meta.length || !cols || typeof cols !== 'object') return null;
+        var models = Array.isArray(payload.models) ? payload.models.slice() : [];
+        var mk = Object.keys(cols);
+        for (var mm = 0; mm < mk.length; mm++) if (models.indexOf(mk[mm]) < 0) models.push(mk[mm]);
+        if (!models.length) return null;
+        var modelDefs = {};
+        var mi, m, f;
+        for (mi = 0; mi < models.length; mi++) {
+            m = models[mi];
+            var mc = cols[m];
+            if (!mc || typeof mc !== 'object') return null;
+            var dcols = (mc.daily && typeof mc.daily === 'object') ? mc.daily : {};
+            var hcols = (mc.hourly && typeof mc.hourly === 'object') ? mc.hourly : {};
+            for (f in dcols) {
+                if (!Object.prototype.hasOwnProperty.call(dcols, f)) continue;
+                if (!Array.isArray(dcols[f]) || dcols[f].length !== meta.length) return null;
+            }
+            for (f in hcols) {
+                if (!Object.prototype.hasOwnProperty.call(hcols, f)) continue;
+                if (!Array.isArray(hcols[f]) || hcols[f].length !== meta.length) return null;
+            }
+            modelDefs[m] = { daily: dcols, hourly: hcols };
+        }
+        var summaries = Array.isArray(payload.summary) ? payload.summary : null;
+        var points = [];
+        for (var i = 0; i < meta.length; i++) {
+            var pm = meta[i];
+            if (!pm || typeof pm !== 'object') return null;
+            var pt = {
+                id: pm.id, provinceIdx: pm.provinceIdx, sigla: pm.sigla, coordIdx: pm.coordIdx,
+                lat: pm.lat, lon: pm.lon, elevation: pm.elevation,
+                models: {},
+                summary: (summaries && summaries[i] !== undefined) ? summaries[i] : null
+            };
+            for (mi = 0; mi < models.length; mi++) {
+                m = models[mi];
+                var dd = {}, hh = {};
+                var md = modelDefs[m].daily, mh = modelDefs[m].hourly;
+                for (f in md) {
+                    if (!Object.prototype.hasOwnProperty.call(md, f)) continue;
+                    dd[f] = md[f][i];
+                }
+                for (f in mh) {
+                    if (!Object.prototype.hasOwnProperty.call(mh, f)) continue;
+                    hh[f] = mh[f][i];
+                }
+                // 1.3.2.39 - i campi tutti-null sono omessi dall'asset client ma
+                // nel canonico esistono come array di null: marcatore NON
+                // enumerabile (nessuna materializzazione di [null x 72]) usato
+                // dove un campo omesso equivale alla serie nulla (payload neve,
+                // tipi interpolati dei virtuali).
+                var _covM = (payload.coverage && typeof payload.coverage === 'object') ? payload.coverage[m] : null;
+                if (_covM && Array.isArray(_covM.missing_fields) && _covM.missing_fields.length) {
+                    var _omNull = null;
+                    for (var _omI = 0; _omI < _covM.missing_fields.length; _omI++) {
+                        var _omF = _covM.missing_fields[_omI];
+                        if (!Object.prototype.hasOwnProperty.call(hh, _omF)) {
+                            if (!_omNull) _omNull = {};
+                            _omNull[_omF] = true;
+                        }
+                    }
+                    if (_omNull) {
+                        try { Object.defineProperty(hh, '__omittedNull', { value: _omNull, enumerable: false, configurable: true }); }
+                        catch (eOm) {}
+                    }
+                }
+                pt.models[m] = { daily: dd, hourly: hh };
+            }
+            points.push(pt);
+        }
+        var out = {};
+        if (payload.schema_version !== undefined) out.schema_version = payload.schema_version;
+        if (payload.status !== undefined) out.status = payload.status;
+        if (payload.generated_at !== undefined) out.generated_at = payload.generated_at;
+        if (payload.forecast_days !== undefined) out.forecast_days = payload.forecast_days;
+        if (payload.timezone !== undefined) out.timezone = payload.timezone;
+        out.models = models;
+        if (payload.hourly_optional !== undefined) out.hourly_optional = payload.hourly_optional;
+        if (payload.day0 !== undefined) out.day0 = payload.day0;
+        out.points = points;
+        if (payload.fallback !== undefined) out.fallback = payload.fallback;
+        if (payload.data_status !== undefined) out.data_status = payload.data_status;
+        out.hours = payload.hours;
+        out.days = payload.days;
+        if (payload.coverage && typeof payload.coverage === 'object') out.coverage = payload.coverage;
+        out.client_format = 'mri-points-client/1';
+        out.source_generated_at = payload.source_generated_at || payload.generated_at || null;
+        return out;
     }
 
     // ================= SINTESI NAZIONALE ITALIA PER MACRO-AREE (1.2.4.69) =================
@@ -57415,9 +57840,12 @@ syncSelect('lightning-source-select', [
         datasetState.hours = hoursSeen || (payload && payload.hours) || 0;
         var hourlyDays = datasetState.hours ? Math.floor(datasetState.hours / 24) : 0;
         datasetState.days = hourlyDays || daysSeen || (payload && payload.days) || 0;
+        var _ecCovHint = (payload && payload.coverage && payload.coverage.ecmwf_ifs) ? payload.coverage.ecmwf_ifs : null;
         var _ecCov = null;
-        try { if (typeof ecmwfHourlyCoverage === 'function') _ecCov = ecmwfHourlyCoverage(points); } catch (eCov) { _ecCov = null; }
+        try { if (typeof ecmwfHourlyCoverage === 'function') _ecCov = ecmwfHourlyCoverage(points, _ecCovHint); } catch (eCov) { _ecCov = null; }
         datasetState.ecmwfCoverage = _ecCov;
+        datasetState.coverage = (payload && payload.coverage && typeof payload.coverage === 'object') ? payload.coverage : null;
+        datasetState.ecmwfCoverageSource = _ecCovHint ? 'coverage' : 'scan';
         try {
             if (_ecCov && _ecCov.fields_total && typeof document !== 'undefined' && document) {
                 var _selM = document.getElementById('weather-model-select');
@@ -57452,7 +57880,10 @@ syncSelect('lightning-source-select', [
         if (typeof syncDayButtons === 'function') syncDayButtons();
         if (typeof syncChartModelSelect === 'function') syncChartModelSelect();
         var statusEl = document.getElementById('status-msg');
-        if (statusEl) statusEl.innerText = 'Dati meteo dal dataset derivato · ' + datasetState.day0 + ' · ' + points.length + ' punti reali + ' + datasetState.virtualCount + ' virtuali (IDW) · ' + DATASET_COVERED_MODELS.length + ' modelli (' + DATASET_COVERED_MODELS.join(', ') + ') · ' + (datasetState.hours || '?') + ' h · generato ' + datasetState.generatedAt + ' · oggi=' + dateKeyInTimeZone('Europe/Rome', new Date()) + ((_ecCov && _ecCov.fields_total) ? (' · ECMWF ' + _ecCov.fields_covered + '/' + _ecCov.fields_total + ' campi orari (' + _ecCov.fields_null + ' vuoti: dinamica da best_match)') : '');
+        var _assetTxt = datasetState.clientAsset === 'client' ? ' \u00b7 asset client colonnare (mri-points-client/1)' :
+            (datasetState.clientAsset === 'canonical' ? (' \u00b7 asset canonico (fallback client: ' + (datasetState.clientFallbackReason || 'non usato') + ')') :
+                (datasetState.clientAsset === 'compact' ? ' \u00b7 asset compatto (fallback)' : ''));
+        if (statusEl) statusEl.innerText = 'Dati meteo dal dataset derivato \u00b7 ' + datasetState.day0 + ' \u00b7 ' + points.length + ' punti reali + ' + datasetState.virtualCount + ' virtuali (IDW) \u00b7 ' + DATASET_COVERED_MODELS.length + ' modelli (' + DATASET_COVERED_MODELS.join(', ') + ') \u00b7 ' + (datasetState.hours || '?') + ' h \u00b7 generato ' + datasetState.generatedAt + ' \u00b7 oggi=' + dateKeyInTimeZone('Europe/Rome', new Date()) + ((_ecCov && _ecCov.fields_total) ? (' \u00b7 ECMWF ' + _ecCov.fields_covered + '/' + _ecCov.fields_total + ' campi orari (' + _ecCov.fields_null + ' vuoti: dinamica da best_match)') : '') + _assetTxt;
         if (initIdx === null || initIdx === undefined) {
             if (statusEl) statusEl.innerText += ' · Dati disponibili dal ' + datasetState.day0 + ' (oggi non coperto dal dataset).';
         }
@@ -57502,21 +57933,83 @@ syncSelect('lightning-source-select', [
                     if (!(meta.point_count > 0)) throw new Error('point_count=0');
                     // 1.2.4.58 - modello coperti dai METADATI, non da un array statico.
                     applyDatasetModelCoverage(meta);
-                    var payloadUrl = DATASET_PREFIX + 'meteorisk-points.json?v=' + encodeURIComponent(meta.generated_at || meta.day0 || '');
+                    var cacheV = encodeURIComponent(meta.generated_at || meta.day0 || '');
                     var payload = null;
+                    var clientFallbackReason = null;
+                    var _perfNow = function () {
+                        return (typeof performance !== 'undefined' && performance && typeof performance.now === 'function') ? performance.now() : 0;
+                    };
+                    // 1.3.2.39 - P2 FASE 1: prima l'asset colonnare client; se 404,
+                    // schema errato o errore si ricade sul canonico (dichiarato) e
+                    // poi sul compatto. Nessuna perdita di funzionalita'.
+                    var clientUrl = DATASET_PREFIX + 'meteorisk-points-client.json?v=' + cacheV;
+                    var _tAsset0 = _perfNow();
                     try {
-                        payload = await datasetFetchJson(payloadUrl);
-                    } catch (perrPts) {
-                        if (perrPts.httpStatus !== 404) throw perrPts;
+                        var rawClient = await datasetFetchJson(clientUrl);
+                        var _tAsset1 = _perfNow();
+                        if (rawClient && rawClient.client_format === 'mri-points-client/1' && typeof normalizeClientPayload === 'function') {
+                            payload = normalizeClientPayload(rawClient);
+                            if (payload && payload.points && payload.points.length) {
+                                datasetState.clientAsset = 'client';
+                                datasetState.clientFallbackReason = null;
+                                var _tAsset2 = _perfNow();
+                                datasetState.clientStats = {
+                                    asset: 'client',
+                                    fetchParseMs: Math.round((_tAsset1 - _tAsset0) * 10) / 10,
+                                    normalizeMs: Math.round((_tAsset2 - _tAsset1) * 10) / 10,
+                                    generatedAt: rawClient.generated_at || rawClient.source_generated_at || null
+                                };
+                                if (typeof console !== 'undefined' && console.info) console.info('[Dataset] asset client colonnare mri-points-client/1 usato (' + payload.points.length + ' punti)');
+                            } else {
+                                payload = null;
+                                clientFallbackReason = 'normalizzazione fallita';
+                            }
+                        } else {
+                            payload = null;
+                            clientFallbackReason = 'schema client non valido';
+                        }
+                    } catch (eClient) {
+                        payload = null;
+                        clientFallbackReason = (eClient && eClient.httpStatus === 404) ? 'HTTP 404' : ('errore: ' + String((eClient && eClient.message) || eClient));
+                    }
+                    if (!payload) {
+                        if (typeof console !== 'undefined' && console.warn) {
+                            console.warn('[Dataset] meteorisk-points-client.json non usabile (' + clientFallbackReason + '): fallback a meteorisk-points.json');
+                        }
+                        var payloadUrl = DATASET_PREFIX + 'meteorisk-points.json?v=' + cacheV;
+                        var _tCan0 = _perfNow();
+                        try {
+                            payload = await datasetFetchJson(payloadUrl);
+                            if (payload && payload.points && payload.points.length) {
+                                datasetState.clientAsset = 'canonical';
+                                datasetState.clientFallbackReason = clientFallbackReason || 'assente';
+                                var _tCan1 = _perfNow();
+                                datasetState.clientStats = {
+                                    asset: 'canonical',
+                                    fallbackReason: datasetState.clientFallbackReason,
+                                    fetchParseMs: Math.round((_tCan1 - _tCan0) * 10) / 10,
+                                    normalizeMs: 0,
+                                    generatedAt: payload.generated_at || meta.generated_at || null
+                                };
+                            } else {
+                                payload = null;
+                            }
+                        } catch (perrPts) {
+                            if (perrPts.httpStatus !== 404) throw perrPts;
+                            payload = null;
+                        }
                     }
                     if (weatherFetchGeneration !== gen) return { ok: false, permanent: false, reason: 'generazione cambiata', attempts: attempt };
                     // 1.2.4.58 - FALLBACK COMPATTO: se il payload a punti non c'e' (404) si usa
                     // meteorisk-points-compact.json, che copre gli stessi modelli a livello di
                     // provincia (series/daily = best_match, model_series/model_daily = gli altri).
                     if (!payload || !payload.points || payload.points.length === 0) {
-                        var compactUrl = DATASET_PREFIX + 'meteorisk-points-compact.json?v=' + encodeURIComponent(meta.generated_at || meta.day0 || '');
+                        var compactUrl = DATASET_PREFIX + 'meteorisk-points-compact.json?v=' + cacheV;
                         payload = await datasetFetchJson(compactUrl);
                         if (!payload || !payload.provinces || !payload.series) throw new Error('payload senza punti');
+                        datasetState.clientAsset = 'compact';
+                        datasetState.clientFallbackReason = clientFallbackReason || 'assente';
+                        datasetState.clientStats = { asset: 'compact', fallbackReason: datasetState.clientFallbackReason, fetchParseMs: null, normalizeMs: 0, generatedAt: payload.generated_at || null };
                     }
                     if (weatherFetchGeneration !== gen) return { ok: false, permanent: false, reason: 'generazione cambiata', attempts: attempt };
                     if (provinceGeoJsonPromise) { try { await provinceGeoJsonPromise; } catch (e) {} }

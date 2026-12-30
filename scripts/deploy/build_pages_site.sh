@@ -126,6 +126,8 @@ if [ -f docs/DATA_SOURCE_STATUS.json ]; then
   mkdir -p _site/data/latest
   cp docs/DATA_SOURCE_STATUS.json _site/data/latest/data_source_status.json
 fi
+# 1.3.2.39 - GFS 0.013 quota neve da flag manifest + P2 Fase 1 client colonnare
+# (solo client html/sw/version, nessuna nuova copia _site).
 # 1.3.2.38 - Nowcast fino a +60 (motore/config/client) e NCEP GFS 0.013 in Piogge previste
 # (solo client, nessuna nuova copia _site).
 # 1.3.2.37 - Trattamento nowcast (solo nowcast_field.py/config.py, client core/HTML):

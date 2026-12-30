@@ -162,8 +162,10 @@ const t12 = (iso) => new Date(iso + 'T12:00:00Z'); // mezzogiorno UTC → fermo 
     /async function datasetFetchJson\(url, opts\)/.test(src));
   ok('metadata.json caricato con cache no-store',
     /datasetFetchJson\(DATASET_PREFIX \+ 'metadata\.json', \{ cache: 'no-store' \}\)/ .test(src));
-  ok('payload cache-bustato con ?v= generato da generated_at',
-    /meteorisk-points\.json\?v=' \+ encodeURIComponent\(meta\.generated_at \|\| meta\.day0 \|\| ''\)/ .test(src));
+  ok('payload cache-bustato con ?v= generato da generated_at (client e canonico condividono cacheV)',
+    /var cacheV = encodeURIComponent\(meta\.generated_at \|\| meta\.day0 \|\| ''\);/.test(src) &&
+    /meteorisk-points-client\.json\?v=' \+ cacheV/.test(src) &&
+    /meteorisk-points\.json\?v=' \+ cacheV/.test(src));
   ok('updateUI: guardia corrente su currentDay (_dailyLen)',
     /if \(_dailyLen > 0 && \(currentDay < 0 \|\| currentDay >= _dailyLen\)\)/.test(src));
   ok('updateUI: guardia corrente sull ora (_hourlyLen)',

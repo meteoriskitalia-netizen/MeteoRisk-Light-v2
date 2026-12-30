@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.38 (BUILD 301) - F1 intervalli pioggia H-1..H + F2 striscia Nowcast puntuale (mm/h, copertura) + F4 default lead >= adesso.
+// TEST 1.3.2.39 (BUILD 302) - F1 intervalli pioggia H-1..H + F2 striscia Nowcast puntuale (mm/h, copertura) + F4 default lead >= adesso.
 'use strict';
 
 import fs from 'node:fs';
@@ -69,7 +69,7 @@ console.log('A. F2 DECODIFICA PIXEL / GRIGLIA / HTML');
   const idx = ctx.nowcastDefaultLeadIndex(items, now);
   ok('A5: nowcastDefaultLeadIndex = valid piu\' vicino ad adesso (indice 2, +20 min a 4 min), non +5 gia passato', idx === 2, String(idx));
   ok('A6: tutti passati -> ultimo indice; lista vuota -> 0', ctx.nowcastDefaultLeadIndex(items.slice(0, 2), now) === 1 && ctx.nowcastDefaultLeadIndex([], now) === 0);
-  // 1.3.2.38 - orologio a :01 / :10 / :20 con slot 13:15 (lead +5 = osservato 13:15)
+  // 1.3.2.39 - orologio a :01 / :10 / :20 con slot 13:15 (lead +5 = osservato 13:15)
   const slotLeads = [5, 10, 15, 20, 25, 30].map(l => ({ lead: l, valid: new Date(Date.UTC(2026, 11, 30, 13, 15 + l)).toISOString().replace(/\.\d{3}Z$/, 'Z') }));
   const at = (hh, mm) => ctx.nowcastDefaultLeadIndex(slotLeads, Date.UTC(2026, 11, 30, hh, mm));
   ok('A6b: slot 13:15, orologio 13:16 (:01) -> +5 (13:20, osservato non deformato)',

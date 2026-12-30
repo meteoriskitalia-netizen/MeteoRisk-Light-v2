@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.38 (BUILD 301) - P2 performance Fase 0 (solo client):
+// TEST 1.3.2.39 (BUILD 302) - P2 performance Fase 0 (solo client):
 //   A. applyStaticDataset non chiama renderContinuousOverlay() (lo fa updateMapColors
 //      quando continuousMode e' ON; con Sfuma OFF il boot non deve costruire il raster).
 //   B. i virtuali del dual si riusano da best_match (stessi reali -> stessi valori)

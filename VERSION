@@ -1,3 +1,17 @@
+VERSION=1.3.2.39
+BUILD=302
+DATE=2026-12-30
+APP_FILE=mri-light-1.3.2.39.html
+MeteoRisk Light - 1.3.2.39 - GFS 0.013 con quota neve dai flag del manifest e asset client colonnare meteorisk-points-client.json con fallback al canonico. (BUILD=302, release)
+VERSION=1.3.2.39
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=302
+RELEASE_TYPE=release
+DATE=2026-12-30
+NOTE=Release 1.3.2.39 BUILD=302 (bump dalla 1.3.2.38 BUILD=301): PIOGGE PREVISTE - GFS 0.013 CON QUOTA NEVE GUIDATA DAI FLAG + P2 FASE 1 CLIENT COLONNARE. (1) NCEP GFS 0.013: il client legge snow_level_available/source/resolution/regridded/partial/missing dal manifest latest.json e da sectors.json (non piu' dal nome dominio). Con available true: etichetta 'NCEP GFS 0.013 (quota neve da GFS 0.25)', legenda con isolinee quota, Orario attivo (__precip_snowlevel), settori con sl_* e nota 'da GFS 0.25 (0.25 gradi, riproiettata)'; con available false: n.d. + motivo (gfs025_frame_missing); giorni/righe senza quota n.d. + motivo, snow_level_partial dichiarato in UI. (2) Client: prova prima data/latest/meteorisk-points-client.json (mri-points-client/1), fallback dichiarato a meteorisk-points.json poi compatto; normalizeClientPayload riusa gli array colonna senza materializzare [null x 72]; ecmwfHourlyCoverage usa coverage.ecmwf_ifs (19/52, 33 vuoti, 63,7%). Test nuovi test_13239_points_client.mjs e test_13239_release.mjs; test_13234_multimodel esteso. File: mri-light-1.3.2.39.html (rimosso mri-light-1.3.2.38.html), VERSION BUILD=302, sw.js CACHE_NAME=mri-1.3.2.39.
+APP_FILE=mri-light-1.3.2.39.html
 VERSION=1.3.2.38
 BUILD=301
 DATE=2026-12-30

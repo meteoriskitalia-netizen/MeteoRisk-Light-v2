@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.38 (BUILD 301) - MOBILE P0/P1 + G1/G2/G9 + INDICI ONESTI + FASE NEVE.
+// TEST 1.3.2.39 (BUILD 302) - MOBILE P0/P1 + G1/G2/G9 + INDICI ONESTI + FASE NEVE.
 'use strict';
 
 import fs from 'node:fs';
@@ -40,21 +40,21 @@ function grabBlock(begin, end) {
 }
 
 // ------------------------------------------------------------------ A. RELEASE
-console.log('A. RELEASE 1.3.2.38 (BUILD 301)');
+console.log('A. RELEASE 1.3.2.39 (BUILD 302)');
 {
   const APP_VER = appVersion();
-  ok('A1: versione attiva 1.3.2.38 BUILD 301 (APP_VERSION, APP_FILE, VERSION head, changelog)',
-    APP_VER === '1.3.2.38' && appHtmlName() === 'mri-light-1.3.2.38.html' &&
-    src.includes("const APP_VERSION = '1.3.2.38';") &&
-    /^VERSION=1\.3\.2\.38\nBUILD=301\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.38\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.38\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=301\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.38 BUILD=301/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.38', date: '2026-12-30', changes: \[/.test(src) &&
-    /CLIENT \(1\.3\.2\.38, BUILD 301\): NOWCAST FINO A \+60 MINUTI E NCEP GFS 0\.013/.test(src));
-  ok('A2: sw.js CACHE_NAME mri-1.3.2.38; html 1.3.2.38 presente, 1.3.2.37 rimosso; storico 1.3.2.37 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.38';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.37';") &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.38.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.37.html')) &&
-    /VERSION=1\.3\.2\.37\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=300/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.37', date: '2026-12-30', changes: \[/.test(src));
+  ok('A1: versione attiva 1.3.2.39 BUILD 302 (APP_VERSION, APP_FILE, VERSION head, changelog)',
+    APP_VER === '1.3.2.39' && appHtmlName() === 'mri-light-1.3.2.39.html' &&
+    src.includes("const APP_VERSION = '1.3.2.39';") &&
+    /^VERSION=1\.3\.2\.39\nBUILD=302\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.39\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.39\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=302\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.39 BUILD=302/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.39', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.39, BUILD 302\): PIOGGE PREVISTE - NCEP GFS 0\.013 CON QUOTA NEVE/.test(src));
+  ok('A2: sw.js CACHE_NAME mri-1.3.2.39; html 1.3.2.39 presente, 1.3.2.38 rimosso; storico 1.3.2.38 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.39';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.38';") &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.39.html')) && !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.38.html')) &&
+    /VERSION=1\.3\.2\.38\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=301/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.38', date: '2026-12-30', changes: \[/.test(src));
   ok('A3: html LF, nessun BOM; mare/simple LF', !src.includes('\r') && !src.startsWith('\ufeff') && !mare.includes('\r') && !simple.includes('\r'));
 }
 

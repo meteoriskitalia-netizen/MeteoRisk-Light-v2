@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Test 1.3.2.38 (BUILD 301) - formulazione chiara della completezza dataset NWP
+"""Test 1.3.2.39 (BUILD 302) - formulazione chiara della completezza dataset NWP
 (non del punto selezionato) in reliability.py e coerenza del documento rigenerato.
 """
 import json
