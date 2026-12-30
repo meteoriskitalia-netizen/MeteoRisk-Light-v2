@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MeteoRisk Italia – Light v1.3.2.27 - Educational / Public Edition</title>
+    <title>MeteoRisk Italia – Light v1.3.2.28 - Educational / Public Edition</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -2556,8 +2556,89 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
 .fc-summary-bands { display: block; flex: 1 0 100%; padding-left: 14px; font-size: 10px; color: #94a3b8; line-height: 1.35; overflow-wrap: anywhere; }
 .fc-summary-bands:empty { display: none; }
 </style>
+
+<style id="ui-fix-1-3-2-28">
+/* 1.3.2.28 - Mobile P1 (MOBILE_UX_AUDIT sez.6) + accessibilita' + G1/G9 affidabilita' dato. */
+html { -webkit-text-size-adjust: 100%; }
+.skip { position: absolute; left: -9999px; top: 0; background: #1d4ed8; color: #fff; padding: 13px 14px; z-index: 99999; border-radius: 0 0 8px 0; min-height: 44px; display: inline-flex; align-items: center; font-size: 13px; }
+.skip:focus { left: 8px; top: 8px; }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+/* Touch target principali >= 44 px (WCAG 2.5.5 / Apple HIG) */
+.toolbar .tool-btn, .day-btn, .metric-tab, .mp-switch, .mp-select, #app-mode-select, #product-select, #metric-select, .export-btn, #btn-high-risk, #intro-reopen, #badge-legend-toggle, #chart-model-select, #model-compare-mode, #model-compare-refresh, #help-btn, .hourly-win-btn, #hourly-win-24, #hourly-win-48, #hourly-win-72, #ens-head, .legend-chip, .sc-toggle, .fm-btn, .fm-select, .nc-btn, .nc-lead, .intro-act, .intro-dismiss, .intro-close, #btn-caletta, #btn-d0, #btn-d1, #btn-d2 { min-height: 44px; }
+#help-btn, .intro-close { min-width: 44px; }
+.leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 22px !important; }
+.leaflet-control-attribution { font-size: 11px !important; color: #cbd5e1 !important; background: rgba(15,23,42,.85) !important; }
+.leaflet-control-attribution a { color: #7dd3fc !important; display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
+#hour-slider { height: 44px; }
+/* Testo informativo >= 11 px */
+.hourly-cell, .hourly-cell .now-tag, .hourly-cell .hourly-date, .hourly-strip-head, #hourly-strip-caption, .hourly-date, .now-tag, .hourly-win-btn, .legend-chip, #product-status, #app-version-badge, #footer-version, .dev-label, #sviluppo-label, #ens-head-meta, .ens-attribution, .attribution-small, .model-tag, #fc-summary-text, #fc-summary-bands, .fc-summary-bands, .fc-summary-text, .indici-exp-tag, #indici-badge, #indici-valid, .indici-valid, .indici-table th, .indici-table td, .indici-gloss-item, .indici-ref, .indici-nr, .nrel-msg, .nrel-essential, .nrel-table, .nrel-backtest, .nrel-limits, .tds-prov, .tds-cov, .tds-prov-legend { font-size: 11px !important; }
+/* Contrasto WCAG 2.x (MOBILE_UX_AUDIT sez.4.3) */
+#app-footer { color: #94a3b8 !important; }
+#app-footer a { color: #94a3b8 !important; }
+#easter-egg { color: #94a3b8; }
+#hour-slider-label { color: #94a3b8; }
+.attribution-small { color: #94a3b8; }
+.model-tag.tag-gfs { background: #166534 !important; color: #fff !important; }
+.model-tag.tag-ecmwf { background: #075985 !important; color: #fff !important; }
+.day-btn.active, .day-btn.on { background: #0369a1 !important; color: #fff !important; }
+#app-version-badge, #product-status, #ens-head-meta, #sviluppo-label, .dev-label, #footer-version { color: #94a3b8 !important; }
+/* G1/G9 - sezione affidabilita' del dato (palette dedicata blu->viola->grigio, mai verde) */
+.rel-stamp { font-size: 11px; line-height: 1.45; color: #cbd5e1; margin: 0 0 4px; overflow-wrap: anywhere; }
+.rel-stale { display: inline-block; padding: 1px 7px; border-radius: 999px; border: 1px solid #6C3483; background: #2a1636; color: #e9d5ff; font-weight: 700; font-size: 11px; }
+.rel-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 6px; font-size: 11px; color: #cbd5e1; }
+.rel-disc { font-size: 11px; line-height: 1.45; color: #cbd5e1; margin: 0 0 8px; padding: 6px 8px; border: 1px solid #334155; border-radius: 6px; background: rgba(15,23,42,.55); }
+.rel-list { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; }
+.rel-src { border: 1px solid #334155; border-left: 4px solid var(--rel-c, #64748b); border-radius: 6px; padding: 6px 8px; background: rgba(15,23,42,.55); min-width: 0; }
+.rel-src-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 2px; }
+.rel-src-name { font-weight: 600; color: #f8fafc; font-size: 11px; overflow-wrap: anywhere; }
+.rel-status { font-size: 11px; color: #cbd5e1; }
+.rel-badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.5; border: 1px solid rgba(255,255,255,.25); white-space: nowrap; }
+.rel-badge.rel-light { color: #0b1220; }
+.rel-badge.rel-dark { color: #fff; }
+.rel-badge.rel-pat-chiaro { border-style: solid; background-image: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0)); }
+.rel-badge.rel-pat-fitto { border: 2px dashed #e9d5ff; }
+.rel-badge.rel-pat-rado { border: 2px dotted #e2e8f0; }
+.rel-line { margin: 1px 0; font-size: 11px; line-height: 1.4; color: #cbd5e1; overflow-wrap: anywhere; }
+.rel-line b { color: #e2e8f0; }
+.rel-limits { margin: 2px 0 0; font-size: 11px; line-height: 1.4; color: #cbd5e1; overflow-wrap: anywhere; }
+.rel-limits ul { margin: 2px 0 0 16px; padding: 0; }
+.rel-msg { font-size: 11px; color: #94a3b8; margin: 0; }
+@media (max-width: 767px) {
+  /* Il badge fisso copriva la mappa (20,8% a 360, 12,3% a 390): su mobile lo stato
+     stale vive nel banner in flusso #stale-banner (radar/nowcast/meteo). */
+  #stale-badge { display: none !important; }
+  #easter-egg { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; line-height: 1; }
+  .legend-help > summary { width: 44px !important; height: 44px !important; }
+  summary { min-height: 44px; }
+}
+
+/* 1.3.2.28-b: completamenti P1 dopo il primo giro di audit (font/contrasto/touch). */
+#app-footer { font-size: 11px !important; }
+.tool-btn { min-height: 44px; }
+button.tool-btn[onclick*="requestWeatherData"], #fm-preload-btn, #sync-speed, .hour-select { min-height: 44px !important; }
+.sources-panel .src-disclaimer { font-size: 11px !important; }
+#hourly-win-24, #hourly-win-48, #hourly-win-72 { min-width: 44px; }
+.fl-title { min-height: 44px; display: flex; align-items: center; }
+.sources-panel .fl-title { color: #c084fc !important; }
+.sources-panel .src-item, .sources-panel .src-list { font-size: 11px !important; }
+.sources-panel .src-item b { color: #e2e8f0; }
+#indici-panel label { font-size: 11px !important; }
+#indici-panel select { min-height: 44px; font-size: 12px; }
+#indici-panel button { min-height: 44px; }
+.indici-table th, .indici-table td { font-size: 11px !important; }
+#indici-notice { font-size: 11px !important; }
+.bg-mod-high { color: #0b1220 !important; }
+.tds-snowphase { margin-top: 6px; padding-top: 5px; border-top: 1px dashed #334155; font-size: 11px; line-height: 1.45; color: #cbd5e1; overflow-wrap: anywhere; }
+.tds-snowphase summary { cursor: pointer; color: #94a3b8; min-height: 24px; }
+.tds-snowphase table { width: 100%; border-collapse: collapse; margin-top: 3px; font-size: 11px; }
+.tds-snowphase th, .tds-snowphase td { text-align: left; padding: 2px 4px; border-bottom: 1px solid #1e293b; }
+.tds-snowphase .sp-phase { font-weight: 700; color: #f8fafc; }
+.tds-snowphase .sp-unc { color: #fde68a; }
+.bg-high { background: #b91c1c !important; color: #fff !important; }
+</style>
 </head>
 <body class="radar-product-off">
+<a class="skip" href="#main-content">Salta al contenuto</a>
 <script>
 /* 1.2.4.51 - Il selettore di modalita' (pro / sviluppo) e' stato ELIMINATO: la
    modalita' non esiste piu' e lo stato sperimentale lo decide SOLO lo switch
@@ -2703,7 +2784,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
 
 <div class="app-header">
     <div class="app-title">
-        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.27</span></h1>
+        <h1>MeteoRisk Italia – Light <span class="live-tag">EDUCATIONAL / NON-COMMERCIAL</span> <span id="app-version-badge" style="font-size:11px;color:#64748b;font-weight:normal;">v1.3.2.28</span></h1>
         <p>Mappa geografica reale — Previsioni &amp; Modelli Comparati · Uso educativo e sperimentale · Non sostituisce bollettini o allerte ufficiali</p>
         <button type="button" id="intro-reopen" class="intro-reopen" aria-controls="intro-banner" aria-expanded="false" aria-label="Riapri il banner introduttivo: cos'è MeteoRisk?" onclick="mriIntroBannerShow()" title="Riapri il banner introduttivo su MeteoRisk Light v2 (cos'è e cosa si vede)">Info · Cos'è MeteoRisk?</button>
     </div>
@@ -3412,7 +3493,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
     <span id="metric-select-reason" style="font-size:10px;color:#64748b;white-space:nowrap;display:none;" title="Attiva «Rischio» per poter scegliere una metrica"></span>
 </div>
 
-<div class="container">
+<div class="container" id="main-content" role="main">
     <div id="stale-banner" role="status" aria-live="polite" hidden></div>
     <div class="map-card">
         <div id="forecast-slot-container" style="position:absolute; top:8px; left:50%; transform:translateX(-50%); z-index:1000; display:none; gap:4px; align-items:center; background:rgba(15,23,42,0.85); padding:6px 10px; border-radius:8px; border:1px solid #10b981;">
@@ -3933,7 +4014,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             <p><b>Definizione:</b> acqua precipitabile totale in colonna (vapore acqueo integrato). <b>Unità:</b> mm (kg/m² = mm).</p>
             <p><b>Formula:</b> valore diretto del modello <code>total_column_integrated_water_vapour</code> (non calcolato).</p>
             <p><b>Soglie indicative (non validate):</b> &lt;20 mm aria secca; 20-30 mm umida; ≥30 mm molto umida (possibili piogge intense); &gt;45-50 mm estrema.</p>
-            <p class="indici-ref"><b>Fonte:</b> Open-Meteo hourly; uso PWAT in preTEMP (30-32 mm). <b>null_reason:</b> <code>pwat_missing</code>, <code>ecmwf_pwat_missing</code>.</p>
+            <p class="indici-ref"><b>Fonte:</b> Open-Meteo hourly; uso PWAT in preTEMP (30-32 mm). Su ECMWF IFS il PWAT fornito coincide con best_match (non indipendente). <b>null_reason:</b> <code>pwat_missing</code>, <code>ecmwf_pwat_missing</code>.</p>
           </div>
           <div class="indici-gloss-item" data-gloss="k_index">
             <h4>K-index (K) <span class="indici-exp-tag">SPERIMENTALE</span></h4>
@@ -3953,7 +4034,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             <h4>SWEAT <span class="indici-exp-tag">SPERIMENTALE</span></h4>
             <p><b>Definizione:</b> Severe Weather Threat Index (energia, umidità, vento e shear direzionale 850-500 hPa). <b>Unità:</b> indice (adimensionale).</p>
             <p><b>Formula (Miller 1972):</b> SWEAT = 12·Td850 + 20·(TT − 49) + 2·f850 + f500 + 125·[sin(dd500 − dd850) + 0,2], con vento in nodi (km/h / 1,852) e direzioni in gradi.</p>
-            <p><b>Regole standard:</b> termine 12·Td850 omesso se Td850 &lt; 0 °C; termine 20·(TT − 49) omesso se TT &lt; 49; nessun gate sui 15 nodi applicato (assunzione dichiarata).</p>
+            <p><b>Regole standard:</b> termine 12·Td850 omesso se Td850 &lt; 0 °C; termine 20·(TT − 49) omesso se TT &lt; 49; <b>nessun gate sui 15 nodi applicato</b> (differenza dichiarata: MetPy/NOAA richiedono f850 e f500 &ge; 15 kt).</p>
             <p><b>Soglie indicative (non validate):</b> &lt;250 basso; 250-300 possibili temporali severi; ≥300 possibili tornadici.</p>
             <p class="indici-ref"><b>Fonte:</b> Miller (1972) AFGWC. <b>null_reason:</b> <code>ecmwf_pressure_levels_missing</code>, <code>dew_point_missing</code>, <code>wind_missing</code>.</p>
           </div>
@@ -3965,9 +4046,9 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             <p class="indici-ref"><b>Fonte:</b> Bolton (1980) MWR 108:1046. <b>null_reason:</b> <code>ecmwf_pressure_levels_missing</code>, <code>dew_point_missing</code>.</p>
           </div>
           <div class="indici-gloss-item" data-gloss="brn">
-            <h4>BRN (Bulk Richardson Number) <span class="indici-exp-tag">SPERIMENTALE</span></h4>
-            <p><b>Definizione:</b> rapporto tra CAPE e shear verticale profondo. <b>Unità:</b> adimensionale.</p>
-            <p><b>Formula:</b> BRN = CAPE / (0,5·shear²), con shear 0-6 km = differenza vettoriale tra vento a 10 m e a 500 hPa (m/s), stessa formula di <code>computeSevereIndices</code> (il dataset non ha un campo <code>wind_shear_0_6km</code>).</p>
+            <h4>BRN proxy (shear 10 m-500 hPa, non 0-6 km) <span class="indici-exp-tag">SPERIMENTALE</span></h4>
+            <p><b>Definizione:</b> proxy del Bulk Richardson Number con shear verticale su livelli fissi. <b>Unità:</b> adimensionale.</p>
+            <p><b>Formula:</b> BRN = CAPE / (0,5·shear²), con shear = differenza vettoriale tra vento a 10 m e a 500 hPa (m/s), stessa formula di <code>computeSevereIndices</code>. <b>Non &egrave; lo shear 0-6 km AGL</b>: il dataset punti non ha livelli sopra 500 hPa (500 hPa a 2.147-5.763 m AGL, mediana 5.286 m; nessun campo <code>wind_shear_0_6km</code>).</p>
             <p><b>Soglie indicative:</b> BRN &lt; 50 ambiente favorevole a celle organizzate (Weisman &amp; Klemp 1982); &lt;10 shear dominante; 10-50 equilibrio; &gt;50 shear debole.</p>
             <p class="indici-ref"><b>Fonte:</b> Weisman &amp; Klemp (1982) MWR 110:504. <b>null_reason:</b> <code>ecmwf_pressure_levels_missing</code>, <code>cape_missing</code>, <code>shear_missing</code>, <code>shear_zero</code>.</p>
           </div>
@@ -3979,7 +4060,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             <p class="indici-ref"><b>Fonte:</b> stessa formula di MWPI/SHIP (Pryor &amp; Ellrod); soglie indicative non validate. <b>null_reason:</b> <code>ecmwf_pressure_levels_missing</code>, <code>temperature_missing</code>, <code>geopotential_missing</code>, <code>geopotential_thickness_invalid</code>.</p>
           </div>
         </div>
-        <p class="indici-gloss-note">SPERIMENTALE — non validato. Calcolo client-side sui campi orari Open-Meteo già presenti nel dataset (nessun dato ESWD, nessuna previsione ufficiale, nessun valore inventato). Motivi n.d. comuni: <code>ecmwf_pressure_levels_missing</code> (ECMWF IFS 0% livelli di pressione), <code>pwat_missing</code>, <code>shear_missing</code>, <code>geopotential_missing</code>, <code>hour_out_of_range</code>, <code>store_missing</code>. Pannello visibile solo con Sviluppo ON. Spunto editoriale: glossario PRETEMP (CC BY 4.0).</p>
+        <p class="indici-gloss-note">SPERIMENTALE — non validato. Calcolo client-side sui campi orari Open-Meteo già presenti nel dataset (nessun dato ESWD, nessuna previsione ufficiale, nessun valore inventato). I livelli di pressione sotto la quota del punto sono <b>filtrati</b> (<code>pressure_level_below_ground</code>). Motivi n.d. comuni: <code>ecmwf_pressure_levels_missing</code> (ECMWF IFS 0% livelli di pressione), <code>pwat_missing</code>, <code>shear_missing</code>, <code>geopotential_missing</code>, <code>hour_out_of_range</code>, <code>store_missing</code>. Pannello visibile solo con Sviluppo ON. Spunto editoriale: glossario PRETEMP (CC BY 4.0).</p>
         <p class="indici-gloss-note" id="indici-rischio-nota"><b>Uso nel calcolo dei rischi (1.3.2.15, anche con Sviluppo OFF).</b> Regola conservativa &laquo;temporali possibili&raquo; L2: con rovescio convettivo e CIN |&gt;150 assente, servono <b>almeno 2</b> indicatori di instabilit&agrave; fra K-index &ge; 30 (George 1960; Miller 1972), Total Totals &ge; 50 (Miller 1972), SWEAT &ge; 250 (Miller 1972), <b>PI&Ugrave;</b> umidit&agrave; (PWAT &ge; 25 mm oppure theta-e 850 &ge; 330 K, Bolton 1980) <b>PI&Ugrave;</b> lapse rate (850-700 &ge; 5,5 oppure 700-500 &ge; 6,0 &deg;C/km). Soglie ingegneristiche non validate sul Mediterraneo; nessun doppio conteggio: il K-index calcolato sostituisce il campo sorgente <code>k_index</code> (sempre null) in <code>hailMetrics.kIndex</code>; BRN (Weisman &amp; Klemp 1982) resta descrittore e non &egrave; un gate; ECMWF IFS senza livelli di pressione resta null e non contribuisce; nessun L3 da indici (L3 resta solo temporale organizzato con codice 95-99).</p>
       </details>
       <p class="syn-stamp" id="indici-stamp">Fonte dati: Open-Meteo (dataset derivato MeteoRisk) · calcolo lato client · SPERIMENTALE — non validato · nessuna richiesta di rete.</p>
@@ -3998,6 +4079,16 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 <div class="fl-section-title">Verifica operativa del nowcast</div>
                 <div class="src-list nrel-wrap" id="nowcast-rel-live" role="region" aria-label="Verifica operativa del nowcast: POD, FAR, CSI e bias per lead e soglia, confronto con la persistenza">
                     <p class="nrel-msg" id="nowcast-rel-msg">Apri il pannello Fonti e metodologie per caricare la verifica operativa del nowcast.</p>
+                </div>
+            </div>
+            <!-- ===== AFFIDABILITA' DEL DATO (1.3.2.28, G1/G9) =====
+                 Dato: data/latest/data_reliability.json (copia di
+                 docs/DATA_RELIABILITY_STATUS.json pubblicata su Pages dai workflow di
+                 deploy). Caricato LAZY all'apertura del pannello Fonti. -->
+            <div class="fl-section" id="data-reliability-section">
+                <div class="fl-section-title">Affidabilità del dato (qualità tecnica, non pericolo)</div>
+                <div class="src-list" id="data-reliability-live" role="region" aria-label="Affidabilità del dato per sorgente: livello, motivi, ultimo aggiornamento, fonte e limiti">
+                    <p class="rel-msg" id="data-reliability-msg">Apri il pannello Fonti e metodologie per caricare l'affidabilità del dato.</p>
                 </div>
             </div>
             <!-- ===== FONTI DATI ===== -->
@@ -4088,22 +4179,24 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
             <div class="fl-section">
                 <div class="fl-section-title">Profilo di rischio</div>
                 <div class="src-list">
+                    <div class="src-item"><b>Fase della precipitazione (neve/pioggia)</b> &mdash; nel riquadro 3 giorni: Tw di superficie (Stull 2011), banda Tw &le;0,5 &deg;C neve / 0,5-1,5 &deg;C mista / &gt;1,5 &deg;C pioggia, strato caldo (warm nose) sopra un nodo &le;0 &deg;C e fase del modello da snow_fraction (SWE/Precip). Con warm nose o conflitto superficie-modello la fase &egrave; <b>incerta</b> e il motivo &egrave; scritto; su ECMWF IFS (nessun livello di pressione) la classe &egrave; solo <b>provvisoria</b>. Soglie da letteratura, non calibrate sull&rsquo;Italia; gelicidio e neve granulosa non classificati.</div>
                     <div class="src-item"><b>Classificazione del rischio</b> (Nessuno / L2 Moderato / L3 Forte / L4 Estremo; L1 Attenzione solo badge/lista): combina pioggia, raffiche di vento, neve, gelo, nebbia, caldo e, in Sviluppo, gli indici convettivi sotto. Tabella unica RISK_LEVEL_THRESHOLDS: pioggia 24 h &gt;20/50/90/130 mm, 12 h &gt;20/45/80/110 mm, 1 h &gt;10/25/40/50 mm/h; raffiche 40/60/80/100 km/h uniformi per ogni quota; grandine esclusa dal Rischio complessivo. Dettagli nel «?» della legenda in Mappa dei rischi.</div>
                 </div>
             </div>
             <div class="fl-section">
                 <div class="fl-section-title">Convezione severa (Sviluppo)</div>
                 <div class="src-list">
-                    <div class="src-item"><b>CAPE</b> — energia potenziale convettiva. <span class="src-ref">≈100 debole · 1000+ forte · 2500+ estremo (scala standard).</span></div>
+                    <div class="src-item"><b>CAPE</b> &mdash; energia potenziale convettiva (parcel non documentato dal fornitore Open-Meteo: le etichette MLCAPE/MUCAPE non sono assertive; ECMWF IFS non copre i livelli di pressione). <span class="src-ref">&#8805;100 debole &#8594; 1000+ forte &#8594; 2500+ estremo (scala standard).</span></div>
                     <div class="src-item"><b>Indici convettivi sperimentali nel rischio (1.3.2.15)</b> &mdash; regola &laquo;temporali possibili&raquo; L2, valida anche con Sviluppo OFF: rovescio convettivo + almeno 2 fra <b>K-index &ge; 30</b>, <b>Total Totals &ge; 50</b>, <b>SWEAT &ge; 250</b> (George 1960; Miller 1972) + umidit&agrave; (<b>PWAT &ge; 25 mm</b> o <b>theta-e 850 &ge; 330 K</b>, Bolton 1980) + lapse (<b>850-700 &ge; 5,5</b> o <b>700-500 &ge; 6,0 &deg;C/km</b>). CIN |&gt;150 inibisce. Il <b>K-index calcolato</b> sostituisce il campo sorgente <code>k_index</code> (sempre null) in <code>hailMetrics.kIndex</code>; <b>BRN</b> (Weisman &amp; Klemp 1982) resta descrittore e non &egrave; un gate; nessun L3 da indici. Soglie ingegneristiche non validate sul Mediterraneo.</div>
-                    <div class="src-item"><b>Deep-layer shear 0-6 km (DLS)</b> — variazione del vento con la quota. <span class="src-ref">≥15-18 m/s convezione organizzata · &gt;20 m/s ambiente da cella organizzata.</span></div>
+                    <div class="src-item"><b>Deep-layer shear (in uso: proxy 10 m-500 hPa, NON 0-6 km AGL)</b> &mdash; differenza vettoriale tra vento a 10 m e 500 hPa (livello fisso; 500 hPa a 2.147-5.763 m AGL sul dataset). <span class="src-ref">&#8805;15-18 m/s convezione organizzata &#8594; &gt;20 m/s ambiente da cella organizzata (riferimenti su shear 0-6 km, qui indicativi).</span></div>
                     <div class="src-item"><b>WMAXSHEAR</b> = √(2·CAPE)·DLS — combina energia e shear. <span class="src-ref">Valori tipici Europa (Taszarek et al. 2017): &lt;500 marginale · 500-800 organizzazione possibile · 800-1200 favorevole a celle organizzate · &gt;1200 marcatamente favorevole.</span></div>
-                    <div class="src-item"><b>SRH 0-3 km</b> — elicità storm-relative (storm motion di Bunkers). <span class="src-ref">50-120 elicitazione debole · 120-180 significativa · &gt;250 favorevole a celle organizzate. SRH 0-1 km per la tornadogenesi.</span></div>
-                    <div class="src-item"><b>EHI</b> = CAPE/1000 · SRH3/150 — <b>questa è la forma in uso</b> (equivalente a CAPE·SRH3/150000, taratura italiana preTEMP / De Martin et al. 2020). Il canone originario <b>Hart &amp; Korotky 1991</b> è CAPE·SRH/160000: i due denominatori (150000 vs 160000) esprimono due convenzioni diverse, non vanno uniformati “a naso”. <span class="src-ref">Rasmussen &amp; Blanchard 1998: &gt;1.0 potenziale cella organizzata · &gt;2.0 alta probabilità. De Martin et al. 2020 (preTEMP, Italia): &gt;0.5 temporale forte · &gt;1.4 estremi.</span></div>
+                    <div class="src-item"><b>SRH (in uso: integrale discreto 10 m-700 hPa, proxy)</b> &mdash; elicit&agrave; storm-relative (storm motion di Bunkers) su livelli fissi; il top &egrave; 700 hPa ASL (non interpolato a 3 km AGL) e i livelli sotto il suolo sono filtrati con la quota del punto. <span class="src-ref">50-120 elicitazione debole &#8594; 120-180 significativa &#8594; &gt;250 favorevole a celle organizzate. SRH 0-1 km (10 m-850 hPa) per la tornadogenesi.</span></div>
+                    <div class="src-item"><b>EHI</b> = CAPE/1000 &times; SRH/150 &mdash; <b>questa &egrave; la forma in uso</b> (equivalente a CAPE&times;SRH/150000, taratura italiana preTEMP / De Martin et al. 2020; SRH su 10 m-700 hPa proxy). Il canone originario <b>Hart &amp; Korotky 1991</b> &egrave; CAPE&times;SRH/160000: i due denominatori (150000 vs 160000) esprimono due convenzioni diverse, non vanno uniformati &#8220;a naso&#8221;. Gate CAPE&#8805;100 e SRH&#8805;20: sotto soglia il valore &egrave; <b>null (n.d.)</b>, non 0. <span class="src-ref">Rasmussen &amp; Blanchard 1998: &gt;1.0 potenziale cella organizzata &#8594; &gt;2.0 alta probabilit&agrave;. De Martin et al. 2020 (preTEMP, Italia): &gt;0.5 temporale forte &#8594; &gt;1.4 estremi.</span></div>
                     <div class="src-item"><b>SCP</b> = CAPE/1000 · min(DLS/20,1) · min(SRH3/100,1.5). <b>Il divisore /100 è la forma in uso nel codice: scelta locale NON calibrata</b> (il canone Thompson è /50). <span class="src-ref">Thompson et al. 2003: SCP&gt;1 potenziale cella organizzata. La soglia SCP≥1 adottata qui è calibrata sul /100: NON riscrivere la formula senza ricalibrarla.</span></div>
+                    <div class="src-item"><b>STP (variante locale)</b> &mdash; CAPE/1000 &times; min(SRH/50,2) &times; min(shear/20,1) &times; LCL &times; CIN: calcolato in <code>computeSevereIndices</code> e <b>NON consumato n&eacute; mostrato</b> (nessuna previsione).</div>
                     <div class="src-item sviluppo-only-item" hidden title="Occorrenza climatologica condizionata (Ingrosso 2023, Eq.3), non validata su dati italiani — NON è un rischio 0-1. Campo calcolato, non consumato; visibile solo in Sviluppo."><b>probTornado — solo Sviluppo, NON validato</b> = 10^(−6,6 + WMAX/(3,1 + 5,2·WMAX/WS700)), con WMAX=√(2·CAPE) e WS700 = DLS03. <b>Occorrenza climatologica condizionata (Ingrosso 2023), non validata su dati italiani — NON è un rischio 0-1</b>: dominio atteso 10⁻⁷…10⁻³, mai una probabilità di allerta. Non mostrato nella vista pubblica.</div>
                     <div class="src-item sviluppo-only-item" hidden title="WMAXSHEAR 0-3 km = sqrt(2*CAPE)*DLS03 — calcolato ma non consumato; solo Sviluppo finché non validato."><b>WMAXSHEAR 0-3 km — solo Sviluppo, NON validato</b> = √(2·CAPE)·DLS03: corretto dalla forma errata che usava SRH3 al posto dello shear 0-3 km. Calcolato, non consumato; resta in Sviluppo finché non validato.</div>
-                    <div class="src-item"><b>SHIP</b> — Significant Hail Parameter (formula operativa USA con caps su umidità/shear/T500 e correzioni per CAPE&lt;1300, lapse rate&lt;5.8, freezing level). <span class="src-ref">&lt;1 marginale · 1-2 significativa · &gt;2 marcato rischio grandine &gt;2 cm.</span></div>
+                    <div class="src-item"><b>SHIP</b> &mdash; Significant Hail Parameter (formula operativa USA con caps su umidit&agrave;/shear/T500 e correzioni per CAPE&lt;1300, lapse rate&lt;5.8, freezing level). <b>Differenza dichiarata rispetto a <code>environment.py</code></b>: client /44.000.000 con MR 7-13,6 g/kg e shear 7-30 m/s; engine (Fase 2) /42.000.000 con MR 11-13,6 g/kg e shear 7-27 m/s. <span class="src-ref">&lt;1 marginale &#8594; 1-2 significativa &#8594; &gt;2 marcato rischio grandine &gt;2 cm.</span></div>
                     <div class="src-item sviluppo-only-item" hidden><b>Mesociclone</b> (badge NWP, livello 5, solo in modalità Sviluppo): temporale attivo E <b>CAPE≥500 oppure ≥150 con HSLC</b> (DLS≥18 m/s e SRH3≥80) E DLS≥18 m/s E SRH3≥80 E (SCP≥1.0 oppure EHI≥0.5). Valori allineati a <code>mesocycloneEnvironment()</code>/<code>detectMesocyclone()</code> (il vecchio testo citava CAPE≥1000). È una stima ambientale del modello, non un rilevamento radar e non un'osservazione diretta della cella.</div>
                     <div class="src-item"><b>Convezione organizzata: potenziale o evento</b> (logica aggiornata nella 1.3.2.7). La classe <b>EVENTO</b> usa il codice WMO 95-99 nell'ora valida oppure una cella radar osservata, nel pannello &laquo;Struttura convettiva&raquo;. Il codice WMO descrive il fenomeno istantaneo; la pioggia &gt; 0,1 mm/h e' un accumulo orario separato, non un secondo gate. Senza innesco la stessa configurazione &egrave; <b>NESSUNA CRITICIT&Agrave; ATTIVA</b>: la provincia resta verde/Basso come nelle giornate senza rischi; l'ambiente favorevole resta descritto nei dettagli, non &egrave; uno stato della mappa dei rischi. Il gate ambientale ha due sole gambe con fonte: <b>WMAXSHEAR 0-6 km &ge; 800 m&sup2;/s&sup2;</b> (<span class="src-ref">soglia in uso CONV_WMS_MIN = 800; Taszarek et al. 2017 e Gr&uuml;nwald &amp; Brooks 2011 citano 1000 m&sup2;/s&sup2; per i regimi severi</span>) <b>oppure SRH 0-3 km &ge; 80 m&sup2;/s&sup2; con CAPE &ge; 150 J/kg</b> (<span class="src-ref">valori in uso in assessConvOrg; Ingrosso et al. 2020 cita 100/500</span>). <b>WMAXSHEAR 0-3 km &ge; 500 &egrave; stato rimosso</b> (nessuna fonte verificabile). <b>EHI 0-3 km resta solo display</b>: &ge; 1,0 &egrave; una convenzione delle US Plains (<span class="src-ref">Rasmussen &amp; Blanchard 1998</span>) e la soglia europea pubblicata &egrave; 0,065 con SRH 0-1 km, quindi non confrontabile. <b>CAPE saturato a 800 J/kg</b> e <b>veto di umidit&agrave;</b>: con RH 850-700 &lt; 50% la classe scende di un livello con il motivo nel tooltip (<span class="src-ref">Westermayer et al. 2017, Meteorol. Z. 26:59</span>: sopra 800 J/kg la frequenza di fulmini resta al ~20%; RH &lt; 50% &rarr; frequenza &lt; 0,15). Le etichette &laquo;organizzati&raquo;/&laquo;celle organizzate&raquo; compaiono solo se il gate di coerenza passa; altrimenti &laquo;temporali possibili&raquo;. Il livello di rischio si calcola <b>per modello e per ora</b> e poi si prende il massimo: CAPE, shear, SRH, SCP e innesco non vengono mai presi da ore o modelli diversi. <b>Classificazione dell'organizzazione in TRE livelli (1.3.2.7)</b>: il testo del temporale non dipende pi&ugrave; dal solo innesco. <b>Con organizzazione</b> (la classe pi&ugrave; forte<span class="sviluppo-only-item" hidden>: &laquo;mesociclone possibile&raquo;</span>) se i gate di detectMesocyclone sono soddisfatti (CAPE/DLS/SRH/SCP); altrimenti <b>con possibile organizzazione (ambiente favorevole)</b> se almeno una fra <b>WMAXSHEAR 0-6 km &ge; 800 m&sup2;/s&sup2;</b> (Taszarek et al. 2017/2020: 800-1200 &egrave; la fascia favorevole a celle organizzate), <b>shear 0-6 km &ge; 18 m/s</b> (15-18 m/s &egrave; convezione organizzata), <b>SRH 0-3 km &ge; 100 m&sup2;/s&sup2;</b>; altrimenti <b>senza organizzazione prevista</b>. Con la modalit&agrave; Sviluppo spenta la categoria del livello 5 non si nomina: la stessa classe si legge &laquo;cella organizzata possibile&raquo;. Il calcolo di CAPE, shear, SRH e SCP non cambia: cambia solo la classificazione del testo. Se i due modelli non concordano, il testo mostra la classe pi&ugrave; forte (meso &gt; ambiente favorevole &gt; senza organizzazione): ogni classe &egrave; calcolata con i campi del suo modello, nessun campo viene mescolato fra i due.</div>
                 </div>
@@ -4119,13 +4212,13 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                 <div class="fl-section-title">Downburst (Sviluppo)</div>
                 <div class="src-list">
                     <div class="src-item"><b>Downburst / raffiche convettive</b> (indice introdotto in v10.51; wet microburst del Mediterraneo, <span class="src-ref">Miglietta et al. 2025 — caso Taranto 2019</span>): CAPE≥600 J/kg · <b>aria secca in quota</b> con profilo "inverted-V" (T−Td a 700 hPa elevato e maggiore che a 850 hPa) · <b>lapse rate 850-700</b> ≥6.0-6.5 °C/km · <b>quota di gelo (proxi WBZ)</b> 2.2-4.5 km AGL · temporale/precipitazione come innesco.</div>
-                    <div class="src-item"><b>Proxi MWPI</b> — Wet Microburst Severity Index <span class="src-ref">(Pryor &amp; Ellrod 2004/2015):</span> punteggio che pesa CAPE, lapse rate e deficit di saturazione in quota.</div>
+                    <div class="src-item"><b>Proxi MWPI</b> &mdash; Wet Microburst Severity Index <span class="src-ref">(Pryor &amp; Ellrod 2004/2015):</span> punteggio che pesa CAPE, lapse rate (entra solo se &ge;5.5 &deg;C/km) e deficit di saturazione 850-700 hPa (700 hPa &egrave; proxy di 670 hPa). Gate CAPE&#8805;600: sotto soglia MWPI &egrave; <b>null (n.d.)</b>, non 0.</div>
                 </div>
             </div>
             <div class="fl-section">
                 <div class="fl-section-title">Rischio termico</div>
                 <div class="src-list">
-                    <div class="src-item"><b>Heat Index</b> (NWS/NOAA), <b>Humidex</b> (Servizio Meteorologico Canadese), <b>Wind Chill / WCT</b> (NWS): indici di temperatura percepita, soglie operative usuali.</div>
+                    <div class="src-item"><b>Heat Index</b> (NWS/NOAA), <b>Humidex</b> (Servizio Meteorologico Canadese), <b>Wind Chill / WCT</b> (NWS): indici di temperatura percepita, soglie operative usuali. Heat Index: sotto 27 &deg;C la formula non &egrave; valida e il valore &egrave; <b>null (n.d.)</b>, non la temperatura.</div>
                 </div>
             </div>
             <div class="fl-section">
@@ -4237,6 +4330,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
                             <div class="tds-empty">Seleziona una località sulla mappa o cerca un comune.</div>
                         </div>
                         <div class="tds-phrase" id="tds-phrase" role="status"></div>
+                        <div class="tds-snowphase" id="tds-snowphase" hidden></div>
                     </div>
                 </div>
                 <div class="fc-pane" id="fc-pane-aree" role="tabpanel" aria-labelledby="fc-tab-aree" hidden>
@@ -4312,7 +4406,7 @@ body.radar-product-off .leaflet-radar-pane { display: none !important; }
         <div class="model-compare-section">
             <div class="model-title">
                 <span>Comparazione Modelli (3 Giorni)</span>
-                <span style="font-size:9px; color:#64748b;">ECMWF vs GFS</span>
+                <span style="font-size:11px; color:#94a3b8;">ECMWF vs GFS</span>
             </div>
             <div style="display:flex; gap:8px; margin-bottom:8px; align-items:center; flex-wrap:wrap;">
                 <select id="model-compare-mode" class="hour-select" onchange="onModelCompareModeChange()" title="Scegli la vista del confronto fra ECMWF e GFS: giornaliera o oraria" style="font-size:11px;">
@@ -5718,9 +5812,12 @@ window.LOCAL_DPC_ZONES = {"schema":"meteorisk.dpc_zones/1","note":"Solo geometri
     //     v10.29.1.0 (fix bug DPC il giorno dopo)
     //     v10.30.0.0 (aggiunto nuovo tab UV Index)
     // ================================================================
-    const APP_VERSION = '1.3.2.27';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
-    const APP_RELEASE_DATE = '2026-12-29';
+    const APP_VERSION = '1.3.2.28';  // MAJOR.MINOR.PATCH.BUILD - Light / Public Educational Edition (indipendente dalla Full Development 10.x.x)
+    const APP_RELEASE_DATE = '2026-12-30';
     const APP_CHANGELOG = [
+{ version: '1.3.2.28', date: '2026-12-30', changes: [
+"CLIENT (1.3.2.28, BUILD 291): MOBILE P0/P1 + INTEGRAZIONE DISCIPLINARE (G1/G2/G9) + INDICI ONESTI + FASE NEVE. (1) MOBILE P0: Mare overflow 0 a 360x640/360x800/390x844 (coast-top/wms-top minmax(0,1fr), min-width:0, tabelle method in scroller orizzontale). (2) MOBILE P1: touch >=44 px su Pro home (25/31 -> 0), Simple home (8/16 -> 0), Mare Mareggiate (55/78 -> 0); testo >=11 px (Pro 145 -> 0 su home, Simple 39 -> 0, Mare dt/.k 322 -> 0); contrasto WCAG (footer 2,36:1 -> >5:1, dt Mare 3,58:1 -> >5:1, model-tag, badge, attribuzioni); badge stale fisso nascosto su <=767 px (copertura mappa 20,8%/12,3% -> 0) perche' lo stato vive nel banner in flusso; Simple skip-link + main + focus-visible; Pro skip-link + role=main. (3) G1: docs/DATA_RELIABILITY_STATUS.json e DATA_SOURCE_STATUS.json copiati in _site/data/latest (data_reliability.json, data_source_status.json) dai 4 workflow di deploy; sezione Affidabilita' del dato nel pannello Fonti (caricamento lazy) con 5 livelli blu->viola->grigio (mai verde), motivo, ultimo aggiornamento, fonte, limiti, controlli QC e disclaimer. (4) G2/G9: soglia radar unica chip/banner 45 min; banner con testo meteo >180 min; evaluated_at visibile e avviso fotografia vecchia (>6 h). (5) INDICI: BRN proxy (shear 10 m-500 hPa, non 0-6 km); shear/SRH su livelli fissi dichiarati; filtro livelli di pressione sotto il suolo (quota punto); SWEAT senza gate 15 kt dichiarato; EHI null sotto gate (non 0) e commento mesociclone allineato; Heat Index null sotto 27 C; MWPI null sotto CAPE 600; SHIP differenze rispetto a environment.py dichiarate; STP non consumato dichiarato; PWAT ECMWF = best_match dichiarato; fogScoreC duplicato rimosso; ensThetaE unificata su Magnus 17.67/243.5. (6) FASE NEVE: blocco nel riquadro 3 giorni con Tw (Stull), nodi T/Td/Tw, strato caldo, fase incerta e classe provvisoria su ECMWF IFS. File: mri-light-1.3.2.28.html (rimosso mri-light-1.3.2.27.html), VERSION BUILD=291, sw.js CACHE_NAME=mri-1.3.2.28; nuovo test test_13228_integrazione.mjs; aggiornati test pinned, test_mobile_responsive, test_13227_igiene, audit incertezza; workflow deploy-pages/radar-engine/update-weather-data/nowcast-frame."
+] },
 { version: '1.3.2.27', date: '2026-12-29', changes: [
 "CLIENT (1.3.2.27, BUILD 290): IGIENE UI E CONSOLE DALL'AUDIT. (1) BANNER STALENESS #stale-banner in flusso sopra .map-card (solo se stale): radar latest.json >45 min, nowcast source_slot >30 min, ambra fino al doppio e rosso oltre; testo con HH:MM UTC ed eta' in h/min (mai 1923 min fa), varianti fallback server e N1 browser; #stale-badge non e' piu' sempre visibile (solo in stato stale); #nowcast-slot resta sullo slot server (N1 non maschera piu' lo stallo) con stato ambra/rosso e «dati fermi». (2) BADGE VERSIONE: header e titolo mostrano v + APP_VERSION completa (es. v1.3.2.27), non piu' solo MAJOR.MINOR. (3) GUIDA ? e Fonti: rimosse le voci morte (Analisi sinottica, WMAXSHEAR/SCP/SHIP/HSLC), aggiunti Nowcast pioggia e Indici sperimentali, soglie allineate a RISK_LEVEL_THRESHOLDS (pioggia 24 h 20/50/90/130, 12 h 20/45/80/110, 1 h 10/25/40/50; raffiche 40/60/80/100; Nessuno/L2/L3/L4; 6 macro-aree). (4) CONSOLE: DPC minNativeZoom 5 + bounds [[35,6],[48,20]] + skip tile 403 fuori copertura (z6/z7) su Radar Player e LIVE, preload clampato a z>=5 e filtrato fuori bounds, preload worker/core N1 lazy (solo aprendo Nowcast), memo 404 per index fm2-rendered. (5) FOOTER: ripristinato il link Mare a /mare/. (6) EASTER EGG La Caletta: il bottone viene spostato in #product-select-row visibile, admin1 Lazio. (7) LEGENDA Rischio complessivo: nota esplicita che la regola temporali L2 (K/TT/SWEAT/PWAT/theta-e/lapse) usa soglie ingegneristiche non validate sul Mediterraneo. File: mri-light-1.3.2.27.html (rimosso mri-light-1.3.2.26.html), VERSION BUILD=290, sw.js CACHE_NAME=mri-1.3.2.27; nuovo test scripts/tests/test_13227_igiene.mjs; aggiornati pinned di versione e test A4/A5 Mare. Non toccati: engine, workflow, dati, simple/, mare/."
 ] },
@@ -36608,7 +36705,8 @@ function toggleForecastMaps() {
     // Formula con coefficienti Celsius (Wikipedia). Valid per T≥27°C, RH≥40%
     function calcHeatIndex(Tc, RH) {
         if (Tc === null || Tc === undefined || RH === null || RH === undefined) return null;
-        if (Tc < 27) return Tc; // sotto 27°C la formula non è valida, ritorna T
+        // 1.3.2.28 - sotto 27 C la formula non e' valida: null (n.d.), NON la temperatura.
+        if (Tc < 27) return null;
         var c1 = -8.78469475556, c2 = 1.61139411, c3 = 2.33854883889, c4 = -0.14611605;
         var c5 = -0.012308094, c6 = -0.0164248277778, c7 = 0.002211732e-0;
         c7 = 2.211732e-3; var c8 = 7.2546e-4, c9 = -3.582e-6;
@@ -39503,7 +39601,7 @@ function toggleForecastMaps() {
             return;
         }
         const fmtRow = (data, d, hourlyData) => {
-            if (!data) return `<td colspan="3" style="color:#64748b;">N/D</td>`;
+            if (!data) return `<td colspan="3" style="color:#94a3b8;">N/D</td>`;
             // Unisci hourly in data per computeDailyWeathercode
             if (hourlyData && hourlyData.hourly) data.hourly = hourlyData.hourly;
             var wc = computeDailyWeathercode(data, d);
@@ -39552,7 +39650,7 @@ function toggleForecastMaps() {
         var dayIdx = parseInt(document.getElementById('model-compare-day').value) || 0;
         var startIdx = dayIdx * 24;
         const fmtHourCell = (data, h) => {
-            if (!data) return '<td style="color:#64748b;">N/D</td>';
+            if (!data) return '<td style="color:#94a3b8;">N/D</td>';
             var i = startIdx + h;
             var temp = (data.hourly.temperature_2m && data.hourly.temperature_2m[i] != null) ? Math.round(data.hourly.temperature_2m[i]) + '°' : '--';
             var precip = (data.hourly.precipitation && data.hourly.precipitation[i] != null) ? data.hourly.precipitation[i].toFixed(1) + 'mm' : '--';
@@ -40061,6 +40159,16 @@ function toggleForecastMaps() {
         var wnd = {};
         var anyCore = false;
         LV.forEach(function(pl) {
+            // 1.3.2.28 - un livello di pressione sotto la quota del punto (terreno) non
+            // esiste nella colonna: viene saltato (geopotenziale se presente, altrimenti
+            // atmosfera standard). Inline per restare dentro la funzione estratta dai test.
+            if (terrainElevation !== null && terrainElevation !== undefined && isFinite(terrainElevation)) {
+                var gphL = hourly['geopotential_height_' + pl + 'hPa'] ? hourly['geopotential_height_' + pl + 'hPa'][idx] : null;
+                var hML = null;
+                if (gphL != null && isFinite(gphL)) { var _R = 6371000, _ratio = 1.00122; hML = _R * gphL / (_ratio * _R - gphL); }
+                if (hML === null || !isFinite(hML)) hML = 44330 * (1 - Math.pow(pl / 1013.25, 0.1903));
+                if (isFinite(hML) && hML <= Number(terrainElevation) + 5) return;
+            }
             var ws = hourly['wind_speed_' + pl + 'hPa']?.[idx];
             var wd = hourly['wind_direction_' + pl + 'hPa']?.[idx];
             if (ws != null && wd != null) {
@@ -40105,7 +40213,8 @@ function toggleForecastMaps() {
         // quote AGL allineate a levels06 (stesso ordine), per il mean-wind integrale.
         var z06 = levels06.map(function(l, i) { return i === 0 ? 0 : (zTable[l] != null ? zTable[l] : null); });
 
-        // 0-6km bulk shear: superficie vs 500hPa (~5.6km)
+        // Shear proxy 10 m -> 500 hPa (livello fisso, NON 0-6 km AGL): il dataset punti
+        // non ha livelli sopra 500 hPa (500 hPa a 2.147-5.763 m AGL misurato sul dataset).
         var l500 = wnd[500];
         var shear06 = bulkShearUV(sfc[0], sfc[1], l500[0], l500[1]);
 
@@ -40191,7 +40300,11 @@ function toggleForecastMaps() {
     // Discriminatore dell'HSLC (high-shear low-CAPE) italiano, più affidabile
     // dei soli compositi SCP/SHIP tarati sulle US Plains (Ingrosso et al. 2020).
     function computeEHI(cape, srh3) {
-        if (cape == null || cape < 100 || (srh3 ?? 0) < 20) return 0;
+        // 1.3.2.28 - sotto i gate CAPE>=100 e SRH>=20 restituisce null (n.d.), NON 0.
+        // Forma in uso: EHI = (CAPE/1000)*(SRH/150) = CAPE*SRH/150000 (De Martin 2020);
+        // il canone Hart & Korotky 1991 e' /160000 (dichiarato in Fonti).
+        if (cape == null || srh3 == null || !isFinite(cape) || !isFinite(srh3)) return null;
+        if (cape < 100 || srh3 < 20) return null;
         return (cape / 1000) * (srh3 / 150);
     }
 
@@ -40202,14 +40315,13 @@ function toggleForecastMaps() {
     // (dove si richiede CAPE>=1000-1500) purché SRH/shear siano forti.
     // Thompson 2004: SCP > 1 discrimina celle organizzate da non-celle organizzate (solo casi discreti).
     // L'innesco temporalesco usa il codice WMO 95-99; non richiede un accumulo di pioggia associato.
-    // 1.2.4.69 - L'EHI NON E' PIU' UN GATE, e' SOLO DISPLAY. Rasmussen & Blanchard (1998,
-    // MWR 126) e' una convenzione delle US Plains; la soglia europea pubblicata e' 0,065
-    // con SRH 0-1 km (non 0-3 km), quindi non e' confrontabile con l'EHI 0-3 km usato qui.
-    // Misurato il 2026-11-10 sul dataset corrente: TUTTE le 5 province viola dipendevano
-    // dalla sola gamba EHI>=1.0 (SCP 0,43-0,59 < 1,0; WMAXSHEAR 606-652 < 1000 m2/s2).
-    // Il gate resta il solo SCP>=1.0 (Thompson et al. 2003), che misura l'organizzazione
-    // con ingredienti coerenti: la funzione va chiamata con campi della STESSA ora e dello
-    // STESSO modello (mai sul merge, vedi mergeModelAnalyses).
+    // 1.3.2.28 - COMMENTO ALLINEATO AL CODICE (nessun cambio di semantica):
+    // mesocycloneEnvironment/detectMesocyclone accettano SCP>=1.0 OPPURE EHI>=0.5
+    // (gate ambiente del mesociclone, come gia' documentato in Fonti & Metodologie:
+    // "CAPE>=500 oppure >=150 con HSLC ... E (SCP>=1.0 oppure EHI>=0.5)").
+    // computeEHI restituisce null (n.d.) sotto i gate CAPE>=100 e SRH>=20, non 0.
+    // La funzione va chiamata con campi della STESSA ora e dello STESSO modello
+    // (mai sul merge, vedi mergeModelAnalyses).
     // Potenziale ambientale del mesociclone, indipendente dall'innesco.
     // Il gate temporale qualifica l'evento previsto, non il potenziale.
     function mesocycloneEnvironment(cape, shear06Ms, srh3, scp) {
@@ -40219,7 +40331,7 @@ function toggleForecastMaps() {
         // CAPE>=1000 gate rimosso: mediana EU F2+ = 470 J/kg (Taszarek 2017).
         var capeOK = (cape >= 500) || (cape >= 150 && shear06Ms >= 18 && srh3 >= 80);
         var ehi = computeEHI(cape, srh3);
-        return capeOK && shear06Ms >= 18 && srh3 >= 80 && (scp >= 1.0 || ehi >= 0.5);
+        return capeOK && shear06Ms >= 18 && srh3 >= 80 && (scp >= 1.0 || (ehi != null && ehi >= 0.5));
     }
     function detectMesocyclone(cape, shear06Ms, srh3, scp, code, rain) {
         return mesocycloneEnvironment(cape, shear06Ms, srh3, scp) && isThunderstormCode(code);
@@ -41035,7 +41147,7 @@ function toggleForecastMaps() {
             result.category = 'very-large'; result.size_mm = 80;
         }
 
-        // SHIP confirmation: se SHIP > 0.8, potenzia la categoria
+        // SHIP confirmation: se SHIP > 1.0, potenzia la categoria
         if (ship > 1.0 && result.category === 'small-medium') {
             result.category = 'medium-large'; result.size_mm = 35;
         }
@@ -41182,7 +41294,8 @@ function toggleForecastMaps() {
         var fzl_asl = hourly.freezing_level_height?.[idx] ?? null;
         var fzl = fzl_asl != null ? Math.max(0, fzl_asl - (elevation || 0)) : null;
 
-        var out = { level: 0, mwpi: 0, lr: 0, dd850: 0, dd700: 0, wbz: fzl, cape: cape };
+        // 1.3.2.28 - MWPI null (n.d.) sotto il gate CAPE>=600 o senza livelli, NON 0.
+        var out = { level: 0, mwpi: null, lr: 0, dd850: 0, dd700: 0, wbz: fzl, cape: cape };
         if (!cape || cape < 600) return out;
         if (t850 == null || t700 == null) return out;
 
@@ -41314,7 +41427,7 @@ function toggleForecastMaps() {
             var cShear = Math.min(wms / 1200, 1);
             if (shear06 >= 20) cShear = Math.max(cShear, 0.55);
             // Elicità / rotazione (25%): EHI e SRH (celle organizzate/tornado in HSLC italiano)
-            var cHeli = Math.min(EHI / 2.0, 1);
+            var cHeli = (EHI != null) ? Math.min(EHI / 2.0, 1) : 0;
             if (srh3 >= 100) cHeli = Math.max(cHeli, 0.5);
             // Grandine (15%): SHIP, pesato di più se c'è innesco reale
             var cHail = Math.min((hailMetrics?.ship ?? 0) / 2.0, 1) * (isThunder ? 1 : 0.4);
@@ -42266,7 +42379,7 @@ function toggleForecastMaps() {
                 for (h = hStartDM; h < 24; h++) {
                     var _ixNC = d * 24 + h;
                     if ((hourly.showers?.[_ixNC] ?? 0) <= 0.1) continue;
-                    var _riNC = riskIndiciFromHourly(hourly, _ixNC, 'best_match');
+                    var _riNC = riskIndiciFromHourly(hourly, _ixNC, 'best_match', elev);
                     if (!_riNC) continue;
                     var _ruleNC = riskConvIndicesRule(_riNC);
                     if (!_ruleNC.qualifies) continue;
@@ -42299,7 +42412,7 @@ function toggleForecastMaps() {
             hm.cin = hourly.convective_inhibition?.[ix] ?? null;
             hm.li = hourly.lifted_index?.[ix] ?? null;
             // 1.3.2.15 - K-index CALCOLATO (non il campo sorgente k_index, sempre null)
-            var _riHour = (typeof riskIndiciFromHourly === 'function') ? riskIndiciFromHourly(hourly, ix, 'best_match') : null;
+            var _riHour = (typeof riskIndiciFromHourly === 'function') ? riskIndiciFromHourly(hourly, ix, 'best_match', elev) : null;
             if (_riHour && typeof riskApplyIndicesToHailMetrics === 'function') riskApplyIndicesToHailMetrics(hm, _riHour);
             else hm.kIndex = hourly.k_index?.[ix] ?? null;
             var vor = detectVorticosi(hourly, ix, elev, si);
@@ -42365,7 +42478,7 @@ function toggleForecastMaps() {
         var hmRep = computeHailMetrics(hourly, repIdx, elev);
         hmRep.cin = hourly.convective_inhibition?.[repIdx] ?? null;
         hmRep.li = hourly.lifted_index?.[repIdx] ?? null;
-        var _riRep = (typeof riskIndiciFromHourly === 'function') ? riskIndiciFromHourly(hourly, repIdx, 'best_match') : null;
+        var _riRep = (typeof riskIndiciFromHourly === 'function') ? riskIndiciFromHourly(hourly, repIdx, 'best_match', elev) : null;
         if (_riRep && typeof riskApplyIndicesToHailMetrics === 'function') riskApplyIndicesToHailMetrics(hmRep, _riRep);
         else hmRep.kIndex = hourly.k_index?.[repIdx] ?? null;
         return {
@@ -42432,13 +42545,6 @@ function toggleForecastMaps() {
         if (vis < T[1]) return 2;
         if (vis < T[0]) return 1;
         return 0;
-    }
-    function fogScoreC(dpd, windKmh, rh) {
-        if (![dpd, windKmh, rh].every(function (v) { return v != null && isFinite(v); })) return null;
-        var sat = Math.max(0, Math.min(1, (FOG_DPD_DRY - dpd) / (FOG_DPD_DRY - FOG_DPD_SAT)));
-        var calm = Math.max(0, Math.min(1, (FOG_WIND_MIXED - windKmh) / (FOG_WIND_MIXED - FOG_WIND_CALM)));
-        var hum = Math.max(0, Math.min(1, (rh - FOG_RH_LOW) / (FOG_RH_HIGH - FOG_RH_LOW)));
-        return Math.round(100 * (0.55 * sat + 0.25 * calm + 0.20 * hum));
     }
     // Il codice WMO e l'indice ambientale sono mantenuti separati per ogni ora.
     // 1.3.1.11: per ogni ora si calcola ANCHE il livello nebbia da VISIBILITA'
@@ -42803,7 +42909,7 @@ function toggleForecastMaps() {
             // 1.3.2.15 - INDICI SPERIMENTALI NEL RISCHIO: K-index calcolato e
             // descrittori convettivi (stesse formule del pannello indice). Se
             // l'helper non e' disponibile (harness minimi) resta il comportamento storico.
-            _riBest = (typeof riskIndiciFromHourly === 'function') ? riskIndiciFromHourly(store.hourly, bestIdx, 'best_match') : null;
+            _riBest = (typeof riskIndiciFromHourly === 'function') ? riskIndiciFromHourly(store.hourly, bestIdx, (store.model || 'best_match'), (store.elevation || 0)) : null;
             if (_riBest && hailMetrics && typeof riskApplyIndicesToHailMetrics === 'function') riskApplyIndicesToHailMetrics(hailMetrics, _riBest);
             if (dm && dm.convIndicesRisk) {
                 convIndicesRisk = dm.convIndicesRisk;
@@ -46477,13 +46583,17 @@ function renderContinuousOverlay() {
 
     // Theta-E (K): formula di Bolton (1980) per l'equivalente pseudo-adiabatico.
     function ensThetaE(T, RH) {
-        const Td = ensDewPoint(T, RH);
-        if (!isFinite(Td)) return null;
-        const e = 6.112 * Math.exp(17.67 * Td / (Td + 243.5));   // tensione di vapore (hPa)
+        // 1.3.2.28 - unificata su Magnus 17.67/243.5 e sulla stessa formula di
+        // indiciThetaE850 (prima ensDewPoint usava 17.271/237.7 -> doppia costante).
+        if (!isFinite(T) || !isFinite(RH) || RH <= 0) return null;
+        const g = Math.log(RH / 100) + 17.67 * T / (243.5 + T);
+        const Td = 243.5 * g / (17.67 - g);
+        if (typeof indiciThetaE850 === 'function') return indiciThetaE850(T, Td);
+        const e = 6.112 * Math.exp(17.67 * Td / (Td + 243.5));
         if (!isFinite(e) || e <= 0 || e >= 850) return null;
-        const w = 0.622 * e / (850 - e);                          // umidita' specifica (kg/kg)
+        const w = 0.622 * e / (850 - e);
         const Tk = T + 273.15, TdK = Td + 273.15;
-        const TL = 1 / (1 / (TdK - 56) + Math.log(Tk / TdK) / 800) + 56;   // T LCL (K, empirica)
+        const TL = 1 / (1 / (TdK - 56) + Math.log(Tk / TdK) / 800) + 56;
         const tht = Tk * Math.pow(1000 / 850, 0.2854);
         const wg = w * 1000;
         const te = tht * Math.exp((3.376 / TL - 0.00254) * wg * (1 + 0.81e-3 * wg));
@@ -47861,6 +47971,8 @@ function renderContinuousOverlay() {
                 if (phrase) phrase.textContent = '';
                 tdsState = { days: [], day0: '', provStats: [], provModel: panelModel };
             }
+            var spEl = document.getElementById('tds-snowphase');
+            if (spEl) { spEl.hidden = true; spEl.innerHTML = ''; }
             if (typeof tdsUpdateSourceNote === 'function') tdsUpdateSourceNote();
             if (typeof tdsUpdateProvinceMeta === 'function') tdsUpdateProvinceMeta();
             fcUpdateSummary();
@@ -47875,6 +47987,7 @@ function renderContinuousOverlay() {
         // solo la frase selezionata. Il ricalcolo avviene solo al cambio di store/gen/modello.
         if (grid.__tdsStore === store && grid.__tdsGen === genKey) {
             tdsRenderPhrase();
+            if (typeof tdsRenderSnowPhase === 'function') tdsRenderSnowPhase(store);
             return;
         }
         grid.__tdsStore = store;
@@ -47901,6 +48014,7 @@ function renderContinuousOverlay() {
         mriTip(grid, '.tds-day', 'Giorno della sintesi a 3 giorni: clic per selezionarlo');
         tdsBindGrid(grid);
         tdsRenderPhrase();
+        if (typeof tdsRenderSnowPhase === 'function') tdsRenderSnowPhase(store);
         if (typeof tdsUpdateProvinceMeta === 'function') tdsUpdateProvinceMeta();
     }
 
@@ -50496,8 +50610,9 @@ function renderContinuousOverlay() {
         temperature_missing: "temperatura a 850/700/500 hPa mancante",
         dew_point_missing: "dew point e umidita relativa mancanti (serve Td o RH per ricavare Td)",
         wind_missing: "vento 850 o 500 hPa mancante",
-        shear_missing: "shear 0-6 km non calcolabile: vento 10 m o 500 hPa mancante",
-        shear_zero: "shear 0-6 km nullo: BRN non definito (divisione per zero)",
+        shear_missing: "shear proxy 10 m-500 hPa non calcolabile: vento 10 m o 500 hPa mancante",
+        shear_zero: "shear proxy 10 m-500 hPa nullo: BRN non definito (divisione per zero)",
+        pressure_level_below_ground: "livello di pressione sotto il suolo alla quota del punto (filtrato con la quota del punto)",
         cape_missing: "CAPE mancante o non numerico",
         geopotential_missing: "geopotenziale 850/700/500 hPa mancante",
         geopotential_thickness_invalid: "spessore geopotenziale non valido (<= 0)",
@@ -50518,6 +50633,21 @@ function renderContinuousOverlay() {
         if (!arr || typeof arr.length !== "number") return null;
         if (idx < 0 || idx >= arr.length) return null;
         return indiciFinite(arr[idx]);
+    }
+    // 1.3.2.28 - quota del livello di pressione (m ASL): geopotenziale se presente,
+    // altrimenti atmosfera standard. Serve a filtrare i livelli sotto il suolo (quota punto).
+    function indiciPressureHeightM(hourly, pl, idx) {
+        var gph = indiciNumFrom(hourly, "geopotential_height_" + pl + "hPa", idx);
+        if (gph !== null) {
+            var h = indiciGeoToMetres(gph);
+            if (h !== null) return h;
+        }
+        return 44330 * (1 - Math.pow(pl / 1013.25, 0.1903));
+    }
+    function indiciPressureBelowGround(hourly, pl, idx, elevation) {
+        if (elevation === null || elevation === undefined || !isFinite(elevation)) return false;
+        var h = indiciPressureHeightM(hourly, pl, idx);
+        return isFinite(h) && h <= Number(elevation) + 5;
     }
     // Td da T e RH (Magnus-Tetens, stesse costanti di dewpointFromRH).
     function indiciDewPointMagnus(t, rh) {
@@ -50542,9 +50672,11 @@ function renderContinuousOverlay() {
         var rad = dirDeg * Math.PI / 180;
         return [-ms * Math.sin(rad), -ms * Math.cos(rad)];
     }
-    // Shear 0-6 km: differenza vettoriale 10 m -> 500 hPa (stessa formula di
-    // computeSevereIndices: il dataset NON ha un campo wind_shear_0_6km).
-    function indiciShear06(hourly, idx) {
+    // Shear proxy 10 m -> 500 hPa (livelli fissi, NON 0-6 km AGL): il dataset punti
+    // non ha livelli sopra 500 hPa (500 hPa a 2.147-5.763 m AGL misurato sul dataset).
+    // Stessa formula di computeSevereIndices. 1.3.2.28: filtra il 500 hPa sotto suolo.
+    function indiciShear06(hourly, idx, elevation) {
+        if (indiciPressureBelowGround(hourly, 500, idx, elevation)) return null;
         var w10 = indiciNumFrom(hourly, "windspeed_10m", idx);
         var d10 = indiciNumFrom(hourly, "winddirection_10m", idx);
         var w500 = indiciNumFrom(hourly, "wind_speed_500hPa", idx);
@@ -50573,6 +50705,7 @@ function renderContinuousOverlay() {
     function computeIndiciSperimentali(hourly, idx, opts) {
         opts = opts || {};
         var model = opts.model || "best_match";
+        var elevation = (opts.elevation !== null && opts.elevation !== undefined && isFinite(opts.elevation)) ? Number(opts.elevation) : null;
         var h = (hourly && typeof hourly === "object") ? hourly : {};
         var out = {
             version: INDICI_SPERIMENTALI_VERSION,
@@ -50625,8 +50758,16 @@ function renderContinuousOverlay() {
         var z850 = indiciNumFrom(h, "geopotential_height_850hPa", idx);
         var z700 = indiciNumFrom(h, "geopotential_height_700hPa", idx);
         var z500 = indiciNumFrom(h, "geopotential_height_500hPa", idx);
-        var lvlReason = (model === "ecmwf_ifs") ? "ecmwf_pressure_levels_missing" : "pressure_levels_missing";
-        var tempReason = (model === "ecmwf_ifs") ? "ecmwf_pressure_levels_missing" : "temperature_missing";
+        // 1.3.2.28 - filtro dei livelli di pressione sotto il suolo alla quota del punto.
+        var below850 = indiciPressureBelowGround(h, 850, idx, elevation);
+        var below700 = indiciPressureBelowGround(h, 700, idx, elevation);
+        var below500 = indiciPressureBelowGround(h, 500, idx, elevation);
+        var belowAny = below850 || below700 || below500;
+        if (below850) { t850 = null; td850 = null; rh850 = null; z850 = null; ws850 = null; wd850 = null; }
+        if (below700) { t700 = null; td700 = null; rh700 = null; z700 = null; }
+        if (below500) { t500 = null; z500 = null; ws500 = null; wd500 = null; }
+        var lvlReason = (model === "ecmwf_ifs") ? "ecmwf_pressure_levels_missing" : (belowAny ? "pressure_level_below_ground" : "pressure_levels_missing");
+        var tempReason = (model === "ecmwf_ifs") ? "ecmwf_pressure_levels_missing" : (belowAny ? "pressure_level_below_ground" : "temperature_missing");
         var sourceBM = "calcolo client da campi orari Open-Meteo best_match (T/Td/RH/vento/geopotenziale)";
 
         // 1) PWAT / acqua precipitabile (valore diretto, non calcolato)
@@ -50635,7 +50776,7 @@ function renderContinuousOverlay() {
             pwat === null ? (model === "ecmwf_ifs" ? "ecmwf_pwat_missing" : "pwat_missing") : null,
             "Indicative (non validate): <20 mm aria secca; 20-30 umida; >=30 molto umida (possibili piogge intense); >45-50 estrema",
             "Open-Meteo hourly total_column_integrated_water_vapour (kg/m2 = mm)",
-            "Valore diretto del modello (non calcolato); uso PWAT in preTEMP (30-32 mm); soglie indicative non validate",
+            "Valore diretto del modello (non calcolato); uso PWAT in preTEMP (30-32 mm); soglie indicative non validate; su ECMWF IFS il PWAT fornito coincide con best_match (non indipendente)",
             1);
 
         // 2) K-index = (T850 - T500) + Td850 - (T700 - Td700)
@@ -50665,7 +50806,7 @@ function renderContinuousOverlay() {
         // 4) SWEAT (Miller 1972): 12*Td850 + 20*(TT-49) + 2*f850 + f500 + 125*[sin(dd500-dd850)+0.2]
         var swVal = null, swReason = null;
         if (ttVal === null || td850 === null) swReason = (t850 === null || t700 === null || t500 === null) ? tempReason : "dew_point_missing";
-        else if (ws850 === null || wd850 === null || ws500 === null || wd500 === null) swReason = "wind_missing";
+        else if (ws850 === null || wd850 === null || ws500 === null || wd500 === null) swReason = belowAny ? "pressure_level_below_ground" : "wind_missing";
         else {
             var f850kt = ws850 / 1.852, f500kt = ws500 / 1.852;
             var termTd = (td850 < 0) ? 0 : 12 * td850;
@@ -50675,7 +50816,7 @@ function renderContinuousOverlay() {
         }
         addItem("sweat", "SWEAT (Miller 1972)", swVal, "indice",
             swVal === null ? swReason : null,
-            "Indicative (non validate): <250 basso; 250-300 possibili temporali severi; >=300 possibili tornadici",
+            "Indicative (non validate): <250 basso; 250-300 possibili temporali severi; >=300 possibili tornadici; nessun gate 15 kt applicato (dichiarato)",
             sourceBM + " (vento km/h -> nodi /1.852, direzioni in gradi)",
             "Miller (1972) AFGWC; regole standard: termine 12*Td850 omesso se Td850<0 °C, termine 20*(TT-49) omesso se TT<49; nessun gate sui 15 kt applicato (dichiarato)",
             0);
@@ -50695,18 +50836,18 @@ function renderContinuousOverlay() {
             "Bolton (1980) MWR 108:1046 (T_L eq. 15 approssimato, theta-e eq. 43)",
             1);
 
-        // 6) BRN = CAPE / (0.5 * shear06^2)
-        var shear06 = indiciShear06(h, idx);
+        // 6) BRN proxy = CAPE / (0.5 * shear_proxy^2), shear 10 m -> 500 hPa (NON 0-6 km AGL)
+        var shear06 = indiciShear06(h, idx, elevation);
         var brnVal = null, brnReason = null;
         if (cape === null) brnReason = "cape_missing";
-        else if (shear06 === null) brnReason = (model === "ecmwf_ifs") ? "ecmwf_pressure_levels_missing" : "shear_missing";
+        else if (shear06 === null) brnReason = (model === "ecmwf_ifs") ? "ecmwf_pressure_levels_missing" : ((below500 || belowAny) ? "pressure_level_below_ground" : "shear_missing");
         else if (shear06 <= 0) brnReason = "shear_zero";
         else brnVal = cape / (0.5 * shear06 * shear06);
-        addItem("brn", "BRN (Bulk Richardson Number)", brnVal, "adimensionale",
+        addItem("brn", "BRN proxy (shear 10 m-500 hPa, non 0-6 km)", brnVal, "adimensionale",
             brnVal === null ? brnReason : null,
-            "Indicativo: BRN<50 ambiente da cella organizzata (Weisman & Klemp 1982); <10 shear dominante; 10-50 equilibrio; >50 shear debole",
-            sourceBM + " (CAPE + shear 0-6 km da vento 10 m e 500 hPa)",
-            "Weisman & Klemp (1982) MWR 110:504; il dataset non ha un campo wind_shear_0_6km: shear calcolato come in computeSevereIndices",
+            "Indicativo (proxy, NON 0-6 km): BRN<50 ambiente da cella organizzata (Weisman & Klemp 1982); <10 shear dominante; 10-50 equilibrio; >50 shear debole",
+            sourceBM + " (CAPE + shear proxy 10 m-500 hPa: livelli fissi, NON 0-6 km AGL)",
+            "Weisman & Klemp (1982) MWR 110:504; proxy sperimentale: il dataset punti non ha livelli sopra 500 hPa (500 hPa a 2.147-5.763 m AGL); shear = |V(500 hPa)-V(10 m)|",
             1);
 
         // 7) Lapse rate 850-700 e 700-500 (°C/km) con spessore geopotenziale
@@ -50766,9 +50907,9 @@ function renderContinuousOverlay() {
     // anche con Sviluppo OFF; il prodotto/pannello "Indici sperimentali" resta DEV.
     // I null restano null: ECMWF IFS (senza livelli di pressione) non contribuisce.
     var INDICI_RISCHIO_VERSION = 'indici-rischio/1';
-    function riskIndiciFromHourly(hourly, idx, model) {
+    function riskIndiciFromHourly(hourly, idx, model, elevation) {
         if (typeof computeIndiciSperimentali !== 'function') return null;
-        var res = computeIndiciSperimentali(hourly, idx, { model: model || 'best_match' });
+        var res = computeIndiciSperimentali(hourly, idx, { model: model || 'best_match', elevation: elevation });
         if (!res || !res.by_id) return null;
         function val(id) {
             var it = res.by_id[id];
@@ -51036,7 +51177,7 @@ function renderContinuousOverlay() {
         if (ctxEl) {
             var c = res.context || {};
             function fmtCtx(v, dec) { return (v === null || v === undefined || !isFinite(v)) ? "n.d." : indiciFmtNumber(v, dec); }
-            ctxEl.textContent = "Contesto (campi già presenti, non indici nuovi): CAPE " + fmtCtx(c.cape, 0) + " J/kg · shear 0-6 km " + fmtCtx(c.shear06, 1) + " m/s · LI " + fmtCtx(c.lifted_index, 1);
+            ctxEl.textContent = "Contesto (campi già presenti, non indici nuovi): CAPE " + fmtCtx(c.cape, 0) + " J/kg · shear proxy 10 m-500 hPa " + fmtCtx(c.shear06, 1) + " m/s · LI " + fmtCtx(c.lifted_index, 1);
         }
     }
     function indiciSetProvince(v) {
@@ -51215,7 +51356,7 @@ function renderContinuousOverlay() {
             hailMetrics.cin = dataSource.hourly.convective_inhibition?.[bestIdx] ?? null;
             hailMetrics.li = dataSource.hourly.lifted_index?.[bestIdx] ?? null;
             // 1.3.2.15 - K-index CALCOLATO (non il campo sorgente k_index, sempre null)
-            var _riUI = (typeof riskIndiciFromHourly === 'function') ? riskIndiciFromHourly(dataSource.hourly, bestIdx, 'best_match') : null;
+            var _riUI = (typeof riskIndiciFromHourly === 'function') ? riskIndiciFromHourly(dataSource.hourly, bestIdx, (dataSource.model || 'best_match'), (dataSource.elevation || 0)) : null;
             if (_riUI && typeof riskApplyIndicesToHailMetrics === 'function') riskApplyIndicesToHailMetrics(hailMetrics, _riUI);
             else hailMetrics.kIndex = dataSource.hourly.k_index?.[bestIdx] ?? null;
         }
@@ -52369,6 +52510,294 @@ function renderContinuousOverlay() {
     }
 
     // ====== PANNELLO FONTI & METODOLOGIE — apri/chiudi e collassa ======
+
+    //#pure# BEGIN snowPhase
+    // 1.3.2.28 - PROFILO NEVE / FASE INCERTA (PRECIPITATION_PHASE_METHOD.md, SNOW_PROFILE_ENGINE.md).
+    // Campi disponibili nel dataset punti: T/Td/RH a 2 m e (solo best_match) 850/700/500 hPa,
+    // geopotenziale 850/700/500. Metodo: Tw di superficie (Stull 2011), banda Tw
+    // (<=0,5 neve; 0,5-1,5 mista; >1,5 pioggia), strato caldo (warm nose) sopra un nodo <=0,
+    // fase del modello da snow_fraction = clip(SWE/Precip,0,1) (>=0,5 neve); conflitto o
+    // warm nose -> fase INCERTA (uncertain). Soglie da letteratura, NON calibrate sull'Italia.
+    // Icicle/gelicidio e neve granulosa NON emessi (servono piu' livelli sotto 700 hPa).
+    function spNum(h, key, idx) {
+        if (!h || !Array.isArray(h[key])) return null;
+        var v = h[key][idx];
+        return (typeof v === 'number' && isFinite(v)) ? v : null;
+    }
+    function spStdHeightM(pl) { return 44330 * (1 - Math.pow(pl / 1013.25, 0.1903)); }
+    function spTw(t, rh) {
+        if (t === null || rh === null || !isFinite(t) || !isFinite(rh)) return null;
+        var r = Math.max(0, Math.min(100, rh));
+        var tw = t * Math.atan(0.151977 * Math.sqrt(r + 8.313659)) + Math.atan(t + r) - Math.atan(r - 1.676331)
+               + 0.00391838 * Math.pow(r, 1.5) * Math.atan(0.023101 * r) - 4.686035;
+        return isFinite(tw) ? tw : null;
+    }
+    function spDewPoint(t, rh) {
+        if (t === null || rh === null || rh <= 0 || !isFinite(t) || !isFinite(rh)) return null;
+        var g = Math.log(Math.max(0.01, rh) / 100) + 17.67 * t / (243.5 + t);
+        var d = 243.5 * g / (17.67 - g);
+        return isFinite(d) ? d : null;
+    }
+    function snowPhaseForHour(hourly, idx, elevation) {
+        var elev = (elevation !== null && elevation !== undefined && isFinite(elevation)) ? Number(elevation) : 0;
+        var res = { available: false, idx: idx, nodes: [], warm_layers: [], surface_tw: null, tw_band: null,
+                    model_phase: null, snow_fraction: null, phase: null, certainty: null, reason: null,
+                    precip_mm: null, swe_mm: null, summary: '', level_note: '' };
+        if (!hourly || typeof hourly !== 'object') { res.reason = 'hourly_missing'; res.summary = 'Profilo non disponibile (dati orari assenti).'; return res; }
+        var t2 = spNum(hourly, 'temperature_2m', idx);
+        var rh2 = spNum(hourly, 'relative_humidity_2m', idx);
+        var td2 = spNum(hourly, 'dew_point_2m', idx);
+        if (rh2 === null && t2 !== null && td2 !== null) {
+            var es = 6.112 * Math.exp(17.67 * td2 / (td2 + 243.5));
+            rh2 = 100 * es / (6.112 * Math.exp(17.67 * t2 / (t2 + 243.5)));
+        }
+        var precip = spNum(hourly, 'precipitation', idx);
+        var swe = spNum(hourly, 'snowfall_water_equivalent', idx);
+        res.precip_mm = precip; res.swe_mm = swe;
+        if (precip === null) { res.phase = 'uncertain'; res.certainty = 'uncertain'; res.reason = 'precipitation_missing'; res.summary = 'Fase incerta: precipitazione mancante.'; return res; }
+        if (precip <= 0) { res.phase = 'none'; res.certainty = null; res.reason = 'dry'; res.summary = 'Nessuna precipitazione prevista in quest\u2019ora.'; return res; }
+        if (t2 === null) { res.phase = 'uncertain'; res.certainty = 'uncertain'; res.reason = 'surface_temperature_missing'; res.summary = 'Fase incerta: temperatura di superficie mancante.'; return res; }
+        res.available = true;
+        // nodo di superficie a elevazione + 2 m
+        var tw2 = spTw(t2, rh2);
+        if (tw2 === null) { res.phase = 'uncertain'; res.certainty = 'uncertain'; res.reason = 'surface_humidity_missing'; res.summary = 'Fase incerta: umidit\u00e0 di superficie mancante.'; return res; }
+        res.surface_tw = tw2;
+        var nodes = [{ label: '2 m', height_m: elev + 2, t: t2, td: (td2 !== null ? td2 : spDewPoint(t2, rh2)), tw: tw2 }];
+        [850, 700, 500].forEach(function (pl) {
+            var gph = spNum(hourly, 'geopotential_height_' + pl + 'hPa', idx);
+            var hM = gph !== null ? (6371000 * gph / (1.00122 * 6371000 - gph)) : spStdHeightM(pl);
+            if (hM <= elev + 5) return; // livello sotto il suolo: filtrato
+            var t = spNum(hourly, 'temperature_' + pl + 'hPa', idx);
+            var rh = spNum(hourly, 'relative_humidity_' + pl + 'hPa', idx);
+            var td = spNum(hourly, 'dew_point_' + pl + 'hPa', idx);
+            if (td === null && t !== null && rh !== null) td = spDewPoint(t, rh);
+            if (t === null) return;
+            nodes.push({ label: pl + ' hPa', height_m: hM, t: t, td: td, tw: spTw(t, rh) });
+        });
+        nodes.sort(function (a, b) { return a.height_m - b.height_m; });
+        res.nodes = nodes;
+        var hasProfile = nodes.length > 1;
+        res.level_note = hasProfile ? '' : 'profilo verticale non disponibile (nessun livello di pressione sopra il suolo)';
+        // warm nose: nodo con T>0 sopra almeno un nodo con T<=0
+        var warm = [];
+        for (var i = 1; i < nodes.length; i++) {
+            if (nodes[i].t > 0 && nodes[i - 1].t <= 0) {
+                var a = nodes[i - 1], b = nodes[i];
+                var base = a.height_m + (b.height_m - a.height_m) * (0 - a.t) / (b.t - a.t);
+                var top = b.height_m, tmax = b.t, topOpen = true;
+                for (var j = i + 1; j < nodes.length; j++) {
+                    if (nodes[j].t <= 0) {
+                        top = nodes[j - 1].height_m + (nodes[j].height_m - nodes[j - 1].height_m) * (0 - nodes[j - 1].t) / (nodes[j].t - nodes[j - 1].t);
+                        topOpen = false; break;
+                    }
+                    if (nodes[j].t > tmax) tmax = nodes[j].t;
+                }
+                warm.push({ base_m: base, top_m: top, tmax_c: tmax, open_top: topOpen });
+            }
+        }
+        res.warm_layers = warm;
+        var band = tw2 <= 0.5 ? 'snow' : (tw2 <= 1.5 ? 'mixed' : 'rain');
+        res.tw_band = band;
+        var sf = null;
+        if (precip > 0 && swe !== null && isFinite(swe)) sf = Math.max(0, Math.min(1, swe / precip));
+        res.snow_fraction = sf;
+        res.model_phase = sf === null ? null : (sf >= 0.5 ? 'snow' : 'liquid');
+        var reason = null, phase = null, cert = null;
+        if (band === 'snow') {
+            if (warm.length) { phase = 'uncertain'; cert = 'uncertain'; reason = 'warm_nose_aloft'; }
+            else if (res.model_phase === 'liquid') { phase = 'uncertain'; cert = 'uncertain'; reason = 'model_phase_conflict'; }
+            else { phase = 'snow'; cert = hasProfile ? 'profile_consistent' : 'provisional'; reason = hasProfile ? 'tw_le_0.5_no_warm_layer' : 'no_vertical_profile'; }
+        } else if (band === 'mixed') {
+            phase = 'mixed'; cert = hasProfile ? 'tw_band' : 'provisional'; reason = hasProfile ? 'tw_mixed_band' : 'tw_mixed_band_no_profile';
+        } else {
+            if (res.model_phase === 'snow') { phase = 'uncertain'; cert = 'uncertain'; reason = 'model_phase_conflict'; }
+            else { phase = 'rain'; cert = hasProfile ? 'tw_band' : 'provisional'; reason = hasProfile ? 'tw_gt_1.5' : 'tw_gt_1.5_no_vertical_profile'; }
+        }
+        res.phase = phase; res.certainty = cert; res.reason = reason;
+        function f1(v) { return (v === null || v === undefined || !isFinite(v)) ? 'n.d.' : (Math.round(v * 10) / 10).toString().replace('.', ','); }
+        var lab = { snow: 'Neve', mixed: 'Mista (neve bagnata)', rain: 'Pioggia', uncertain: 'Fase incerta', none: 'Asciutto' }[phase] || phase;
+        var s = lab + ' (Tw ' + f1(tw2) + ' \u00b0C';
+        if (warm.length) s += ', strato caldo +' + f1(warm[0].tmax_c) + ' \u00b0C fra ' + Math.round(warm[0].base_m) + ' e ' + Math.round(warm[0].top_m) + ' m';
+        else if (phase !== 'uncertain') s += ', nessuno strato caldo';
+        s += ')';
+        if (cert === 'provisional') s += ' \u2014 provvisoria: ' + res.level_note;
+        if (phase === 'uncertain') s += ' \u2014 motivo: ' + reason;
+        if (res.model_phase) s += '; modello ' + (res.model_phase === 'snow' ? 'neve' : 'liquido') + (sf !== null ? ' (SWE/Precip ' + f1(sf) + ')' : '');
+        res.summary = s;
+        return res;
+    }
+    function snowPhaseMaxPrecipHour(hourly, dayIdx) {
+        if (!hourly || !Array.isArray(hourly.precipitation)) return 12;
+        var best = 12, bestV = -1;
+        for (var h = 0; h < 24; h++) {
+            var v = hourly.precipitation[dayIdx * 24 + h];
+            if (typeof v === 'number' && isFinite(v) && v > bestV) { bestV = v; best = h; }
+        }
+        return best;
+    }
+    function snowPhaseHtml(res, hour) {
+        if (!res) return '';
+        var esc = function (x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+        var html = '<b>Fase precipitazione (profilo verticale)</b> \u2014 ora di massima precipitazione ' + (hour < 10 ? '0' : '') + hour + ':00 \u00b7 ';
+        html += '<span class="sp-phase' + (res.phase === 'uncertain' ? ' sp-unc' : '') + '">' + esc(res.summary) + '</span>';
+        if (res.nodes && res.nodes.length) {
+            html += '<details><summary>Profilo T/Td/Tw (' + res.nodes.length + ' nodi' + (res.nodes.length <= 1 ? ': solo superficie' : '') + ')</summary>';
+            html += '<table><thead><tr><th>Livello</th><th>Quota m s.l.m.</th><th>T \u00b0C</th><th>Td \u00b0C</th><th>Tw \u00b0C</th></tr></thead><tbody>';
+            for (var i = 0; i < res.nodes.length; i++) {
+                var n = res.nodes[i], f = function (v) { return (v === null || v === undefined || !isFinite(v)) ? 'n.d.' : (Math.round(v * 10) / 10).toString().replace('.', ','); };
+                html += '<tr><td>' + esc(n.label) + '</td><td>' + Math.round(n.height_m) + '</td><td>' + f(n.t) + '</td><td>' + f(n.td) + '</td><td>' + f(n.tw) + '</td></tr>';
+            }
+            html += '</tbody></table></details>';
+        }
+        html += '<div style="margin-top:2px;color:#94a3b8">Stima da profilo (Tw Stull 2011; soglie 0,5/1,5 \u00b0C da letteratura, non calibrate sull\u2019Italia). Gelicidio e neve granulosa non classificati (servono pi\u00f9 livelli sotto 700 hPa).</div>';
+        return html;
+    }
+    //#pure# END snowPhase
+    function tdsRenderSnowPhase(store) {
+        if (typeof document === 'undefined') return;
+        var el = document.getElementById('tds-snowphase');
+        if (!el) return;
+        if (!store || !store.hourly) { el.hidden = true; el.innerHTML = ''; return; }
+        var day = (typeof currentDay === 'number' && currentDay >= 0) ? currentDay : 0;
+        var hr = snowPhaseMaxPrecipHour(store.hourly, day);
+        var res = snowPhaseForHour(store.hourly, day * 24 + hr, store.elevation || 0);
+        el.innerHTML = snowPhaseHtml(res, hr);
+        el.hidden = false;
+    }
+
+    // ====== 1.3.2.28 - AFFIDABILITA' DEL DATO (G1/G9) nel pannello Fonti ======
+    // Dato: data/latest/data_reliability.json (copia di docs/DATA_RELIABILITY_STATUS.json
+    // pubblicata su Pages dai workflow di deploy). Palette dedicata blu->viola->grigio,
+    // mai verde; ogni riga mostra livello + motivo + eta' + fonte + limiti.
+    // Caricamento LAZY solo all'apertura del pannello (zero richieste al boot).
+    var DATA_REL_URL = 'data/latest/data_reliability.json';
+    var DATA_REL_SCHEMA = 'meteorisk.data_reliability_status/1';
+    var DATA_REL_STALE_H = 6;
+    var dataRelState = { promise: null, data: null, error: '' };
+    //#pure# BEGIN dataReliability
+    var DATA_REL_LEVELS = {
+      'OTTIMA': { order: 0, color: '#1B4F72', pattern: 'pieno', cls: 'rel-pat-pieno', icon: '\u25C6', ink: 'rel-dark' },
+      'BUONA': { order: 1, color: '#2E86C1', pattern: 'pieno', cls: 'rel-pat-pieno', icon: '\u25C6', ink: 'rel-dark' },
+      'LIMITATA': { order: 2, color: '#7FB3D5', pattern: 'pieno chiaro', cls: 'rel-pat-chiaro', icon: '\u25C7', ink: 'rel-light' },
+      'INSUFFICIENTE': { order: 3, color: '#6C3483', pattern: 'tratteggio fitto', cls: 'rel-pat-fitto', icon: '\u25B2', ink: 'rel-dark' },
+      'NON DISPONIBILE': { order: 4, color: '#6E6E6E', pattern: 'tratteggio rado', cls: 'rel-pat-rado', icon: '\u2715', ink: 'rel-dark' }
+    };
+    function dataRelEsc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function dataRelLevelMeta(level) {
+      return DATA_REL_LEVELS[level] || DATA_REL_LEVELS['NON DISPONIBILE'];
+    }
+    function dataRelAge(stampIso, nowMs) {
+      var t = Date.parse(stampIso || '');
+      if (!isFinite(t)) return { valid: false, ageMs: null, ageText: 'et\u00E0 non disponibile', stale: false };
+      var ms = Math.max(0, (nowMs || Date.now()) - t);
+      var min = Math.floor(ms / 60000);
+      var txt;
+      if (min < 1) txt = '<1 min fa';
+      else if (min < 60) txt = min + ' min fa';
+      else { var h = Math.floor(min / 60), r = min % 60; txt = h + ' h' + (r ? ' ' + r + ' min' : '') + ' fa'; }
+      return { valid: true, ageMs: ms, ageText: txt, stale: ms > DATA_REL_STALE_H * 3600000 };
+    }
+    function dataRelBadgeHtml(level) {
+      var m = dataRelLevelMeta(level);
+      return '<span class="rel-badge ' + m.cls + ' ' + m.ink + '" style="background:' + m.color + '" title="Affidabilit\u00E0 del dato: ' + dataRelEsc(level) + ' (' + dataRelEsc(m.pattern) + ')" data-level="' + dataRelEsc(level) + '">' + m.icon + ' ' + dataRelEsc(level) + '</span>';
+    }
+    function dataRelBuildHtml(d, nowMs) {
+      if (!d || typeof d !== 'object' || !Array.isArray(d.sources)) {
+        return '<p class="rel-msg" role="status">Affidabilit\u00E0 del dato non disponibile: documento assente o non valido. Nessun valore mostrato.</p>';
+      }
+      var evalIso = d.evaluated_at || d.generated_at || '';
+      var age = dataRelAge(evalIso, nowMs || Date.now());
+      var html = '';
+      html += '<p class="rel-stamp"><b>Affidabilit\u00E0 del dato</b> \u2014 fotografia QC del <b>' + dataRelEsc(evalIso || 'n.d.') + '</b> (' + dataRelEsc(age.ageText) + ')' +
+        (age.stale ? ' <span class="rel-stale" data-stale="1">fotografia vecchia (&gt; ' + DATA_REL_STALE_H + ' h)</span>' : '') + '</p>';
+      var sum = d.summary || {};
+      var by = sum.by_level || {};
+      var chips = [];
+      Object.keys(DATA_REL_LEVELS).forEach(function (k) {
+        var n = (typeof by[k] === 'number') ? by[k] : 0;
+        chips.push(dataRelBadgeHtml(k) + ' <b>' + n + '</b>');
+      });
+      html += '<div class="rel-summary"><span>Fonti: <b>' + dataRelEsc(sum.sources_total != null ? sum.sources_total : (d.sources || []).length) + '</b></span> ' + chips.join(' ') + '</div>';
+      if (d.disclaimer) html += '<p class="rel-disc">' + dataRelEsc(d.disclaimer) + '</p>';
+      html += '<div class="rel-list">';
+      var sources = d.sources || [];
+      for (var i = 0; i < sources.length; i++) {
+        var s = sources[i] || {};
+        var meta = dataRelLevelMeta(s.level);
+        var reasons = Array.isArray(s.reasons) ? s.reasons : [];
+        var lims = Array.isArray(s.limitations) ? s.limitations : [];
+        var lu = s.last_update || {};
+        var srcObj = s.source || {};
+        var files = Array.isArray(srcObj.files) ? srcObj.files : [];
+        var chk = s.check_summary || {};
+        html += '<div class="rel-src" style="--rel-c:' + meta.color + '" data-level="' + dataRelEsc(s.level || '') + '" data-source="' + dataRelEsc(s.id || '') + '">';
+        html += '<div class="rel-src-head">' + dataRelBadgeHtml(s.level) + '<span class="rel-src-name">' + dataRelEsc(s.name || s.id || 'sorgente') + '</span>' +
+          (s.status ? '<span class="rel-status">QC: ' + dataRelEsc(s.status) + '</span>' : '') + '</div>';
+        html += '<p class="rel-line"><b>Motivo:</b> ' + (reasons.length ? dataRelEsc(reasons.join('; ')) : 'nessun motivo dichiarato') + '</p>';
+        var luTxt = (lu.last_data_utc || 'n.d.');
+        if (typeof lu.age_min === 'number' && isFinite(lu.age_min)) {
+          luTxt += ' (' + String(Math.round(lu.age_min * 10) / 10).replace('.', ',') + ' min; limite ' + (lu.max_age_min != null ? String(lu.max_age_min).replace('.', ',') + ' min' : 'n.d.') + ')';
+        }
+        html += '<p class="rel-line"><b>Ultimo aggiornamento:</b> ' + dataRelEsc(luTxt) + '</p>';
+        html += '<p class="rel-line"><b>Fonte:</b> ' + dataRelEsc(srcObj.producer_workflow || 'n.d.') + (files.length ? ' \u2014 ' + dataRelEsc(files.join(', ')) : '') + '</p>';
+        if (lims.length) html += '<div class="rel-limits"><b>Limiti (' + lims.length + '):</b><ul>' + lims.map(function (x) { return '<li>' + dataRelEsc(x) + '</li>'; }).join('') + '</ul></div>';
+        else html += '<p class="rel-line"><b>Limiti:</b> nessuno dichiarato</p>';
+        if (chk && typeof chk.total === 'number') html += '<p class="rel-line"><b>Controlli QC:</b> ' + dataRelEsc(chk.total) + ' (PASS ' + dataRelEsc(chk.PASS || 0) + ', WARN ' + dataRelEsc(chk.WARN || 0) + ', FAIL ' + dataRelEsc(chk.FAIL || 0) + ')</p>';
+        html += '</div>';
+      }
+      html += '</div>';
+      return html;
+    }
+    //#pure# END dataReliability
+    function dataRelRender() {
+      if (typeof document === 'undefined') return;
+      var el = document.getElementById('data-reliability-live');
+      if (!el) return;
+      var st = dataRelState;
+      if (st.data) { el.innerHTML = dataRelBuildHtml(st.data, Date.now()); return; }
+      if (st.error) {
+        el.innerHTML = '<p class="rel-msg" role="status">Affidabilit\u00E0 del dato non disponibile: ' + dataRelEsc(st.error) + '. Nessun valore mostrato.</p>';
+        return;
+      }
+      el.innerHTML = '<p class="rel-msg" role="status">Caricamento dell\u2019affidabilit\u00E0 del dato\u2026</p>';
+    }
+    function dataRelEnsureLoaded(force) {
+      var st = dataRelState;
+      if (typeof fetch !== 'function') {
+        st.data = null; st.error = 'fetch non disponibile';
+        dataRelRender();
+        return Promise.resolve();
+      }
+      if (st.promise && !force) return st.promise;
+      if (st.data && !force) { dataRelRender(); return Promise.resolve(); }
+      if (force) { st.promise = null; st.data = null; }
+      st.error = '';
+      st.promise = fetch(DATA_REL_URL, { cache: 'no-store' }).then(function (r) {
+        if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : '?'));
+        return r.json();
+      }).then(function (doc) {
+        if (!doc || doc.schema !== DATA_REL_SCHEMA) throw new Error('schema non riconosciuto');
+        st.data = doc; st.error = '';
+      }).catch(function (err) {
+        st.data = null;
+        st.error = (err && err.message) ? err.message : 'errore di rete';
+      }).then(function () {
+        st.promise = null;
+        dataRelRender();
+      });
+      dataRelRender();
+      return st.promise;
+    }
+    if (typeof window !== 'undefined') {
+      window.MRIDataReliability = { buildHtml: dataRelBuildHtml, age: dataRelAge, levels: DATA_REL_LEVELS,
+        ensureLoaded: dataRelEnsureLoaded, render: dataRelRender, state: dataRelState, STALE_H: DATA_REL_STALE_H,
+        URL: DATA_REL_URL, SCHEMA: DATA_REL_SCHEMA };
+    }
+
     function toggleSourcesPanel() {
         var panel = document.getElementById('sources-panel');
         if (!panel) return;
@@ -52387,6 +52816,7 @@ function renderContinuousOverlay() {
             // 1.3.2.25 - verifica operativa del nowcast: caricamento LAZY solo
             // all'apertura del pannello (zero richieste al boot).
             if (typeof nowcastRelEnsureLoaded === 'function') nowcastRelEnsureLoaded();
+            if (typeof dataRelEnsureLoaded === 'function') dataRelEnsureLoaded();
             if (btn) btn.innerHTML = '📚 Fonti &amp; Metodologie (ON)';
         }
     }
@@ -52395,6 +52825,7 @@ function renderContinuousOverlay() {
         var panel = document.getElementById('sources-panel');
         if (panel && panel.classList.contains('active')) panel.classList.toggle('collapsed');
         if (panel && panel.classList.contains('active') && !panel.classList.contains('collapsed') && typeof nowcastRelEnsureLoaded === 'function') nowcastRelEnsureLoaded();
+        if (panel && panel.classList.contains('active') && !panel.classList.contains('collapsed') && typeof dataRelEnsureLoaded === 'function') dataRelEnsureLoaded();
         // 1.2.4.64 - stato persistente
         if (panel && panel.classList.contains('active') && window.mriLegendPref) {
             window.mriLegendPref.set('sources', panel.classList.contains('collapsed'));
@@ -55631,8 +56062,10 @@ initMap();
 // il radar ha un CHIP compatto nella riga di status (#stale-chip, colore per eta':
 // verde < soglia, ambra > soglia, rosso > 2x soglia) con il dettaglio tecnico nel
 // tooltip title. Il badge fisso in basso a destra resta (linee compatte, non invasivo).
+// 1.3.2.28 - G2: una sola soglia radar per chip e banner (45 min, come
+// BANNER_THRESHOLDS_MIN.radar). Prima il chip usava 20 min e il banner 45.
 const THRESHOLDS_MIN = {
-  radar: 20,
+  radar: 45,
   meteo: 180
 };
 // 1.3.2.27 - soglie del BANNER di stallo (radar latest.json >45 min, nowcast
@@ -55770,30 +56203,37 @@ function renderBanner() {
   if (!bannerEl) bannerEl = document.getElementById('stale-banner');
   var rad = sources.get('radar');
   var nowc = sources.get('nowcast');
+  var met = sources.get('meteo');
   var nowMs = Date.now();
   var radMin = (rad && rad.tsMs !== null) ? Math.floor((nowMs - rad.tsMs) / 60000) : null;
   var ncMin = (nowc && nowc.tsMs !== null) ? Math.floor((nowMs - nowc.tsMs) / 60000) : null;
+  var metMin = (met && met.tsMs !== null) ? Math.floor((nowMs - met.tsMs) / 60000) : null;
   var radLevel = staleLevel(radMin, BANNER_THRESHOLDS_MIN.radar);
   var ncLevel = staleLevel(ncMin, BANNER_THRESHOLDS_MIN.nowcast);
-  var level = worseLevel(radLevel, ncLevel);
+  var metLevel = staleLevel(metMin, BANNER_THRESHOLDS_MIN.meteo);
+  var level = worseLevel(worseLevel(radLevel, ncLevel), metLevel);
   var clientState = nowcastClientBadgeState();
-  var txt = '';
+  var parts = [];
   if (radLevel) {
     var rAge = ageShort(rad.tsMs);
     var rTime = hhmmUtc(rad.tsMs);
     if (clientState === 'active') {
-      txt = 'Dati radar del server fermi alle ' + rTime + ' (' + rAge + ') \u2014 N1 del browser aggiornato, probabilit\u00e0 e nuvole del server no.';
+      parts.push('Dati radar del server fermi alle ' + rTime + ' (' + rAge + ') — N1 del browser aggiornato, probabilità e nuvole del server no.');
     } else if (clientState === 'fallback') {
-      txt = 'Dati radar fermi alle ' + rTime + ' (' + rAge + ') \u2014 il nowcast non \u00e8 aggiornato (fallback server).';
+      parts.push('Dati radar fermi alle ' + rTime + ' (' + rAge + ') — il nowcast non è aggiornato (fallback server).');
     } else {
-      txt = 'Dati radar fermi alle ' + rTime + ' (' + rAge + ') \u2014 il nowcast non \u00e8 aggiornato.';
+      parts.push('Dati radar fermi alle ' + rTime + ' (' + rAge + ') — il nowcast non è aggiornato.');
     }
   } else if (ncLevel) {
     var nAge = ageShort(nowc.tsMs);
     var nTime = hhmmUtc(nowc.tsMs);
-    txt = 'Nowcast del server fermo alle ' + nTime + ' (' + nAge + ') \u2014 probabilit\u00e0 e nuvole non aggiornate' +
-      (clientState === 'fallback' ? ' (fallback server).' : '.');
+    parts.push('Nowcast del server fermo alle ' + nTime + ' (' + nAge + ') — probabilità e nuvole non aggiornate' +
+      (clientState === 'fallback' ? ' (fallback server).' : '.'));
   }
+  if (metLevel) {
+    parts.push('Dataset meteo fermo alle ' + hhmmUtc(met.tsMs) + ' (' + ageShort(met.tsMs) + ') — previsioni non aggiornate.');
+  }
+  var txt = parts.join(' ');
   if (!bannerEl) return;
   if (bannerEl.setAttribute) {
     bannerEl.setAttribute('role', 'status');

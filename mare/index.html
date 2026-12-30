@@ -152,7 +152,7 @@ footer p{margin:0 0 6px}
 footer h2{font-size:13px;color:var(--txt);margin:10px 0 4px}
 code{background:var(--panel2);border:1px solid var(--line2);border-radius:4px;padding:0 3px;font-size:11px}
 @media (max-width:860px){
-  .coast-top,.wms-top{grid-template-columns:1fr}
+  .coast-top,.wms-top{grid-template-columns:minmax(0,1fr)}
   .map{height:320px}
   .map-sm{height:300px}
 }
@@ -169,6 +169,38 @@ code{background:var(--panel2);border:1px solid var(--line2);border-radius:4px;pa
   .zone-grid{grid-template-columns:1fr 1fr}
   .wms-time-label{min-width:0;font-size:12px}
 }
+
+/* 1.3.2.28-mobile: P0 overflow (coast-top/wms-top minmax(0,1fr), tabelle method) + P1 touch/leggibilita/contrasto. */
+:root{--touch-min:44px}
+.coast-top,.wms-top{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.coast-top>*,.wms-top>*{min-width:0}
+@media (max-width:860px){.coast-top,.wms-top{grid-template-columns:minmax(0,1fr)}}
+.method-table-scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.method table{width:100%;min-width:0}
+.method th,.method td{overflow-wrap:anywhere}
+.ev-grid dt{font-size:11px;color:var(--muted)}
+.metric .k{font-size:11px;color:var(--muted)}
+.metric .s{font-size:11px}
+button,.btn,.back,.tab,select,summary{min-height:44px}
+.back,.btn,.tab{display:inline-flex;align-items:center;justify-content:center}
+.btn{min-width:44px}
+button.btn-link{display:inline-flex;align-items:center;padding:0 2px;min-height:44px}
+button.linkish{display:inline-flex;align-items:center;text-align:left;min-height:44px}
+select{padding:8px 10px}
+details.method summary,details.hourly summary{padding:10px 0;min-height:44px}
+input[type=range]{min-height:44px;height:44px}
+.leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important;font-size:22px!important}
+.leaflet-control-attribution{font-size:11px!important}
+.leaflet-control-attribution a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px}
+.skip{min-height:44px;padding:13px 14px;display:inline-flex;align-items:center}
+.dim{color:var(--muted)}
+table.data tr.sel td.z{color:#e2e8f0}
+.chk{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+.chk input{position:absolute;left:0;top:0;width:44px;height:44px;margin:0;opacity:0;cursor:pointer;z-index:1}
+.chk-box{width:18px;height:18px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);flex:0 0 auto;display:inline-block}
+.chk input:checked + .chk-box{background:#1d4ed8;border-color:#3b82f6}
+.chk input:checked + .chk-box::after{content:'\2713';color:#fff;font-size:13px;line-height:16px;display:block;text-align:center}
+.chk input:focus-visible + .chk-box{outline:2px solid #60a5fa;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -225,17 +257,17 @@ code{background:var(--panel2);border:1px solid var(--line2);border-radius:4px;pa
       <details class="method" id="ev-method">
         <summary>Metodo, soglie e limiti (perché questi numeri)</summary>
         <p class="sub">Soglie degli episodi: <b>scelta ingegneristica nostra</b>, non una definizione legale né un'allerta ufficiale.</p>
-        <table>
+        <div class="method-table-scroll"><table>
           <thead><tr><th>Livello</th><th>Criterio (serie oraria Hs del punto)</th><th>Riferimento culturale</th></tr></thead>
           <tbody>
             <tr><td><span class="badge lvl-mareggiata">Mareggiata</span></td><td>Hs ≥ 2,5 m per almeno 6 ore consecutive</td><td>Soglia 2,5 m dell'indicatore ISPRA «Mareggiate»; durata 6 h non ufficiale</td></tr>
             <tr><td><span class="badge lvl-forte">Mareggiata forte</span></td><td>almeno 3 ore consecutive con Hs ≥ 4,0 m</td><td>Confine Douglas «molto agitato»; soglie regionali ricorrenti (Liguria, Toscana, Emilia-Romagna)</td></tr>
             <tr><td><span class="badge lvl-estremo">Evento estremo (stima da modello)</span></td><td>almeno 3 ore consecutive con Hs ≥ 6,0 m</td><td>Confine Douglas «grosso»; soglia rossa Toscana</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p class="sub">Un episodio è una sequenza contigua di ore con Hs ≥ 2,5 m; la classe mostrata è la più alta raggiunta (estremo &gt; forte &gt; mareggiata). Un episodio più corto di 6 h senza 3 h a 4 m non è evento. Le ore mancanti (null) interrompono la sequenza e non valgono zero.</p>
         <h3>Scala Douglas / WMO usata (Hs in metri)</h3>
-        <table>
+        <div class="method-table-scroll"><table>
           <thead><tr><th>Classe</th><th>Intervallo Hs</th><th>Classe</th><th>Intervallo Hs</th></tr></thead>
           <tbody>
             <tr><td>calmo</td><td>&lt; 0,1 m</td><td>agitato</td><td>2,5 – 4 m</td></tr>
@@ -244,7 +276,7 @@ code{background:var(--panel2);border:1px solid var(--line2);border-radius:4px;pa
             <tr><td>molto mosso</td><td>1,25 – 2,5 m</td><td>molto grosso</td><td>9 – 14 m</td></tr>
             <tr><td>tempestoso</td><td>&gt; 14 m</td><td></td><td></td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p class="sub">Intervalli [min, max): il valore esatto cade nella classe superiore. Hs è l'altezza significativa (media del terzo delle onde più alte): l'onda massima può essere ~1,7–2 volte Hs e non è l'onda che arriva a riva (la risalita dipende da spiaggia, batimetria, livello e periodo).</p>
         <h3>Cosa non facciamo</h3>
         <ul>
@@ -270,7 +302,7 @@ code{background:var(--panel2);border:1px solid var(--line2);border-radius:4px;pa
         <select id="coast-zone" aria-label="Filtra il bollettino coste per zona mare">
           <option value="all">Tutte le zone</option>
         </select>
-        <label><input type="checkbox" id="coast-rough"> solo località con Hs ≥ 2,5 m ora</label>
+        <label class="chk"><input type="checkbox" id="coast-rough" aria-label="solo località con Hs ≥ 2,5 m ora"><span class="chk-box" aria-hidden="true"></span><span> solo località con Hs ≥ 2,5 m ora</span></label>
         <label for="point-select">Località</label>
         <select id="point-select" aria-label="Seleziona una località del bollettino coste"></select>
       </div>

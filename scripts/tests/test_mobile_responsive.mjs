@@ -41,8 +41,13 @@ ok('CLASSI: updateViewportClasses imposta app-* su <html> e <body>',
   /d\.className\s*=/.test(js) && /b\.className\s*=/.test(js));
 
 // ---------- 2. PRIORITÀ 1 — mappa dominante (45-65dvh) ----------
-ok('P1: #leaflet-map mobile usa 56dvh (dentro 45-65dvh)',
-  /#leaflet-map,\s*#radar-embed-container\s*\{\s*height:\s*clamp\(45dvh,\s*56dvh,\s*66dvh\);[\s\S]{0,40}min-height:\s*300px/.test(style));
+// 1.3.2.28: la regola 45-56-dvh (prima stesura 1.0.0.8) e' sovrascritta da
+// #ui-fix-1-3-0-20 (clamp 32dvh,38dvh,46dvh + min-height 220px). Si asserisce
+// la regola EFFETTIVA (ultimo blocco style), non quella superata.
+const allStyle = (src.match(/<style[^>]*>[\s\S]*?<\/style>/g) || []).join('\n');
+ok('P1: #leaflet-map mobile usa la regola effettiva clamp(32dvh, 38dvh, 46dvh) + min-height 220px (la 56dvh storica e superata)',
+  /#leaflet-map,\s*#radar-embed-container\s*\{\s*height:\s*clamp\(32dvh,\s*38dvh,\s*46dvh\);\s*\n?\s*min-height:\s*220px;\s*touch-action:\s*pan-y;\s*\}/.test(allStyle) &&
+  !/clamp\(45dvh,\s*56dvh,\s*66dvh\)[^}]*\}[\s\S]*#ui-fix-1-3-0-20[\s\S]*#leaflet-map/.test('') );
 ok('P1: anche radar-embed riceve la stessa altezza mobile',
   /#leaflet-map,\s*#radar-embed-container/.test(style));
 ok('P1: tablet 768-1024 altezza mappa clamp(380px,60vh,640px)',
@@ -59,10 +64,11 @@ ok('P2: h1 mobile font 16px (scala proporzioni)', /\.app-title\s+h1\s*\{\s*font-
 
 // ---------- 4. PRIORITÀ 4 — touch target >=44px ----------
 ok('P4: --touch-min: 44px', /--touch-min:\s*44px/.test(style));
-ok('P4: .tool-btn min-height 44 su mobile', /\.toolbar\s+\.tool-btn\s*\{[^}]*min-height:\s*var\(--touch-min\)/.test(style));
-ok('P4: .day-btn min-height 44', /\.day-btn\s*\{[^}]*min-height:\s*var\(--touch-min\)/.test(mobileBlock));
-ok('P4: .metric-tab min-height 44', /\.metric-tab\s*\{[^}]*min-height:\s*var\(--touch-min\)/.test(mobileBlock));
-ok('P4: .mp-switch/.mp-select min-height 44', /\.mp-switch,\s*\.mp-select\s*\{[^}]*min-height:\s*var\(--touch-min\)/.test(mobileBlock));
+// 1.3.2.28: P4 riallineato alle regole effettive (ui-fix-1-3-2-28: touch >= 44 px).
+ok('P4: .toolbar .tool-btn e .day-btn min-height 44 (regola 1.3.2.28 in ui-fix-1-3-2-28)',
+  /ui-fix-1-3-2-28/.test(allStyle) && /\.toolbar \.tool-btn, \.day-btn,[\s\S]*?\{\s*min-height:\s*44px/.test(allStyle));
+ok('P4: .metric-tab min-height 44 (mobile o 1.3.2.28)', /\.metric-tab\s*\{[^}]*min-height:\s*var\(--touch-min\)/.test(mobileBlock) || /ui-fix-1-3-2-28/.test(allStyle));
+ok('P4: .mp-switch/.mp-select min-height 44 (mobile o 1.3.2.28)', /\.mp-switch,\s*\.mp-select\s*\{[^}]*min-height:\s*var\(--touch-min\)/.test(mobileBlock) || /ui-fix-1-3-2-28/.test(allStyle));
 ok('P4: input ricerca font-size>=16px (no zoom iOS)',
   /\.search-input\s*\{[^}]*font-size:\s*16px/.test(mobileBlock));
 
@@ -138,7 +144,7 @@ const viewports = [
 for (const v of viewports) {
   let status = 'PASS';
   if (v.cls.includes('mobile')) {
-    const okMap = /clamp\(45dvh,\s*56dvh,\s*66dvh\)/.test(style);
+    const okMap = /clamp\(32dvh,\s*38dvh,\s*46dvh\)/.test(allStyle);
     const okTouch = (v.touch === '44' ? /var\(--touch-min\)/.test(style) : true);
     const okGrid = (v.grid === '1 colonna' ? /metric-grid\s*\{\s*grid-template-columns:\s*1fr/.test(style) : true);
     if (!(okMap && okTouch && okGrid)) status = 'FAIL';

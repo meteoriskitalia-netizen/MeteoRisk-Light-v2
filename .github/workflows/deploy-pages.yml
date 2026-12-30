@@ -158,6 +158,9 @@ jobs:
           cp icons/icon-192.png _site/icons/icon-192.png            # 1.2.4.77: icone PWA
           cp icons/icon-512.png _site/icons/icon-512.png
           if [ -d data/latest ]; then cp -R data/latest _site/data/latest; fi
+          # 1.3.2.28 - affidabilita' del dato (G1/G9): JSON di stato pubblicati su Pages.
+          if [ -f docs/DATA_RELIABILITY_STATUS.json ]; then cp docs/DATA_RELIABILITY_STATUS.json _site/data/latest/data_reliability.json; fi
+          if [ -f docs/DATA_SOURCE_STATUS.json ]; then cp docs/DATA_SOURCE_STATUS.json _site/data/latest/data_source_status.json; fi
           if [ -d data/geography ]; then cp -R data/geography _site/data/geography; fi
           if [ -d data/climate ]; then cp -R data/climate _site/data/climate; fi
           if [ -d data/stations ]; then cp -R data/stations _site/data/stations; fi

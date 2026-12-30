@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.27 (BUILD 290) - PACCHETTO IGIENE UI/CONSOLE DALL'AUDIT.
+// TEST 1.3.2.28 (BUILD 291) - PACCHETTO IGIENE UI/CONSOLE DALL'AUDIT.
 //
 // COSA COPRE:
 //   A) statico: banner #stale-banner in flusso sopra .map-card + CSS ambra/rosso,
@@ -13,7 +13,7 @@
 //      solo-nowcast fermo -> ambra; timestamp assenti -> nessun errore);
 //   C) VM: nowcastSlotLabel/UpdateSlot (lo slot server resta primario, N1 accanto;
 //      eta' in h/min e "dati fermi" ambra/rosso, mai "1923 min fa");
-//   D) release attiva 1.3.2.27 BUILD 290 (VERSION, sw.js, changelog, file html).
+//   D) release attiva 1.3.2.28 BUILD 291 (VERSION, sw.js, changelog, file html).
 'use strict';
 
 import fs from 'node:fs';
@@ -52,13 +52,13 @@ console.log('A. STATICO UI / HELP / DPC / FOOTER / CALETTA');
     /if \(badge\) badge\.textContent = 'v' \+ APP_VERSION;/.test(badgeBlock) &&
     /document\.title = 'MeteoRisk Italia [^']* v' \+ APP_VERSION \+ ' - Educational \/ Public Edition';/.test(badgeBlock) &&
     !badgeBlock.includes(oldSplit) && !/parts\[0\]/.test(badgeBlock) &&
-    /<title>MeteoRisk Italia [^<]* v1\.3\.2\.27 - Educational \/ Public Edition<\/title>/.test(src) &&
-    /id="app-version-badge"[^>]*>v1\.3\.2\.27<\/span>/.test(src));
+    /<title>MeteoRisk Italia [^<]* v1\.3\.2\.28 - Educational \/ Public Edition<\/title>/.test(src) &&
+    /id="app-version-badge"[^>]*>v1\.3\.2\.28<\/span>/.test(src));
 }
 
 // A2 banner in flusso sopra .map-card
 ok('A2: #stale-banner nel markup subito prima di .map-card, role=status aria-live=polite, hidden di default; CSS grid-column 1/-1 + ambra/rosso',
-  /<div class="container">\s*\n\s*<div id="stale-banner" role="status" aria-live="polite" hidden><\/div>\s*\n\s*<div class="map-card">/.test(src) &&
+  /<div class="container"[^>]*>\s*\n\s*<div id="stale-banner" role="status" aria-live="polite" hidden><\/div>\s*\n\s*<div class="map-card">/.test(src) &&
   /#stale-banner \{[^}]*grid-column:\s*1 \/ -1[^}]*max-width:\s*1200px[^}]*font-size:\s*12px/.test(src) &&
   /#stale-banner\[data-level="amber"\][^}]*#fde68a/.test(src) &&
   /#stale-banner\[data-level="red"\][^}]*#fecaca/.test(src) &&
@@ -334,22 +334,23 @@ console.log('\nC. VM - #nowcast-slot (server primario, N1 accanto, eta h/min)');
 }
 
 // ------------------------------------------------------------------ D. RELEASE
-console.log('\nD. RELEASE ATTIVA 1.3.2.27 (BUILD 290)');
+console.log('\nD. RELEASE ATTIVA 1.3.2.28 (BUILD 291)');
 {
   const APP_VER = appVersion();
-  ok('D1: versione attiva 1.3.2.27 BUILD 290 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog)',
-    APP_VER === '1.3.2.27' && appHtmlName() === 'mri-light-1.3.2.27.html' &&
-    src.includes("const APP_VERSION = '1.3.2.27';") &&
-    /^VERSION=1\.3\.2\.27\nBUILD=290\nDATE=2026-12-29\nAPP_FILE=mri-light-1\.3\.2\.27\.html\n/.test(versionTxt) &&
-    /VERSION=1\.3\.2\.27\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=290\nRELEASE_TYPE=release\nDATE=2026-12-29\nNOTE=Release 1\.3\.2\.27 BUILD=290/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.27', date: '2026-12-29', changes: \[/.test(src) &&
+  ok('D1: versione attiva 1.3.2.28 BUILD 291 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog); 1.3.2.27 storico ancora presente',
+    APP_VER === '1.3.2.28' && appHtmlName() === 'mri-light-1.3.2.28.html' &&
+    src.includes("const APP_VERSION = '1.3.2.28';") &&
+    /^VERSION=1\.3\.2\.28\nBUILD=291\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.28\.html\n/.test(versionTxt) &&
+    /VERSION=1\.3\.2\.28\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=291\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.28 BUILD=291/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.28', date: '2026-12-30', changes: \[/.test(src) &&
+    /CLIENT \(1\.3\.2\.28, BUILD 291\): MOBILE P0\/P1/.test(src) &&
     /CLIENT \(1\.3\.2\.27, BUILD 290\): IGIENE UI E CONSOLE DALL'AUDIT/.test(src));
-  ok('D2: sw.js CACHE_NAME = mri-1.3.2.27; html 1.3.2.27 presente, 1.3.2.26 rimosso; storico 1.3.2.26 conservato',
-    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.27';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.26';") &&
-    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.27.html')) &&
-    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.26.html')) &&
-    /VERSION=1\.3\.2\.26\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=289/.test(versionTxt) &&
-    /\{ version: '1\.3\.2\.26', date: '2026-12-29', changes: \[/.test(src));
+  ok('D2: sw.js CACHE_NAME = mri-1.3.2.28; html 1.3.2.28 presente, 1.3.2.27 rimosso; storico 1.3.2.27 conservato',
+    swSrc.includes("var CACHE_NAME = 'mri-1.3.2.28';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.27';") &&
+    fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.28.html')) &&
+    !fs.existsSync(path.join(ROOT, 'mri-light-1.3.2.27.html')) &&
+    /VERSION=1\.3\.2\.27\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=290/.test(versionTxt) &&
+    /\{ version: '1\.3\.2\.27', date: '2026-12-29', changes: \[/.test(src));
   ok('D3: html LF, nessun BOM', !src.includes('\r') && !src.startsWith('\ufeff'));
 }
 

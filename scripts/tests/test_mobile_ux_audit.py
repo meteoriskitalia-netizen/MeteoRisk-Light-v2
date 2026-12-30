@@ -279,14 +279,16 @@ def test_harness_syntax():
 
 
 def test_app_version_unchanged():
+    # 1.3.2.28: il vincolo "versione invariata" dell'audit 1.3.2.27 e' superato
+    # dalla release 1.3.2.28 (BUILD 291); si verifica la release attiva coerente.
     version = (ROOT / "VERSION").read_text(encoding="utf-8", errors="replace").splitlines()
-    assert version[0] == "VERSION=1.3.2.27"
-    assert "BUILD=290" in version[:5]
-    assert "APP_FILE=mri-light-1.3.2.27.html" in version[:5]
-    assert (ROOT / "mri-light-1.3.2.27.html").is_file()
+    assert version[0] == "VERSION=1.3.2.28"
+    assert "BUILD=291" in version[:5]
+    assert "APP_FILE=mri-light-1.3.2.28.html" in version[:5]
+    assert (ROOT / "mri-light-1.3.2.28.html").is_file()
     sw = (ROOT / "sw.js").read_text(encoding="utf-8")
-    assert "CACHE_NAME = 'mri-1.3.2.27'" in sw
-    assert not (ROOT / "mri-light-1.3.2.28.html").exists()
+    assert "CACHE_NAME = 'mri-1.3.2.28'" in sw
+    assert not (ROOT / "mri-light-1.3.2.27.html").exists()
 
 
 def test_report_states_allowed():

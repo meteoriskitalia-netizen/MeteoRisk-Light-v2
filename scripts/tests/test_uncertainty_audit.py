@@ -353,9 +353,12 @@ def test_client_labels_and_nowcast_ui(audit):
     assert ui["nowcast_rel_lazy_load"] is True
     assert ui["coverage_legend_tratteggio_present"] is True
     assert ui["coverage_mask_occurrences"] > 0
-    assert ui["data_reliability_in_client"] == {
-        "DATA_RELIABILITY": 0, "data_reliability": 0,
-        "reliability_status": 0, "level_color": 0}
+    # 1.3.2.28 (G1/P5): il client ora legge data/latest/data_reliability.json e lo
+    # mostra in Fonti; le occorrenze nel sorgente non sono piu' zero.
+    drc = ui["data_reliability_in_client"]
+    assert drc["DATA_RELIABILITY"] > 0 and drc["data_reliability"] > 0 and drc["reliability_status"] > 0
+    assert "function dataRelBuildHtml(" in (ROOT / c["app_file"]).read_text(encoding="utf-8", errors="replace")
+    assert "data/latest/data_reliability.json" in (ROOT / c["app_file"]).read_text(encoding="utf-8", errors="replace")
 
 
 def test_point_ensemble_client(audit):

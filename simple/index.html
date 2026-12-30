@@ -226,12 +226,53 @@ table.hourly td.ic{text-align:center}
   .app-mode-select{font-size:10px;max-width:92px}
   .week .w .mm{display:none}
 }
+
+/* 1.3.2.28-mobile: P1 touch >=44, font >=11, contrasto, skip-link/landmark/focus. */
+:root{--touch-min:44px}
+.skip{position:absolute;left:-9999px;top:0;background:#1d4ed8;color:#fff;padding:12px 14px;z-index:2000}
+.skip:focus{left:8px;top:8px}
+.skip{min-height:44px;display:inline-flex;align-items:center}
+.leaflet-control-attribution a{color:#0b4f6b!important}
+.live-chip{min-height:44px;padding:0 4px}
+.live-details>summary{min-height:44px}
+.live-refresh,.nc-btn,.nc-lead{min-height:44px;min-width:44px}
+.geo-row{min-height:44px}
+.geo-row small{font-size:11px}
+.live-panel,.live-panel p,.live-panel li,.live-panel summary,.live-panel figcaption,.live-panel span,.live-panel small,.live-panel b,.live-panel a{font-size:11px}
+.live-sep{color:var(--muted)}
+.nc-note{color:var(--muted)}
+.radar-note,.radar-cells-note{color:var(--muted);font-size:11px}
+.radar-tick{font-size:10px}
+#radar-play,#radar-frame-slider{min-height:44px}
+#radar-frame-slider{height:44px}
+.radar-cells-toggle{min-height:44px}
+.radar-cells-toggle input{width:44px;height:44px;margin:0}
+
+:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+#geo-input{height:44px;min-height:44px;font-size:16px}
+#geo-me{height:44px;min-height:44px;padding:0 12px}
+#app-mode-select{height:44px;min-height:44px;font-size:12px;padding:0 8px}
+.controls select{min-height:44px;font-size:12px}
+.controls button{min-height:44px}
+button.card-close{min-width:44px;min-height:44px}
+.card-tab{min-height:44px}
+.leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important;font-size:22px!important}
+.leaflet-control-attribution{font-size:11px!important;line-height:1.4}
+.leaflet-control-attribution a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;vertical-align:middle}
+.site-footer{font-size:11px;color:var(--muted)}
+.site-footer b{color:var(--txt)}
+#status{font-size:11px;color:var(--muted)}
+.controls .hint{font-size:11px;color:var(--muted)}
+.map-note{font-size:11px;color:var(--muted)}
+#layer-hint{font-size:11px;color:var(--muted)}
+#legend-source{font-size:11px!important;color:var(--muted)!important}
+#dpc-disclaimer{color:#fde68a}
 </style>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 </head>
 <body>
-
+<a class="skip" href="#main">Salta al contenuto</a>
 <header class="app-header">
   <h1 class="app-title">MeteoRisk · Simple <span>versione leggera</span></h1>
   <span class="updated" id="updated" title="Ora di generazione del dataset meteo usato dalla pagina">dati aggiornati alle —</span>
@@ -254,6 +295,7 @@ table.hourly td.ic{text-align:center}
   </select>
 </header>
 
+<main id="main">
 <div class="controls">
   <label for="layer-select">Cosa mostrare</label>
   <select id="layer-select" onchange="setLayer(this.value)"
@@ -364,6 +406,8 @@ table.hourly td.ic{text-align:center}
   <div id="legend-source" style="font-size:10px;color:var(--dim)"></div>
 </div>
 <div id="status">Caricamento dati…</div>
+
+</main>
 
 <footer class="site-footer">
   <p class="row disclaimer" id="dpc-disclaimer">Criticità DPC: il disclaimer ufficiale del bollettino (Dipartimento della Protezione Civile) compare quando si apre il layer «Criticità DPC».</p>
