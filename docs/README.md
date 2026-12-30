@@ -39,3 +39,6 @@ riga) del file stesso; i file non vengono modificati.
 - TRACKING_ENGINE.md — Motore di tracking temporalesco: identificazione, associazione, split/merge, continuita', moto, cono cinematico, qualita' §8.4 (proposta), informazioni mostrate, gap e proposte (Intervento 8, §8)
 - TRACKING_VALIDATION.md — Validazione misurata del tracking: campioni reali, split/merge, durate, salti, gate 110/200 km/h, registri, cosa manca per una validazione vera (Intervento 8, §8)
 - TRACKING_AUDIT.json — Audit del tracking macchina-leggibile (schema meteorisk.tracking_audit/1; Intervento 8, §8; JSON)
+- UNCERTAINTY_FRAMEWORK.md — Rappresentazione dell'incertezza: tipi A-G, misure, regole di visualizzazione, gap e stato §14 (Intervento 9, §9)
+- UNCERTAINTY_VISUALIZATION.md — Visualizzazione dell'incertezza: mappe, ensemble, nowcasting, fattibilita', proposte P1-P8 con costi e rischi (Intervento 9, §9)
+- UNCERTAINTY_AUDIT.json — Audit dell'incertezza macchina-leggibile (schema meteorisk.uncertainty_audit/1; Intervento 9, §9; JSON)
