@@ -1,0 +1,7094 @@
+{
+ "client_features": {
+  "ensemble_module": {
+   "accordion_closed_default": true,
+   "calibrated_probability_claimed": false,
+   "det_models": {
+    "ecmwf_aifs025": {
+     "api": "ecmwf_aifs025",
+     "label": "Run operativa ECMWF (AIFS deterministica)"
+    },
+    "ecmwf_ifs025": {
+     "api": "ecmwf_ifs025",
+     "label": "Run operativa ECMWF (IFS deterministica)"
+    },
+    "icon_eu_eps": {
+     "api": "icon_eu",
+     "label": "Run operativa ICON-EU (DWD deterministica)"
+    },
+    "icon_global_eps": {
+     "api": "icon_global",
+     "label": "Run operativa ICON globale (DWD deterministica)"
+    },
+    "ncep_gefs025": {
+     "api": "gfs_seamless",
+     "label": "Run operativa GFS (NOAA deterministica)"
+    },
+    "ncep_gefs05": {
+     "api": "gfs_seamless",
+     "label": "Run operativa GFS (NOAA deterministica)"
+    },
+    "ukmo_global_ensemble_20km": {
+     "api": "ukmo_seamless",
+     "label": "Run operativa UKMO (Met Office deterministica)"
+    }
+   },
+   "det_models_n": 7,
+   "dynamic_member_detection": true,
+   "endpoint": "https://ensemble-api.open-meteo.com/v1/ensemble",
+   "map_ensemble_present": false,
+   "mean_series_from_api": true,
+   "model_vars": {
+    "ecmwf_aifs025": [
+     "temperature_850hPa",
+     "temperature_2m",
+     "temperature_500hPa",
+     "geopotential_height_500hPa",
+     "geopotential_height_850hPa",
+     "pressure_msl",
+     "wind_speed_10m",
+     "wind_speed_850hPa",
+     "relative_humidity_850hPa",
+     "snowfall",
+     "precipitation",
+     "cum_precipitation",
+     "freezing_level",
+     "theta_e_850",
+     "t850_t500_precip"
+    ],
+    "ecmwf_ifs025": [
+     "temperature_850hPa",
+     "temperature_2m",
+     "temperature_500hPa",
+     "geopotential_height_500hPa",
+     "geopotential_height_850hPa",
+     "pressure_msl",
+     "wind_speed_10m",
+     "wind_gusts_10m",
+     "wind_speed_850hPa",
+     "relative_humidity_850hPa",
+     "cape",
+     "snow_depth",
+     "snowfall",
+     "precipitation",
+     "cum_precipitation",
+     "freezing_level",
+     "theta_e_850",
+     "t850_t500_precip"
+    ],
+    "icon_eu_eps": [
+     "temperature_2m",
+     "pressure_msl",
+     "wind_speed_10m",
+     "wind_gusts_10m",
+     "cape",
+     "snowfall",
+     "precipitation",
+     "cum_precipitation"
+    ],
+    "icon_global_eps": [
+     "temperature_2m",
+     "pressure_msl",
+     "wind_speed_10m",
+     "snowfall",
+     "precipitation",
+     "cum_precipitation"
+    ],
+    "ncep_gefs025": [
+     "temperature_2m",
+     "pressure_msl",
+     "wind_speed_10m",
+     "wind_gusts_10m",
+     "cape",
+     "snow_depth",
+     "snowfall",
+     "precipitation",
+     "cum_precipitation"
+    ],
+    "ncep_gefs05": [
+     "temperature_850hPa",
+     "temperature_2m",
+     "temperature_500hPa",
+     "geopotential_height_500hPa",
+     "geopotential_height_850hPa",
+     "pressure_msl",
+     "wind_speed_10m",
+     "wind_gusts_10m",
+     "wind_speed_850hPa",
+     "relative_humidity_850hPa",
+     "cape",
+     "snow_depth",
+     "snowfall",
+     "precipitation",
+     "cum_precipitation",
+     "freezing_level",
+     "theta_e_850",
+     "t850_t500_precip"
+    ],
+    "ukmo_global_ensemble_20km": [
+     "temperature_2m",
+     "pressure_msl",
+     "wind_speed_10m",
+     "wind_gusts_10m",
+     "cape",
+     "snowfall",
+     "precipitation",
+     "cum_precipitation"
+    ]
+   },
+   "model_vars_counts": {
+    "ecmwf_aifs025": 15,
+    "ecmwf_ifs025": 18,
+    "icon_eu_eps": 8,
+    "icon_global_eps": 6,
+    "ncep_gefs025": 9,
+    "ncep_gefs05": 18,
+    "ukmo_global_ensemble_20km": 8
+   },
+   "models": [
+    {
+     "api": "ecmwf_ifs025",
+     "days": [
+      3,
+      7,
+      15
+     ],
+     "key": "ecmwf_ifs025",
+     "label": "ECMWF IFS ENS 0.25° (CEP)"
+    },
+    {
+     "api": "ecmwf_aifs025",
+     "days": [
+      3,
+      7,
+      15
+     ],
+     "key": "ecmwf_aifs025",
+     "label": "ECMWF AIFS 0.25°"
+    },
+    {
+     "api": "icon_eu_eps",
+     "days": [
+      1,
+      3,
+      5
+     ],
+     "key": "icon_eu_eps",
+     "label": "ICON-EU-EPS (DWD)"
+    },
+    {
+     "api": "icon_global_eps",
+     "days": [
+      3,
+      5,
+      7
+     ],
+     "key": "icon_global_eps",
+     "label": "ICON-EPS globale (DWD)"
+    },
+    {
+     "api": "ncep_gefs025",
+     "days": [
+      3,
+      7,
+      10
+     ],
+     "key": "ncep_gefs025",
+     "label": "GEFS 0.25° (NOAA)"
+    },
+    {
+     "api": "ncep_gefs05",
+     "days": [
+      7,
+      15,
+      35
+     ],
+     "key": "ncep_gefs05",
+     "label": "GEFS 0.5° (NOAA)"
+    },
+    {
+     "api": "ukmo_global_ensemble_20km",
+     "days": [
+      3,
+      5,
+      7
+     ],
+     "key": "ukmo_global_ensemble_20km",
+     "label": "MOGREPS-G 20 km (UKMO Met Office)"
+    }
+   ],
+   "models_n": 7,
+   "on_demand_fetch": true,
+   "point_location_only": true,
+   "present": true,
+   "rain_threshold_mm": 0.1,
+   "session_memory_cache_only": true,
+   "stats_keys_from_members": [
+    "max",
+    "min",
+    "p25",
+    "p75"
+   ],
+   "timeout_ms": 40000,
+   "vars_derived": 4,
+   "vars_direct": 14,
+   "vars_ids": [
+    "temperature_850hPa",
+    "temperature_2m",
+    "temperature_500hPa",
+    "geopotential_height_500hPa",
+    "geopotential_height_850hPa",
+    "pressure_msl",
+    "wind_speed_10m",
+    "wind_gusts_10m",
+    "wind_speed_850hPa",
+    "relative_humidity_850hPa",
+    "cape",
+    "snow_depth",
+    "snowfall",
+    "precipitation",
+    "freezing_level",
+    "theta_e_850",
+    "cum_precipitation",
+    "t850_t500_precip"
+   ],
+   "vars_total": 18
+  },
+  "fm2_maps": {
+   "branch_map": {
+    "dwd_icon": "fm2-dwdicon",
+    "dwd_icon_d2": "fm2-dwd",
+    "dwd_icon_eu": "fm2-dwd",
+    "ecmwf_ifs025": "fm2-ecmwf",
+    "meteofrance_arpege_world025": "fm2-meteofrance",
+    "ncep_gfs013": "fm2-ncep",
+    "ncep_gfs025": "fm2-ncep"
+   },
+   "color_scale_overrides_n": 27,
+   "curated_vars_n": 28,
+   "difference_map_present": false,
+   "domain_hidden_vars": {
+    "ncep_gfs025": [
+     "precipitation_cum"
+    ]
+   },
+   "domains": [
+    {
+     "group": "Europa",
+     "id": "dwd_icon_eu",
+     "label": "DWD ICON EU (0.0625)"
+    },
+    {
+     "group": "Europa",
+     "id": "dwd_icon_d2",
+     "label": "DWD ICON-D2 (2 km, 48 h)"
+    },
+    {
+     "group": "Globale",
+     "id": "ecmwf_ifs025",
+     "label": "ECMWF IFS 0.25"
+    },
+    {
+     "group": "Globale",
+     "id": "ncep_gfs025",
+     "label": "NOAA GFS 0.25"
+    },
+    {
+     "group": "Europa",
+     "id": "ncep_gfs013",
+     "label": "NOAA GFS 0.117 (Europa)"
+    },
+    {
+     "group": "Globale",
+     "id": "dwd_icon",
+     "label": "DWD ICON Global"
+    },
+    {
+     "group": "Globale",
+     "id": "meteofrance_arpege_world025",
+     "label": "Meteo-France ARPEGE World"
+    }
+   ],
+   "domains_n": 7,
+   "fm_block_comparison_keyword_counts": {
+    "affianc": 0,
+    "confront": 2,
+    "diffMap": 0,
+    "fmCompare": 0,
+    "fmDiff": 0,
+    "fmSecond": 0,
+    "secondo dominio": 0,
+    "side-by-side": 0
+   },
+   "regions": [
+    {
+     "bbox": null,
+     "id": "domain",
+     "label": "Intero dominio"
+    },
+    {
+     "bbox": [
+      20.0,
+      -180.0,
+      85.05112878,
+      180.0
+     ],
+     "id": "north",
+     "label": "Emisfero nord"
+    },
+    {
+     "bbox": [
+      30.0,
+      -70.0,
+      75.0,
+      45.0
+     ],
+     "id": "europe",
+     "label": "Europa"
+    },
+    {
+     "bbox": [
+      30.0,
+      -6.0,
+      47.0,
+      40.0
+     ],
+     "id": "med",
+     "label": "Mediterraneo"
+    },
+    {
+     "bbox": [
+      35.5,
+      6.5,
+      47.5,
+      19.0
+     ],
+     "id": "italy",
+     "label": "Italia"
+    },
+    {
+     "bbox": [
+      22.0,
+      -130.0,
+      58.0,
+      -60.0
+     ],
+     "id": "namerica",
+     "label": "Nord America"
+    },
+    {
+     "bbox": [
+      -55.0,
+      -82.0,
+      13.0,
+      -34.0
+     ],
+     "id": "samerica",
+     "label": "Sud America"
+    },
+    {
+     "bbox": [
+      -35.0,
+      -20.0,
+      38.0,
+      52.0
+     ],
+     "id": "africa",
+     "label": "Africa"
+    },
+    {
+     "bbox": [
+      5.0,
+      60.0,
+      56.0,
+      145.0
+     ],
+     "id": "asia",
+     "label": "Asia"
+    },
+    {
+     "bbox": [
+      -48.0,
+      110.0,
+      -9.0,
+      180.0
+     ],
+     "id": "oceania",
+     "label": "Oceania"
+    },
+    {
+     "bbox": [
+      60.0,
+      -180.0,
+      90.0,
+      180.0
+     ],
+     "id": "arctic",
+     "label": "Artico"
+    }
+   ],
+   "regions_n": 11,
+   "side_by_side_map_present": false,
+   "single_domain_select": true,
+   "single_region_select": true,
+   "single_run_select": true,
+   "single_variable_select": true,
+   "var_labels_n": 60
+  },
+  "forecast_details": {
+   "chart_model_select_options": [
+    {
+     "label": "Locale",
+     "selected": false,
+     "value": "locale"
+    },
+    {
+     "label": "ECMWF",
+     "selected": false,
+     "value": "ecmwf"
+    },
+    {
+     "label": "GFS",
+     "selected": false,
+     "value": "gfs"
+    }
+   ],
+   "dataset_models_covered": [
+    "best_match",
+    "ecmwf_ifs"
+   ],
+   "dataset_models_derived": [
+    "dual_best_ecmwf (derivato client)"
+   ],
+   "dual_merge": "risk-preserving: mergeModelAnalyses (best_match + ecmwf_ifs) e livello = max dei livelli calcolati per modello",
+   "dual_model_id": "dual_best_ecmwf",
+   "ecmwf_hourly_coverage_fields": [
+    "cells_null",
+    "cells_total",
+    "fields_covered",
+    "fields_full",
+    "fields_null",
+    "fields_partial",
+    "fields_total",
+    "missing_fields",
+    "null_pct"
+   ],
+   "ecmwf_hourly_coverage_function": true,
+   "indici_model_select_options": [
+    {
+     "label": "Best Match (livelli 850/700/500 hPa)",
+     "selected": false,
+     "value": "best_match"
+    },
+    {
+     "label": "ECMWF IFS (livelli di pressione non coperti)",
+     "selected": false,
+     "value": "ecmwf_ifs"
+    }
+   ],
+   "selected_weather_model_default": "dual_best_ecmwf",
+   "static_coverage_text": [
+    {
+     "fields_covered": 19,
+     "fields_total": 52,
+     "line": 4009,
+     "text": "• <b>Best Match + ECMWF (Dual-Model, ECMWF parziale)</b>: analisi combinata a conservazione del massimo fattore di rischio tra il modello locale e quello sinottico globale. ECMWF IFS NON copre 33 dei 52 campi orari (19/5"
+    },
+    {
+     "line": 4009,
+     "null_pct": 63.9,
+     "text": "• <b>Best Match + ECMWF (Dual-Model, ECMWF parziale)</b>: analisi combinata a conservazione del massimo fattore di rischio tra il modello locale e quello sinottico globale. ECMWF IFS NON copre 33 dei 52 campi orari (19/5"
+    },
+    {
+     "line": 5764,
+     "null_pct": 63.9,
+     "text": "\"INDICI SPERIMENTALI IN MODALITA SVILUPPO + PWAT NEL DATASET. (1) Nuovo prodotto DEV 'Indici sperimentali' (visibile solo con Sviluppo ON, data-dev=1): pannello dedicato al posto della mappa con provincia/modello/giorno/"
+    },
+    {
+     "line": 5767,
+     "null_pct": 65.2,
+     "text": "\"LOGICA PREVISIONI P1 - NEVE E MEDIA MULTI-PUNTO, AREE DA DAY0 CON SOGLIE CONDIVISE, COPERTURA ECMWF, ORARIO DA ADESSO.  (1) NEVE SU TUTTI I PUNTI DELLA PROVINCIA: la scheda 3g affianca al valore del punto piu' convettiv"
+    },
+    {
+     "fields_covered": 19,
+     "fields_total": 52,
+     "line": 47914,
+     "text": "// ECMWF IFS non copre 33/52 campi orari (19/52 coperti, 63,9% celle nulle;"
+    },
+    {
+     "line": 47914,
+     "null_pct": 63.9,
+     "text": "// ECMWF IFS non copre 33/52 campi orari (19/52 coperti, 63,9% celle nulle;"
+    },
+    {
+     "fields_covered": 19,
+     "fields_total": 52,
+     "line": 4009,
+     "null_pct": 63.9
+    },
+    {
+     "fields_covered": 19,
+     "fields_total": 52,
+     "line": 47914,
+     "null_pct": 63.9
+    }
+   ],
+   "static_text_vs_live": [
+    {
+     "fields_match": true,
+     "kind": "fields",
+     "line": 4009,
+     "live_fields": "19/52",
+     "static_fields": "19/52"
+    },
+    {
+     "kind": "null_pct",
+     "line": 4009,
+     "live_null_pct": 63.7,
+     "match": false,
+     "static_null_pct": 63.9
+    },
+    {
+     "kind": "null_pct",
+     "line": 5764,
+     "live_null_pct": 63.7,
+     "match": false,
+     "static_null_pct": 63.9
+    },
+    {
+     "kind": "null_pct",
+     "line": 5767,
+     "live_null_pct": 63.7,
+     "match": false,
+     "static_null_pct": 65.2
+    },
+    {
+     "fields_match": true,
+     "kind": "fields",
+     "line": 47914,
+     "live_fields": "19/52",
+     "static_fields": "19/52"
+    },
+    {
+     "kind": "null_pct",
+     "line": 47914,
+     "live_null_pct": 63.7,
+     "match": false,
+     "static_null_pct": 63.9
+    }
+   ],
+   "weather_model_select_options": [
+    {
+     "label": "Best Match + ECMWF — Analisi combinata (ECMWF parziale)",
+     "selected": true,
+     "value": "dual_best_ecmwf"
+    },
+    {
+     "label": "Best Match (ICON-EU 7km + ICON Global 11km)",
+     "selected": false,
+     "value": "best_match"
+    },
+    {
+     "label": "ECMWF IFS (9km Globale)",
+     "selected": false,
+     "value": "ecmwf_ifs"
+    },
+    {
+     "label": "GFS (NOAA 13km Globale)",
+     "selected": false,
+     "value": "gfs_seamless"
+    },
+    {
+     "label": "ARPAE ICON-2I (2km Italia)",
+     "selected": false,
+     "value": "italia_meteo_arpae_icon_2i"
+    }
+   ],
+   "weather_model_select_visible_only_dev": true
+  },
+  "model_compare_panel": {
+   "cache_ttl_seconds_check_present": false,
+   "compare_is_map": false,
+   "compare_is_table": true,
+   "daily_variables": [
+    "temperature_2m_max",
+    "temperature_2m_min",
+    "precipitation_sum",
+    "windspeed_10m_max",
+    "weathercode"
+   ],
+   "dataset_first": true,
+   "days": 3,
+   "ecmwf_in_dataset": true,
+   "endpoint_in_url_builder": true,
+   "gfs_in_dataset": false,
+   "hourly_variables": [
+    "temperature_2m",
+    "precipitation",
+    "precipitation_probability",
+    "windspeed_10m",
+    "weathercode"
+   ],
+   "manual_refresh": true,
+   "mode_options": [
+    {
+     "label": "Giornaliero (3 giorni)",
+     "selected": false,
+     "value": "daily"
+    },
+    {
+     "label": "Orario",
+     "selected": false,
+     "value": "hourly"
+    }
+   ],
+   "models_dataset_first_check": [
+    "ecmwf_ifs",
+    "gfs_seamless"
+   ],
+   "models_requested": [
+    "ecmwf_ifs",
+    "gfs_seamless"
+   ],
+   "present": true,
+   "refresh_button_present": true,
+   "subtitle_ecmwf_vs_gfs": true,
+   "title": "Comparazione Modelli (3 Giorni)"
+  }
+ },
+ "coverage": {
+  "fm2_engine_published": {
+   "dwd_icon": {
+    "n": 35,
+    "vars": [
+     "temperature_2m",
+     "dew_point_2m",
+     "temperature_850hPa",
+     "temperature_500hPa",
+     "relative_humidity_2m",
+     "relative_humidity_850hPa",
+     "relative_humidity_700hPa",
+     "pressure_msl",
+     "geopotential_height_500hPa",
+     "geopotential_height_850hPa",
+     "geopotential_height_1000hPa",
+     "surface_pressure",
+     "wind_speed_10m",
+     "wind_direction_10m",
+     "wind_speed_850hPa",
+     "wind_direction_850hPa",
+     "wind_speed_300hPa",
+     "wind_direction_300hPa",
+     "wind_gusts_10m",
+     "cloud_cover",
+     "cloud_cover_low",
+     "cloud_cover_mid",
+     "cloud_cover_high",
+     "cape",
+     "snow_depth",
+     "precipitation",
+     "precipitation_cum",
+     "rain",
+     "showers",
+     "weather_code",
+     "freezing_level_height",
+     "snowfall_water_equivalent",
+     "snow_fraction",
+     "precipitation_6h",
+     "snow_fraction_6h"
+    ]
+   },
+   "dwd_icon_d2": {
+    "n": 35,
+    "vars": [
+     "temperature_2m",
+     "dew_point_2m",
+     "temperature_850hPa",
+     "temperature_500hPa",
+     "relative_humidity_2m",
+     "relative_humidity_850hPa",
+     "relative_humidity_700hPa",
+     "pressure_msl",
+     "geopotential_height_500hPa",
+     "geopotential_height_850hPa",
+     "geopotential_height_1000hPa",
+     "surface_pressure",
+     "wind_speed_10m",
+     "wind_direction_10m",
+     "wind_speed_850hPa",
+     "wind_direction_850hPa",
+     "wind_speed_300hPa",
+     "wind_direction_300hPa",
+     "wind_gusts_10m",
+     "cloud_cover",
+     "cloud_cover_low",
+     "cloud_cover_mid",
+     "cloud_cover_high",
+     "cape",
+     "snow_depth",
+     "precipitation",
+     "precipitation_cum",
+     "rain",
+     "showers",
+     "weather_code",
+     "freezing_level_height",
+     "snowfall_water_equivalent",
+     "snow_fraction",
+     "precipitation_6h",
+     "snow_fraction_6h"
+    ]
+   },
+   "dwd_icon_eu": {
+    "n": 35,
+    "vars": [
+     "temperature_2m",
+     "dew_point_2m",
+     "temperature_850hPa",
+     "temperature_500hPa",
+     "relative_humidity_2m",
+     "relative_humidity_850hPa",
+     "relative_humidity_700hPa",
+     "pressure_msl",
+     "geopotential_height_500hPa",
+     "geopotential_height_850hPa",
+     "geopotential_height_1000hPa",
+     "surface_pressure",
+     "wind_speed_10m",
+     "wind_direction_10m",
+     "wind_speed_850hPa",
+     "wind_direction_850hPa",
+     "wind_speed_300hPa",
+     "wind_direction_300hPa",
+     "wind_gusts_10m",
+     "cloud_cover",
+     "cloud_cover_low",
+     "cloud_cover_mid",
+     "cloud_cover_high",
+     "cape",
+     "snow_depth",
+     "precipitation",
+     "precipitation_cum",
+     "rain",
+     "showers",
+     "weather_code",
+     "freezing_level_height",
+     "snowfall_water_equivalent",
+     "snow_fraction",
+     "precipitation_6h",
+     "snow_fraction_6h"
+    ]
+   },
+   "ecmwf_ifs025": {
+    "n": 41,
+    "vars": [
+     "temperature_2m",
+     "dew_point_2m",
+     "temperature_850hPa",
+     "temperature_500hPa",
+     "relative_humidity_2m",
+     "relative_humidity_850hPa",
+     "relative_humidity_700hPa",
+     "pressure_msl",
+     "geopotential_height_500hPa",
+     "geopotential_height_850hPa",
+     "geopotential_height_1000hPa",
+     "surface_pressure",
+     "wind_speed_10m",
+     "wind_direction_10m",
+     "wind_speed_850hPa",
+     "wind_direction_850hPa",
+     "wind_speed_300hPa",
+     "wind_direction_300hPa",
+     "wind_gusts_10m",
+     "cloud_cover",
+     "cloud_cover_low",
+     "cloud_cover_mid",
+     "cloud_cover_high",
+     "cape",
+     "snow_depth",
+     "precipitation",
+     "precipitation_cum",
+     "rain",
+     "showers",
+     "weather_code",
+     "freezing_level_height",
+     "temperature_10hPa",
+     "geopotential_height_10hPa",
+     "wind_u_component_10hPa",
+     "wind_v_component_10hPa",
+     "wind_speed_10hPa",
+     "wind_direction_10hPa",
+     "snowfall_water_equivalent",
+     "snow_fraction",
+     "precipitation_6h",
+     "snow_fraction_6h"
+    ]
+   },
+   "meteofrance_arpege_world025": {
+    "n": 35,
+    "vars": [
+     "temperature_2m",
+     "dew_point_2m",
+     "temperature_850hPa",
+     "temperature_500hPa",
+     "relative_humidity_2m",
+     "relative_humidity_850hPa",
+     "relative_humidity_700hPa",
+     "pressure_msl",
+     "geopotential_height_500hPa",
+     "geopotential_height_850hPa",
+     "geopotential_height_1000hPa",
+     "surface_pressure",
+     "wind_speed_10m",
+     "wind_direction_10m",
+     "wind_speed_850hPa",
+     "wind_direction_850hPa",
+     "wind_speed_300hPa",
+     "wind_direction_300hPa",
+     "wind_gusts_10m",
+     "cloud_cover",
+     "cloud_cover_low",
+     "cloud_cover_mid",
+     "cloud_cover_high",
+     "cape",
+     "snow_depth",
+     "precipitation",
+     "precipitation_cum",
+     "rain",
+     "showers",
+     "weather_code",
+     "freezing_level_height",
+     "snowfall_water_equivalent",
+     "snow_fraction",
+     "precipitation_6h",
+     "snow_fraction_6h"
+    ]
+   },
+   "ncep_gfs013": {
+    "n": 17,
+    "vars": [
+     "temperature_2m",
+     "dew_point_2m",
+     "relative_humidity_2m",
+     "wind_speed_10m",
+     "wind_direction_10m",
+     "cloud_cover",
+     "cloud_cover_low",
+     "cloud_cover_mid",
+     "cloud_cover_high",
+     "snow_depth",
+     "precipitation",
+     "precipitation_cum",
+     "showers",
+     "snowfall_water_equivalent",
+     "snow_fraction",
+     "precipitation_6h",
+     "snow_fraction_6h"
+    ]
+   },
+   "ncep_gfs025": {
+    "n": 22,
+    "vars": [
+     "temperature_850hPa",
+     "temperature_500hPa",
+     "relative_humidity_850hPa",
+     "relative_humidity_700hPa",
+     "pressure_msl",
+     "geopotential_height_500hPa",
+     "geopotential_height_850hPa",
+     "geopotential_height_1000hPa",
+     "wind_speed_850hPa",
+     "wind_direction_850hPa",
+     "wind_speed_300hPa",
+     "wind_direction_300hPa",
+     "wind_gusts_10m",
+     "cape",
+     "precipitation_cum",
+     "freezing_level_height",
+     "temperature_10hPa",
+     "geopotential_height_10hPa",
+     "wind_u_component_10hPa",
+     "wind_v_component_10hPa",
+     "wind_speed_10hPa",
+     "wind_direction_10hPa"
+    ]
+   }
+  },
+  "fm2_live": {
+   "available": true,
+   "common_valid_times_all_domains": {
+    "first": "2026-12-30T00:00Z",
+    "last": "2026-12-31T03:00Z",
+    "list": [
+     "2026-12-30T00:00Z",
+     "2026-12-30T03:00Z",
+     "2026-12-30T06:00Z",
+     "2026-12-30T09:00Z",
+     "2026-12-30T12:00Z",
+     "2026-12-30T15:00Z",
+     "2026-12-30T18:00Z",
+     "2026-12-30T21:00Z",
+     "2026-12-31T00:00Z",
+     "2026-12-31T03:00Z"
+    ],
+    "n": 10
+   },
+   "fetched_at": "2026-12-30T01:32:32Z",
+   "manifests": {
+    "dwd_icon": {
+     "bbox": {
+      "lat_max": 90.0,
+      "lat_min": 20.0,
+      "lon_max": 180.0,
+      "lon_min": -180.0
+     },
+     "branch": "fm2-dwdicon",
+     "bytes": 572661,
+     "complete": true,
+     "expected_frames": 93,
+     "frames_n": 93,
+     "generated_at": "2026-12-29T22:48:14Z",
+     "grid": {
+      "dx": 0.125,
+      "dy": 0.125,
+      "latMin": 20.0,
+      "lonMin": -180.0,
+      "nx": 2879,
+      "ny": 561
+     },
+     "grid_source": "native target grid (GRIDS)",
+     "license": "Open-Meteo (CC BY 4.0) — attribuzione richiesta",
+     "partial_completed": true,
+     "present": true,
+     "reference_time": "2026-12-29T18:00:00Z",
+     "resampling": "native ICON -> nearest (per-domain grid)",
+     "run_source_name": "meta.json(same-run)",
+     "run_source_reference_time": "2026-12-29T18:00:00Z",
+     "source_grid": {
+      "native_domain": "dwd_icon_global_native",
+      "native_layout": "unstructured (1,N)",
+      "native_points": 2949120,
+      "regridding": "nearest-neighbor cKDTree (unit sphere 3D)"
+     },
+     "valid_first": "2026-12-29T18:00Z",
+     "valid_last": "2027-01-03T18:00Z",
+     "valid_times_n": 93,
+     "var_order": [
+      "temperature_2m",
+      "dew_point_2m",
+      "temperature_850hPa",
+      "temperature_500hPa",
+      "relative_humidity_2m",
+      "relative_humidity_850hPa",
+      "relative_humidity_700hPa",
+      "pressure_msl",
+      "geopotential_height_500hPa",
+      "geopotential_height_850hPa",
+      "geopotential_height_1000hPa",
+      "surface_pressure",
+      "wind_speed_10m",
+      "wind_direction_10m",
+      "wind_speed_850hPa",
+      "wind_direction_850hPa",
+      "wind_speed_300hPa",
+      "wind_direction_300hPa",
+      "wind_gusts_10m",
+      "cloud_cover",
+      "cloud_cover_low",
+      "cloud_cover_mid",
+      "cloud_cover_high",
+      "cape",
+      "snow_depth",
+      "precipitation",
+      "precipitation_cum",
+      "rain",
+      "showers",
+      "weather_code",
+      "freezing_level_height",
+      "snowfall_water_equivalent",
+      "snow_fraction",
+      "precipitation_6h",
+      "snow_fraction_6h"
+     ],
+     "var_order_count": 35,
+     "var_order_extra_vs_engine": [],
+     "var_order_matches_engine": true,
+     "var_order_missing_vs_engine": [],
+     "version": "fm2-1",
+     "warnings_n": 102
+    },
+    "dwd_icon_d2": {
+     "bbox": {
+      "lat_max": 58.08,
+      "lat_min": 43.18,
+      "lon_max": 20.34,
+      "lon_min": -3.94
+     },
+     "branch": "fm2-dwd",
+     "bytes": 308890,
+     "complete": true,
+     "expected_frames": 49,
+     "frames_n": 49,
+     "generated_at": "2026-12-30T01:21:10Z",
+     "grid": {
+      "dx": 0.02,
+      "dy": 0.02,
+      "latMin": 43.18,
+      "lonMin": -3.94,
+      "nx": 1215,
+      "ny": 746
+     },
+     "grid_source": "native target grid (GRIDS)",
+     "license": "Open-Meteo (CC BY 4.0) — attribuzione richiesta",
+     "partial_completed": true,
+     "present": true,
+     "reference_time": "2026-12-30T00:00:00Z",
+     "resampling": "native ICON -> nearest (per-domain grid)",
+     "run_source_name": "meta.json(same-run)",
+     "run_source_reference_time": "2026-12-30T00:00:00Z",
+     "source_grid": {
+      "native_domain": "dwd_icon_d2_native",
+      "native_layout": "unstructured (1,N)",
+      "native_points": 542040,
+      "regridding": "nearest-neighbor cKDTree (unit sphere 3D)"
+     },
+     "valid_first": "2026-12-30T00:00Z",
+     "valid_last": "2027-01-01T00:00Z",
+     "valid_times_n": 49,
+     "var_order": [
+      "temperature_2m",
+      "dew_point_2m",
+      "temperature_850hPa",
+      "temperature_500hPa",
+      "relative_humidity_2m",
+      "relative_humidity_850hPa",
+      "relative_humidity_700hPa",
+      "pressure_msl",
+      "geopotential_height_500hPa",
+      "geopotential_height_850hPa",
+      "geopotential_height_1000hPa",
+      "surface_pressure",
+      "wind_speed_10m",
+      "wind_direction_10m",
+      "wind_speed_850hPa",
+      "wind_direction_850hPa",
+      "wind_speed_300hPa",
+      "wind_direction_300hPa",
+      "wind_gusts_10m",
+      "cloud_cover",
+      "cloud_cover_low",
+      "cloud_cover_mid",
+      "cloud_cover_high",
+      "cape",
+      "snow_depth",
+      "precipitation",
+      "precipitation_cum",
+      "rain",
+      "showers",
+      "weather_code",
+      "freezing_level_height",
+      "snowfall_water_equivalent",
+      "snow_fraction",
+      "precipitation_6h",
+      "snow_fraction_6h"
+     ],
+     "var_order_count": 35,
+     "var_order_extra_vs_engine": [],
+     "var_order_matches_engine": true,
+     "var_order_missing_vs_engine": [],
+     "version": "fm2-1",
+     "warnings_n": 58
+    },
+    "dwd_icon_eu": {
+     "bbox": {
+      "lat_max": 62.0,
+      "lat_min": 34.0,
+      "lon_max": 40.0,
+      "lon_min": -15.0
+     },
+     "branch": "fm2-dwd",
+     "bytes": 196880,
+     "complete": true,
+     "expected_frames": 31,
+     "frames_n": 31,
+     "generated_at": "2026-12-29T23:53:32Z",
+     "grid": {
+      "dx": 0.0625,
+      "dy": 0.0625,
+      "latMin": 34.0,
+      "lonMin": -15.0,
+      "nx": 881,
+      "ny": 449
+     },
+     "grid_source": "native target grid (GRIDS)",
+     "license": "Open-Meteo (CC BY 4.0) — attribuzione richiesta",
+     "partial_completed": true,
+     "present": true,
+     "reference_time": "2026-12-29T21:00:00Z",
+     "resampling": "native ICON -> nearest (per-domain grid)",
+     "run_source_name": "latest.json",
+     "run_source_reference_time": "2026-12-29T21:00:00Z",
+     "source_grid": {
+      "native_domain": "dwd_icon_eu_native",
+      "native_layout": "unstructured (1,N)",
+      "native_points": 768608,
+      "regridding": "nearest-neighbor cKDTree (unit sphere 3D)"
+     },
+     "valid_first": "2026-12-29T21:00Z",
+     "valid_last": "2026-12-31T03:00Z",
+     "valid_times_n": 31,
+     "var_order": [
+      "temperature_2m",
+      "dew_point_2m",
+      "temperature_850hPa",
+      "temperature_500hPa",
+      "relative_humidity_2m",
+      "relative_humidity_850hPa",
+      "relative_humidity_700hPa",
+      "pressure_msl",
+      "geopotential_height_500hPa",
+      "geopotential_height_850hPa",
+      "geopotential_height_1000hPa",
+      "surface_pressure",
+      "wind_speed_10m",
+      "wind_direction_10m",
+      "wind_speed_850hPa",
+      "wind_direction_850hPa",
+      "wind_speed_300hPa",
+      "wind_direction_300hPa",
+      "wind_gusts_10m",
+      "cloud_cover",
+      "cloud_cover_low",
+      "cloud_cover_mid",
+      "cloud_cover_high",
+      "cape",
+      "snow_depth",
+      "precipitation",
+      "precipitation_cum",
+      "rain",
+      "showers",
+      "weather_code",
+      "freezing_level_height",
+      "snowfall_water_equivalent",
+      "snow_fraction",
+      "precipitation_6h",
+      "snow_fraction_6h"
+     ],
+     "var_order_count": 35,
+     "var_order_extra_vs_engine": [],
+     "var_order_matches_engine": true,
+     "var_order_missing_vs_engine": [],
+     "version": "fm2-1",
+     "warnings_n": 40
+    },
+    "ecmwf_ifs025": {
+     "bbox": {
+      "lat_max": 90.0,
+      "lat_min": 20.0,
+      "lon_max": 180.0,
+      "lon_min": -180.0
+     },
+     "branch": "fm2-ecmwf",
+     "bytes": 356745,
+     "complete": true,
+     "expected_frames": 49,
+     "frames_n": 49,
+     "generated_at": "2026-12-30T01:20:22Z",
+     "grid": {
+      "dx": 0.25,
+      "dy": 0.25,
+      "latMin": 20.0,
+      "lonMin": -180.0,
+      "nx": 1440,
+      "ny": 281
+     },
+     "grid_source": "crs_wkt+frame",
+     "license": "Open-Meteo (CC BY 4.0) — attribuzione richiesta",
+     "partial_completed": true,
+     "present": true,
+     "reference_time": "2026-12-29T18:00:00Z",
+     "resampling": "per-domain nearest (per-domain crop)",
+     "run_source_name": "meta.json(same-run)",
+     "run_source_reference_time": "2026-12-29T18:00:00Z",
+     "source_grid": {
+      "dx": 0.25,
+      "dy": 0.25,
+      "latMin": -90.0,
+      "lonMin": -180.0,
+      "nx": 1440,
+      "ny": 721
+     },
+     "valid_first": "2026-12-29T18:00Z",
+     "valid_last": "2027-01-04T18:00Z",
+     "valid_times_n": 49,
+     "var_order": [
+      "temperature_2m",
+      "dew_point_2m",
+      "temperature_850hPa",
+      "temperature_500hPa",
+      "relative_humidity_2m",
+      "relative_humidity_850hPa",
+      "relative_humidity_700hPa",
+      "pressure_msl",
+      "geopotential_height_500hPa",
+      "geopotential_height_850hPa",
+      "geopotential_height_1000hPa",
+      "surface_pressure",
+      "wind_speed_10m",
+      "wind_direction_10m",
+      "wind_speed_850hPa",
+      "wind_direction_850hPa",
+      "wind_speed_300hPa",
+      "wind_direction_300hPa",
+      "wind_gusts_10m",
+      "cloud_cover",
+      "cloud_cover_low",
+      "cloud_cover_mid",
+      "cloud_cover_high",
+      "cape",
+      "snow_depth",
+      "precipitation",
+      "precipitation_cum",
+      "rain",
+      "showers",
+      "weather_code",
+      "freezing_level_height",
+      "temperature_10hPa",
+      "geopotential_height_10hPa",
+      "wind_u_component_10hPa",
+      "wind_v_component_10hPa",
+      "wind_speed_10hPa",
+      "wind_direction_10hPa",
+      "snowfall_water_equivalent",
+      "snow_fraction",
+      "precipitation_6h",
+      "snow_fraction_6h"
+     ],
+     "var_order_count": 41,
+     "var_order_extra_vs_engine": [],
+     "var_order_matches_engine": true,
+     "var_order_missing_vs_engine": [],
+     "version": "fm2-1",
+     "warnings_n": 221
+    },
+    "meteofrance_arpege_world025": {
+     "bbox": {
+      "lat_max": 90.0,
+      "lat_min": 20.0,
+      "lon_max": 180.0,
+      "lon_min": -180.0
+     },
+     "branch": "fm2-meteofrance",
+     "bytes": 447860,
+     "complete": true,
+     "expected_frames": 67,
+     "frames_n": 67,
+     "generated_at": "2026-12-29T23:04:44Z",
+     "grid": {
+      "dx": 0.25,
+      "dy": 0.25,
+      "latMin": 20.0,
+      "lonMin": -180.0,
+      "nx": 1440,
+      "ny": 281
+     },
+     "grid_source": "crs_wkt+frame",
+     "license": "Open-Meteo (CC BY 4.0) — attribuzione richiesta",
+     "partial_completed": true,
+     "present": true,
+     "reference_time": "2026-12-29T18:00:00Z",
+     "resampling": "per-domain nearest (per-domain crop)",
+     "run_source_name": "meta.json(same-run)",
+     "run_source_reference_time": "2026-12-29T18:00:00Z",
+     "source_grid": {
+      "dx": 0.25,
+      "dy": 0.25,
+      "latMin": -90.0,
+      "lonMin": -180.0,
+      "nx": 1440,
+      "ny": 721
+     },
+     "valid_first": "2026-12-29T18:00Z",
+     "valid_last": "2027-01-03T00:00Z",
+     "valid_times_n": 67,
+     "var_order": [
+      "temperature_2m",
+      "dew_point_2m",
+      "temperature_850hPa",
+      "temperature_500hPa",
+      "relative_humidity_2m",
+      "relative_humidity_850hPa",
+      "relative_humidity_700hPa",
+      "pressure_msl",
+      "geopotential_height_500hPa",
+      "geopotential_height_850hPa",
+      "geopotential_height_1000hPa",
+      "surface_pressure",
+      "wind_speed_10m",
+      "wind_direction_10m",
+      "wind_speed_850hPa",
+      "wind_direction_850hPa",
+      "wind_speed_300hPa",
+      "wind_direction_300hPa",
+      "wind_gusts_10m",
+      "cloud_cover",
+      "cloud_cover_low",
+      "cloud_cover_mid",
+      "cloud_cover_high",
+      "cape",
+      "snow_depth",
+      "precipitation",
+      "precipitation_cum",
+      "rain",
+      "showers",
+      "weather_code",
+      "freezing_level_height",
+      "snowfall_water_equivalent",
+      "snow_fraction",
+      "precipitation_6h",
+      "snow_fraction_6h"
+     ],
+     "var_order_count": 35,
+     "var_order_extra_vs_engine": [],
+     "var_order_matches_engine": true,
+     "var_order_missing_vs_engine": [],
+     "version": "fm2-1",
+     "warnings_n": 408
+    },
+    "ncep_gfs013": {
+     "bbox": {
+      "lat_max": 62.0,
+      "lat_min": 34.0,
+      "lon_max": 40.0,
+      "lon_min": -15.0
+     },
+     "branch": "fm2-ncep",
+     "bytes": 699558,
+     "complete": true,
+     "expected_frames": 209,
+     "frames_n": 209,
+     "generated_at": "2026-12-29T23:23:16Z",
+     "grid": {
+      "dx": 0.11718749918593292,
+      "dy": 0.11714934853420196,
+      "latMin": 34.0318857492,
+      "lonMin": -15.0000011462,
+      "nx": 470,
+      "ny": 239
+     },
+     "grid_source": "crs_wkt+frame",
+     "license": "Open-Meteo (CC BY 4.0) — attribuzione richiesta",
+     "partial_completed": true,
+     "present": true,
+     "reference_time": "2026-12-29T18:00:00Z",
+     "resampling": "per-domain nearest (per-domain crop)",
+     "run_source_name": "meta.json(same-run)",
+     "run_source_reference_time": "2026-12-29T18:00:00Z",
+     "source_grid": {
+      "dx": 0.11718749918593292,
+      "dy": 0.11714934853420196,
+      "latMin": -89.912125,
+      "lonMin": -180.0,
+      "nx": 3072,
+      "ny": 1536
+     },
+     "valid_first": "2026-12-29T18:00Z",
+     "valid_last": "2027-01-14T18:00Z",
+     "valid_times_n": 209,
+     "var_order": [
+      "temperature_2m",
+      "dew_point_2m",
+      "relative_humidity_2m",
+      "wind_speed_10m",
+      "wind_direction_10m",
+      "cloud_cover",
+      "cloud_cover_low",
+      "cloud_cover_mid",
+      "cloud_cover_high",
+      "snow_depth",
+      "precipitation",
+      "precipitation_cum",
+      "showers",
+      "snowfall_water_equivalent",
+      "snow_fraction",
+      "precipitation_6h",
+      "snow_fraction_6h"
+     ],
+     "var_order_count": 17,
+     "var_order_extra_vs_engine": [],
+     "var_order_matches_engine": true,
+     "var_order_missing_vs_engine": [],
+     "version": "fm2-1",
+     "warnings_n": 0
+    },
+    "ncep_gfs025": {
+     "bbox": {
+      "lat_max": 90.0,
+      "lat_min": 20.0,
+      "lon_max": 180.0,
+      "lon_min": -180.0
+     },
+     "branch": "fm2-ncep",
+     "bytes": 834327,
+     "complete": true,
+     "expected_frames": 209,
+     "frames_n": 209,
+     "generated_at": "2026-12-30T00:32:43Z",
+     "grid": {
+      "dx": 0.25,
+      "dy": 0.25,
+      "latMin": 20.0,
+      "lonMin": -180.0,
+      "nx": 1440,
+      "ny": 281
+     },
+     "grid_source": "crs_wkt+frame",
+     "license": "Open-Meteo (CC BY 4.0) — attribuzione richiesta",
+     "partial_completed": true,
+     "present": true,
+     "reference_time": "2026-12-29T18:00:00Z",
+     "resampling": "per-domain nearest (per-domain crop)",
+     "run_source_name": "meta.json(same-run)",
+     "run_source_reference_time": "2026-12-29T18:00:00Z",
+     "source_grid": {
+      "dx": 0.25,
+      "dy": 0.25,
+      "latMin": -90.0,
+      "lonMin": -180.0,
+      "nx": 1440,
+      "ny": 721
+     },
+     "valid_first": "2026-12-29T18:00Z",
+     "valid_last": "2027-01-14T18:00Z",
+     "valid_times_n": 209,
+     "var_order": [
+      "temperature_850hPa",
+      "temperature_500hPa",
+      "relative_humidity_850hPa",
+      "relative_humidity_700hPa",
+      "pressure_msl",
+      "geopotential_height_500hPa",
+      "geopotential_height_850hPa",
+      "geopotential_height_1000hPa",
+      "wind_speed_850hPa",
+      "wind_direction_850hPa",
+      "wind_speed_300hPa",
+      "wind_direction_300hPa",
+      "wind_gusts_10m",
+      "cape",
+      "precipitation_cum",
+      "freezing_level_height",
+      "temperature_10hPa",
+      "geopotential_height_10hPa",
+      "wind_u_component_10hPa",
+      "wind_v_component_10hPa",
+      "wind_speed_10hPa",
+      "wind_direction_10hPa"
+     ],
+     "var_order_count": 22,
+     "var_order_extra_vs_engine": [],
+     "var_order_matches_engine": true,
+     "var_order_missing_vs_engine": [],
+     "version": "fm2-1",
+     "warnings_n": 0
+    }
+   },
+   "pairwise_common_valid_times_n": {
+    "dwd_icon": {
+     "dwd_icon": 93,
+     "dwd_icon_d2": 49,
+     "dwd_icon_eu": 31,
+     "ecmwf_ifs025": 41,
+     "meteofrance_arpege_world025": 67,
+     "ncep_gfs013": 93,
+     "ncep_gfs025": 93
+    },
+    "dwd_icon_d2": {
+     "dwd_icon": 49,
+     "dwd_icon_d2": 49,
+     "dwd_icon_eu": 28,
+     "ecmwf_ifs025": 17,
+     "meteofrance_arpege_world025": 45,
+     "ncep_gfs013": 49,
+     "ncep_gfs025": 49
+    },
+    "dwd_icon_eu": {
+     "dwd_icon": 31,
+     "dwd_icon_d2": 28,
+     "dwd_icon_eu": 31,
+     "ecmwf_ifs025": 11,
+     "meteofrance_arpege_world025": 31,
+     "ncep_gfs013": 31,
+     "ncep_gfs025": 31
+    },
+    "ecmwf_ifs025": {
+     "dwd_icon": 41,
+     "dwd_icon_d2": 17,
+     "dwd_icon_eu": 11,
+     "ecmwf_ifs025": 49,
+     "meteofrance_arpege_world025": 35,
+     "ncep_gfs013": 49,
+     "ncep_gfs025": 49
+    },
+    "meteofrance_arpege_world025": {
+     "dwd_icon": 67,
+     "dwd_icon_d2": 45,
+     "dwd_icon_eu": 31,
+     "ecmwf_ifs025": 35,
+     "meteofrance_arpege_world025": 67,
+     "ncep_gfs013": 67,
+     "ncep_gfs025": 67
+    },
+    "ncep_gfs013": {
+     "dwd_icon": 93,
+     "dwd_icon_d2": 49,
+     "dwd_icon_eu": 31,
+     "ecmwf_ifs025": 49,
+     "meteofrance_arpege_world025": 67,
+     "ncep_gfs013": 209,
+     "ncep_gfs025": 209
+    },
+    "ncep_gfs025": {
+     "dwd_icon": 93,
+     "dwd_icon_d2": 49,
+     "dwd_icon_eu": 31,
+     "ecmwf_ifs025": 49,
+     "meteofrance_arpege_world025": 67,
+     "ncep_gfs013": 209,
+     "ncep_gfs025": 209
+    }
+   },
+   "rendered": {
+    "domain": {
+     "bbox": {
+      "lat_max": 62.0,
+      "lat_min": 34.0,
+      "lon_max": 40.0,
+      "lon_min": -15.0
+     },
+     "domains": {
+      "dwd_icon_d2": {
+       "bounds": [
+        [
+         43.18,
+         -3.94
+        ],
+        [
+         58.08,
+         20.34
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 49,
+        "frames_available": 49,
+        "generated_at": "2026-12-30T01:28:50Z",
+        "id": "20261230T000000Z",
+        "reference_time": "2026-12-30T00:00:00Z"
+       },
+       "extra_vs_engine_published": [],
+       "grid": {
+        "nx": 1215,
+        "ny": 746
+       },
+       "missing_from_engine_published": [
+        "surface_pressure",
+        "wind_direction_10m",
+        "wind_direction_850hPa",
+        "wind_direction_300hPa"
+       ],
+       "runs": [
+        "20261230T000000Z"
+       ],
+       "runs_retained": 1,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "freezing_level_height": "m",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_850hPa": "m",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "rain": "mm",
+        "relative_humidity_2m": "%",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "showers": "mm",
+        "snow_depth": "m",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_2m": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "weather_code": "codice WMO",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10m": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 31
+      },
+      "dwd_icon_eu": {
+       "bounds": [
+        [
+         34.0,
+         -15.0
+        ],
+        [
+         62.0,
+         40.0
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 31,
+        "frames_available": 31,
+        "generated_at": "2026-12-30T00:03:11Z",
+        "id": "20261229T210000Z",
+        "reference_time": "2026-12-29T21:00:00Z"
+       },
+       "extra_vs_engine_published": [],
+       "grid": {
+        "nx": 881,
+        "ny": 449
+       },
+       "missing_from_engine_published": [
+        "surface_pressure",
+        "wind_direction_10m",
+        "wind_direction_850hPa",
+        "wind_direction_300hPa"
+       ],
+       "runs": [
+        "20261229T210000Z",
+        "20261229T180000Z",
+        "20261229T150000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "freezing_level_height": "m",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_850hPa": "m",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "rain": "mm",
+        "relative_humidity_2m": "%",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "showers": "mm",
+        "snow_depth": "m",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_2m": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "weather_code": "codice WMO",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10m": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 31
+      },
+      "ncep_gfs013": {
+       "bounds": [
+        [
+         34.0318857492,
+         -14.882813647
+        ],
+        [
+         61.9134307003,
+         39.960935972
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 209,
+        "frames_available": 209,
+        "generated_at": "2026-12-29T23:25:20Z",
+        "id": "20261229T180000Z",
+        "reference_time": "2026-12-29T18:00:00Z"
+       },
+       "extra_vs_engine_published": [],
+       "grid": {
+        "nx": 469,
+        "ny": 239
+       },
+       "missing_from_engine_published": [
+        "wind_direction_10m"
+       ],
+       "runs": [
+        "20261229T180000Z",
+        "20261229T120000Z",
+        "20261229T060000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [],
+       "units": {
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "relative_humidity_2m": "%",
+        "showers": "mm",
+        "snow_depth": "m",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_2m": "°C",
+        "wind_speed_10m": "m/s"
+       },
+       "variables_real_n": 16
+      }
+     },
+     "generated_at": "2026-12-30T01:28:58Z",
+     "projection": "mercator (EPSG:3857, implicito)",
+     "projection_meta": null
+    },
+    "europa": {
+     "bbox": {
+      "lat_max": 75.0,
+      "lat_min": 30.0,
+      "lon_max": 45.0,
+      "lon_min": -70.0
+     },
+     "domains": {
+      "dwd_icon": {
+       "bounds": [
+        [
+         30.0,
+         -70.0
+        ],
+        [
+         75.0,
+         45.0
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 93,
+        "frames_available": 93,
+        "generated_at": "2026-12-29T23:05:03Z",
+        "id": "20261229T180000Z",
+        "reference_time": "2026-12-29T18:00:00Z"
+       },
+       "extra_vs_engine_published": [
+        "geopotential_height_500hPa_anomaly",
+        "pressure_msl_anomaly",
+        "temperature_850hPa_anomaly"
+       ],
+       "grid": {
+        "nx": 921,
+        "ny": 361
+       },
+       "missing_from_engine_published": [
+        "surface_pressure",
+        "wind_direction_10m",
+        "wind_direction_850hPa",
+        "wind_direction_300hPa"
+       ],
+       "runs": [
+        "20261229T180000Z",
+        "20261229T120000Z",
+        "20261229T060000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "freezing_level_height": "m",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_500hPa_anomaly": "dam (anomalia)",
+        "geopotential_height_850hPa": "m",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "pressure_msl_anomaly": "hPa (anomalia)",
+        "rain": "mm",
+        "relative_humidity_2m": "%",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "showers": "mm",
+        "snow_depth": "m",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_2m": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "temperature_850hPa_anomaly": "°C (anomalia)",
+        "weather_code": "codice WMO",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10m": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 34
+      },
+      "dwd_icon_d2": {
+       "bounds": [
+        [
+         43.18,
+         -3.94
+        ],
+        [
+         58.08,
+         20.34
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 49,
+        "frames_available": 49,
+        "generated_at": "2026-12-30T01:28:50Z",
+        "id": "20261230T000000Z",
+        "reference_time": "2026-12-30T00:00:00Z"
+       },
+       "extra_vs_engine_published": [
+        "geopotential_height_500hPa_anomaly",
+        "pressure_msl_anomaly",
+        "temperature_850hPa_anomaly"
+       ],
+       "grid": {
+        "nx": 1215,
+        "ny": 746
+       },
+       "missing_from_engine_published": [
+        "surface_pressure",
+        "wind_direction_10m",
+        "wind_direction_850hPa",
+        "wind_direction_300hPa"
+       ],
+       "runs": [
+        "20261230T000000Z"
+       ],
+       "runs_retained": 1,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "freezing_level_height": "m",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_500hPa_anomaly": "dam (anomalia)",
+        "geopotential_height_850hPa": "m",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "pressure_msl_anomaly": "hPa (anomalia)",
+        "rain": "mm",
+        "relative_humidity_2m": "%",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "showers": "mm",
+        "snow_depth": "m",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_2m": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "temperature_850hPa_anomaly": "°C (anomalia)",
+        "weather_code": "codice WMO",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10m": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 34
+      },
+      "dwd_icon_eu": {
+       "bounds": [
+        [
+         34.0,
+         -15.0
+        ],
+        [
+         62.0,
+         40.0
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 31,
+        "frames_available": 31,
+        "generated_at": "2026-12-30T00:03:11Z",
+        "id": "20261229T210000Z",
+        "reference_time": "2026-12-29T21:00:00Z"
+       },
+       "extra_vs_engine_published": [
+        "geopotential_height_500hPa_anomaly",
+        "pressure_msl_anomaly",
+        "temperature_850hPa_anomaly"
+       ],
+       "grid": {
+        "nx": 881,
+        "ny": 449
+       },
+       "missing_from_engine_published": [
+        "surface_pressure",
+        "wind_direction_10m",
+        "wind_direction_850hPa",
+        "wind_direction_300hPa"
+       ],
+       "runs": [
+        "20261229T210000Z",
+        "20261229T180000Z",
+        "20261229T150000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "freezing_level_height": "m",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_500hPa_anomaly": "dam (anomalia)",
+        "geopotential_height_850hPa": "m",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "pressure_msl_anomaly": "hPa (anomalia)",
+        "rain": "mm",
+        "relative_humidity_2m": "%",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "showers": "mm",
+        "snow_depth": "m",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_2m": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "temperature_850hPa_anomaly": "°C (anomalia)",
+        "weather_code": "codice WMO",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10m": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 34
+      },
+      "ecmwf_ifs025": {
+       "bounds": [
+        [
+         30.0,
+         -70.0
+        ],
+        [
+         75.0,
+         45.0
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 49,
+        "frames_available": 49,
+        "generated_at": "2026-12-30T01:24:00Z",
+        "id": "20261229T180000Z",
+        "reference_time": "2026-12-29T18:00:00Z"
+       },
+       "extra_vs_engine_published": [
+        "geopotential_height_500hPa_anomaly",
+        "pressure_msl_anomaly",
+        "temperature_850hPa_anomaly"
+       ],
+       "grid": {
+        "nx": 461,
+        "ny": 181
+       },
+       "missing_from_engine_published": [
+        "surface_pressure",
+        "wind_direction_10m",
+        "wind_direction_850hPa",
+        "wind_direction_300hPa",
+        "rain",
+        "weather_code",
+        "freezing_level_height",
+        "wind_u_component_10hPa",
+        "wind_v_component_10hPa",
+        "wind_direction_10hPa"
+       ],
+       "runs": [
+        "20261229T180000Z",
+        "20261229T120000Z",
+        "20261229T060000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_10hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_500hPa_anomaly": "dam (anomalia)",
+        "geopotential_height_850hPa": "m",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "pressure_msl_anomaly": "hPa (anomalia)",
+        "relative_humidity_2m": "%",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "showers": "mm",
+        "snow_depth": "m",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_10hPa": "°C",
+        "temperature_2m": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "temperature_850hPa_anomaly": "°C (anomalia)",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10hPa": "m/s",
+        "wind_speed_10m": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 34
+      },
+      "meteofrance_arpege_world025": {
+       "bounds": [
+        [
+         30.0,
+         -70.0
+        ],
+        [
+         75.0,
+         45.0
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 67,
+        "frames_available": 67,
+        "generated_at": "2026-12-29T23:06:50Z",
+        "id": "20261229T180000Z",
+        "reference_time": "2026-12-29T18:00:00Z"
+       },
+       "extra_vs_engine_published": [
+        "geopotential_height_500hPa_anomaly",
+        "pressure_msl_anomaly",
+        "temperature_850hPa_anomaly"
+       ],
+       "grid": {
+        "nx": 461,
+        "ny": 181
+       },
+       "missing_from_engine_published": [
+        "surface_pressure",
+        "wind_direction_10m",
+        "wind_direction_850hPa",
+        "wind_direction_300hPa",
+        "snow_depth",
+        "rain",
+        "showers",
+        "weather_code",
+        "freezing_level_height"
+       ],
+       "runs": [
+        "20261229T180000Z",
+        "20261229T120000Z",
+        "20261229T060000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_500hPa_anomaly": "dam (anomalia)",
+        "geopotential_height_850hPa": "m",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "pressure_msl_anomaly": "hPa (anomalia)",
+        "relative_humidity_2m": "%",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_2m": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "temperature_850hPa_anomaly": "°C (anomalia)",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10m": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 29
+      },
+      "ncep_gfs013": {
+       "bounds": [
+        [
+         34.0318857492,
+         -14.882813647
+        ],
+        [
+         61.9134307003,
+         39.960935972
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 209,
+        "frames_available": 209,
+        "generated_at": "2026-12-29T23:25:20Z",
+        "id": "20261229T180000Z",
+        "reference_time": "2026-12-29T18:00:00Z"
+       },
+       "extra_vs_engine_published": [],
+       "grid": {
+        "nx": 469,
+        "ny": 239
+       },
+       "missing_from_engine_published": [
+        "wind_direction_10m"
+       ],
+       "runs": [
+        "20261229T180000Z",
+        "20261229T120000Z",
+        "20261229T060000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [],
+       "units": {
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "relative_humidity_2m": "%",
+        "showers": "mm",
+        "snow_depth": "m",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_2m": "°C",
+        "wind_speed_10m": "m/s"
+       },
+       "variables_real_n": 16
+      },
+      "ncep_gfs025": {
+       "bounds": [
+        [
+         30.0,
+         -70.0
+        ],
+        [
+         75.0,
+         45.0
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 209,
+        "frames_available": 209,
+        "generated_at": "2026-12-30T00:33:10Z",
+        "id": "20261229T180000Z",
+        "reference_time": "2026-12-29T18:00:00Z"
+       },
+       "extra_vs_engine_published": [
+        "geopotential_height_500hPa_anomaly",
+        "pressure_msl_anomaly",
+        "temperature_850hPa_anomaly"
+       ],
+       "grid": {
+        "nx": 461,
+        "ny": 181
+       },
+       "missing_from_engine_published": [
+        "wind_direction_850hPa",
+        "wind_direction_300hPa",
+        "wind_u_component_10hPa",
+        "wind_v_component_10hPa",
+        "wind_direction_10hPa"
+       ],
+       "runs": [
+        "20261229T180000Z",
+        "20261229T120000Z",
+        "20261229T060000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "freezing_level_height": "m",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_10hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_500hPa_anomaly": "dam (anomalia)",
+        "geopotential_height_850hPa": "m",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "pressure_msl_anomaly": "hPa (anomalia)",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "temperature_10hPa": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "temperature_850hPa_anomaly": "°C (anomalia)",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10hPa": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 20
+      }
+     },
+     "generated_at": "2026-12-30T01:28:57Z",
+     "projection": "mercator (EPSG:3857, implicito)",
+     "projection_meta": null
+    },
+    "italia": {
+     "bbox": {
+      "lat_max": 47.2,
+      "lat_min": 36.5,
+      "lon_max": 18.6,
+      "lon_min": 6.5
+     },
+     "domains": {
+      "dwd_icon": {
+       "bounds": [
+        [
+         36.5,
+         6.5
+        ],
+        [
+         47.125,
+         18.5
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 93,
+        "frames_available": 93,
+        "generated_at": "2026-12-29T23:05:03Z",
+        "id": "20261229T180000Z",
+        "reference_time": "2026-12-29T18:00:00Z"
+       },
+       "extra_vs_engine_published": [],
+       "grid": {
+        "nx": 97,
+        "ny": 86
+       },
+       "missing_from_engine_published": [
+        "surface_pressure",
+        "wind_direction_10m",
+        "wind_direction_850hPa",
+        "wind_direction_300hPa"
+       ],
+       "runs": [
+        "20261229T180000Z",
+        "20261229T120000Z",
+        "20261229T060000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "freezing_level_height": "m",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_850hPa": "m",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "rain": "mm",
+        "relative_humidity_2m": "%",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "showers": "mm",
+        "snow_depth": "m",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_2m": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "weather_code": "codice WMO",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10m": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 31
+      },
+      "dwd_icon_d2": {
+       "bounds": [
+        [
+         43.18,
+         6.5
+        ],
+        [
+         47.2,
+         18.6
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 49,
+        "frames_available": 49,
+        "generated_at": "2026-12-30T01:28:50Z",
+        "id": "20261230T000000Z",
+        "reference_time": "2026-12-30T00:00:00Z"
+       },
+       "extra_vs_engine_published": [],
+       "grid": {
+        "nx": 606,
+        "ny": 202
+       },
+       "missing_from_engine_published": [
+        "surface_pressure",
+        "wind_direction_10m",
+        "wind_direction_850hPa",
+        "wind_direction_300hPa"
+       ],
+       "runs": [
+        "20261230T000000Z"
+       ],
+       "runs_retained": 1,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "freezing_level_height": "m",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_850hPa": "m",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "rain": "mm",
+        "relative_humidity_2m": "%",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "showers": "mm",
+        "snow_depth": "m",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_2m": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "weather_code": "codice WMO",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10m": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 31
+      },
+      "dwd_icon_eu": {
+       "bounds": [
+        [
+         36.5,
+         6.5
+        ],
+        [
+         47.1875,
+         18.5625
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 31,
+        "frames_available": 31,
+        "generated_at": "2026-12-30T00:03:11Z",
+        "id": "20261229T210000Z",
+        "reference_time": "2026-12-29T21:00:00Z"
+       },
+       "extra_vs_engine_published": [],
+       "grid": {
+        "nx": 194,
+        "ny": 172
+       },
+       "missing_from_engine_published": [
+        "surface_pressure",
+        "wind_direction_10m",
+        "wind_direction_850hPa",
+        "wind_direction_300hPa"
+       ],
+       "runs": [
+        "20261229T210000Z",
+        "20261229T180000Z",
+        "20261229T150000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "freezing_level_height": "m",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_850hPa": "m",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "rain": "mm",
+        "relative_humidity_2m": "%",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "showers": "mm",
+        "snow_depth": "m",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_2m": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "weather_code": "codice WMO",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10m": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 31
+      },
+      "ecmwf_ifs025": {
+       "bounds": [
+        [
+         36.5,
+         6.5
+        ],
+        [
+         47.0,
+         18.5
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 49,
+        "frames_available": 49,
+        "generated_at": "2026-12-30T01:24:00Z",
+        "id": "20261229T180000Z",
+        "reference_time": "2026-12-29T18:00:00Z"
+       },
+       "extra_vs_engine_published": [],
+       "grid": {
+        "nx": 49,
+        "ny": 43
+       },
+       "missing_from_engine_published": [
+        "surface_pressure",
+        "wind_direction_10m",
+        "wind_direction_850hPa",
+        "wind_direction_300hPa",
+        "rain",
+        "weather_code",
+        "freezing_level_height",
+        "wind_u_component_10hPa",
+        "wind_v_component_10hPa",
+        "wind_direction_10hPa"
+       ],
+       "runs": [
+        "20261229T180000Z",
+        "20261229T120000Z",
+        "20261229T060000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [
+        "__precip_snow_daily",
+        "__precip_snowlevel",
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_10hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_850hPa": "m",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "relative_humidity_2m": "%",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "showers": "mm",
+        "snow_depth": "m",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_10hPa": "°C",
+        "temperature_2m": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10hPa": "m/s",
+        "wind_speed_10m": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 31
+      },
+      "meteofrance_arpege_world025": {
+       "bounds": [
+        [
+         36.5,
+         6.5
+        ],
+        [
+         47.0,
+         18.5
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 67,
+        "frames_available": 67,
+        "generated_at": "2026-12-29T23:06:50Z",
+        "id": "20261229T180000Z",
+        "reference_time": "2026-12-29T18:00:00Z"
+       },
+       "extra_vs_engine_published": [],
+       "grid": {
+        "nx": 49,
+        "ny": 43
+       },
+       "missing_from_engine_published": [
+        "surface_pressure",
+        "wind_direction_10m",
+        "wind_direction_850hPa",
+        "wind_direction_300hPa",
+        "snow_depth",
+        "rain",
+        "showers",
+        "weather_code",
+        "freezing_level_height"
+       ],
+       "runs": [
+        "20261229T180000Z",
+        "20261229T120000Z",
+        "20261229T060000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_850hPa": "m",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "relative_humidity_2m": "%",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_2m": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10m": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 26
+      },
+      "ncep_gfs013": {
+       "bounds": [
+        [
+         36.609171417,
+         6.562498704
+        ],
+        [
+         47.1526127851,
+         18.515623621
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 209,
+        "frames_available": 209,
+        "generated_at": "2026-12-29T23:25:20Z",
+        "id": "20261229T180000Z",
+        "reference_time": "2026-12-29T18:00:00Z"
+       },
+       "extra_vs_engine_published": [],
+       "grid": {
+        "nx": 103,
+        "ny": 91
+       },
+       "missing_from_engine_published": [
+        "wind_direction_10m"
+       ],
+       "runs": [
+        "20261229T180000Z",
+        "20261229T120000Z",
+        "20261229T060000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [],
+       "units": {
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "relative_humidity_2m": "%",
+        "showers": "mm",
+        "snow_depth": "m",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_2m": "°C",
+        "wind_speed_10m": "m/s"
+       },
+       "variables_real_n": 16
+      },
+      "ncep_gfs025": {
+       "bounds": [
+        [
+         36.5,
+         6.5
+        ],
+        [
+         47.0,
+         18.5
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 209,
+        "frames_available": 209,
+        "generated_at": "2026-12-30T00:33:10Z",
+        "id": "20261229T180000Z",
+        "reference_time": "2026-12-29T18:00:00Z"
+       },
+       "extra_vs_engine_published": [],
+       "grid": {
+        "nx": 49,
+        "ny": 43
+       },
+       "missing_from_engine_published": [
+        "wind_direction_850hPa",
+        "wind_direction_300hPa",
+        "wind_u_component_10hPa",
+        "wind_v_component_10hPa",
+        "wind_direction_10hPa"
+       ],
+       "runs": [
+        "20261229T180000Z",
+        "20261229T120000Z",
+        "20261229T060000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "freezing_level_height": "m",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_10hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_850hPa": "m",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "temperature_10hPa": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10hPa": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 17
+      }
+     },
+     "generated_at": "2026-12-30T01:28:57Z",
+     "projection": "mercator (EPSG:3857, implicito)",
+     "projection_meta": null
+    },
+    "north": {
+     "bbox": {
+      "lat_max": 90.0,
+      "lat_min": 20.0,
+      "lon_max": 180.0,
+      "lon_min": -180.0
+     },
+     "domains": {
+      "dwd_icon": {
+       "bounds": [
+        [
+         20.0,
+         -180.0
+        ],
+        [
+         90.0,
+         180.0
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 93,
+        "frames_available": 93,
+        "generated_at": "2026-12-29T23:05:03Z",
+        "id": "20261229T180000Z",
+        "reference_time": "2026-12-29T18:00:00Z"
+       },
+       "extra_vs_engine_published": [
+        "geopotential_height_500hPa_anomaly",
+        "pressure_msl_anomaly",
+        "temperature_850hPa_anomaly"
+       ],
+       "grid": {
+        "nx": 2879,
+        "ny": 561
+       },
+       "missing_from_engine_published": [
+        "surface_pressure",
+        "wind_direction_10m",
+        "wind_direction_850hPa",
+        "wind_direction_300hPa"
+       ],
+       "runs": [
+        "20261229T180000Z",
+        "20261229T120000Z",
+        "20261229T060000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "freezing_level_height": "m",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_500hPa_anomaly": "dam (anomalia)",
+        "geopotential_height_850hPa": "m",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "pressure_msl_anomaly": "hPa (anomalia)",
+        "rain": "mm",
+        "relative_humidity_2m": "%",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "showers": "mm",
+        "snow_depth": "m",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_2m": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "temperature_850hPa_anomaly": "°C (anomalia)",
+        "weather_code": "codice WMO",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10m": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 34
+      },
+      "ecmwf_ifs025": {
+       "bounds": [
+        [
+         20.0,
+         -180.0
+        ],
+        [
+         90.0,
+         180.0
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 49,
+        "frames_available": 49,
+        "generated_at": "2026-12-30T01:24:00Z",
+        "id": "20261229T180000Z",
+        "reference_time": "2026-12-29T18:00:00Z"
+       },
+       "extra_vs_engine_published": [
+        "geopotential_height_500hPa_anomaly",
+        "pressure_msl_anomaly",
+        "temperature_850hPa_anomaly"
+       ],
+       "grid": {
+        "nx": 1440,
+        "ny": 281
+       },
+       "missing_from_engine_published": [
+        "surface_pressure",
+        "wind_direction_10m",
+        "wind_direction_850hPa",
+        "wind_direction_300hPa",
+        "rain",
+        "weather_code",
+        "freezing_level_height",
+        "wind_u_component_10hPa",
+        "wind_v_component_10hPa",
+        "wind_direction_10hPa"
+       ],
+       "runs": [
+        "20261229T180000Z",
+        "20261229T120000Z",
+        "20261229T060000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_10hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_500hPa_anomaly": "dam (anomalia)",
+        "geopotential_height_850hPa": "m",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "pressure_msl_anomaly": "hPa (anomalia)",
+        "relative_humidity_2m": "%",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "showers": "mm",
+        "snow_depth": "m",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_10hPa": "°C",
+        "temperature_2m": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "temperature_850hPa_anomaly": "°C (anomalia)",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10hPa": "m/s",
+        "wind_speed_10m": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 34
+      },
+      "meteofrance_arpege_world025": {
+       "bounds": [
+        [
+         20.0,
+         -180.0
+        ],
+        [
+         90.0,
+         180.0
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 67,
+        "frames_available": 67,
+        "generated_at": "2026-12-29T23:06:50Z",
+        "id": "20261229T180000Z",
+        "reference_time": "2026-12-29T18:00:00Z"
+       },
+       "extra_vs_engine_published": [
+        "geopotential_height_500hPa_anomaly",
+        "pressure_msl_anomaly",
+        "temperature_850hPa_anomaly"
+       ],
+       "grid": {
+        "nx": 1440,
+        "ny": 281
+       },
+       "missing_from_engine_published": [
+        "surface_pressure",
+        "wind_direction_10m",
+        "wind_direction_850hPa",
+        "wind_direction_300hPa",
+        "snow_depth",
+        "rain",
+        "showers",
+        "weather_code",
+        "freezing_level_height"
+       ],
+       "runs": [
+        "20261229T180000Z",
+        "20261229T120000Z",
+        "20261229T060000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "cloud_cover": "%",
+        "cloud_cover_high": "%",
+        "cloud_cover_low": "%",
+        "cloud_cover_mid": "%",
+        "dew_point_2m": "°C",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_500hPa_anomaly": "dam (anomalia)",
+        "geopotential_height_850hPa": "m",
+        "precipitation": "mm",
+        "precipitation_6h": "mm in 6 h",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "pressure_msl_anomaly": "hPa (anomalia)",
+        "relative_humidity_2m": "%",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "snow_fraction": "frazione 0-1",
+        "snow_fraction_6h": "frazione 0-1",
+        "snowfall_water_equivalent": "mm (acqua equivalente)",
+        "temperature_2m": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "temperature_850hPa_anomaly": "°C (anomalia)",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10m": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 29
+      },
+      "ncep_gfs025": {
+       "bounds": [
+        [
+         20.0,
+         -180.0
+        ],
+        [
+         90.0,
+         180.0
+        ]
+       ],
+       "current_run": {
+        "complete": true,
+        "completion_pct": 100.0,
+        "expected_frames": 209,
+        "frames_available": 209,
+        "generated_at": "2026-12-30T00:33:10Z",
+        "id": "20261229T180000Z",
+        "reference_time": "2026-12-29T18:00:00Z"
+       },
+       "extra_vs_engine_published": [
+        "geopotential_height_500hPa_anomaly",
+        "pressure_msl_anomaly",
+        "temperature_850hPa_anomaly"
+       ],
+       "grid": {
+        "nx": 1440,
+        "ny": 281
+       },
+       "missing_from_engine_published": [
+        "wind_direction_850hPa",
+        "wind_direction_300hPa",
+        "wind_u_component_10hPa",
+        "wind_v_component_10hPa",
+        "wind_direction_10hPa"
+       ],
+       "runs": [
+        "20261229T180000Z",
+        "20261229T120000Z",
+        "20261229T060000Z"
+       ],
+       "runs_retained": 3,
+       "synthetic": [
+        "__pressure_geopot"
+       ],
+       "units": {
+        "cape": "J/kg",
+        "freezing_level_height": "m",
+        "geopotential_height_1000hPa": "m",
+        "geopotential_height_10hPa": "m",
+        "geopotential_height_500hPa": "m",
+        "geopotential_height_500hPa_anomaly": "dam (anomalia)",
+        "geopotential_height_850hPa": "m",
+        "precipitation_cum": "mm",
+        "pressure_msl": "hPa",
+        "pressure_msl_anomaly": "hPa (anomalia)",
+        "relative_humidity_700hPa": "%",
+        "relative_humidity_850hPa": "%",
+        "temperature_10hPa": "°C",
+        "temperature_500hPa": "°C",
+        "temperature_850hPa": "°C",
+        "temperature_850hPa_anomaly": "°C (anomalia)",
+        "wind_gusts_10m": "m/s",
+        "wind_speed_10hPa": "m/s",
+        "wind_speed_300hPa": "m/s",
+        "wind_speed_850hPa": "m/s"
+       },
+       "variables_real_n": 20
+      }
+     },
+     "generated_at": "2026-12-30T01:24:57Z",
+     "projection": "stereographic",
+     "projection_meta": {
+      "center_lat": 90.0,
+      "central_lon": 0.0,
+      "client_orientation": "Greenwich at bottom, east to the right (fmPolarDrawOverlays canvas)",
+      "edge_lat": 20.0,
+      "formula": "rho = tan((90-lat)/2) / tan((90-edge_lat)/2)",
+      "lon_positive": "east",
+      "lon_zero": "bottom",
+      "max_lat": 90.0,
+      "radius_px": 499.5,
+      "size": 1000,
+      "type": "polar_stereographic"
+     }
+    }
+   },
+   "rendered_units_by_var": {
+    "cape": [
+     "J/kg"
+    ],
+    "cloud_cover": [
+     "%"
+    ],
+    "cloud_cover_high": [
+     "%"
+    ],
+    "cloud_cover_low": [
+     "%"
+    ],
+    "cloud_cover_mid": [
+     "%"
+    ],
+    "dew_point_2m": [
+     "°C"
+    ],
+    "freezing_level_height": [
+     "m"
+    ],
+    "geopotential_height_1000hPa": [
+     "m"
+    ],
+    "geopotential_height_10hPa": [
+     "m"
+    ],
+    "geopotential_height_500hPa": [
+     "m"
+    ],
+    "geopotential_height_500hPa_anomaly": [
+     "dam (anomalia)"
+    ],
+    "geopotential_height_850hPa": [
+     "m"
+    ],
+    "precipitation": [
+     "mm"
+    ],
+    "precipitation_6h": [
+     "mm in 6 h"
+    ],
+    "precipitation_cum": [
+     "mm"
+    ],
+    "pressure_msl": [
+     "hPa"
+    ],
+    "pressure_msl_anomaly": [
+     "hPa (anomalia)"
+    ],
+    "rain": [
+     "mm"
+    ],
+    "relative_humidity_2m": [
+     "%"
+    ],
+    "relative_humidity_700hPa": [
+     "%"
+    ],
+    "relative_humidity_850hPa": [
+     "%"
+    ],
+    "showers": [
+     "mm"
+    ],
+    "snow_depth": [
+     "m"
+    ],
+    "snow_fraction": [
+     "frazione 0-1"
+    ],
+    "snow_fraction_6h": [
+     "frazione 0-1"
+    ],
+    "snowfall_water_equivalent": [
+     "mm (acqua equivalente)"
+    ],
+    "temperature_10hPa": [
+     "°C"
+    ],
+    "temperature_2m": [
+     "°C"
+    ],
+    "temperature_500hPa": [
+     "°C"
+    ],
+    "temperature_850hPa": [
+     "°C"
+    ],
+    "temperature_850hPa_anomaly": [
+     "°C (anomalia)"
+    ],
+    "weather_code": [
+     "codice WMO"
+    ],
+    "wind_gusts_10m": [
+     "m/s"
+    ],
+    "wind_speed_10hPa": [
+     "m/s"
+    ],
+    "wind_speed_10m": [
+     "m/s"
+    ],
+    "wind_speed_300hPa": [
+     "m/s"
+    ],
+    "wind_speed_850hPa": [
+     "m/s"
+    ]
+   },
+   "units_multi_valued": {}
+  },
+  "points_daily": {
+   "fields_total": 6,
+   "models": {
+    "best_match": {
+     "cells_null": 0,
+     "cells_total": 5508,
+     "fields_covered": 6,
+     "fields_full": 6,
+     "fields_null": 0,
+     "fields_partial": 0,
+     "fields_total": 6,
+     "missing_fields": [],
+     "null_pct": 0.0,
+     "partial_fields": [],
+     "per_field": {
+      "precipitation_probability_max": {
+       "cells": 918,
+       "non_null": 918,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "precipitation_sum": {
+       "cells": 918,
+       "non_null": 918,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "temperature_2m_max": {
+       "cells": 918,
+       "non_null": 918,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "temperature_2m_min": {
+       "cells": 918,
+       "non_null": 918,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "weathercode": {
+       "cells": 918,
+       "non_null": 918,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "windspeed_10m_max": {
+       "cells": 918,
+       "non_null": 918,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      }
+     }
+    },
+    "ecmwf_ifs": {
+     "cells_null": 0,
+     "cells_total": 5508,
+     "fields_covered": 6,
+     "fields_full": 6,
+     "fields_null": 0,
+     "fields_partial": 0,
+     "fields_total": 6,
+     "missing_fields": [],
+     "null_pct": 0.0,
+     "partial_fields": [],
+     "per_field": {
+      "precipitation_probability_max": {
+       "cells": 918,
+       "non_null": 918,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "precipitation_sum": {
+       "cells": 918,
+       "non_null": 918,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "temperature_2m_max": {
+       "cells": 918,
+       "non_null": 918,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "temperature_2m_min": {
+       "cells": 918,
+       "non_null": 918,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "weathercode": {
+       "cells": 918,
+       "non_null": 918,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "windspeed_10m_max": {
+       "cells": 918,
+       "non_null": 918,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      }
+     }
+    }
+   }
+  },
+  "points_extended": {
+   "available": true,
+   "fields": [
+    "t",
+    "p",
+    "pp",
+    "w",
+    "c"
+   ],
+   "hours": 96,
+   "models": {
+    "best_match": {
+     "entries": 107,
+     "per_field": {
+      "c": {
+       "cells": 10272,
+       "null": 0
+      },
+      "p": {
+       "cells": 10272,
+       "null": 0
+      },
+      "pp": {
+       "cells": 10272,
+       "null": 0
+      },
+      "t": {
+       "cells": 10272,
+       "null": 0
+      },
+      "w": {
+       "cells": 10272,
+       "null": 0
+      }
+     },
+     "point_ids_n": 107,
+     "provinces": 107
+    },
+    "ecmwf_ifs": {
+     "entries": 107,
+     "per_field": {
+      "c": {
+       "cells": 10272,
+       "null": 0
+      },
+      "p": {
+       "cells": 10272,
+       "null": 0
+      },
+      "pp": {
+       "cells": 10272,
+       "null": 0
+      },
+      "t": {
+       "cells": 10272,
+       "null": 0
+      },
+      "w": {
+       "cells": 10272,
+       "null": 0
+      }
+     },
+     "point_ids_n": 107,
+     "provinces": 107
+    }
+   },
+   "same_point_between_models": {
+    "equal": 107,
+    "provinces_compared": 107
+   },
+   "start_hour": 72
+  },
+  "points_hourly": {
+   "fields_total": 52,
+   "models": {
+    "best_match": {
+     "cells_null": 22032,
+     "cells_total": 1145664,
+     "fields_covered": 51,
+     "fields_full": 51,
+     "fields_null": 1,
+     "fields_partial": 0,
+     "fields_total": 52,
+     "missing_fields": [
+      "k_index"
+     ],
+     "null_pct": 1.9,
+     "partial_fields": [],
+     "per_field": {
+      "cape": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "cloud_cover": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "convective_inhibition": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "dew_point_2m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "dew_point_700hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "dew_point_850hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "freezing_level_height": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "geopotential_height_500hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "geopotential_height_700hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "geopotential_height_850hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "k_index": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "lifted_index": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "precipitation": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "precipitation_probability": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "pressure_msl": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "relative_humidity_700hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "relative_humidity_850hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "relativehumidity_2m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "showers": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "snowfall_water_equivalent": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "temperature_2m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "temperature_500hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "temperature_700hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "temperature_850hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "total_column_integrated_water_vapour": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "visibility": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "weathercode": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_direction_1000hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_direction_500hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_direction_600hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_direction_700hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_direction_800hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_direction_850hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_direction_900hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_direction_925hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_direction_950hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_direction_975hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_speed_1000hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_speed_500hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_speed_600hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_speed_700hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_speed_800hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_speed_850hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_speed_900hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_speed_925hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_speed_950hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_speed_975hPa": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "winddirection_100m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "winddirection_10m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "windgusts_10m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "windspeed_100m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "windspeed_10m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      }
+     }
+    },
+    "ecmwf_ifs": {
+     "cells_null": 730230,
+     "cells_total": 1145664,
+     "fields_covered": 19,
+     "fields_full": 18,
+     "fields_null": 33,
+     "fields_partial": 1,
+     "fields_total": 52,
+     "missing_fields": [
+      "freezing_level_height",
+      "wind_speed_1000hPa",
+      "wind_direction_1000hPa",
+      "wind_speed_975hPa",
+      "wind_direction_975hPa",
+      "wind_speed_950hPa",
+      "wind_direction_950hPa",
+      "wind_speed_925hPa",
+      "wind_direction_925hPa",
+      "wind_speed_900hPa",
+      "wind_direction_900hPa",
+      "wind_speed_850hPa",
+      "wind_direction_850hPa",
+      "wind_speed_800hPa",
+      "wind_direction_800hPa",
+      "wind_speed_700hPa",
+      "wind_direction_700hPa",
+      "wind_speed_600hPa",
+      "wind_direction_600hPa",
+      "wind_speed_500hPa",
+      "wind_direction_500hPa",
+      "temperature_850hPa",
+      "temperature_700hPa",
+      "temperature_500hPa",
+      "relative_humidity_850hPa",
+      "relative_humidity_700hPa",
+      "dew_point_850hPa",
+      "dew_point_700hPa",
+      "geopotential_height_850hPa",
+      "geopotential_height_700hPa",
+      "geopotential_height_500hPa",
+      "lifted_index",
+      "k_index"
+     ],
+     "null_pct": 63.7,
+     "partial_fields": [
+      {
+       "cells": 22032,
+       "field": "convective_inhibition",
+       "null": 3174
+      }
+     ],
+     "per_field": {
+      "cape": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "cloud_cover": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "convective_inhibition": {
+       "cells": 22032,
+       "non_null": 18858,
+       "non_null_pct": 85.59,
+       "null": 3174,
+       "status": "partial"
+      },
+      "dew_point_2m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "dew_point_700hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "dew_point_850hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "freezing_level_height": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "geopotential_height_500hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "geopotential_height_700hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "geopotential_height_850hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "k_index": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "lifted_index": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "precipitation": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "precipitation_probability": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "pressure_msl": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "relative_humidity_700hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "relative_humidity_850hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "relativehumidity_2m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "showers": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "snowfall_water_equivalent": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "temperature_2m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "temperature_500hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "temperature_700hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "temperature_850hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "total_column_integrated_water_vapour": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "visibility": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "weathercode": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "wind_direction_1000hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_direction_500hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_direction_600hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_direction_700hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_direction_800hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_direction_850hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_direction_900hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_direction_925hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_direction_950hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_direction_975hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_speed_1000hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_speed_500hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_speed_600hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_speed_700hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_speed_800hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_speed_850hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_speed_900hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_speed_925hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_speed_950hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "wind_speed_975hPa": {
+       "cells": 22032,
+       "non_null": 0,
+       "non_null_pct": 0.0,
+       "null": 22032,
+       "status": "null"
+      },
+      "winddirection_100m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "winddirection_10m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "windgusts_10m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "windspeed_100m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      },
+      "windspeed_10m": {
+       "cells": 22032,
+       "non_null": 22032,
+       "non_null_pct": 100.0,
+       "null": 0,
+       "status": "full"
+      }
+     }
+    }
+   }
+  },
+  "points_hourly_optional": {
+   "coverage": {
+    "best_match": {
+     "by_param": {
+      "cloud_cover": 306,
+      "snowfall_water_equivalent": 306,
+      "total_column_integrated_water_vapour": 306,
+      "visibility": 306
+     },
+     "locations": 306,
+     "with_data": 306
+    },
+    "ecmwf_ifs": {
+     "by_param": {
+      "cloud_cover": 306,
+      "snowfall_water_equivalent": 306,
+      "total_column_integrated_water_vapour": 306,
+      "visibility": 306
+     },
+     "locations": 306,
+     "with_data": 306
+    }
+   },
+   "params": [
+    "visibility",
+    "cloud_cover",
+    "snowfall_water_equivalent",
+    "total_column_integrated_water_vapour"
+   ],
+   "units": {
+    "cloud_cover": [
+     "%"
+    ],
+    "snowfall_water_equivalent": [
+     "mm"
+    ],
+    "total_column_integrated_water_vapour": [
+     "kg/m²"
+    ],
+    "visibility": [
+     "m"
+    ]
+   }
+  }
+ },
+ "diff_stats": {
+  "aggregation_checks": {
+   "hourly_precip_sum_vs_daily_precipitation_sum": {
+    "best_match": {
+     "days_checked": 918,
+     "max_abs_diff_mm": 0.02,
+     "mismatches_over_0.11mm": 0
+    },
+    "ecmwf_ifs": {
+     "days_checked": 918,
+     "max_abs_diff_mm": 0.0,
+     "mismatches_over_0.11mm": 0
+    }
+   },
+   "showers_vs_precipitation": {
+    "best_match": {
+     "cells": 22032,
+     "max_showers_minus_precip_mm": 0.1,
+     "showers_gt_precip_by_more_0.01mm": 2
+    },
+    "ecmwf_ifs": {
+     "cells": 22032,
+     "max_showers_minus_precip_mm": 0.1,
+     "showers_gt_precip_by_more_0.01mm": 2
+    }
+   }
+  },
+  "basis": "stesso punto, stessa ora (stesso indice nella serie), stesso campo; solo celle con entrambi i modelli non nulli; diff = best_match - ecmwf_ifs",
+  "daily": {
+   "precipitation_probability_max": {
+    "bias_bm_minus_ec": -19.878,
+    "bm_mean": 39.939,
+    "corr": 0.76506,
+    "ec_mean": 59.817,
+    "identical_cells": 185,
+    "identical_series": false,
+    "mae": 21.8736,
+    "max_abs": 97.0,
+    "median_diff": -11.0,
+    "n": 918,
+    "p95_abs": 74.0,
+    "rmse": 32.8308
+   },
+   "precipitation_sum": {
+    "bias_bm_minus_ec": -0.0747,
+    "bm_mean": 3.6344,
+    "corr": 0.82242,
+    "ec_mean": 3.709,
+    "identical_cells": 186,
+    "identical_series": false,
+    "mae": 2.114,
+    "max_abs": 29.5,
+    "median_diff": -0.1,
+    "n": 918,
+    "p95_abs": 9.8,
+    "rmse": 4.3226
+   },
+   "temperature_2m_max": {
+    "bias_bm_minus_ec": 0.2561,
+    "bm_mean": 9.7776,
+    "corr": 0.981,
+    "ec_mean": 9.5215,
+    "identical_cells": 46,
+    "identical_series": false,
+    "mae": 0.8164,
+    "max_abs": 5.3,
+    "median_diff": 0.2,
+    "n": 918,
+    "p95_abs": 2.2,
+    "rmse": 1.0779
+   },
+   "temperature_2m_min": {
+    "bias_bm_minus_ec": 1.035,
+    "bm_mean": 3.7307,
+    "corr": 0.91924,
+    "ec_mean": 2.6958,
+    "identical_cells": 22,
+    "identical_series": false,
+    "mae": 1.8328,
+    "max_abs": 16.3,
+    "median_diff": 0.75,
+    "n": 918,
+    "p95_abs": 5.3,
+    "rmse": 2.6202
+   },
+   "weathercode": {
+    "exact_agreement": 185,
+    "exact_agreement_pct": 20.15,
+    "n": 918,
+    "top_pairs_bm_ec": [
+     {
+      "bm": 3,
+      "ec": 51,
+      "n": 109
+     },
+     {
+      "bm": 61,
+      "ec": 51,
+      "n": 109
+     },
+     {
+      "bm": 61,
+      "ec": 53,
+      "n": 62
+     },
+     {
+      "bm": 80,
+      "ec": 80,
+      "n": 61
+     },
+     {
+      "bm": 3,
+      "ec": 3,
+      "n": 58
+     },
+     {
+      "bm": 80,
+      "ec": 53,
+      "n": 41
+     }
+    ]
+   },
+   "windspeed_10m_max": {
+    "bias_bm_minus_ec": 2.2595,
+    "bm_mean": 18.0361,
+    "corr": 0.78226,
+    "ec_mean": 15.7766,
+    "identical_cells": 11,
+    "identical_series": false,
+    "mae": 4.6778,
+    "max_abs": 45.3,
+    "median_diff": 1.25,
+    "n": 918,
+    "p95_abs": 13.5,
+    "rmse": 6.9257
+   }
+  },
+  "hourly": {
+   "cape": {
+    "bias_bm_minus_ec": -8.0506,
+    "bm_mean": 5.5029,
+    "corr": 0.46913,
+    "ec_mean": 13.5535,
+    "identical_cells": 14942,
+    "identical_series": false,
+    "mae": 11.4665,
+    "max_abs": 490.0,
+    "median_diff": 0.0,
+    "n": 22032,
+    "p95_abs": 60.0,
+    "rmse": 33.9786
+   },
+   "cloud_cover": {
+    "bias_bm_minus_ec": 0.609,
+    "bm_mean": 68.5535,
+    "corr": 0.67692,
+    "ec_mean": 67.9445,
+    "identical_cells": 5392,
+    "identical_series": false,
+    "mae": 18.6815,
+    "max_abs": 100.0,
+    "median_diff": 0.0,
+    "n": 22032,
+    "p95_abs": 70.0,
+    "rmse": 29.9214
+   },
+   "convective_inhibition": {
+    "bias_bm_minus_ec": -14.7347,
+    "bm_mean": 3.0469,
+    "corr": 0.06852,
+    "ec_mean": 17.7816,
+    "identical_cells": 4512,
+    "identical_series": false,
+    "mae": 18.0629,
+    "max_abs": 342.0,
+    "median_diff": -3.0,
+    "n": 18858,
+    "p95_abs": 76.0,
+    "rmse": 33.8544
+   },
+   "dew_point_2m": {
+    "bias_bm_minus_ec": 0.0656,
+    "bm_mean": 3.2316,
+    "corr": 0.94794,
+    "ec_mean": 3.166,
+    "identical_cells": 620,
+    "identical_series": false,
+    "mae": 1.4129,
+    "max_abs": 16.3,
+    "median_diff": 0.0,
+    "n": 22032,
+    "p95_abs": 4.2,
+    "rmse": 2.0222
+   },
+   "precipitation": {
+    "bias_bm_minus_ec": -0.0031,
+    "bm_mean": 0.1515,
+    "corr": 0.64307,
+    "ec_mean": 0.1545,
+    "identical_cells": 15501,
+    "identical_series": false,
+    "mae": 0.1438,
+    "max_abs": 7.8,
+    "median_diff": 0.0,
+    "n": 22032,
+    "p95_abs": 0.8,
+    "rmse": 0.4472
+   },
+   "precipitation_probability": {
+    "bias_bm_minus_ec": -9.8643,
+    "bm_mean": 14.2638,
+    "corr": 0.77871,
+    "ec_mean": 24.1281,
+    "identical_cells": 8915,
+    "identical_series": false,
+    "mae": 12.3317,
+    "max_abs": 100.0,
+    "median_diff": 0.0,
+    "n": 22032,
+    "p95_abs": 61.0,
+    "rmse": 23.7159
+   },
+   "pressure_msl": {
+    "bias_bm_minus_ec": 0.0664,
+    "bm_mean": 1015.0031,
+    "corr": 0.9933,
+    "ec_mean": 1014.9367,
+    "identical_cells": 1266,
+    "identical_series": false,
+    "mae": 0.6021,
+    "max_abs": 5.4,
+    "median_diff": 0.1,
+    "n": 22032,
+    "p95_abs": 1.6,
+    "rmse": 0.8015
+   },
+   "relativehumidity_2m": {
+    "bias_bm_minus_ec": -3.3013,
+    "bm_mean": 80.045,
+    "corr": 0.77411,
+    "ec_mean": 83.3463,
+    "identical_cells": 1334,
+    "identical_series": false,
+    "mae": 7.9327,
+    "max_abs": 60.0,
+    "median_diff": -3.0,
+    "n": 22032,
+    "p95_abs": 23.0,
+    "rmse": 10.8723
+   },
+   "showers": {
+    "bias_bm_minus_ec": -0.0262,
+    "bm_mean": 0.0151,
+    "corr": 0.22107,
+    "ec_mean": 0.0413,
+    "identical_cells": 19540,
+    "identical_series": false,
+    "mae": 0.0453,
+    "max_abs": 5.6,
+    "median_diff": 0.0,
+    "n": 22032,
+    "p95_abs": 0.2,
+    "rmse": 0.2237
+   },
+   "snowfall_water_equivalent": {
+    "bias_bm_minus_ec": 0.0025,
+    "bm_mean": 0.0372,
+    "corr": 0.70991,
+    "ec_mean": 0.0347,
+    "identical_cells": 21049,
+    "identical_series": false,
+    "mae": 0.0304,
+    "max_abs": 5.0,
+    "median_diff": 0.0,
+    "n": 22032,
+    "p95_abs": 0.0,
+    "rmse": 0.204
+   },
+   "temperature_2m": {
+    "bias_bm_minus_ec": 0.6606,
+    "bm_mean": 6.7243,
+    "corr": 0.95343,
+    "ec_mean": 6.0637,
+    "identical_cells": 668,
+    "identical_series": false,
+    "mae": 1.296,
+    "max_abs": 16.9,
+    "median_diff": 0.6,
+    "n": 22032,
+    "p95_abs": 3.8,
+    "rmse": 1.899
+   },
+   "total_column_integrated_water_vapour": {
+    "bias_bm_minus_ec": 0.0,
+    "bm_mean": 12.2509,
+    "corr": 1.0,
+    "ec_mean": 12.2509,
+    "identical_cells": 22032,
+    "identical_series": true,
+    "mae": 0.0,
+    "max_abs": 0.0,
+    "median_diff": 0.0,
+    "n": 22032,
+    "p95_abs": 0.0,
+    "rmse": 0.0
+   },
+   "visibility": {
+    "bias_bm_minus_ec": 0.0,
+    "bm_mean": 17898.8571,
+    "corr": 1.0,
+    "ec_mean": 17898.8571,
+    "identical_cells": 22032,
+    "identical_series": true,
+    "mae": 0.0,
+    "max_abs": 0.0,
+    "median_diff": 0.0,
+    "n": 22032,
+    "p95_abs": 0.0,
+    "rmse": 0.0
+   },
+   "weathercode": {
+    "exact_agreement": 7321,
+    "exact_agreement_pct": 33.23,
+    "n": 22032,
+    "top_pairs_bm_ec": [
+     {
+      "bm": 3,
+      "ec": 3,
+      "n": 3162
+     },
+     {
+      "bm": 0,
+      "ec": 0,
+      "n": 1873
+     },
+     {
+      "bm": 3,
+      "ec": 51,
+      "n": 1426
+     },
+     {
+      "bm": 1,
+      "ec": 0,
+      "n": 905
+     },
+     {
+      "bm": 61,
+      "ec": 51,
+      "n": 819
+     },
+     {
+      "bm": 2,
+      "ec": 1,
+      "n": 721
+     }
+    ]
+   },
+   "winddirection_100m": {
+    "circular_mae_deg": 30.976,
+    "circular_max_deg": 180.0,
+    "circular_p95_deg": 125.0,
+    "identical_cells": 422,
+    "n": 22032
+   },
+   "winddirection_10m": {
+    "circular_mae_deg": 36.013,
+    "circular_max_deg": 180.0,
+    "circular_p95_deg": 135.0,
+    "identical_cells": 445,
+    "n": 22032
+   },
+   "windgusts_10m": {
+    "bias_bm_minus_ec": 0.2947,
+    "bm_mean": 25.1323,
+    "corr": 0.79418,
+    "ec_mean": 24.8376,
+    "identical_cells": 381,
+    "identical_series": false,
+    "mae": 8.4813,
+    "max_abs": 86.1,
+    "median_diff": -0.7,
+    "n": 22032,
+    "p95_abs": 24.9,
+    "rmse": 11.9467
+   },
+   "windspeed_100m": {
+    "bias_bm_minus_ec": 1.6352,
+    "bm_mean": 18.0837,
+    "corr": 0.81836,
+    "ec_mean": 16.4485,
+    "identical_cells": 166,
+    "identical_series": false,
+    "mae": 6.0772,
+    "max_abs": 87.8,
+    "median_diff": 0.4,
+    "n": 22032,
+    "p95_abs": 18.1,
+    "rmse": 8.7915
+   },
+   "windspeed_10m": {
+    "bias_bm_minus_ec": 0.945,
+    "bm_mean": 9.9934,
+    "corr": 0.73881,
+    "ec_mean": 9.0485,
+    "identical_cells": 226,
+    "identical_series": false,
+    "mae": 3.8406,
+    "max_abs": 46.7,
+    "median_diff": 0.6,
+    "n": 22032,
+    "p95_abs": 11.1,
+    "rmse": 5.4824
+   }
+  },
+  "skipped": {
+   "hourly.dew_point_700hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.dew_point_850hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.freezing_level_height": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.geopotential_height_500hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.geopotential_height_700hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.geopotential_height_850hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.k_index": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.lifted_index": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.relative_humidity_700hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.relative_humidity_850hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.temperature_500hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.temperature_700hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.temperature_850hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_direction_1000hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_direction_500hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_direction_600hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_direction_700hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_direction_800hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_direction_850hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_direction_900hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_direction_925hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_direction_950hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_direction_975hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_speed_1000hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_speed_500hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_speed_600hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_speed_700hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_speed_800hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_speed_850hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_speed_900hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_speed_925hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_speed_950hPa": "nessuna cella con entrambi i modelli non nulli",
+   "hourly.wind_speed_975hPa": "nessuna cella con entrambi i modelli non nulli"
+  },
+  "units": {
+   "cape": "J/kg",
+   "cloud_cover": "%",
+   "convective_inhibition": "J/kg",
+   "dew_point_2m": "°C",
+   "precipitation": "mm",
+   "precipitation_probability": "%",
+   "precipitation_probability_max": "%",
+   "precipitation_sum": "mm",
+   "pressure_msl": "hPa",
+   "relativehumidity_2m": "%",
+   "showers": "mm",
+   "snowfall_water_equivalent": "mm",
+   "temperature_2m": "°C",
+   "temperature_2m_max": "°C",
+   "temperature_2m_min": "°C",
+   "total_column_integrated_water_vapour": "kg/m²",
+   "visibility": "m",
+   "weathercode": "codice WMO",
+   "winddirection_100m": "°",
+   "winddirection_10m": "°",
+   "windgusts_10m": "km/h",
+   "windspeed_100m": "km/h",
+   "windspeed_10m": "km/h",
+   "windspeed_10m_max": "km/h"
+  }
+ },
+ "generated_from": {
+  "app_build": 290,
+  "app_html": "mri-light-1.3.2.27.html",
+  "app_html_sha256": "556d496deb4f8b065701e53d305404d7c28cb0b5be97c3e84f613b4f212c490f",
+  "app_release_date": "2026-12-29",
+  "app_version": "1.3.2.27",
+  "extended_sha256": "d3d8683f9866aae6aaeef8628d633c06e4d6b639d702afba735bfd2303e7850d",
+  "fm2_live_fetched_at": "2026-12-30T01:32:32Z",
+  "fm2_live_snapshot": "MODEL_COMPARISON_FM2_LIVE.json",
+  "fm2_live_snapshot_sha256": "f671d03517233ffb7e822525c634e0a4507ed351906679b6ee9cdc4ced670796",
+  "metadata_sha256": "59715c6e0c87307e8979bf5dec859daebda9513542242553c13920bfc2582373",
+  "points": "meteorisk-points.json",
+  "points_day0": "2026-12-30",
+  "points_generated_at": "2026-12-30T01:06:52.549484+00:00",
+  "points_sha256": "2d8edc68067a297c506e0f3bf9f3906efee94ad97cf7a9a06a72232e201ec0b7",
+  "provinces_sha256": "9ed4720897e623c264da013701f8c4900c0b8ae14dbf20e27f255e309192f77e"
+ },
+ "geometry": {
+  "common_all_domains": {
+   "area_km2": 2829397.9,
+   "bbox": [
+    43.18,
+    -3.94,
+    58.08,
+    20.34
+   ],
+   "equals_dwd_icon_d2_bbox": true,
+   "italy_coverage_fraction": 0.3559,
+   "italy_intersection_km2": 423773.2
+  },
+  "domains": {
+   "dwd_icon": {
+    "area_km2": 167806537.6,
+    "bbox": [
+     20.0,
+     -180.0,
+     90.0,
+     180.0
+    ],
+    "cell_km_lat": 13.915,
+    "cell_km_lon_at_42N": 10.341,
+    "cell_km_lon_at_45N": 9.839,
+    "covers_italy_bbox_fully": true,
+    "full_grid": {
+     "dx": 0.125,
+     "dy": 0.125,
+     "nx": 2879,
+     "ny": 1441
+    },
+    "italy_coverage_fraction": 1.0,
+    "italy_intersection_km2": 1190703.2,
+    "italy_missing_km2": 0.0,
+    "lat_span_deg": 70.0,
+    "lon_span_deg": 360.0
+   },
+   "dwd_icon_d2": {
+    "area_km2": 2829397.9,
+    "bbox": [
+     43.18,
+     -3.94,
+     58.08,
+     20.34
+    ],
+    "cell_km_lat": 2.226,
+    "cell_km_lon_at_42N": 1.655,
+    "cell_km_lon_at_45N": 1.574,
+    "covers_italy_bbox_fully": false,
+    "full_grid": {
+     "dx": 0.02,
+     "dy": 0.02,
+     "nx": 1215,
+     "ny": 746
+    },
+    "italy_coverage_fraction": 0.3559,
+    "italy_intersection_km2": 423773.2,
+    "italy_missing_km2": 766930.0,
+    "lat_span_deg": 14.9,
+    "lon_span_deg": 24.28
+   },
+   "dwd_icon_eu": {
+    "area_km2": 12614572.4,
+    "bbox": [
+     34.0,
+     -15.0,
+     62.0,
+     40.0
+    ],
+    "cell_km_lat": 6.957,
+    "cell_km_lon_at_42N": 5.17,
+    "cell_km_lon_at_45N": 4.92,
+    "covers_italy_bbox_fully": true,
+    "full_grid": {
+     "dx": 0.0625,
+     "dy": 0.0625,
+     "nx": 1377,
+     "ny": 657
+    },
+    "italy_coverage_fraction": 1.0,
+    "italy_intersection_km2": 1190703.2,
+    "italy_missing_km2": 0.0,
+    "lat_span_deg": 28.0,
+    "lon_span_deg": 55.0
+   },
+   "ecmwf_ifs025": {
+    "area_km2": 167806537.6,
+    "bbox": [
+     20.0,
+     -180.0,
+     90.0,
+     180.0
+    ],
+    "cell_km_lat": 27.83,
+    "cell_km_lon_at_42N": 20.682,
+    "cell_km_lon_at_45N": 19.679,
+    "covers_italy_bbox_fully": true,
+    "full_grid": {
+     "dx": 0.25,
+     "dy": 0.25,
+     "nx": 1440,
+     "ny": 721
+    },
+    "italy_coverage_fraction": 1.0,
+    "italy_intersection_km2": 1190703.2,
+    "italy_missing_km2": 0.0,
+    "lat_span_deg": 70.0,
+    "lon_span_deg": 360.0
+   },
+   "meteofrance_arpege_world025": {
+    "area_km2": 167806537.6,
+    "bbox": [
+     20.0,
+     -180.0,
+     90.0,
+     180.0
+    ],
+    "cell_km_lat": 27.83,
+    "cell_km_lon_at_42N": 20.682,
+    "cell_km_lon_at_45N": 19.679,
+    "covers_italy_bbox_fully": true,
+    "full_grid": {
+     "dx": 0.25,
+     "dy": 0.25,
+     "nx": 1440,
+     "ny": 721
+    },
+    "italy_coverage_fraction": 1.0,
+    "italy_intersection_km2": 1190703.2,
+    "italy_missing_km2": 0.0,
+    "lat_span_deg": 70.0,
+    "lon_span_deg": 360.0
+   },
+   "ncep_gfs013": {
+    "area_km2": 12614572.4,
+    "bbox": [
+     34.0,
+     -15.0,
+     62.0,
+     40.0
+    ],
+    "cell_km_lat": 13.041,
+    "cell_km_lon_at_42N": 9.695,
+    "cell_km_lon_at_45N": 9.224,
+    "covers_italy_bbox_fully": true,
+    "full_grid": {
+     "dx": 0.1171875,
+     "dy": 0.1171493,
+     "nx": 3072,
+     "ny": 1536
+    },
+    "italy_coverage_fraction": 1.0,
+    "italy_intersection_km2": 1190703.2,
+    "italy_missing_km2": 0.0,
+    "lat_span_deg": 28.0,
+    "lon_span_deg": 55.0
+   },
+   "ncep_gfs025": {
+    "area_km2": 167806537.6,
+    "bbox": [
+     20.0,
+     -180.0,
+     90.0,
+     180.0
+    ],
+    "cell_km_lat": 27.83,
+    "cell_km_lon_at_42N": 20.682,
+    "cell_km_lon_at_45N": 19.679,
+    "covers_italy_bbox_fully": true,
+    "full_grid": {
+     "dx": 0.25,
+     "dy": 0.25,
+     "nx": 1440,
+     "ny": 721
+    },
+    "italy_coverage_fraction": 1.0,
+    "italy_intersection_km2": 1190703.2,
+    "italy_missing_km2": 0.0,
+    "lat_span_deg": 70.0,
+    "lon_span_deg": 360.0
+   }
+  },
+  "italy_bbox": [
+   36.5,
+   6.5,
+   47.2,
+   18.6
+  ],
+  "italy_bbox_area_km2": 1190703.2,
+  "live_rendered_regions": {
+   "domain": {
+    "bbox": {
+     "lat_max": 62.0,
+     "lat_min": 34.0,
+     "lon_max": 40.0,
+     "lon_min": -15.0
+    },
+    "domains": {
+     "dwd_icon_d2": {
+      "bounds": [
+       [
+        43.18,
+        -3.94
+       ],
+       [
+        58.08,
+        20.34
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 49,
+       "frames_available": 49,
+       "generated_at": "2026-12-30T01:28:50Z",
+       "id": "20261230T000000Z",
+       "reference_time": "2026-12-30T00:00:00Z"
+      },
+      "grid": {
+       "nx": 1215,
+       "ny": 746
+      },
+      "runs_retained": 1,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 31
+     },
+     "dwd_icon_eu": {
+      "bounds": [
+       [
+        34.0,
+        -15.0
+       ],
+       [
+        62.0,
+        40.0
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 31,
+       "frames_available": 31,
+       "generated_at": "2026-12-30T00:03:11Z",
+       "id": "20261229T210000Z",
+       "reference_time": "2026-12-29T21:00:00Z"
+      },
+      "grid": {
+       "nx": 881,
+       "ny": 449
+      },
+      "runs_retained": 3,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 31
+     },
+     "ncep_gfs013": {
+      "bounds": [
+       [
+        34.0318857492,
+        -14.882813647
+       ],
+       [
+        61.9134307003,
+        39.960935972
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 209,
+       "frames_available": 209,
+       "generated_at": "2026-12-29T23:25:20Z",
+       "id": "20261229T180000Z",
+       "reference_time": "2026-12-29T18:00:00Z"
+      },
+      "grid": {
+       "nx": 469,
+       "ny": 239
+      },
+      "runs_retained": 3,
+      "synthetic": [],
+      "variables_real": 16
+     }
+    },
+    "generated_at": "2026-12-30T01:28:58Z",
+    "projection": "mercator (EPSG:3857, implicito)",
+    "projection_meta": null
+   },
+   "europa": {
+    "bbox": {
+     "lat_max": 75.0,
+     "lat_min": 30.0,
+     "lon_max": 45.0,
+     "lon_min": -70.0
+    },
+    "domains": {
+     "dwd_icon": {
+      "bounds": [
+       [
+        30.0,
+        -70.0
+       ],
+       [
+        75.0,
+        45.0
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 93,
+       "frames_available": 93,
+       "generated_at": "2026-12-29T23:05:03Z",
+       "id": "20261229T180000Z",
+       "reference_time": "2026-12-29T18:00:00Z"
+      },
+      "grid": {
+       "nx": 921,
+       "ny": 361
+      },
+      "runs_retained": 3,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 34
+     },
+     "dwd_icon_d2": {
+      "bounds": [
+       [
+        43.18,
+        -3.94
+       ],
+       [
+        58.08,
+        20.34
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 49,
+       "frames_available": 49,
+       "generated_at": "2026-12-30T01:28:50Z",
+       "id": "20261230T000000Z",
+       "reference_time": "2026-12-30T00:00:00Z"
+      },
+      "grid": {
+       "nx": 1215,
+       "ny": 746
+      },
+      "runs_retained": 1,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 34
+     },
+     "dwd_icon_eu": {
+      "bounds": [
+       [
+        34.0,
+        -15.0
+       ],
+       [
+        62.0,
+        40.0
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 31,
+       "frames_available": 31,
+       "generated_at": "2026-12-30T00:03:11Z",
+       "id": "20261229T210000Z",
+       "reference_time": "2026-12-29T21:00:00Z"
+      },
+      "grid": {
+       "nx": 881,
+       "ny": 449
+      },
+      "runs_retained": 3,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 34
+     },
+     "ecmwf_ifs025": {
+      "bounds": [
+       [
+        30.0,
+        -70.0
+       ],
+       [
+        75.0,
+        45.0
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 49,
+       "frames_available": 49,
+       "generated_at": "2026-12-30T01:24:00Z",
+       "id": "20261229T180000Z",
+       "reference_time": "2026-12-29T18:00:00Z"
+      },
+      "grid": {
+       "nx": 461,
+       "ny": 181
+      },
+      "runs_retained": 3,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 34
+     },
+     "meteofrance_arpege_world025": {
+      "bounds": [
+       [
+        30.0,
+        -70.0
+       ],
+       [
+        75.0,
+        45.0
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 67,
+       "frames_available": 67,
+       "generated_at": "2026-12-29T23:06:50Z",
+       "id": "20261229T180000Z",
+       "reference_time": "2026-12-29T18:00:00Z"
+      },
+      "grid": {
+       "nx": 461,
+       "ny": 181
+      },
+      "runs_retained": 3,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 29
+     },
+     "ncep_gfs013": {
+      "bounds": [
+       [
+        34.0318857492,
+        -14.882813647
+       ],
+       [
+        61.9134307003,
+        39.960935972
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 209,
+       "frames_available": 209,
+       "generated_at": "2026-12-29T23:25:20Z",
+       "id": "20261229T180000Z",
+       "reference_time": "2026-12-29T18:00:00Z"
+      },
+      "grid": {
+       "nx": 469,
+       "ny": 239
+      },
+      "runs_retained": 3,
+      "synthetic": [],
+      "variables_real": 16
+     },
+     "ncep_gfs025": {
+      "bounds": [
+       [
+        30.0,
+        -70.0
+       ],
+       [
+        75.0,
+        45.0
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 209,
+       "frames_available": 209,
+       "generated_at": "2026-12-30T00:33:10Z",
+       "id": "20261229T180000Z",
+       "reference_time": "2026-12-29T18:00:00Z"
+      },
+      "grid": {
+       "nx": 461,
+       "ny": 181
+      },
+      "runs_retained": 3,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 20
+     }
+    },
+    "generated_at": "2026-12-30T01:28:57Z",
+    "projection": "mercator (EPSG:3857, implicito)",
+    "projection_meta": null
+   },
+   "italia": {
+    "bbox": {
+     "lat_max": 47.2,
+     "lat_min": 36.5,
+     "lon_max": 18.6,
+     "lon_min": 6.5
+    },
+    "domains": {
+     "dwd_icon": {
+      "bounds": [
+       [
+        36.5,
+        6.5
+       ],
+       [
+        47.125,
+        18.5
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 93,
+       "frames_available": 93,
+       "generated_at": "2026-12-29T23:05:03Z",
+       "id": "20261229T180000Z",
+       "reference_time": "2026-12-29T18:00:00Z"
+      },
+      "grid": {
+       "nx": 97,
+       "ny": 86
+      },
+      "runs_retained": 3,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 31
+     },
+     "dwd_icon_d2": {
+      "bounds": [
+       [
+        43.18,
+        6.5
+       ],
+       [
+        47.2,
+        18.6
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 49,
+       "frames_available": 49,
+       "generated_at": "2026-12-30T01:28:50Z",
+       "id": "20261230T000000Z",
+       "reference_time": "2026-12-30T00:00:00Z"
+      },
+      "grid": {
+       "nx": 606,
+       "ny": 202
+      },
+      "runs_retained": 1,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 31
+     },
+     "dwd_icon_eu": {
+      "bounds": [
+       [
+        36.5,
+        6.5
+       ],
+       [
+        47.1875,
+        18.5625
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 31,
+       "frames_available": 31,
+       "generated_at": "2026-12-30T00:03:11Z",
+       "id": "20261229T210000Z",
+       "reference_time": "2026-12-29T21:00:00Z"
+      },
+      "grid": {
+       "nx": 194,
+       "ny": 172
+      },
+      "runs_retained": 3,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 31
+     },
+     "ecmwf_ifs025": {
+      "bounds": [
+       [
+        36.5,
+        6.5
+       ],
+       [
+        47.0,
+        18.5
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 49,
+       "frames_available": 49,
+       "generated_at": "2026-12-30T01:24:00Z",
+       "id": "20261229T180000Z",
+       "reference_time": "2026-12-29T18:00:00Z"
+      },
+      "grid": {
+       "nx": 49,
+       "ny": 43
+      },
+      "runs_retained": 3,
+      "synthetic": [
+       "__precip_snow_daily",
+       "__precip_snowlevel",
+       "__pressure_geopot"
+      ],
+      "variables_real": 31
+     },
+     "meteofrance_arpege_world025": {
+      "bounds": [
+       [
+        36.5,
+        6.5
+       ],
+       [
+        47.0,
+        18.5
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 67,
+       "frames_available": 67,
+       "generated_at": "2026-12-29T23:06:50Z",
+       "id": "20261229T180000Z",
+       "reference_time": "2026-12-29T18:00:00Z"
+      },
+      "grid": {
+       "nx": 49,
+       "ny": 43
+      },
+      "runs_retained": 3,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 26
+     },
+     "ncep_gfs013": {
+      "bounds": [
+       [
+        36.609171417,
+        6.562498704
+       ],
+       [
+        47.1526127851,
+        18.515623621
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 209,
+       "frames_available": 209,
+       "generated_at": "2026-12-29T23:25:20Z",
+       "id": "20261229T180000Z",
+       "reference_time": "2026-12-29T18:00:00Z"
+      },
+      "grid": {
+       "nx": 103,
+       "ny": 91
+      },
+      "runs_retained": 3,
+      "synthetic": [],
+      "variables_real": 16
+     },
+     "ncep_gfs025": {
+      "bounds": [
+       [
+        36.5,
+        6.5
+       ],
+       [
+        47.0,
+        18.5
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 209,
+       "frames_available": 209,
+       "generated_at": "2026-12-30T00:33:10Z",
+       "id": "20261229T180000Z",
+       "reference_time": "2026-12-29T18:00:00Z"
+      },
+      "grid": {
+       "nx": 49,
+       "ny": 43
+      },
+      "runs_retained": 3,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 17
+     }
+    },
+    "generated_at": "2026-12-30T01:28:57Z",
+    "projection": "mercator (EPSG:3857, implicito)",
+    "projection_meta": null
+   },
+   "north": {
+    "bbox": {
+     "lat_max": 90.0,
+     "lat_min": 20.0,
+     "lon_max": 180.0,
+     "lon_min": -180.0
+    },
+    "domains": {
+     "dwd_icon": {
+      "bounds": [
+       [
+        20.0,
+        -180.0
+       ],
+       [
+        90.0,
+        180.0
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 93,
+       "frames_available": 93,
+       "generated_at": "2026-12-29T23:05:03Z",
+       "id": "20261229T180000Z",
+       "reference_time": "2026-12-29T18:00:00Z"
+      },
+      "grid": {
+       "nx": 2879,
+       "ny": 561
+      },
+      "runs_retained": 3,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 34
+     },
+     "ecmwf_ifs025": {
+      "bounds": [
+       [
+        20.0,
+        -180.0
+       ],
+       [
+        90.0,
+        180.0
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 49,
+       "frames_available": 49,
+       "generated_at": "2026-12-30T01:24:00Z",
+       "id": "20261229T180000Z",
+       "reference_time": "2026-12-29T18:00:00Z"
+      },
+      "grid": {
+       "nx": 1440,
+       "ny": 281
+      },
+      "runs_retained": 3,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 34
+     },
+     "meteofrance_arpege_world025": {
+      "bounds": [
+       [
+        20.0,
+        -180.0
+       ],
+       [
+        90.0,
+        180.0
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 67,
+       "frames_available": 67,
+       "generated_at": "2026-12-29T23:06:50Z",
+       "id": "20261229T180000Z",
+       "reference_time": "2026-12-29T18:00:00Z"
+      },
+      "grid": {
+       "nx": 1440,
+       "ny": 281
+      },
+      "runs_retained": 3,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 29
+     },
+     "ncep_gfs025": {
+      "bounds": [
+       [
+        20.0,
+        -180.0
+       ],
+       [
+        90.0,
+        180.0
+       ]
+      ],
+      "current_run": {
+       "complete": true,
+       "completion_pct": 100.0,
+       "expected_frames": 209,
+       "frames_available": 209,
+       "generated_at": "2026-12-30T00:33:10Z",
+       "id": "20261229T180000Z",
+       "reference_time": "2026-12-29T18:00:00Z"
+      },
+      "grid": {
+       "nx": 1440,
+       "ny": 281
+      },
+      "runs_retained": 3,
+      "synthetic": [
+       "__pressure_geopot"
+      ],
+      "variables_real": 20
+     }
+    },
+    "generated_at": "2026-12-30T01:24:57Z",
+    "projection": "stereographic",
+    "projection_meta": {
+     "center_lat": 90.0,
+     "central_lon": 0.0,
+     "client_orientation": "Greenwich at bottom, east to the right (fmPolarDrawOverlays canvas)",
+     "edge_lat": 20.0,
+     "formula": "rho = tan((90-lat)/2) / tan((90-edge_lat)/2)",
+     "lon_positive": "east",
+     "lon_zero": "bottom",
+     "max_lat": 90.0,
+     "radius_px": 499.5,
+     "size": 1000,
+     "type": "polar_stereographic"
+    }
+   }
+  },
+  "pairwise_intersection_km2": {
+   "dwd_icon": {
+    "dwd_icon": 167806537.6,
+    "dwd_icon_d2": 2829397.9,
+    "dwd_icon_eu": 12614572.4,
+    "ecmwf_ifs025": 167806537.6,
+    "meteofrance_arpege_world025": 167806537.6,
+    "ncep_gfs013": 12614572.4,
+    "ncep_gfs025": 167806537.6
+   },
+   "dwd_icon_d2": {
+    "dwd_icon": 2829397.9,
+    "dwd_icon_d2": 2829397.9,
+    "dwd_icon_eu": 2829397.9,
+    "ecmwf_ifs025": 2829397.9,
+    "meteofrance_arpege_world025": 2829397.9,
+    "ncep_gfs013": 2829397.9,
+    "ncep_gfs025": 2829397.9
+   },
+   "dwd_icon_eu": {
+    "dwd_icon": 12614572.4,
+    "dwd_icon_d2": 2829397.9,
+    "dwd_icon_eu": 12614572.4,
+    "ecmwf_ifs025": 12614572.4,
+    "meteofrance_arpege_world025": 12614572.4,
+    "ncep_gfs013": 12614572.4,
+    "ncep_gfs025": 12614572.4
+   },
+   "ecmwf_ifs025": {
+    "dwd_icon": 167806537.6,
+    "dwd_icon_d2": 2829397.9,
+    "dwd_icon_eu": 12614572.4,
+    "ecmwf_ifs025": 167806537.6,
+    "meteofrance_arpege_world025": 167806537.6,
+    "ncep_gfs013": 12614572.4,
+    "ncep_gfs025": 167806537.6
+   },
+   "meteofrance_arpege_world025": {
+    "dwd_icon": 167806537.6,
+    "dwd_icon_d2": 2829397.9,
+    "dwd_icon_eu": 12614572.4,
+    "ecmwf_ifs025": 167806537.6,
+    "meteofrance_arpege_world025": 167806537.6,
+    "ncep_gfs013": 12614572.4,
+    "ncep_gfs025": 167806537.6
+   },
+   "ncep_gfs013": {
+    "dwd_icon": 12614572.4,
+    "dwd_icon_d2": 2829397.9,
+    "dwd_icon_eu": 12614572.4,
+    "ecmwf_ifs025": 12614572.4,
+    "meteofrance_arpege_world025": 12614572.4,
+    "ncep_gfs013": 12614572.4,
+    "ncep_gfs025": 12614572.4
+   },
+   "ncep_gfs025": {
+    "dwd_icon": 167806537.6,
+    "dwd_icon_d2": 2829397.9,
+    "dwd_icon_eu": 12614572.4,
+    "ecmwf_ifs025": 167806537.6,
+    "meteofrance_arpege_world025": 167806537.6,
+    "ncep_gfs013": 12614572.4,
+    "ncep_gfs025": 167806537.6
+   }
+  },
+  "renderer_regions": {
+   "domain": {
+    "bbox": null,
+    "max_out_width": null,
+    "note": "domain = bbox del manifest del dominio (solo domini non globali)",
+    "pixel_aspect": "mercator"
+   },
+   "europa": {
+    "bbox": [
+     30.0,
+     -70.0,
+     75.0,
+     45.0
+    ],
+    "max_out_width": 1000,
+    "note": null,
+    "pixel_aspect": "mercator"
+   },
+   "italia": {
+    "bbox": [
+     36.5,
+     6.5,
+     47.2,
+     18.6
+    ],
+    "max_out_width": null,
+    "note": null,
+    "pixel_aspect": "mercator"
+   },
+   "north": {
+    "bbox": [
+     20.0,
+     -180.0,
+     85.05112878,
+     180.0
+    ],
+    "max_out_width": null,
+    "note": null,
+    "pixel_aspect": null
+   }
+  }
+ },
+ "inventory": {
+  "fm2": {
+   "color_scales_units": {
+    "cape": "J/kg",
+    "cloud_cover": "%",
+    "cloud_cover_high": "%",
+    "cloud_cover_low": "%",
+    "cloud_cover_mid": "%",
+    "dew_point_2m": "°C",
+    "freezing_level_height": "m",
+    "geopotential_height_1000hPa": "m",
+    "geopotential_height_10hPa": "m",
+    "geopotential_height_500hPa": "m",
+    "geopotential_height_500hPa_anomaly": "dam (anomalia)",
+    "geopotential_height_850hPa": "m",
+    "precipitation": "mm",
+    "precipitation_24h": "mm",
+    "precipitation_6h": "mm in 6 h",
+    "precipitation_cum": "mm",
+    "pressure_msl": "hPa",
+    "pressure_msl_anomaly": "hPa (anomalia)",
+    "rain": "mm",
+    "relative_humidity_2m": "%",
+    "relative_humidity_700hPa": "%",
+    "relative_humidity_850hPa": "%",
+    "showers": "mm",
+    "snow_depth": "m",
+    "snow_fraction": "frazione 0-1",
+    "snow_fraction_6h": "frazione 0-1",
+    "snow_solid": "mm",
+    "snowfall_water_equivalent": "mm (acqua equivalente)",
+    "surface_pressure": "°C",
+    "temperature_10hPa": "°C",
+    "temperature_2m": "°C",
+    "temperature_500hPa": "°C",
+    "temperature_850hPa": "°C",
+    "temperature_850hPa_anomaly": "°C (anomalia)",
+    "weather_code": "codice WMO",
+    "wind_gusts_10m": "m/s",
+    "wind_speed_10hPa": "m/s",
+    "wind_speed_10m": "m/s",
+    "wind_speed_300hPa": "m/s",
+    "wind_speed_850hPa": "m/s"
+   },
+   "color_scales_version": "0.2.3",
+   "common_vars_all_domains": [
+    "precipitation_cum"
+   ],
+   "domain_source_model": {
+    "dwd_icon": "dwd_icon_global_native",
+    "dwd_icon_d2": "dwd_icon_d2_native",
+    "dwd_icon_eu": "dwd_icon_eu_native",
+    "ecmwf_ifs025": "ecmwf_ifs025",
+    "meteofrance_arpege_world025": "meteofrance_arpege_world025",
+    "ncep_gfs013": "ncep_gfs013",
+    "ncep_gfs025": "ncep_gfs025"
+   },
+   "domains": [
+    "dwd_icon_eu",
+    "dwd_icon_d2",
+    "ecmwf_ifs025",
+    "ncep_gfs025",
+    "ncep_gfs013",
+    "dwd_icon",
+    "meteofrance_arpege_world025"
+   ],
+   "exact_allowlist_domains": [
+    "ncep_gfs013",
+    "ncep_gfs025"
+   ],
+   "native_domains": [
+    "dwd_icon",
+    "dwd_icon_d2",
+    "dwd_icon_eu"
+   ],
+   "native_points": {
+    "dwd_icon": 2949120,
+    "dwd_icon_d2": 542040,
+    "dwd_icon_eu": 768608
+   },
+   "published_var_counts": {
+    "dwd_icon": 35,
+    "dwd_icon_d2": 35,
+    "dwd_icon_eu": 35,
+    "ecmwf_ifs025": 41,
+    "meteofrance_arpege_world025": 35,
+    "ncep_gfs013": 17,
+    "ncep_gfs025": 22
+   },
+   "published_vars": {
+    "dwd_icon": [
+     "temperature_2m",
+     "dew_point_2m",
+     "temperature_850hPa",
+     "temperature_500hPa",
+     "relative_humidity_2m",
+     "relative_humidity_850hPa",
+     "relative_humidity_700hPa",
+     "pressure_msl",
+     "geopotential_height_500hPa",
+     "geopotential_height_850hPa",
+     "geopotential_height_1000hPa",
+     "surface_pressure",
+     "wind_speed_10m",
+     "wind_direction_10m",
+     "wind_speed_850hPa",
+     "wind_direction_850hPa",
+     "wind_speed_300hPa",
+     "wind_direction_300hPa",
+     "wind_gusts_10m",
+     "cloud_cover",
+     "cloud_cover_low",
+     "cloud_cover_mid",
+     "cloud_cover_high",
+     "cape",
+     "snow_depth",
+     "precipitation",
+     "precipitation_cum",
+     "rain",
+     "showers",
+     "weather_code",
+     "freezing_level_height",
+     "snowfall_water_equivalent",
+     "snow_fraction",
+     "precipitation_6h",
+     "snow_fraction_6h"
+    ],
+    "dwd_icon_d2": [
+     "temperature_2m",
+     "dew_point_2m",
+     "temperature_850hPa",
+     "temperature_500hPa",
+     "relative_humidity_2m",
+     "relative_humidity_850hPa",
+     "relative_humidity_700hPa",
+     "pressure_msl",
+     "geopotential_height_500hPa",
+     "geopotential_height_850hPa",
+     "geopotential_height_1000hPa",
+     "surface_pressure",
+     "wind_speed_10m",
+     "wind_direction_10m",
+     "wind_speed_850hPa",
+     "wind_direction_850hPa",
+     "wind_speed_300hPa",
+     "wind_direction_300hPa",
+     "wind_gusts_10m",
+     "cloud_cover",
+     "cloud_cover_low",
+     "cloud_cover_mid",
+     "cloud_cover_high",
+     "cape",
+     "snow_depth",
+     "precipitation",
+     "precipitation_cum",
+     "rain",
+     "showers",
+     "weather_code",
+     "freezing_level_height",
+     "snowfall_water_equivalent",
+     "snow_fraction",
+     "precipitation_6h",
+     "snow_fraction_6h"
+    ],
+    "dwd_icon_eu": [
+     "temperature_2m",
+     "dew_point_2m",
+     "temperature_850hPa",
+     "temperature_500hPa",
+     "relative_humidity_2m",
+     "relative_humidity_850hPa",
+     "relative_humidity_700hPa",
+     "pressure_msl",
+     "geopotential_height_500hPa",
+     "geopotential_height_850hPa",
+     "geopotential_height_1000hPa",
+     "surface_pressure",
+     "wind_speed_10m",
+     "wind_direction_10m",
+     "wind_speed_850hPa",
+     "wind_direction_850hPa",
+     "wind_speed_300hPa",
+     "wind_direction_300hPa",
+     "wind_gusts_10m",
+     "cloud_cover",
+     "cloud_cover_low",
+     "cloud_cover_mid",
+     "cloud_cover_high",
+     "cape",
+     "snow_depth",
+     "precipitation",
+     "precipitation_cum",
+     "rain",
+     "showers",
+     "weather_code",
+     "freezing_level_height",
+     "snowfall_water_equivalent",
+     "snow_fraction",
+     "precipitation_6h",
+     "snow_fraction_6h"
+    ],
+    "ecmwf_ifs025": [
+     "temperature_2m",
+     "dew_point_2m",
+     "temperature_850hPa",
+     "temperature_500hPa",
+     "relative_humidity_2m",
+     "relative_humidity_850hPa",
+     "relative_humidity_700hPa",
+     "pressure_msl",
+     "geopotential_height_500hPa",
+     "geopotential_height_850hPa",
+     "geopotential_height_1000hPa",
+     "surface_pressure",
+     "wind_speed_10m",
+     "wind_direction_10m",
+     "wind_speed_850hPa",
+     "wind_direction_850hPa",
+     "wind_speed_300hPa",
+     "wind_direction_300hPa",
+     "wind_gusts_10m",
+     "cloud_cover",
+     "cloud_cover_low",
+     "cloud_cover_mid",
+     "cloud_cover_high",
+     "cape",
+     "snow_depth",
+     "precipitation",
+     "precipitation_cum",
+     "rain",
+     "showers",
+     "weather_code",
+     "freezing_level_height",
+     "temperature_10hPa",
+     "geopotential_height_10hPa",
+     "wind_u_component_10hPa",
+     "wind_v_component_10hPa",
+     "wind_speed_10hPa",
+     "wind_direction_10hPa",
+     "snowfall_water_equivalent",
+     "snow_fraction",
+     "precipitation_6h",
+     "snow_fraction_6h"
+    ],
+    "meteofrance_arpege_world025": [
+     "temperature_2m",
+     "dew_point_2m",
+     "temperature_850hPa",
+     "temperature_500hPa",
+     "relative_humidity_2m",
+     "relative_humidity_850hPa",
+     "relative_humidity_700hPa",
+     "pressure_msl",
+     "geopotential_height_500hPa",
+     "geopotential_height_850hPa",
+     "geopotential_height_1000hPa",
+     "surface_pressure",
+     "wind_speed_10m",
+     "wind_direction_10m",
+     "wind_speed_850hPa",
+     "wind_direction_850hPa",
+     "wind_speed_300hPa",
+     "wind_direction_300hPa",
+     "wind_gusts_10m",
+     "cloud_cover",
+     "cloud_cover_low",
+     "cloud_cover_mid",
+     "cloud_cover_high",
+     "cape",
+     "snow_depth",
+     "precipitation",
+     "precipitation_cum",
+     "rain",
+     "showers",
+     "weather_code",
+     "freezing_level_height",
+     "snowfall_water_equivalent",
+     "snow_fraction",
+     "precipitation_6h",
+     "snow_fraction_6h"
+    ],
+    "ncep_gfs013": [
+     "temperature_2m",
+     "dew_point_2m",
+     "relative_humidity_2m",
+     "wind_speed_10m",
+     "wind_direction_10m",
+     "cloud_cover",
+     "cloud_cover_low",
+     "cloud_cover_mid",
+     "cloud_cover_high",
+     "snow_depth",
+     "precipitation",
+     "precipitation_cum",
+     "showers",
+     "snowfall_water_equivalent",
+     "snow_fraction",
+     "precipitation_6h",
+     "snow_fraction_6h"
+    ],
+    "ncep_gfs025": [
+     "temperature_850hPa",
+     "temperature_500hPa",
+     "relative_humidity_850hPa",
+     "relative_humidity_700hPa",
+     "pressure_msl",
+     "geopotential_height_500hPa",
+     "geopotential_height_850hPa",
+     "geopotential_height_1000hPa",
+     "wind_speed_850hPa",
+     "wind_direction_850hPa",
+     "wind_speed_300hPa",
+     "wind_direction_300hPa",
+     "wind_gusts_10m",
+     "cape",
+     "precipitation_cum",
+     "freezing_level_height",
+     "temperature_10hPa",
+     "geopotential_height_10hPa",
+     "wind_u_component_10hPa",
+     "wind_v_component_10hPa",
+     "wind_speed_10hPa",
+     "wind_direction_10hPa"
+    ]
+   },
+   "renderer_color_scale_extras": [
+    "geopotential_height_500hPa_anomaly",
+    "precipitation_24h",
+    "pressure_msl_anomaly",
+    "snow_solid",
+    "temperature_850hPa_anomaly"
+   ],
+   "renderer_composite_regions": {
+    "__precip_snow_daily": [
+     "italia"
+    ],
+    "__precip_snowlevel": [
+     "italia"
+    ]
+   },
+   "renderer_composite_vars": {
+    "__precip_snow_daily": [
+     "ecmwf_ifs025"
+    ],
+    "__precip_snowlevel": [
+     "ecmwf_ifs025"
+    ]
+   },
+   "risk_vars_10hpa": [
+    "geopotential_height_10hPa",
+    "temperature_10hPa",
+    "wind_direction_10hPa",
+    "wind_speed_10hPa",
+    "wind_u_component_10hPa",
+    "wind_v_component_10hPa"
+   ],
+   "risk_vars_swe_and_window6h": [
+    "precipitation_6h",
+    "snow_fraction",
+    "snow_fraction_6h",
+    "snowfall_water_equivalent"
+   ],
+   "risk_vars_total": 41,
+   "units_fallback": {
+    "wind_direction_10hPa": "°",
+    "wind_direction_10m": "°",
+    "wind_direction_300hPa": "°",
+    "wind_direction_850hPa": "°",
+    "wind_u_component_10hPa": "m/s",
+    "wind_v_component_10hPa": "m/s"
+   },
+   "units_fallback_source": "forecast_v2_engine.py: WIND_DIRECTION_STEP ('direzione meteorologica in gradi') e VARIABLE_STEP wind_u/v_component_10hPa ('0.1 m/s')"
+  },
+  "open_meteo": {
+   "data_spatial": {
+    "base": "https://openmeteo.s3.amazonaws.com/data_spatial",
+    "domains": {
+     "dwd_icon": {
+      "native": true,
+      "source_domain": "dwd_icon_global_native"
+     },
+     "dwd_icon_d2": {
+      "native": true,
+      "source_domain": "dwd_icon_d2_native"
+     },
+     "dwd_icon_eu": {
+      "native": true,
+      "source_domain": "dwd_icon_eu_native"
+     },
+     "ecmwf_ifs025": {
+      "native": false,
+      "source_domain": "ecmwf_ifs025"
+     },
+     "meteofrance_arpege_world025": {
+      "native": false,
+      "source_domain": "meteofrance_arpege_world025"
+     },
+     "ncep_gfs013": {
+      "native": false,
+      "source_domain": "ncep_gfs013"
+     },
+     "ncep_gfs025": {
+      "native": false,
+      "source_domain": "ncep_gfs025"
+     }
+    },
+    "host": "https://openmeteo.s3.amazonaws.com",
+    "list_prefix": "data_spatial",
+    "v2_out": "data/fm2"
+   },
+   "ensemble_api": {
+    "det_models": {
+     "ecmwf_aifs025": {
+      "api": "ecmwf_aifs025",
+      "label": "Run operativa ECMWF (AIFS deterministica)"
+     },
+     "ecmwf_ifs025": {
+      "api": "ecmwf_ifs025",
+      "label": "Run operativa ECMWF (IFS deterministica)"
+     },
+     "icon_eu_eps": {
+      "api": "icon_eu",
+      "label": "Run operativa ICON-EU (DWD deterministica)"
+     },
+     "icon_global_eps": {
+      "api": "icon_global",
+      "label": "Run operativa ICON globale (DWD deterministica)"
+     },
+     "ncep_gefs025": {
+      "api": "gfs_seamless",
+      "label": "Run operativa GFS (NOAA deterministica)"
+     },
+     "ncep_gefs05": {
+      "api": "gfs_seamless",
+      "label": "Run operativa GFS (NOAA deterministica)"
+     },
+     "ukmo_global_ensemble_20km": {
+      "api": "ukmo_seamless",
+      "label": "Run operativa UKMO (Met Office deterministica)"
+     }
+    },
+    "endpoint": "https://ensemble-api.open-meteo.com/v1/ensemble",
+    "models": [
+     "ecmwf_ifs025",
+     "ecmwf_aifs025",
+     "icon_eu_eps",
+     "icon_global_eps",
+     "ncep_gefs025",
+     "ncep_gefs05",
+     "ukmo_global_ensemble_20km"
+    ],
+    "models_n": 7
+   },
+   "forecast_api": {
+    "daily_params": [
+     "weathercode",
+     "temperature_2m_max",
+     "temperature_2m_min",
+     "precipitation_sum",
+     "windspeed_10m_max",
+     "precipitation_probability_max"
+    ],
+    "dual_models": [
+     "best_match",
+     "ecmwf_ifs"
+    ],
+    "endpoint": "https://api.open-meteo.com/v1/forecast",
+    "extended_fields": [
+     "temperature_2m",
+     "precipitation",
+     "precipitation_probability",
+     "windspeed_10m",
+     "weathercode"
+    ],
+    "extended_hours": 96,
+    "extended_start_hour": 72,
+    "extended_units": {
+     "c": "wmo",
+     "p": "mm",
+     "pp": "%",
+     "t": "C",
+     "w": "km/h"
+    },
+    "forecast_days_requested": 7,
+    "hourly_params_count": 52,
+    "optional_params": [
+     "visibility",
+     "cloud_cover",
+     "snowfall_water_equivalent",
+     "total_column_integrated_water_vapour"
+    ],
+    "optional_units": {
+     "cloud_cover": [
+      "%"
+     ],
+     "snowfall_water_equivalent": [
+      "mm"
+     ],
+     "total_column_integrated_water_vapour": [
+      "kg/m²"
+     ],
+     "visibility": [
+      "m"
+     ]
+    },
+    "publish_days": 3,
+    "timezone": "Europe/Rome"
+   }
+  },
+  "points_dataset": {
+   "daily_fields": 6,
+   "day0": "2026-12-30",
+   "fetch_timestamps": {
+    "best_match_fetch_timestamp": "2026-12-30T01:06:52.549484+00:00",
+    "coordinated_cycle": "best_match e ecmwf_ifs scaricati nello stesso ciclo di fetch comandato dal run ECMWF IFS (coerenza temporale del dataset).",
+    "dataset_generation_timestamp": "2026-12-30T01:06:52.549484+00:00",
+    "ecmwf_fetch_timestamp": "2026-12-30T01:06:52.549484+00:00"
+   },
+   "forecast_days": 3,
+   "generated_at": "2026-12-30T01:06:52.549484+00:00",
+   "hourly_fields": 52,
+   "hourly_hours": 72,
+   "hourly_optional": {
+    "coverage": {
+     "best_match": {
+      "by_param": {
+       "cloud_cover": 306,
+       "snowfall_water_equivalent": 306,
+       "total_column_integrated_water_vapour": 306,
+       "visibility": 306
+      },
+      "locations": 306,
+      "with_data": 306
+     },
+     "ecmwf_ifs": {
+      "by_param": {
+       "cloud_cover": 306,
+       "snowfall_water_equivalent": 306,
+       "total_column_integrated_water_vapour": 306,
+       "visibility": 306
+      },
+      "locations": 306,
+      "with_data": 306
+     }
+    },
+    "params": [
+     "visibility",
+     "cloud_cover",
+     "snowfall_water_equivalent",
+     "total_column_integrated_water_vapour"
+    ],
+    "units": {
+     "cloud_cover": [
+      "%"
+     ],
+     "snowfall_water_equivalent": [
+      "mm"
+     ],
+     "total_column_integrated_water_vapour": [
+      "kg/m²"
+     ],
+     "visibility": [
+      "m"
+     ]
+    }
+   },
+   "models": [
+    "best_match",
+    "ecmwf_ifs"
+   ],
+   "models_covered_metadata": [
+    "best_match",
+    "ecmwf_ifs"
+   ],
+   "models_derived": [
+    "dual_best_ecmwf"
+   ],
+   "point_count": 306,
+   "provinces": {
+    "generated_at": "2026-12-30T01:06:52.549484+00:00",
+    "province_count": 107,
+    "selected_point_keys": [
+     "coordIdx",
+     "id",
+     "lat",
+     "lon",
+     "score"
+    ],
+    "selected_point_rule": true
+   },
+   "run_info": {
+    "driver_model": "ecmwf_ifs",
+    "fetched_at": "2026-12-30T01:06:52.549484+00:00",
+    "run_available_ts": 1798588637,
+    "run_init_ts": 1798567200,
+    "run_key": "1798567200"
+   },
+   "simple_hourly": {
+    "fields": [
+     "t",
+     "p",
+     "pp",
+     "w",
+     "c"
+    ],
+    "generated_at": "2026-12-30T01:06:52.549484+00:00",
+    "hours": 168,
+    "model": "best_match"
+   },
+   "time_base": "2026-12-30T00:00",
+   "timezone": "Europe/Rome",
+   "update_strategy": "coordinated"
+  }
+ },
+ "limitations": [
+  "Il confronto numerico best_match vs ecmwf_ifs e' una fotografia del dataset live (2026-12-30T01:06:52.549484+00:00, 2026-12-30, 72 ore, 306 punti): non e' una climatologia ne' una verifica di skill.",
+  "ECMWF IFS nel dataset puntuale copre 19/52 campi orari (63.7% celle nulle; 33 campi vuoti al 100%); sui campi mancanti (livelli di pressione, freezing level, lifted/k index) non esiste confronto numerico.",
+  "visibility e total_column_integrated_water_vapour sono identici cella per cella nei due modelli (22032/22032): non sono utilizzabili come prova di accordo/disaccordo fra modelli.",
+  "Le 4 modalita' §7.3 non sono state implementate nell'HTML: mappa affiancata e mappa differenza non esistono; il pannello 'ECMWF vs GFS' e' una tabella puntuale e GFS non e' nel dataset (solo API); il grafico orario seleziona un solo modello.",
+  "FM2: nessun archivio storico oltre le 3 run in fm2-rendered; i 7 domini hanno reference_time diversi e valid_times comuni (tutti e 7) pari a 10 nello snapshot; dwd_icon_d2 copre solo il 35.59% del bbox Italia.",
+  "Alcune variabili pubblicate dal motore non sono renderizzate negli indici fm2-rendered (wind_direction_* in tutte le regioni; per ECMWF anche rain, weather_code, freezing_level_height, 10 hPa u/v/dir): per una mappa affiancata su quelle variabili serve il render o la lettura dei frame .om.",
+  "Nessuna verifica storica previsione-osservazione per modello e' presente nel repository: §7.4 non e' valutabile e nessun modello viene dichiarato migliore.",
+  "Lo snapshot live FM2 e' un input datato (2026-12-30T01:32:32Z): i conteggi di run/frame/valid_times cambiano a ogni run; lo sha256 dello snapshot e' registrato in generated_from."
+ ],
+ "next_steps_proposals": [
+  "UI A: pannello a due riquadri sincronizzati (stessa variabile, regione, run o stesso valid_time) usando i WebP esistenti per dominio/regione; badge run/lead per dominio; N/D dichiarato fuori copertura (dwd_icon_d2 sotto 43.18N).",
+  "UI B: mappa differenza calcolata dai campi numerici (.om) su una griglia comune (es. italia 0.05/0.1 gradi), non dai colori dei WebP; unita' FM2 gia' coerenti; maschera fuori copertura e avviso se i reference_time differiscono.",
+  "UI C: grafico multi-modello sovrapposto sul punto usando il dataset (best_match + ecmwf_ifs sui 19 campi coperti; n.d. dove ECMWF e' nullo) e, opzionalmente, GFS via API dichiarando la richiesta di rete.",
+  "UI D: mantenere il modulo ensemble a punto; per l'ensemble su mappa servono prodotti pre-aggregati (media/percentili/spread) lato server oppure i membri grezzi (~64 MB/frame raw per ECMWF 50 membri, studio work_pretemp_models/REPORT.md).",
+  "Verifica §7.4: archivio previsioni per modello + osservazioni alla stessa ora di validita' e metriche per lead (stesso schema del ledger nowcast); senza archivio nessun modello puo' essere dichiarato migliore."
+ ],
+ "reproduce": {
+  "command": "python -m scripts.quality.model_comparison --fm2-live docs/MODEL_COMPARISON_FM2_LIVE.json --out docs/MODEL_COMPARISON.json",
+  "deterministic": true,
+  "options": {
+   "extended": "data/latest/hourly_extended.json",
+   "fm2_live": "snapshot live FM2 (manifest latest.json dei 7 domini + indici fm2-rendered)",
+   "html": "HTML attivo (default da VERSION APP_FILE)",
+   "metadata": "data/latest/metadata.json",
+   "points": "data/latest/meteorisk-points.json",
+   "provinces": "data/latest/meteorisk-provinces.json",
+   "root": "radice del repository"
+  }
+ },
+ "schema": "meteorisk.model_comparison/1",
+ "time_alignment": {
+  "fm2_reference_times": {
+   "dwd_icon": "2026-12-29T18:00:00Z",
+   "dwd_icon_d2": "2026-12-30T00:00:00Z",
+   "dwd_icon_eu": "2026-12-29T21:00:00Z",
+   "ecmwf_ifs025": "2026-12-29T18:00:00Z",
+   "meteofrance_arpege_world025": "2026-12-29T18:00:00Z",
+   "ncep_gfs013": "2026-12-29T18:00:00Z",
+   "ncep_gfs025": "2026-12-29T18:00:00Z"
+  },
+  "fm2_valid_times_basis": "UTC (suffisso Z nei manifest e negli indici fm2-rendered)",
+  "offset_hours_in_snapshot_season": 1,
+  "points_72h_overlap_with_all_domains": 10,
+  "points_72h_overlap_with_domain": {
+   "dwd_icon": {
+    "first": "2026-12-29T23:00Z",
+    "last": "2027-01-01T22:00Z",
+    "n": 72
+   },
+   "dwd_icon_d2": {
+    "first": "2026-12-30T00:00Z",
+    "last": "2027-01-01T00:00Z",
+    "n": 49
+   },
+   "dwd_icon_eu": {
+    "first": "2026-12-29T23:00Z",
+    "last": "2026-12-31T03:00Z",
+    "n": 29
+   },
+   "ecmwf_ifs025": {
+    "first": "2026-12-30T00:00Z",
+    "last": "2027-01-01T21:00Z",
+    "n": 24
+   },
+   "meteofrance_arpege_world025": {
+    "first": "2026-12-29T23:00Z",
+    "last": "2027-01-01T21:00Z",
+    "n": 53
+   },
+   "ncep_gfs013": {
+    "first": "2026-12-29T23:00Z",
+    "last": "2027-01-01T22:00Z",
+    "n": 72
+   },
+   "ncep_gfs025": {
+    "first": "2026-12-29T23:00Z",
+    "last": "2027-01-01T22:00Z",
+    "n": 72
+   }
+  },
+  "points_arrays_timezone_basis": "Europe/Rome (orari locali del giorno day0)",
+  "points_hours": 72,
+  "points_run_reference": "2026-12-29T18:00:00Z",
+  "points_timezone": "Europe/Rome",
+  "points_valid_times_utc_first": "2026-12-29T23:00Z",
+  "points_valid_times_utc_last": "2027-01-01T22:00Z",
+  "points_valid_times_utc_n": 72,
+  "run_info": {
+   "driver_model": "ecmwf_ifs",
+   "fetched_at": "2026-12-30T01:06:52.549484+00:00",
+   "run_available_ts": 1798588637,
+   "run_init_ts": 1798567200,
+   "run_key": "1798567200"
+  },
+  "run_init_utc": "2026-12-29T18:00:00Z"
+ },
+ "tool_version": "1.0.0",
+ "units_and_naming": {
+  "comparable_with_conversion_n": 3,
+  "comparable_without_conversion_n": 19,
+  "extended_fields_map": {
+   "c": {
+    "fm2_unit": "codice WMO",
+    "fm2_var": "weather_code",
+    "points_field": "weathercode",
+    "points_unit": "codice WMO"
+   },
+   "p": {
+    "fm2_unit": "mm",
+    "fm2_var": "precipitation",
+    "points_field": "precipitation",
+    "points_unit": "mm"
+   },
+   "pp": {
+    "fm2_unit": null,
+    "fm2_var": null,
+    "points_field": "precipitation_probability",
+    "points_unit": "%"
+   },
+   "t": {
+    "fm2_unit": "°C",
+    "fm2_var": "temperature_2m",
+    "points_field": "temperature_2m",
+    "points_unit": "°C"
+   },
+   "w": {
+    "fm2_unit": "m/s",
+    "fm2_var": "wind_speed_10m",
+    "points_field": "windspeed_10m",
+    "points_unit": "km/h"
+   }
+  },
+  "fm2_union_published_vars_n": 41,
+  "fm2_units_source": "scripts/forecast_v2/color_scales.json (light.unit) e indici fm2-rendered",
+  "name_mismatches": [
+   {
+    "fm2_unit": "%",
+    "fm2_var": "relative_humidity_2m",
+    "points_field": "relativehumidity_2m",
+    "points_unit": "%"
+   },
+   {
+    "fm2_unit": "codice WMO",
+    "fm2_var": "weather_code",
+    "points_field": "weathercode",
+    "points_unit": "codice WMO"
+   },
+   {
+    "fm2_unit": "°",
+    "fm2_var": "wind_direction_10m",
+    "points_field": "winddirection_10m",
+    "points_unit": "°"
+   },
+   {
+    "fm2_unit": "m/s",
+    "fm2_var": "wind_gusts_10m",
+    "points_field": "windgusts_10m",
+    "points_unit": "km/h"
+   },
+   {
+    "fm2_unit": "m/s",
+    "fm2_var": "wind_speed_10m",
+    "points_field": "windspeed_10m",
+    "points_unit": "km/h"
+   }
+  ],
+  "only_in_fm2": [
+   "cloud_cover_high",
+   "cloud_cover_low",
+   "cloud_cover_mid",
+   "geopotential_height_1000hPa",
+   "geopotential_height_10hPa",
+   "precipitation_6h",
+   "precipitation_cum",
+   "rain",
+   "snow_depth",
+   "snow_fraction",
+   "snow_fraction_6h",
+   "surface_pressure",
+   "temperature_10hPa",
+   "wind_direction_10hPa",
+   "wind_direction_300hPa",
+   "wind_speed_10hPa",
+   "wind_speed_300hPa",
+   "wind_u_component_10hPa",
+   "wind_v_component_10hPa"
+  ],
+  "only_in_points_hourly": [
+   "convective_inhibition",
+   "dew_point_700hPa",
+   "dew_point_850hPa",
+   "geopotential_height_700hPa",
+   "k_index",
+   "lifted_index",
+   "precipitation_probability",
+   "temperature_700hPa",
+   "total_column_integrated_water_vapour",
+   "visibility",
+   "wind_direction_1000hPa",
+   "wind_direction_500hPa",
+   "wind_direction_600hPa",
+   "wind_direction_700hPa",
+   "wind_direction_800hPa",
+   "wind_direction_900hPa",
+   "wind_direction_925hPa",
+   "wind_direction_950hPa",
+   "wind_direction_975hPa",
+   "wind_speed_1000hPa",
+   "wind_speed_500hPa",
+   "wind_speed_600hPa",
+   "wind_speed_700hPa",
+   "wind_speed_800hPa",
+   "wind_speed_900hPa",
+   "wind_speed_925hPa",
+   "wind_speed_950hPa",
+   "wind_speed_975hPa",
+   "winddirection_100m",
+   "windspeed_100m"
+  ],
+  "points_daily_fields_n": 6,
+  "points_hourly_fields_n": 52,
+  "points_to_fm2_comparable_n": 22,
+  "points_to_fm2_mapping": [
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "J/kg",
+    "fm2_var": "cape",
+    "points_field": "cape",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": true
+    },
+    "points_unit": "J/kg",
+    "raw_units_equal": true,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "%",
+    "fm2_var": "cloud_cover",
+    "points_field": "cloud_cover",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": true
+    },
+    "points_unit": "%",
+    "raw_units_equal": true,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "°C",
+    "fm2_var": "dew_point_2m",
+    "points_field": "dew_point_2m",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": true
+    },
+    "points_unit": "°C",
+    "raw_units_equal": true,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "m",
+    "fm2_var": "freezing_level_height",
+    "points_field": "freezing_level_height",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": false
+    },
+    "points_unit": "m",
+    "raw_units_equal": true,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "m",
+    "fm2_var": "geopotential_height_500hPa",
+    "points_field": "geopotential_height_500hPa",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": false
+    },
+    "points_unit": "m",
+    "raw_units_equal": true,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "m",
+    "fm2_var": "geopotential_height_850hPa",
+    "points_field": "geopotential_height_850hPa",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": false
+    },
+    "points_unit": "m",
+    "raw_units_equal": true,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "mm",
+    "fm2_var": "precipitation",
+    "points_field": "precipitation",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": true
+    },
+    "points_unit": "mm",
+    "raw_units_equal": true,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "hPa",
+    "fm2_var": "pressure_msl",
+    "points_field": "pressure_msl",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": true
+    },
+    "points_unit": "hPa",
+    "raw_units_equal": true,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "%",
+    "fm2_var": "relative_humidity_700hPa",
+    "points_field": "relative_humidity_700hPa",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": false
+    },
+    "points_unit": "%",
+    "raw_units_equal": true,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "%",
+    "fm2_var": "relative_humidity_850hPa",
+    "points_field": "relative_humidity_850hPa",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": false
+    },
+    "points_unit": "%",
+    "raw_units_equal": true,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "%",
+    "fm2_var": "relative_humidity_2m",
+    "points_field": "relativehumidity_2m",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": true
+    },
+    "points_unit": "%",
+    "raw_units_equal": true,
+    "same_name": false,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "mm",
+    "fm2_var": "showers",
+    "points_field": "showers",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": true
+    },
+    "points_unit": "mm",
+    "raw_units_equal": true,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "mm (acqua equivalente)",
+    "fm2_var": "snowfall_water_equivalent",
+    "points_field": "snowfall_water_equivalent",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": true
+    },
+    "points_unit": "mm",
+    "raw_units_equal": false,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "°C",
+    "fm2_var": "temperature_2m",
+    "points_field": "temperature_2m",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": true
+    },
+    "points_unit": "°C",
+    "raw_units_equal": true,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "°C",
+    "fm2_var": "temperature_500hPa",
+    "points_field": "temperature_500hPa",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": false
+    },
+    "points_unit": "°C",
+    "raw_units_equal": true,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "°C",
+    "fm2_var": "temperature_850hPa",
+    "points_field": "temperature_850hPa",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": false
+    },
+    "points_unit": "°C",
+    "raw_units_equal": true,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 5,
+    "fm2_unit": "codice WMO",
+    "fm2_var": "weather_code",
+    "points_field": "weathercode",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": true
+    },
+    "points_unit": "codice WMO",
+    "raw_units_equal": true,
+    "same_name": false,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "°",
+    "fm2_var": "wind_direction_850hPa",
+    "points_field": "wind_direction_850hPa",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": false
+    },
+    "points_unit": "°",
+    "raw_units_equal": true,
+    "same_name": true,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": "km/h * (1/3.6) = m/s",
+    "factor_to_fm2": 0.27777778,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "m/s",
+    "fm2_var": "wind_speed_850hPa",
+    "points_field": "wind_speed_850hPa",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": false
+    },
+    "points_unit": "km/h",
+    "raw_units_equal": false,
+    "same_name": true,
+    "units_equal": false
+   },
+   {
+    "conversion_to_fm2": null,
+    "factor_to_fm2": 1.0,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "°",
+    "fm2_var": "wind_direction_10m",
+    "points_field": "winddirection_10m",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": true
+    },
+    "points_unit": "°",
+    "raw_units_equal": true,
+    "same_name": false,
+    "units_equal": true
+   },
+   {
+    "conversion_to_fm2": "km/h * (1/3.6) = m/s",
+    "factor_to_fm2": 0.27777778,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "m/s",
+    "fm2_var": "wind_gusts_10m",
+    "points_field": "windgusts_10m",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": true
+    },
+    "points_unit": "km/h",
+    "raw_units_equal": false,
+    "same_name": false,
+    "units_equal": false
+   },
+   {
+    "conversion_to_fm2": "km/h * (1/3.6) = m/s",
+    "factor_to_fm2": 0.27777778,
+    "fm2_published_domains_n": 6,
+    "fm2_unit": "m/s",
+    "fm2_var": "wind_speed_10m",
+    "points_field": "windspeed_10m",
+    "points_model_non_null": {
+     "best_match": true,
+     "ecmwf_ifs": true
+    },
+    "points_unit": "km/h",
+    "raw_units_equal": false,
+    "same_name": false,
+    "units_equal": false
+   }
+  ],
+  "points_units_source": "default Open-Meteo (nessun wind_speed_unit in scripts/common.py fetch_source_batch) + EXTENDED_UNITS/HOURLY_OPTIONAL_UNITS di common.py",
+  "unit_mismatches": [
+   {
+    "conversion_to_fm2": "km/h * (1/3.6) = m/s",
+    "factor_to_fm2": 0.27777778,
+    "fm2_unit": "m/s",
+    "fm2_var": "wind_speed_850hPa",
+    "points_field": "wind_speed_850hPa",
+    "points_unit": "km/h"
+   },
+   {
+    "conversion_to_fm2": "km/h * (1/3.6) = m/s",
+    "factor_to_fm2": 0.27777778,
+    "fm2_unit": "m/s",
+    "fm2_var": "wind_gusts_10m",
+    "points_field": "windgusts_10m",
+    "points_unit": "km/h"
+   },
+   {
+    "conversion_to_fm2": "km/h * (1/3.6) = m/s",
+    "factor_to_fm2": 0.27777778,
+    "fm2_unit": "m/s",
+    "fm2_var": "wind_speed_10m",
+    "points_field": "windspeed_10m",
+    "points_unit": "km/h"
+   }
+  ]
+ },
+ "validation_status_14": [
+  {
+   "ambito": "Inventario dei modelli presenti nei dati (points 2 modelli + dual derivato; FM2 7 domini; API Open-Meteo forecast/ensemble; data_spatial)",
+   "stato": "COMPLETATO E VERIFICATO"
+  },
+  {
+   "ambito": "Copertura reale per modello (points: ECMWF 19/52 campi, 63.7% celle nulle; best_match 51/52; FM2 var_order 17-41; FM2 rendered 16-35)",
+   "stato": "COMPLETATO E VERIFICATO"
+  },
+  {
+   "ambito": "Unita', nomi e conversioni (km/h->m/s; nomi diversi points<->FM2; unita' coerenti in FM2)",
+   "stato": "COMPLETATO E VERIFICATO"
+  },
+  {
+   "ambito": "Griglie, bbox, proiezioni e stessa area (aree sferiche, intersezioni, step km, regioni rendered)",
+   "stato": "COMPLETATO E VERIFICATO"
+  },
+  {
+   "ambito": "Allineamento temporale (fusi, reference_time, valid_times comuni, lead time)",
+   "stato": "COMPLETATO E VERIFICATO"
+  },
+  {
+   "ambito": "Confronto numerico best_match vs ecmwf_ifs sul dataset live (stesse celle, stessi campi)",
+   "stato": "COMPLETATO E VERIFICATO"
+  },
+  {
+   "ambito": "Modalita' A - mappa affiancata (2+ modelli contemporaneamente)",
+   "stato": "NON IMPLEMENTATO"
+  },
+  {
+   "ambito": "Modalita' B - mappa differenza fra due modelli",
+   "stato": "NON IMPLEMENTATO"
+  },
+  {
+   "ambito": "Modalita' C - profilo locale multi-modello (grafico sovrapposto)",
+   "stato": "PARZIALMENTE IMPLEMENTATO"
+  },
+  {
+   "ambito": "Modalita' D - confronto ensemble (modulo client 7 modelli a punto; manca ensemble su mappa)",
+   "stato": "PARZIALMENTE IMPLEMENTATO"
+  },
+  {
+   "ambito": "Verifica storica dei modelli / statistica di skill (§7.4)",
+   "stato": "BLOCCATO DA DATI MANCANTI"
+  },
+  {
+   "ambito": "UI/HTML: implementazione delle modalita' di confronto (proposte, HTML non toccato)",
+   "stato": "NON IMPLEMENTATO"
+  },
+  {
+   "ambito": "Sintesi intervento 7 (audit + deliverable + script/JSON/test; UI non modificata)",
+   "stato": "PARZIALMENTE IMPLEMENTATO"
+  }
+ ]
+}

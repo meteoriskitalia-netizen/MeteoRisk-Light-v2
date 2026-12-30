@@ -33,3 +33,6 @@ riga) del file stesso; i file non vengono modificati.
 - RISK_ENGINE.md — Motore dei rischi per fenomeno: funzioni, soglie, mappe, complessivo, aggregazione, gap misurati (Intervento 6, §6)
 - RISK_METHODOLOGY.md — Metodologia del rischio per fenomeno: pericolo/esposizione/vulnerabilita'/rischio, audit §6.1-6.4, proposte (Intervento 6, §6)
 - RISK_METHODOLOGY.json — Audit del sistema di rischio macchina-leggibile (Intervento 6, §6; JSON)
+- MODEL_COMPARISON.md — Confronto simultaneo dei modelli: inventario, copertura, unita', geometria, tempi, diff best_match vs ecmwf_ifs, modalita' 7.3, limiti (Intervento 7, §7)
+- MODEL_COMPARISON.json — Audit del confronto modelli macchina-leggibile (Intervento 7, §7; JSON)
+- MODEL_COMPARISON_FM2_LIVE.json — Snapshot live FM2 in input all'audit (manifest 7 domini + indici fm2-rendered, 2026-12-30T01:32Z; Intervento 7, §7)
