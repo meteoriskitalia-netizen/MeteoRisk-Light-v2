@@ -25,7 +25,9 @@ Cosa contiene (e cosa NON contiene)
 -----------------------------------
 Contiene SOLO i campi necessari alla verifica: slot, lead, valid_time,
 disponibilita'/motivo, moto (tipo, algoritmo, statistiche), cap di velocita',
-riferimenti ai WebP (nome, byte, sha256), griglia e statistiche per lead.
+riferimenti ai WebP (nome, byte, sha256), griglia, statistiche per lead,
+`algorithm_version` (sha256 di `nowcast_field.py`) e `parameters` (i
+parametri effettivi del run: scala del moto, speed factor, trasporto, ecc.).
 NON copia i tre WebP e NON copia il campo float (sarebbero ~20 MB/run): la
 verifica RICALCOLA il nowcast dallo stesso slot con lo stesso codice
 deterministico (`nowcast_field.compute`) e confronta il `source_slot`
@@ -156,8 +158,66 @@ def _images_ref(payload, images_dir):
     return out
 
 
-def compact(payload, images_dir=None):
-    """`nowcast.json` -> record leggero (schema `nowcast_archive/1`)."""
+def _algorithm_version(path=None):
+    """Versione dell'algoritmo = sha256 di `nowcast_field.py` (filesystem).
+
+    Deterministico e senza dipendenze: due run con lo stesso sorgente hanno
+    lo stesso hash; un file assente -> None (dichiarato, non inventato).
+    """
+    src = path or os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               "nowcast_field.py")
+    if not os.path.isfile(src):
+        return None
+    return "sha256:" + _sha256_file(src)
+
+
+def _parameters(payload):
+    """Parametri effettivi del run (solo scalari compatti, niente blocchi
+    pesanti come ensemble/decay completi)."""
+    trunc = payload.get("truncation") or {}
+    decay = payload.get("decay") or {}
+    evo = payload.get("evolution") or {}
+    spec = payload.get("spectral_evolution") or {}
+    ens = payload.get("ensemble") or {}
+    hf = payload.get("hf_restore") or {}
+    reanc = payload.get("reanchor") or {}
+    return {
+        "official_leads": payload.get("official_leads"),
+        "leads_total": payload.get("leads_total"),
+        "motion_algorithm": payload.get("motion_algorithm"),
+        "motion_scale": payload.get("motion_scale"),
+        "motion_scale_sigma_px": payload.get("motion_scale_sigma_px"),
+        "motion_scale_max_lead_min": payload.get("motion_scale_max_lead_min"),
+        "motion_smoothing_px": payload.get("motion_smoothing_px"),
+        "motion_speed_factor": payload.get("motion_speed_factor"),
+        "motion_extended": payload.get("motion_extended"),
+        "motion_extended_sigma_px": payload.get("motion_extended_sigma_px"),
+        "transport_mode": payload.get("transport_mode"),
+        "transport_order": payload.get("transport_order"),
+        "transport_coarse_factor": payload.get("transport_coarse_factor"),
+        "transport_coarse_method": payload.get("transport_coarse_method"),
+        "hf_restore_enabled": hf.get("enabled"),
+        "hf_restore_method": hf.get("method"),
+        "mass_growth_capped": payload.get("mass_growth_capped"),
+        "truncation_max_lead_min": trunc.get("max_lead_min"),
+        "decay_enabled": decay.get("enabled"),
+        "decay_method": decay.get("method"),
+        "evolution_enabled": evo.get("enabled"),
+        "spectral_evolution_enabled": spec.get("enabled"),
+        "ensemble_enabled": ens.get("enabled"),
+        "ensemble_members": ens.get("members"),
+        "reanchor_window_min": reanc.get("window_min"),
+    }
+
+
+def compact(payload, images_dir=None, algorithm_version=None):
+    """`nowcast.json` -> record leggero (schema `nowcast_archive/1`).
+
+    `algorithm_version` e' l'identita' del codice di nowcast (default:
+    sha256 di `nowcast_field.py`); `parameters` sono i parametri effettivi
+    del run (richiesti dal disciplinare §2.2: versione algoritmo e
+    parametri utilizzati).
+    """
     slot_iso, basis = _slot_basis(payload)
     leads = []
     for lead in payload.get("leads") or []:
@@ -183,6 +243,10 @@ def compact(payload, images_dir=None):
         "null_reason": payload.get("null_reason"),
         "source": payload.get("source"),
         "unit": payload.get("unit"),
+        "algorithm_version": (algorithm_version
+                              if algorithm_version is not None
+                              else _algorithm_version()),
+        "parameters": _parameters(payload),
         "motion": payload.get("motion"),
         "motion_algorithm": payload.get("motion_algorithm"),
         "motion_pairs": payload.get("motion_pairs"),
@@ -339,7 +403,9 @@ README = """# nowcast-archive — archivio leggero dei nowcast emessi
 
 Un file JSON per slot (UTC): `nowcast_archive/YYYY/MM/DD/HHMM.json`.
 Contiene solo i campi necessari alla verifica (slot, lead, valid_time,
-disponibilita', moto, cap, riferimento ai WebP, statistiche e griglia).
+disponibilita', moto, cap, riferimento ai WebP, statistiche e griglia) piu'
+`algorithm_version` (sha256 di `nowcast_field.py`) e `parameters` (parametri
+effettivi del run).
 **Non** contiene i WebP ne' il campo float: la verifica ricalcola il nowcast
 dallo stesso slot con `scripts/radar_engine/nowcast_field.py`.
 

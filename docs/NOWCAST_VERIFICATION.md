@@ -336,3 +336,228 @@ esclusa dall'artifact Pages (F06).
   compattezza <20 KB, CLI e file mancante) +
   `scripts/tests/test_nowcast_verify_workflow.py` (step generatore, commit di
   entrambi i file, F06 che non esclude il riassunto).
+
+## Aggiornamento 2026-12-30 — Intervento 4 (§2 del disciplinare): verifica storica, archivio a pari validita', metriche
+
+Questo blocco integra il documento (le sezioni precedenti restano valide)
+con l'audit misurato del sistema di nowcasting, l'analisi dello scostamento
+rispetto al §2, le metriche calcolate e i deliverable:
+`docs/NOWCAST_ARCHIVE_SPEC.md` e `docs/NOWCAST_PERFORMANCE.json`.
+
+### 1. Audit dell'algoritmo (§2.1) — misura, non stima
+
+| Voce | Valore misurato / dichiarato | Fonte |
+| :--- | :--- | :--- |
+| Prodotto radar | DPC **SRI** (Surface Rainfall Intensity, mm/h, Float32), griglia **1200x1400 a 1 km**, cadenza SRI 5 min (PT5M) | `nowcast_field.py`, `docs/NOWCAST_FIELD.md` |
+| Frequenza di aggiornamento | `nowcast-frame.yml`: cron `3,8,13,18,23,28,33,38,43,48,53,58 * * * *` (ogni 5 min) + `workflow_run` su radar-engine; `radar-engine` via cron-job.org ogni 10 min | workflow |
+| Metodo di movimento | **flusso ottico denso** Lucas-Kanade piramidale (numpy/scipy), mediana per componente delle ultime 3 coppie (passo 5 min), normalizzato a 5 min | `nowcast_field.py` (`MOTION_ALGORITHM = lucas_kanade_pyramidal`) |
+| Gestione frame | ultimi **6 frame SRI** (25 min di storia); <3 frame -> `available: false` (`sri_frames_lt_3`) | `FRAMES_WANTED = 6` |
+| Moto: cap e riempimento | cap **110 km/h** sostituito con mediana del vicinato (non clamp); riempimento raggio 10 px; mediana 3x3; estensione a tutto il dominio (sigma 25 px); `motion_speed_factor = 0.8` | `nowcast_field.py` |
+| Traslazione / trasporto | semi-lagrangiano a passi di 5 min, campionamento bilineare, `transport_mode = single`, griglia 3 km + upsampling, HF restore; rimozione divergenza (Helmholtz) | `nowcast_field.py` |
+| Trascinamento / scala | `motion_scale = sm20` (gaussiana sigma 8 px) applicata fino a +60 min | `nowcast_field.py` |
+| Decadimento / evoluzione | V4 (`rear_erosion_strong_core`, >5 mm/h) disponibile; trend e evoluzione spettrale **enabled: false** nello snapshot | `nowcast.json` |
+| Truncation | `max_lead_min = 90`, rimossi 120/150/180 (rapporto d'aspetto > 1.5x) | `nowcast.json.truncation` |
+| Ensemble | **20 membri** (`motion_perturbation+nonparametric_band_noise`) pubblicato nel payload; **spento nel ricalcolo della verifica** (`_compute_config`), che misura il deterministico | `nowcast.json.ensemble`, `nowcast_verify._compute_config` |
+| Riancoraggio | regola prodotto: lead 5..30 = previsione, 35..90 = "ri-ancorato" all'osservazione piu' recente (reset a T-30); la verifica misura il nowcast deterministico continuo emesso a `source_slot` per i lead 15/30/60 | `docs/NOWCAST_REANCHOR.md` |
+| Orizzonte | **18 lead** 5..90 min passo 5 (`leads_total = 18`); **ufficiali** di verifica **15/30/60** (`official_leads`) | `nowcast.json`, `nowcast_field.OFFICIAL_LEADS` |
+| Verifica operativa | `nowcast-verify.yml` (workflow separato, ogni 10 min): ricalcola il nowcast dallo stesso slot archiviato e lo confronta con l'SRI osservato allo stesso `valid_time` | workflow |
+
+### 2. Stato dell'archivio e dello scostamento dal §2 (misurato il 2026-12-29/30)
+
+| Componente | Dove | Cosa conserva | Retention | Misura snapshot |
+| :--- | :--- | :--- | :--- | :--- |
+| Archivio nowcast | branch ORPHAN `nowcast-archive` | 1 JSON per slot (schema `nowcast_archive/1`): slot, lead, valid_time, moto, cap, riferimenti WebP, griglia, stats; **non** il campo float; **dal 2026-12-30** anche `algorithm_version` (sha256 di `nowcast_field.py`) e `parameters` | **7 giorni** | 1.471 file JSON, 14.213.638 B (media 9.662,6 B; min 1.780; max 9.966), giorni 22–29/12; commit `88993fff` |
+| Ledger verifica | branch ORPHAN `nowcast-ledger` | binario `nowcast_ledger/YYYY/MM/DD.bin.zst` (1102 B/record): 3 lead (15/30/60) x 3 soglie (0.5/2/5): contatori, istogramma congiunto 8x8, FSS 3 intorni (9/25/49 px) | **nessuna potatura** (archivio lungo) | 37 file giorno, **5.390 record**, 2.471.935 B compressi, 2026-11-23T00:25Z -> 2026-12-29T22:40Z, commit `b54fda83` |
+| Serie operativa | `main`: `data/radar/nowcast_verification.json` | schema 2: riassunto schema 1 (49 casi, congelato) + `series.rows` per (slot, lead, soglia, variante) con contingenze nowcast e persistenza | **7 giorni** | 21.075 righe (9.723 verificate `no_orog`, 768 `not_informative`, 93 `not_verifiable`; doppia variante), 17.886.216 B, sha256 `86df1305...c96428` |
+| Riassunto compatto | `main` + Pages: `data/radar/nowcast_reliability_live.json` | schema `nowcast_reliability_live/1`: POD/FAR/CSI/bias + conteggi per lead 15/30/60 x soglie; persistenza; lead 90 null + backtest citato | rigenerato ogni run | 7.305 B, generated_at 2026-12-29T23:48:49Z |
+| Backtest statico | `main`: `data/radar/nowcast_reliability.json` | schema `nowcast_reliability/1`: 24 casi / 12 giornate (2026-11-25), lead 30/60/90/120/150/180, CSI + FSS 15 km | statico | 3.641 B |
+
+**Mancava rispetto al §2** (prima di questo intervento):
+1. nessun documento `NOWCAST_PERFORMANCE.json` con metriche calcolate, campione,
+   periodo e metodologia; nessuna `NOWCAST_ARCHIVE_SPEC.md`;
+2. **FSS multi-scala** esisteva solo dentro il ledger binario: non esposto in
+   nessun documento/estrazione; la serie 7g e il riassunto live non lo
+   riportano;
+3. **MAE/RMSE** non calcolati in nessun punto (ne' serie ne' ledger);
+4. **lead +45 e +90** non misurati dalla verifica operativa (solo 15/30/60;
+   +90 ha un backtest statico di 24 casi, +45 nessun dato);
+5. **soglie configurabili**: costanti fisse 0.5/2/5 (il ledger permette
+   soglie esatte solo sui bordi dell'istogramma: 0.1/0.5/1/2/5/10/20; per
+   una soglia interna restituisce un intervallo, gia' dichiarato);
+6. **aree geografiche configurabili** (§2.5): nessun dato spaziale aggregato
+   (ne' nel ledger ne' nella serie);
+7. **versione algoritmo e parametri** (§2.2): l'archivio leggero non li
+   conservava;
+8. **campo previsto e osservazioni archiviati**: il campo float non e'
+   conservato (si ricalcola deterministicamente dallo slot con lo stesso
+   codice), l'osservato non e' conservato (si riscarica l'SRI DPC allo
+   stesso `valid_time`); vedi `NOWCAST_ARCHIVE_SPEC.md` per la specifica e i
+   limiti.
+
+### 3. Implementato
+
+- `scripts/quality/nowcast_performance.py` (schema
+  `meteorisk.nowcast_performance/1`): estrae dal ledger lungo POD/FAR/CSI/bias
+  pooled e FSS multi-scala (9/25/49 px = 9/25/49 km), con soglie configurabili
+  (bordi esatti; soglie interne -> solo intervallo min/max), controlla la
+  coerenza esatta con `nowcast_reliability_live.json` (9 celle lead x soglia),
+  legge la serie 7g (con persistenza) e il backtest statico (citato per +90),
+  dichiara `VALIDAZIONE NON DISPONIBILE` con motivo per cio' che i dati non
+  coprono; CLI deterministica -> `docs/NOWCAST_PERFORMANCE.json`.
+- `scripts/radar_engine/nowcast_verify.py`: `scores_row` aggiunge `mae_mmh` e
+  `rmse_mmh` (mm/h, esatti sui pixel del dominio `ok`, indipendenti dalla
+  soglia; `null` su `not_informative`/`not_verifiable`). Campi **additivi**:
+  le righe esistenti restano valide; le righe nuove della serie li portano.
+- `scripts/radar_engine/nowcast_archive.py`: il record leggero aggiunge
+  `algorithm_version` (sha256 di `nowcast_field.py`) e `parameters` (scalari
+  effettivi del run: scala moto, speed factor, trasporto, truncation, decay,
+  ensemble, reanchor). Nessun cambio di schema obbligatorio: chiavi additive.
+- `scripts/tests/test_nowcast_performance.py` (16 test): contingenze note,
+  FSS multi-scala da ledger sintetico, filtro `n_obs_rain >= 100`, soglie su
+  bordo vs intervallo, filtri temporali, persistenza e coerenza con
+  `recent_7d`/live, MAE/RMSE pesati e su `scores_row`, blocchi non
+  disponibili, backtest +90, `algorithm_version`/`parameters`, CLI
+  deterministica.
+- Documenti: questo aggiornamento, `docs/NOWCAST_ARCHIVE_SPEC.md`,
+  `docs/NOWCAST_PERFORMANCE.json`, indice `docs/README.md`.
+- **Nessuna modifica** a HTML, `VERSION`, `sw.js`, workflow, `data/**`,
+  `TODO_1.3.md`.
+
+### 4. Metodo e definizioni (le stesse di verifier/live, nessuna formula nuova)
+
+- **Caso**: coppia (slot sorgente, lead); entra se l'osservato ha almeno
+  **100 pixel >= 0.5 mm/h** (stessa regola di `nowcast_verify`, altrimenti
+  `not_informative`).
+- **Pari validita'**: l'osservato e' accettato solo se il raster ha
+  `time_ms == valid_time` (la cache di `SriFetcher` e' indicizzata per
+  `time_ms`: un frame con orario diverso non viene usato); il nowcast e'
+  ricalcolato dallo slot archiviato e il `source_slot` ricalcolato deve
+  coincidere con l'archiviato, altrimenti `not_verifiable`.
+- **Metriche**: `POD = H/(H+M)`, `FAR = FA/(H+FA)`, `CSI = H/(H+M+FA)`,
+  `bias = (H+FA)/(H+M)` (frequency bias), contingenze **pooled** sui pixel;
+  `null` se il denominatore e' 0.
+- **FSS** (Roberts & Lean 2008): frazioni binarie in intorni quadrati di lato
+  **9/25/49 px = 9/25/49 km** (griglia SRI nativa 1200x1400 a 1 km); calcolato
+  dal ledger all'ingestione (non ricostruibile dall'istogramma). Statistica:
+  n casi con FSS definito, media, mediana, p10, p90, min, max. E' una media
+  per caso, non pesata sui pixel.
+- **MAE/RMSE**: per le righe nuove, `mae_mmh = mean(|pred-obs|)` e
+  `rmse_mmh = sqrt(mean((pred-obs)^2))` sui pixel del dominio `ok`; pooled
+  pesato sui pixel `MAE = sum(mae_i n_i)/sum(n_i)`,
+  `RMSE = sqrt(sum(rmse_i^2 n_i)/sum(n_i))`.
+- **Soglie**: default 0.5/2.0/5.0 mm/h; il ledger consente qualsiasi soglia
+  sui bordi dell'istogramma (0.1, 0.5, 1, 2, 5, 10, 20 mm/h) in modo esatto
+  (blocco `threshold_sweep` in `NOWCAST_PERFORMANCE.json`); una soglia
+  interna a un bin produce solo `bounds`/`score_bounds` (min/max), non un
+  numero puntuale.
+- **Lead**: richiesti 15/30/45/60/90; misurati dal ledger **15/30/60**.
+- **Baseline**: persistenza = campo SRI dello slot sorgente tenuto fermo
+  (nella serie 7g e nel backtest; non nel ledger v1).
+- **Variante primaria**: `no_orog` (`orographic_enhancement.enabled = false`
+  in `config.py`); `orog` resta nella serie per l'A/B.
+
+### 5. Risultati calcolati (ledger 2026-11-23 -> 2026-12-29, 37 giorni UTC)
+
+Campione: 5.390 record/slot, 37 giorni; lead 15: 5.384 calcolati -> **4.724**
+casi verificati (660 `not_informative`); lead 30: 5.381 -> **4.690** (691);
+lead 60: 5.376 -> **4.693** (683).
+
+| Lead | Soglia mm/h | Casi | POD | FAR | CSI | Bias | FSS 9 km | FSS 25 km | FSS 49 km |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| +15 | 0.5 | 4.724 | 0,7847 | 0,2035 | 0,6536 | 0,9851 | 0,8302 | 0,9044 | 0,9298 |
+| +15 | 2.0 | 4.724 | 0,7045 | 0,2964 | 0,5433 | 1,0013 | 0,7303 | 0,8229 | 0,8571 |
+| +15 | 5.0 | 4.724 | 0,5845 | 0,4195 | 0,4109 | 1,0069 | 0,6285 | 0,7440 | 0,7910 |
+| +30 | 0.5 | 4.690 | 0,6788 | 0,3014 | 0,5250 | 0,9716 | 0,6903 | 0,8128 | 0,8712 |
+| +30 | 2.0 | 4.690 | 0,5719 | 0,4221 | 0,4034 | 0,9897 | 0,5611 | 0,6979 | 0,7682 |
+| +30 | 5.0 | 4.690 | 0,4244 | 0,5762 | 0,2691 | 1,0014 | 0,4305 | 0,5816 | 0,6673 |
+| +60 | 0.5 | 4.693 | 0,5405 | 0,4269 | 0,3853 | 0,9431 | 0,4892 | 0,6241 | 0,7231 |
+| +60 | 2.0 | 4.693 | 0,4108 | 0,5753 | 0,2639 | 0,9672 | 0,3426 | 0,4759 | 0,5844 |
+| +60 | 5.0 | 4.693 | 0,2509 | 0,7414 | 0,1459 | 0,9701 | 0,2155 | 0,3365 | 0,4499 |
+
+- FSS: la numerosita' per cella e' 4.724/4.690/4.693 a 0.5 mm/h; a 2.0
+  mm/h 4.536–4.538 / 4.507–4.509 / 4.523; a 5.0 mm/h 4.078 / 4.080 / 4.124
+  (casi con FSS definito; FSS = null se non c'e' riferimento positivo).
+- **Coerenza** (`NOWCAST_PERFORMANCE.json.consistency`): i contatori del
+  ledger filtrati sulla finestra di 7 giorni di `nowcast_reliability_live.json`
+  coincidono **9/9 celle** (H/M/FA/CN esatti) e i punteggi arrotondati a 4
+  decimali coincidono; anche la serie 7g ricostruita coincide **9/9** con il
+  riassunto pubblicato. Il ledger e' quindi una fonte fedele della serie.
+- Sweep soglie esatte ricostruite dall'istogramma (CSI a +15 / +60):
+  0.1 -> 0,6824 / 0,4283; 0.5 -> 0,6536 / 0,3853; 1.0 -> 0,6121 / 0,3377;
+  2.0 -> 0,5433 / 0,2639; 5.0 -> 0,4109 / 0,1459; 10.0 -> 0,2922 / 0,0717;
+  20.0 -> 0,1876 / 0,0266 (tutte `exact: true`).
+- Serie 7g (2026-12-22 23:50Z -> 2026-12-28 10:10Z; 1.076/1.079/1.086 casi
+  per lead): conferma il degrado con il lead (CSI 0.5 mm/h: 0,6193 -> 0,4700
+  -> 0,3126) e il vantaggio sulla persistenza in tutte le 9 celle (CSI
+  persistenza 0,5362 / 0,4041 / 0,2809 a 0.5 mm/h).
+
+### 6. Non disponibile (dichiarato, nessun numero inventato)
+
+Tutti i blocchi seguenti sono in `NOWCAST_PERFORMANCE.json` con
+`status: "VALIDAZIONE NON DISPONIBILE"` e `reason`:
+
+- **Lead +45**: non nella verifica operativa (lead ufficiali 15/30/60), non
+  nel ledger v1, non nel backtest statico (30..180 senza 45). Nessun
+  risultato verificato archiviato.
+- **Lead +90 (serie operativa)**: `lead_not_in_official_verification_leads`.
+  Esiste solo il **backtest statico** `nowcast_reliability.json`: 24 casi,
+  12 giornate, 2026-11-25, FSS a 15 km -> CSI nowcast 0,3513 vs persistenza
+  0,2852, FSS 0,3958 vs 0,3468. E' citato a parte (campione separato, non si
+  somma al ledger).
+- **MAE/RMSE storici**: 0 righe su 21.075 contengono `mae_mmh`/`rmse_mmh`;
+  il ledger v1 conserva istogramma 8x8 (bin superiore `[20, inf)`) e
+  contatori, non i raster -> non ricostruibili. Il verifier ora li calcola
+  per le righe nuove.
+- **Ripartizione geografica** (nord/centro/sud/isole/montagna/pianura/costa):
+  nessuna informazione spaziale nei record del ledger v1 ne' contatori per
+  area nella serie.
+- **Persistenza sul ledger lungo**: il ledger v1 non la archivia (disponibile
+  nella serie 7g e nel backtest statico).
+
+### 7. Provenienza e riproduzione
+
+Snapshot: `main` `30c162c930930a1241a2727acbcbc659809fe52a`
+(2026-12-29T23:51:00Z), ledger `nowcast-ledger`
+`b54fda835316da8f1a2af503a9117260b76a0c0d`; `generated_at` del documento =
+`2026-12-29T23:48:49Z` (dalla serie di verifica). Gli sha256 delle fonti
+sono in `NOWCAST_PERFORMANCE.json.sources` (serie `86df1305...c96428`, live
+`058f3848...b71bbe`, backtest `9d845d56...cbacfe`).
+
+```bash
+# rigenera docs/NOWCAST_PERFORMANCE.json da uno snapshot del ledger
+python -m scripts.quality.nowcast_performance \
+  --ledger-dir <snapshot>/nowcast_ledger --ledger-commit <sha> \
+  --verification data/radar/nowcast_verification.json \
+  --live data/radar/nowcast_reliability_live.json \
+  --backtest data/radar/nowcast_reliability.json \
+  --out docs/NOWCAST_PERFORMANCE.json
+
+# test mirati
+python -m pytest scripts/tests/test_nowcast_performance.py \
+  scripts/tests/radar_engine/test_nowcast_archive_verify.py \
+  scripts/tests/radar_engine/test_nowcast_ledger.py \
+  scripts/tests/radar_engine/test_nowcast_reliability_live.py -q
+```
+
+Lo snapshot del ledger e' stato scaricato con l'API tarball del commit
+`b54fda83` (`nowcast_ledger/YYYY/MM/DD.bin.zst`); `nowcast_ledger.iter_records`
+legge i file `.bin.zst` (zstandard) o `.bin.gz`.
+
+### 8. Limiti dichiarati (oltre a quelli delle sezioni precedenti)
+
+- La finestra di 37 giorni e' operativa, non una climatologia; non e' una
+  validazione indipendente: nessun holdout temporale, un solo prodotto radar
+  (DPC SRI), nessun secondo dataset o nowcast indipendente.
+- La contingenza e' pooled sui pixel (non indipendenti); la numerosita' del
+  campione e' il numero di casi (slot x lead), non di pixel.
+- FSS: solo 3 intorni archiviati (9/25/49 km) e statistica per caso.
+- La verifica ricalcola il nowcast con il codice corrente: se cambia il
+  codice o la configurazione, le righe nuove possono non essere comparabili
+  con le vecchie (il `source_slot` ricalcolato deve coincidere; altrimenti
+  `not_verifiable`). L'archivio leggero ora registra `algorithm_version` e
+  `parameters`, ma i record storici non li hanno.
+- La persistenza e' l'unico riferimento archiviato; non c'e' un confronto con
+  un'advezione semplice separata ne' con nowcast esterni.
+- `+45` e `+90` restano non verificati operativamente: per coprirli serve un
+  ledger v2 (o una serie dedicata) con quei lead (vedi
+  `NOWCAST_ARCHIVE_SPEC.md` §5).

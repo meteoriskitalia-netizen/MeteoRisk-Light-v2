@@ -24,3 +24,5 @@ riga) del file stesso; i file non vengono modificati.
 - INDEX_FORMULAS.md — Schede tecniche degli indici meteorologici (Intervento 3, §1.2; 44 voci)
 - SCIENTIFIC_INDEX_AUDIT.md — Audit scientifico degli indici: inventario, problemi, correzioni, soglie, stato §14 (Intervento 3)
 - INDEX_VALIDATION_REPORT.md — Validazione preliminare misurata e cosa manca per validare (Intervento 3, §1.6)
+- NOWCAST_ARCHIVE_SPEC.md — Specifica dell'archivio previsioni+osservazioni a pari validità del nowcast (Intervento 4, §2.2)
+- NOWCAST_PERFORMANCE.json — Metriche storiche del nowcasting calcolate dal ledger (Intervento 4, §2; JSON)

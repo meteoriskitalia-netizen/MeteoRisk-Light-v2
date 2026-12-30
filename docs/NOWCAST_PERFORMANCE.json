@@ -1,0 +1,1364 @@
+{
+ "consistency": {
+  "ledger_vs_live_summary": {
+   "all_match": true,
+   "cells": [
+    {
+     "lead_min": 15,
+     "match": true,
+     "threshold_mmh": 0.5
+    },
+    {
+     "lead_min": 15,
+     "match": true,
+     "threshold_mmh": 2.0
+    },
+    {
+     "lead_min": 15,
+     "match": true,
+     "threshold_mmh": 5.0
+    },
+    {
+     "lead_min": 30,
+     "match": true,
+     "threshold_mmh": 0.5
+    },
+    {
+     "lead_min": 30,
+     "match": true,
+     "threshold_mmh": 2.0
+    },
+    {
+     "lead_min": 30,
+     "match": true,
+     "threshold_mmh": 5.0
+    },
+    {
+     "lead_min": 60,
+     "match": true,
+     "threshold_mmh": 0.5
+    },
+    {
+     "lead_min": 60,
+     "match": true,
+     "threshold_mmh": 2.0
+    },
+    {
+     "lead_min": 60,
+     "match": true,
+     "threshold_mmh": 5.0
+    }
+   ],
+   "cells_compared": 9,
+   "cells_match": 9,
+   "cutoff_valid_time": "2026-12-22T23:48:49Z",
+   "mismatches": [],
+   "reason": null,
+   "source": "nowcast_reliability_live.json",
+   "status": "CALCOLATO",
+   "window": "retention 7 giorni di nowcast_reliability_live"
+  },
+  "series_vs_live_summary": {
+   "all_match": true,
+   "cells": [
+    {
+     "lead_min": 15,
+     "match": true,
+     "threshold_mmh": 0.5
+    },
+    {
+     "lead_min": 15,
+     "match": true,
+     "threshold_mmh": 2.0
+    },
+    {
+     "lead_min": 15,
+     "match": true,
+     "threshold_mmh": 5.0
+    },
+    {
+     "lead_min": 30,
+     "match": true,
+     "threshold_mmh": 0.5
+    },
+    {
+     "lead_min": 30,
+     "match": true,
+     "threshold_mmh": 2.0
+    },
+    {
+     "lead_min": 30,
+     "match": true,
+     "threshold_mmh": 5.0
+    },
+    {
+     "lead_min": 60,
+     "match": true,
+     "threshold_mmh": 0.5
+    },
+    {
+     "lead_min": 60,
+     "match": true,
+     "threshold_mmh": 2.0
+    },
+    {
+     "lead_min": 60,
+     "match": true,
+     "threshold_mmh": 5.0
+    }
+   ],
+   "cells_compared": 9,
+   "cells_match": 9,
+   "mismatches": [],
+   "reason": null,
+   "source": "nowcast_reliability_live.json",
+   "status": "CALCOLATO"
+  }
+ },
+ "definitions": {
+  "CN": "correct_negatives",
+  "CSI": "H/(H+M+FA) (critical success index)",
+  "FA": "false_alarms",
+  "FAR": "FA/(H+FA) (false alarm ratio)",
+  "FSS": "fraction skill score (Roberts & Lean 2008) su frazioni binarie in intorni quadrati di lato 9/25/49 px = 9/25/49 km; calcolato al momento dell'ingestione nel ledger, non ricostruibile dall'istogramma",
+  "H": "hits (previsto >= soglia e osservato >= soglia)",
+  "M": "misses",
+  "POD": "H/(H+M) (probability of detection)",
+  "bias": "(H+FA)/(H+M) (frequency bias)",
+  "case": "slot sorgente x lead; un caso entra se l'osservato ha almeno 100 pixel >= 0.5 mm/h (stessa regola di nowcast_verify)",
+  "fss_statistic": "statistica sui casi con FSS definito (riferimento positivo non nullo): media, mediana, p10, p90 - non una media pesata sui pixel",
+  "pooling": "contingenze sommate sui pixel di tutti i casi verificati (non media di CSI con denominatori diversi)",
+  "thresholds_edge": "il ledger conserva l'istogramma con bordi 0, 0.1, 0.5, 1, 2, 5, 10, 20, inf mm/h: le soglie su un bordo sono esatte, una soglia interna a un bin restituisce solo l'intervallo min/max"
+ },
+ "generated_at": "2026-12-29T23:48:49Z",
+ "geographic_breakdown": {
+  "note": "il ledger v1 aggrega sull'intero dominio (nessuna coordinata); la serie 7g conserva solo il picco e i centroidi di errore per riga. Serve un ledger v2 con contatori per area (NOWCAST_ARCHIVE_SPEC.md)",
+  "reason": "ledger_v1_and_series_have_no_spatial_breakdown",
+  "requested_areas": [
+   "nord",
+   "centro",
+   "sud",
+   "isole",
+   "montagna",
+   "pianura",
+   "costa"
+  ],
+  "status": "VALIDAZIONE NON DISPONIBILE"
+ },
+ "lead_45": {
+  "note": "il payload del nowcast produce il lead +45 (frame del player), ma la verifica operativa e il ledger v1 coprono solo 15/30/60 e il backtest statico 30..180 non include +45: nessun risultato verificato",
+  "official_leads": [
+   15,
+   30,
+   60
+  ],
+  "reason": "lead_not_in_official_verification_leads_and_not_in_backtest",
+  "status": "VALIDAZIONE NON DISPONIBILE"
+ },
+ "lead_90_operational": {
+  "backtest_statico": {
+   "cases": 24,
+   "csi_thresholds_mmh": [
+    0.5,
+    2.0,
+    5.0
+   ],
+   "days": 12,
+   "fss_side_km": 15,
+   "measured_on": "2026-11-25",
+   "method": "stesso compute() della produzione (cascata/matching/decay/orografia spenti) contro SRI osservato; persistenza = SRI dell'ancora; CSI pooled, FSS a 15 km medio sui casi",
+   "note": "campione separato di 24 casi / 12 giornate (2026-11-25), FSS a 15 km; NON e' la serie operativa e non si somma a essa",
+   "schema": "meteorisk.nowcast_reliability/1",
+   "source": "data/radar/nowcast_reliability.json",
+   "status": "DISPONIBILE - backtest statico (non serie operativa)",
+   "values": {
+    "cases": 24,
+    "csi_by_threshold": {
+     "0.5": 0.3954,
+     "2.0": 0.3072,
+     "5.0": 0.1805
+    },
+    "csi_delta": 0.066,
+    "fss_delta": 0.049,
+    "lead_min": 90,
+    "level": "media",
+    "low_reliability": false,
+    "nowcast_beats_persistence": true,
+    "nowcast_csi": 0.3513,
+    "nowcast_fss": 0.3958,
+    "persistence_csi": 0.2852,
+    "persistence_csi_by_threshold": {
+     "0.5": 0.3249,
+     "2.0": 0.2456,
+     "5.0": 0.1375
+    },
+    "persistence_fss": 0.3468
+   }
+  },
+  "official_leads": [
+   15,
+   30,
+   60
+  ],
+  "reason": "lead_not_in_official_verification_leads",
+  "status": "VALIDAZIONE NON DISPONIBILE"
+ },
+ "leads_requested_min": [
+  15,
+  30,
+  45,
+  60,
+  90
+ ],
+ "limits": [
+  "Ledger lungo: 37 giorni UTC (2026-11-23 .. 2026-12-29), 5390 slot; e' una finestra operativa, non una climatologia e non una validazione indipendente (nessun periodo di holdout).",
+  "Lead operativi verificati: 15/30/60 min. +45 e +90 non sono misurati dalla serie operativa ne' archiviati nel ledger v1; per +90 esiste solo il backtest statico di 24 casi/12 giornate (2026-11-25), citato senza ricalcolo.",
+  "FSS: statistiche per caso (media/mediana/p10/p90) su intorni di 9/25/49 px (9/25/49 km); il ledger non conserva i raster, quindi non si puo' ricalcolare l'FSS con altri intorni ne' fare pooling spaziale diverso.",
+  "MAE/RMSE storici non disponibili: il ledger v1 conserva istogramma 8x8 (bin superiore [20, inf)) e contatori, non i campi; ora il verifier registra mae_mmh/rmse_mmh per le righe nuove della serie (retention 7 giorni).",
+  "Ripartizione geografica non disponibile: nessuna informazione spaziale nei record del ledger v1.",
+  "Contingenza pooled sui pixel: i pixel non sono indipendenti; la numerosita' del campione e' il numero di casi (slot x lead), non il numero di pixel.",
+  "Persistenza non presente nel ledger v1: il confronto con la persistenza e' disponibile nella serie operativa 7g e nel backtest statico, non nei 37 giorni.",
+  "Variante primaria no_orog (orographic_enhancement.enabled=false in config.py); la variante orog resta nella serie 7g per l'A/B.",
+  "Nessun confronto con nowcast indipendenti o con un'advezione semplice separata: la persistenza e' l'unico riferimento archiviato (il nowcast e' gia' trasporto a flusso ottico)."
+ ],
+ "mae_rmse": {
+  "by_lead": {},
+  "definition": "MAE/RMSE in mm/h sui pixel del dominio (stessa maschera delle contingenze); pooled pesato sui pixel: MAE=sum(mae_i*n_i)/sum(n_i), RMSE=sqrt(sum(rmse_i^2*n_i)/sum(n_i))",
+  "reason": "no_stored_mae_rmse_in_existing_rows: il ledger v1 conserva solo istogramma 8x8 e contatori (non i raster); le righe esistenti della serie non hanno mae_mmh/rmse_mmh. Ora nowcast_verify.scores_row li calcola per le righe nuove",
+  "rows_checked_verified": 9723,
+  "rows_with_mae_rmse": 0,
+  "status": "VALIDAZIONE NON DISPONIBILE"
+ },
+ "methodology": {
+  "consistency": "i contatori del ledger filtrati sulla finestra di 7 giorni di nowcast_reliability_live.json devono coincidere esattamente (9 celle lead x soglia) e i punteggi arrotondati a 4 decimali devono coincidere",
+  "not_available": "un blocco con status VALIDAZIONE NON DISPONIBILE e' assente dai dati, non un valore pari a zero",
+  "operational_ledger": "contingenze pooled sui pixel delle celle (lead, soglia) dei record del ledger con n_obs_rain >= 100 (stessa soglia di nowcast_verify: sotto -> not_informative); FSS = statistica sui casi del valore archiviato dal ledger al momento dell'ingestione",
+  "recent_7d": "serie operativa schema 2 (retention 7 giorni), variante no_orog; stesse formule (_pooled) del verifier"
+ },
+ "neighborhoods_requested_px": [
+  9,
+  25,
+  49
+ ],
+ "operational_ledger": {
+  "commit": "b54fda835316da8f1a2af503a9117260b76a0c0d",
+  "compressed_bytes": 2471935,
+  "files": 37,
+  "leads": {
+   "15": {
+    "lead_min": 15,
+    "sample": {
+     "computed_cases": 5384,
+     "not_informative_cases": 660,
+     "verified_cases": 4724
+    },
+    "status": "CALCOLATO",
+    "thresholds": {
+     "0.5": {
+      "bias": 0.9851,
+      "cases": 4724,
+      "contingency": {
+       "correct_negatives": 4017193956,
+       "false_alarms": 43520443,
+       "hits": 170347255,
+       "misses": 46748412
+      },
+      "csi": 0.6536,
+      "exact": true,
+      "far": 0.2035,
+      "fss": {
+       "25": {
+        "max": 0.9984,
+        "mean": 0.9044,
+        "median": 0.9487,
+        "min": 0.0,
+        "n": 4724,
+        "p10": 0.8265,
+        "p90": 0.9756,
+        "side_km": 25.0,
+        "side_px": 25
+       },
+       "49": {
+        "max": 0.9994,
+        "mean": 0.9298,
+        "median": 0.9731,
+        "min": 0.0,
+        "n": 4724,
+        "p10": 0.8729,
+        "p90": 0.9889,
+        "side_km": 49.0,
+        "side_px": 49
+       },
+       "9": {
+        "max": 0.9933,
+        "mean": 0.8302,
+        "median": 0.8768,
+        "min": 0.0,
+        "n": 4724,
+        "p10": 0.7022,
+        "p90": 0.9326,
+        "side_km": 9.0,
+        "side_px": 9
+       }
+      },
+      "pod": 0.7847,
+      "threshold_mmh": 0.5
+     },
+     "2.0": {
+      "bias": 1.0013,
+      "cases": 4724,
+      "contingency": {
+       "correct_negatives": 4157663418,
+       "false_alarms": 27495499,
+       "hits": 65272120,
+       "misses": 27379029
+      },
+      "csi": 0.5433,
+      "exact": true,
+      "far": 0.2964,
+      "fss": {
+       "25": {
+        "max": 0.9948,
+        "mean": 0.8229,
+        "median": 0.9177,
+        "min": 0.0,
+        "n": 4537,
+        "p10": 0.541,
+        "p90": 0.9614,
+        "side_km": 25.0,
+        "side_px": 25
+       },
+       "49": {
+        "max": 0.9985,
+        "mean": 0.8571,
+        "median": 0.9535,
+        "min": 0.0,
+        "n": 4536,
+        "p10": 0.5987,
+        "p90": 0.9814,
+        "side_km": 49.0,
+        "side_px": 49
+       },
+       "9": {
+        "max": 0.983,
+        "mean": 0.7303,
+        "median": 0.8156,
+        "min": 0.0,
+        "n": 4538,
+        "p10": 0.411,
+        "p90": 0.8993,
+        "side_km": 9.0,
+        "side_px": 9
+       }
+      },
+      "pod": 0.7045,
+      "threshold_mmh": 2.0
+     },
+     "5.0": {
+      "bias": 1.0069,
+      "cases": 4724,
+      "contingency": {
+       "correct_negatives": 4232951816,
+       "false_alarms": 13321179,
+       "hits": 18432497,
+       "misses": 13104574
+      },
+      "csi": 0.4109,
+      "exact": true,
+      "far": 0.4195,
+      "fss": {
+       "25": {
+        "max": 0.9938,
+        "mean": 0.744,
+        "median": 0.8591,
+        "min": 0.0,
+        "n": 4078,
+        "p10": 0.2691,
+        "p90": 0.9395,
+        "side_km": 25.0,
+        "side_px": 25
+       },
+       "49": {
+        "max": 0.9974,
+        "mean": 0.791,
+        "median": 0.9107,
+        "min": 0.0,
+        "n": 4078,
+        "p10": 0.3395,
+        "p90": 0.9679,
+        "side_km": 49.0,
+        "side_px": 49
+       },
+       "9": {
+        "max": 0.958,
+        "mean": 0.6285,
+        "median": 0.7244,
+        "min": 0.0,
+        "n": 4078,
+        "p10": 0.1604,
+        "p90": 0.8574,
+        "side_km": 9.0,
+        "side_px": 9
+       }
+      },
+      "pod": 0.5845,
+      "threshold_mmh": 5.0
+     }
+    }
+   },
+   "30": {
+    "lead_min": 30,
+    "sample": {
+     "computed_cases": 5381,
+     "not_informative_cases": 691,
+     "verified_cases": 4690
+    },
+    "status": "CALCOLATO",
+    "thresholds": {
+     "0.5": {
+      "bias": 0.9716,
+      "cases": 4690,
+      "contingency": {
+       "correct_negatives": 3969278496,
+       "false_alarms": 63382534,
+       "hits": 146910759,
+       "misses": 69527707
+      },
+      "csi": 0.525,
+      "exact": true,
+      "far": 0.3014,
+      "fss": {
+       "25": {
+        "max": 0.9943,
+        "mean": 0.8128,
+        "median": 0.8661,
+        "min": 0.0,
+        "n": 4690,
+        "p10": 0.623,
+        "p90": 0.9347,
+        "side_km": 25.0,
+        "side_px": 25
+       },
+       "49": {
+        "max": 0.9978,
+        "mean": 0.8712,
+        "median": 0.9253,
+        "min": 0.0,
+        "n": 4690,
+        "p10": 0.719,
+        "p90": 0.9681,
+        "side_km": 49.0,
+        "side_px": 49
+       },
+       "9": {
+        "max": 0.9803,
+        "mean": 0.6903,
+        "median": 0.7411,
+        "min": 0.0,
+        "n": 4690,
+        "p10": 0.4479,
+        "p90": 0.857,
+        "side_km": 9.0,
+        "side_px": 9
+       }
+      },
+      "pod": 0.6788,
+      "threshold_mmh": 0.5
+     },
+     "2.0": {
+      "bias": 0.9897,
+      "cases": 4690,
+      "contingency": {
+       "correct_negatives": 4117969239,
+       "false_alarms": 38637736,
+       "hits": 52898077,
+       "misses": 39594444
+      },
+      "csi": 0.4034,
+      "exact": true,
+      "far": 0.4221,
+      "fss": {
+       "25": {
+        "max": 0.9881,
+        "mean": 0.6979,
+        "median": 0.7963,
+        "min": 0.0,
+        "n": 4509,
+        "p10": 0.263,
+        "p90": 0.8981,
+        "side_km": 25.0,
+        "side_px": 25
+       },
+       "49": {
+        "max": 0.9964,
+        "mean": 0.7682,
+        "median": 0.8766,
+        "min": 0.0,
+        "n": 4507,
+        "p10": 0.3403,
+        "p90": 0.9468,
+        "side_km": 49.0,
+        "side_px": 49
+       },
+       "9": {
+        "max": 0.9586,
+        "mean": 0.5611,
+        "median": 0.6341,
+        "min": 0.0,
+        "n": 4509,
+        "p10": 0.1359,
+        "p90": 0.7844,
+        "side_km": 9.0,
+        "side_px": 9
+       }
+      },
+      "pod": 0.5719,
+      "threshold_mmh": 2.0
+     },
+     "5.0": {
+      "bias": 1.0014,
+      "cases": 4690,
+      "contingency": {
+       "correct_negatives": 4199463425,
+       "false_alarms": 18161124,
+       "hits": 13358191,
+       "misses": 18116756
+      },
+      "csi": 0.2691,
+      "exact": true,
+      "far": 0.5762,
+      "fss": {
+       "25": {
+        "max": 0.9768,
+        "mean": 0.5816,
+        "median": 0.6773,
+        "min": 0.0,
+        "n": 4080,
+        "p10": 0.0802,
+        "p90": 0.8448,
+        "side_km": 25.0,
+        "side_px": 25
+       },
+       "49": {
+        "max": 0.9914,
+        "mean": 0.6673,
+        "median": 0.7852,
+        "min": 0.0,
+        "n": 4080,
+        "p10": 0.1393,
+        "p90": 0.9121,
+        "side_km": 49.0,
+        "side_px": 49
+       },
+       "9": {
+        "max": 0.9272,
+        "mean": 0.4305,
+        "median": 0.494,
+        "min": 0.0,
+        "n": 4080,
+        "p10": 0.0098,
+        "p90": 0.6929,
+        "side_km": 9.0,
+        "side_px": 9
+       }
+      },
+      "pod": 0.4244,
+      "threshold_mmh": 5.0
+     }
+    }
+   },
+   "45": {
+    "backtest_statico": {
+     "reason": "lead_not_in_backtest",
+     "status": "VALIDAZIONE NON DISPONIBILE"
+    },
+    "lead_min": 45,
+    "note": "il ledger v1 conserva solo i lead [15, 30, 60]; il lead 45 non e' misurato dalla serie operativa ne' archiviato nel ledger",
+    "reason": "lead_not_in_official_verification_leads_and_not_in_backtest",
+    "status": "VALIDAZIONE NON DISPONIBILE"
+   },
+   "60": {
+    "lead_min": 60,
+    "sample": {
+     "computed_cases": 5376,
+     "not_informative_cases": 683,
+     "verified_cases": 4693
+    },
+    "status": "CALCOLATO",
+    "thresholds": {
+     "0.5": {
+      "bias": 0.9431,
+      "cases": 4693,
+      "contingency": {
+       "correct_negatives": 3945106490,
+       "false_alarms": 86989544,
+       "hits": 116773775,
+       "misses": 99291177
+      },
+      "csi": 0.3853,
+      "exact": true,
+      "far": 0.4269,
+      "fss": {
+       "25": {
+        "max": 0.9886,
+        "mean": 0.6241,
+        "median": 0.6819,
+        "min": 0.0,
+        "n": 4693,
+        "p10": 0.2867,
+        "p90": 0.8414,
+        "side_km": 25.0,
+        "side_px": 25
+       },
+       "49": {
+        "max": 0.9939,
+        "mean": 0.7231,
+        "median": 0.7968,
+        "min": 0.0,
+        "n": 4693,
+        "p10": 0.3972,
+        "p90": 0.9098,
+        "side_km": 49.0,
+        "side_px": 49
+       },
+       "9": {
+        "max": 0.9705,
+        "mean": 0.4892,
+        "median": 0.5222,
+        "min": 0.0,
+        "n": 4693,
+        "p10": 0.1562,
+        "p90": 0.7427,
+        "side_km": 9.0,
+        "side_px": 9
+       }
+      },
+      "pod": 0.5405,
+      "threshold_mmh": 0.5
+     },
+     "2.0": {
+      "bias": 0.9672,
+      "cases": 4693,
+      "contingency": {
+       "correct_negatives": 4104340015,
+       "false_alarms": 51417914,
+       "hits": 37958357,
+       "misses": 54444700
+      },
+      "csi": 0.2639,
+      "exact": true,
+      "far": 0.5753,
+      "fss": {
+       "25": {
+        "max": 0.9668,
+        "mean": 0.4759,
+        "median": 0.54,
+        "min": 0.0,
+        "n": 4523,
+        "p10": 0.0295,
+        "p90": 0.7511,
+        "side_km": 25.0,
+        "side_px": 25
+       },
+       "49": {
+        "max": 0.9896,
+        "mean": 0.5844,
+        "median": 0.678,
+        "min": 0.0,
+        "n": 4523,
+        "p10": 0.0878,
+        "p90": 0.8493,
+        "side_km": 49.0,
+        "side_px": 49
+       },
+       "9": {
+        "max": 0.9138,
+        "mean": 0.3426,
+        "median": 0.367,
+        "min": 0.0,
+        "n": 4523,
+        "p10": 0.001,
+        "p90": 0.605,
+        "side_km": 9.0,
+        "side_px": 9
+       }
+      },
+      "pod": 0.4108,
+      "threshold_mmh": 2.0
+     },
+     "5.0": {
+      "bias": 0.9701,
+      "cases": 4693,
+      "contingency": {
+       "correct_negatives": 4194000588,
+       "false_alarms": 22656620,
+       "hits": 7904353,
+       "misses": 23599425
+      },
+      "csi": 0.1459,
+      "exact": true,
+      "far": 0.7414,
+      "fss": {
+       "25": {
+        "max": 0.8972,
+        "mean": 0.3365,
+        "median": 0.3627,
+        "min": 0.0,
+        "n": 4124,
+        "p10": 0.0,
+        "p90": 0.6255,
+        "side_km": 25.0,
+        "side_px": 25
+       },
+       "49": {
+        "max": 0.9416,
+        "mean": 0.4499,
+        "median": 0.5068,
+        "min": 0.0,
+        "n": 4124,
+        "p10": 0.0073,
+        "p90": 0.757,
+        "side_km": 49.0,
+        "side_px": 49
+       },
+       "9": {
+        "max": 0.7905,
+        "mean": 0.2155,
+        "median": 0.2125,
+        "min": 0.0,
+        "n": 4124,
+        "p10": 0.0,
+        "p90": 0.4545,
+        "side_km": 9.0,
+        "side_px": 9
+       }
+      },
+      "pod": 0.2509,
+      "threshold_mmh": 5.0
+     }
+    }
+   },
+   "90": {
+    "backtest_statico": {
+     "cases": 24,
+     "csi_thresholds_mmh": [
+      0.5,
+      2.0,
+      5.0
+     ],
+     "days": 12,
+     "fss_side_km": 15,
+     "measured_on": "2026-11-25",
+     "method": "stesso compute() della produzione (cascata/matching/decay/orografia spenti) contro SRI osservato; persistenza = SRI dell'ancora; CSI pooled, FSS a 15 km medio sui casi",
+     "note": "campione separato di 24 casi / 12 giornate (2026-11-25), FSS a 15 km; NON e' la serie operativa e non si somma a essa",
+     "schema": "meteorisk.nowcast_reliability/1",
+     "source": "data/radar/nowcast_reliability.json",
+     "status": "DISPONIBILE - backtest statico (non serie operativa)",
+     "values": {
+      "cases": 24,
+      "csi_by_threshold": {
+       "0.5": 0.3954,
+       "2.0": 0.3072,
+       "5.0": 0.1805
+      },
+      "csi_delta": 0.066,
+      "fss_delta": 0.049,
+      "lead_min": 90,
+      "level": "media",
+      "low_reliability": false,
+      "nowcast_beats_persistence": true,
+      "nowcast_csi": 0.3513,
+      "nowcast_fss": 0.3958,
+      "persistence_csi": 0.2852,
+      "persistence_csi_by_threshold": {
+       "0.5": 0.3249,
+       "2.0": 0.2456,
+       "5.0": 0.1375
+      },
+      "persistence_fss": 0.3468
+     }
+    },
+    "lead_min": 90,
+    "note": "il ledger v1 conserva solo i lead [15, 30, 60]; il lead 90 non e' misurato dalla serie operativa ne' archiviato nel ledger",
+    "reason": "lead_not_in_ledger_schema",
+    "status": "VALIDAZIONE NON DISPONIBILE"
+   }
+  },
+  "period": {
+   "days": 37,
+   "filter_valid_from": null,
+   "filter_valid_to": null,
+   "from": "2026-11-23T00:25:00Z",
+   "to": "2026-12-29T22:40:00Z"
+  },
+  "sample": {
+   "by_lead": {
+    "15": {
+     "computed_cases": 5384,
+     "not_informative_cases": 660,
+     "verified_cases": 4724
+    },
+    "30": {
+     "computed_cases": 5381,
+     "not_informative_cases": 691,
+     "verified_cases": 4690
+    },
+    "60": {
+     "computed_cases": 5376,
+     "not_informative_cases": 683,
+     "verified_cases": 4693
+    }
+   },
+   "compressed_bytes": 2471935,
+   "files": 37,
+   "min_rain_pixels": 100,
+   "records": 5390,
+   "slots": 5390
+  },
+  "source": "nowcast-ledger (meteorisk.nowcast_ledger/1)",
+  "status": "CALCOLATO"
+ },
+ "pixel_km": 1.0,
+ "recent_7d": {
+  "leads": {
+   "15": {
+    "cases": 1076,
+    "lead_min": 15,
+    "status": "CALCOLATO",
+    "thresholds": {
+     "0.5": {
+      "beats_persistence": true,
+      "bias": 1.0031,
+      "cases": 1076,
+      "contingency": {
+       "correct_negatives": 954366255,
+       "false_alarms": 5577891,
+       "hits": 18028413,
+       "misses": 5504209
+      },
+      "csi": 0.6193,
+      "exact": true,
+      "far": 0.2363,
+      "persistence": {
+       "bias": 1.0048,
+       "contingency": {
+        "correct_negatives": 952767085,
+        "false_alarms": 7177061,
+        "hits": 16467695,
+        "misses": 7064927
+       },
+       "csi": 0.5362,
+       "far": 0.3035,
+       "pod": 0.6998
+      },
+      "pod": 0.7661,
+      "threshold_mmh": 0.5
+     },
+     "2.0": {
+      "beats_persistence": true,
+      "bias": 1.0138,
+      "cases": 1076,
+      "contingency": {
+       "correct_negatives": 972490238,
+       "false_alarms": 2621785,
+       "hits": 5858117,
+       "misses": 2506628
+      },
+      "csi": 0.5332,
+      "exact": true,
+      "far": 0.3092,
+      "persistence": {
+       "bias": 1.0062,
+       "contingency": {
+        "correct_negatives": 971897136,
+        "false_alarms": 3214887,
+        "hits": 5201538,
+        "misses": 3163207
+       },
+       "csi": 0.4492,
+       "far": 0.382,
+       "pod": 0.6218
+      },
+      "pod": 0.7003,
+      "threshold_mmh": 2.0
+     },
+     "5.0": {
+      "beats_persistence": true,
+      "bias": 1.0028,
+      "cases": 1076,
+      "contingency": {
+       "correct_negatives": 979555082,
+       "false_alarms": 1125695,
+       "hits": 1678083,
+       "misses": 1117908
+      },
+      "csi": 0.4279,
+      "exact": true,
+      "far": 0.4015,
+      "persistence": {
+       "bias": 1.0022,
+       "contingency": {
+        "correct_negatives": 979346209,
+        "false_alarms": 1334568,
+        "hits": 1467447,
+        "misses": 1328544
+       },
+       "csi": 0.3553,
+       "far": 0.4763,
+       "pod": 0.5248
+      },
+      "pod": 0.6002,
+      "threshold_mmh": 5.0
+     }
+    }
+   },
+   "30": {
+    "cases": 1079,
+    "lead_min": 30,
+    "status": "CALCOLATO",
+    "thresholds": {
+     "0.5": {
+      "beats_persistence": true,
+      "bias": 1.0017,
+      "cases": 1079,
+      "contingency": {
+       "correct_negatives": 955896446,
+       "false_alarms": 8504794,
+       "hits": 15045247,
+       "misses": 8464350
+      },
+      "csi": 0.47,
+      "exact": true,
+      "far": 0.3611,
+      "persistence": {
+       "bias": 1.0124,
+       "contingency": {
+        "correct_negatives": 954217528,
+        "false_alarms": 10183712,
+        "hits": 13617017,
+        "misses": 9892580
+       },
+       "csi": 0.4041,
+       "far": 0.4279,
+       "pod": 0.5792
+      },
+      "pod": 0.64,
+      "threshold_mmh": 0.5
+     },
+     "2.0": {
+      "beats_persistence": true,
+      "bias": 1.0148,
+      "cases": 1079,
+      "contingency": {
+       "correct_negatives": 975655124,
+       "false_alarms": 3888915,
+       "hits": 4601962,
+       "misses": 3764836
+      },
+      "csi": 0.3755,
+      "exact": true,
+      "far": 0.458,
+      "persistence": {
+       "bias": 1.0141,
+       "contingency": {
+        "correct_negatives": 975065870,
+        "false_alarms": 4478169,
+        "hits": 4006867,
+        "misses": 4359931
+       },
+       "csi": 0.3119,
+       "far": 0.5278,
+       "pod": 0.4789
+      },
+      "pod": 0.55,
+      "threshold_mmh": 2.0
+     },
+     "5.0": {
+      "beats_persistence": true,
+      "bias": 1.013,
+      "cases": 1079,
+      "contingency": {
+       "correct_negatives": 983489145,
+       "false_alarms": 1626441,
+       "hits": 1205228,
+       "misses": 1590023
+      },
+      "csi": 0.2726,
+      "exact": true,
+      "far": 0.5744,
+      "persistence": {
+       "bias": 1.0149,
+       "contingency": {
+        "correct_negatives": 983293862,
+        "false_alarms": 1821724,
+        "hits": 1015190,
+        "misses": 1780061
+       },
+       "csi": 0.2199,
+       "far": 0.6421,
+       "pod": 0.3632
+      },
+      "pod": 0.4312,
+      "threshold_mmh": 5.0
+     }
+    }
+   },
+   "45": {
+    "lead_min": 45,
+    "reason": "lead_not_in_series_rows",
+    "status": "VALIDAZIONE NON DISPONIBILE"
+   },
+   "60": {
+    "cases": 1086,
+    "lead_min": 60,
+    "status": "CALCOLATO",
+    "thresholds": {
+     "0.5": {
+      "beats_persistence": true,
+      "bias": 0.9913,
+      "cases": 1086,
+      "contingency": {
+       "correct_negatives": 957823029,
+       "false_alarms": 12078059,
+       "hits": 11076853,
+       "misses": 12281256
+      },
+      "csi": 0.3126,
+      "exact": true,
+      "far": 0.5216,
+      "persistence": {
+       "bias": 1.0292,
+       "contingency": {
+        "correct_negatives": 956256285,
+        "false_alarms": 13644803,
+        "hits": 10394682,
+        "misses": 12963427
+       },
+       "csi": 0.2809,
+       "far": 0.5676,
+       "pod": 0.445
+      },
+      "pod": 0.4742,
+      "threshold_mmh": 0.5
+     },
+     "2.0": {
+      "beats_persistence": true,
+      "bias": 1.0172,
+      "cases": 1086,
+      "contingency": {
+       "correct_negatives": 979400730,
+       "false_alarms": 5502302,
+       "hits": 2997958,
+       "misses": 5358207
+      },
+      "csi": 0.2163,
+      "exact": true,
+      "far": 0.6473,
+      "persistence": {
+       "bias": 1.0322,
+       "contingency": {
+        "correct_negatives": 979025132,
+        "false_alarms": 5877900,
+        "hits": 2747283,
+        "misses": 5608882
+       },
+       "csi": 0.193,
+       "far": 0.6815,
+       "pod": 0.3288
+      },
+      "pod": 0.3588,
+      "threshold_mmh": 2.0
+     },
+     "5.0": {
+      "beats_persistence": true,
+      "bias": 1.0009,
+      "cases": 1086,
+      "contingency": {
+       "correct_negatives": 988278400,
+       "false_alarms": 2170456,
+       "hits": 642317,
+       "misses": 2168024
+      },
+      "csi": 0.129,
+      "exact": true,
+      "far": 0.7716,
+      "persistence": {
+       "bias": 1.0395,
+       "contingency": {
+        "correct_negatives": 988126355,
+        "false_alarms": 2322501,
+        "hits": 598769,
+        "misses": 2211572
+       },
+       "csi": 0.1167,
+       "far": 0.795,
+       "pod": 0.2131
+      },
+      "pod": 0.2286,
+      "threshold_mmh": 5.0
+     }
+    }
+   },
+   "90": {
+    "lead_min": 90,
+    "reason": "lead_not_in_series_rows",
+    "status": "VALIDAZIONE NON DISPONIBILE"
+   }
+  },
+  "period": {
+   "days": 7,
+   "from": "2026-12-22T23:50:00Z",
+   "to": "2026-12-28T10:10:00Z"
+  },
+  "reason": null,
+  "sample": {
+   "rows": 21075,
+   "rows_not_informative": 768,
+   "rows_not_verifiable": 93,
+   "rows_verified_primary_variant": 9723,
+   "slots": 1181
+  },
+  "source": "data/radar/nowcast_verification.json (schema 2, series.rows; retention 7 giorni)",
+  "status": "CALCOLATO",
+  "variant": "no_orog"
+ },
+ "reproduction": {
+  "commands": [
+   "python -m scripts.quality.nowcast_performance --ledger-dir <snapshot>/nowcast_ledger --ledger-commit <sha> --verification data/radar/nowcast_verification.json --live data/radar/nowcast_reliability_live.json --backtest data/radar/nowcast_reliability.json --out docs/NOWCAST_PERFORMANCE.json",
+   "python -m pytest scripts/tests/test_nowcast_performance.py scripts/tests/radar_engine/test_nowcast_archive_verify.py scripts/tests/radar_engine/test_nowcast_ledger.py -q"
+  ],
+  "ledger_branch": "nowcast-ledger (ORPHAN, un file per giorno UTC)",
+  "ledger_snapshot": "git archive --remote non supportato da GitHub: usare l'API tarball del commit del branch nowcast-ledger e leggere nowcast_ledger/YYYY/MM/DD.bin.zst",
+  "script": "scripts/quality/nowcast_performance.py"
+ },
+ "schema": "meteorisk.nowcast_performance/1",
+ "sources": {
+  "ledger": {
+   "branch": "nowcast-ledger",
+   "commit": "b54fda835316da8f1a2af503a9117260b76a0c0d",
+   "compressed_bytes": 2471935,
+   "files": 37,
+   "schema": "meteorisk.nowcast_ledger/1",
+   "status": "CALCOLATO"
+  },
+  "reliability_backtest": {
+   "bytes": 3641,
+   "sha256": "9d845d563820e7ad3fb12c649d47d9e65733fc3bc1f627cfc050a788ac0bacfe"
+  },
+  "reliability_live": {
+   "bytes": 7305,
+   "sha256": "058f384846e8a121317cdf90d4bc323dd5e042e5e85bb29183bbed861ab71bbe"
+  },
+  "verification_series": {
+   "bytes": 17886216,
+   "sha256": "86df1305ad66d2e6263c6b3be4123fa1460ad62049dd4d1a2091d0975cc96428"
+  }
+ },
+ "threshold_sweep": {
+  "leads": {
+   "15": {
+    "0.1": {
+     "bias": 1.0472,
+     "cases": 4724,
+     "csi": 0.6824,
+     "exact": true,
+     "far": 0.2071,
+     "pod": 0.8304
+    },
+    "0.5": {
+     "bias": 0.9851,
+     "cases": 4724,
+     "csi": 0.6536,
+     "exact": true,
+     "far": 0.2035,
+     "pod": 0.7847
+    },
+    "1.0": {
+     "bias": 0.9801,
+     "cases": 4724,
+     "csi": 0.6121,
+     "exact": true,
+     "far": 0.2329,
+     "pod": 0.7518
+    },
+    "10.0": {
+     "bias": 1.0397,
+     "cases": 4724,
+     "csi": 0.2922,
+     "exact": true,
+     "far": 0.5564,
+     "pod": 0.4612
+    },
+    "2.0": {
+     "bias": 1.0013,
+     "cases": 4724,
+     "csi": 0.5433,
+     "exact": true,
+     "far": 0.2964,
+     "pod": 0.7045
+    },
+    "20.0": {
+     "bias": 1.0311,
+     "cases": 4724,
+     "csi": 0.1876,
+     "exact": true,
+     "far": 0.6888,
+     "pod": 0.3209
+    },
+    "5.0": {
+     "bias": 1.0069,
+     "cases": 4724,
+     "csi": 0.4109,
+     "exact": true,
+     "far": 0.4195,
+     "pod": 0.5845
+    }
+   },
+   "30": {
+    "0.1": {
+     "bias": 1.0341,
+     "cases": 4690,
+     "csi": 0.5628,
+     "exact": true,
+     "far": 0.2917,
+     "pod": 0.7325
+    },
+    "0.5": {
+     "bias": 0.9716,
+     "cases": 4690,
+     "csi": 0.525,
+     "exact": true,
+     "far": 0.3014,
+     "pod": 0.6788
+    },
+    "1.0": {
+     "bias": 0.9672,
+     "cases": 4690,
+     "csi": 0.4783,
+     "exact": true,
+     "far": 0.3419,
+     "pod": 0.6365
+    },
+    "10.0": {
+     "bias": 1.0417,
+     "cases": 4690,
+     "csi": 0.1632,
+     "exact": true,
+     "far": 0.7251,
+     "pod": 0.2864
+    },
+    "2.0": {
+     "bias": 0.9897,
+     "cases": 4690,
+     "csi": 0.4034,
+     "exact": true,
+     "far": 0.4221,
+     "pod": 0.5719
+    },
+    "20.0": {
+     "bias": 1.0369,
+     "cases": 4690,
+     "csi": 0.0819,
+     "exact": true,
+     "far": 0.8513,
+     "pod": 0.1542
+    },
+    "5.0": {
+     "bias": 1.0014,
+     "cases": 4690,
+     "csi": 0.2691,
+     "exact": true,
+     "far": 0.5762,
+     "pod": 0.4244
+    }
+   },
+   "60": {
+    "0.1": {
+     "bias": 1.0048,
+     "cases": 4693,
+     "csi": 0.4283,
+     "exact": true,
+     "far": 0.4018,
+     "pod": 0.6011
+    },
+    "0.5": {
+     "bias": 0.9431,
+     "cases": 4693,
+     "csi": 0.3853,
+     "exact": true,
+     "far": 0.4269,
+     "pod": 0.5405
+    },
+    "1.0": {
+     "bias": 0.9409,
+     "cases": 4693,
+     "csi": 0.3377,
+     "exact": true,
+     "far": 0.4792,
+     "pod": 0.49
+    },
+    "10.0": {
+     "bias": 1.0352,
+     "cases": 4693,
+     "csi": 0.0717,
+     "exact": true,
+     "far": 0.8685,
+     "pod": 0.1361
+    },
+    "2.0": {
+     "bias": 0.9672,
+     "cases": 4693,
+     "csi": 0.2639,
+     "exact": true,
+     "far": 0.5753,
+     "pod": 0.4108
+    },
+    "20.0": {
+     "bias": 1.0401,
+     "cases": 4693,
+     "csi": 0.0266,
+     "exact": true,
+     "far": 0.9492,
+     "pod": 0.0528
+    },
+    "5.0": {
+     "bias": 0.9701,
+     "cases": 4693,
+     "csi": 0.1459,
+     "exact": true,
+     "far": 0.7414,
+     "pod": 0.2509
+    }
+   }
+  },
+  "source": "istogramma congiunto 8x8 del ledger: soglie sui bordi esatte; soglie interne a un bin danno solo intervalli (vedi test)",
+  "thresholds_mmh": [
+   0.1,
+   0.5,
+   1.0,
+   2.0,
+   5.0,
+   10.0,
+   20.0
+  ]
+ },
+ "thresholds_requested_mmh": [
+  0.5,
+  2.0,
+  5.0
+ ],
+ "title": "Verifica storica del nowcasting: metriche calcolate sui dati disponibili (sezione 2 del disciplinare)",
+ "tool_version": "1.0.0",
+ "validation_summary": {
+  "computed_from_ledger": "POD, FAR, CSI, bias per lead 15/30/60 x soglie 0.5/2.0/5.0; FSS multi-scala 9/25/49 km; sweep soglie su bordi dell'istogramma",
+  "computed_from_series_7d": "stesse metriche + persistenza + controllo di coerenza con nowcast_reliability_live.json",
+  "independent_validation": "NON ESEGUITA: i dati sono la verifica operativa del nowcast contro l'osservato DPC SRI; nessun holdout temporale ne' secondo dataset radar indipendente; il backtest 2026-11-25 e' anch'esso sullo stesso prodotto",
+  "unavailable": [
+   "lead 45 (nessuna serie verificata archiviata)",
+   "lead 90 serie operativa (solo backtest statico 24 casi)",
+   "MAE/RMSE storici (non archiviati)",
+   "ripartizione geografica per area",
+   "persistenza sul ledger lungo (non archiviata)"
+  ]
+ }
+}

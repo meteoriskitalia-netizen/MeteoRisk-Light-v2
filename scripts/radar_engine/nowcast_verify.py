@@ -43,6 +43,15 @@ contingenza e FSS. Usa gli array `pred/obs/dom` GIA' in memoria (zero rete
 aggiuntiva). Il ledger e' l'archivio lungo (nessuna potatura), il file
 `nowcast_verification.json` resta la serie operativa a 7 giorni.
 
+MAE/RMSE (intervento 4, sezione 2 del disciplinare)
+---------------------------------------------------
+Le righe `verified` portano anche `mae_mmh` e `rmse_mmh`: errore assoluto
+medio e radice dell'errore quadratico medio in mm/h sui pixel del dominio
+valutato (`ok` = dominio & osservato valido & persistenza valida), esatti e
+indipendenti dalla soglia (stesso valore sulle 3 righe di soglia del lead).
+Campi additivi: le righe vecchie senza i campi restano valide; `null` sulle
+righe `not_informative` e `not_verifiable`.
+
 Semantica degli stati (nessun valore inventato)
 -----------------------------------------------
 - `verified`: osservato presente, punteggi calcolati (possono essere `null`
@@ -431,6 +440,7 @@ def scores_row(source_slot, lead, valid_iso, threshold, pred, pers, obs,
             "false_alarms_persistenza": None,
             "correct_negatives_persistenza": None,
             "beats_persistence": None,
+            "mae_mmh": None, "rmse_mmh": None,
             "peak_observed": peak,
             "error_location": None,
         })
@@ -444,6 +454,12 @@ def scores_row(source_slot, lead, valid_iso, threshold, pred, pers, obs,
     beats = None
     if sn["csi"] is not None and sp["csi"] is not None:
         beats = bool(sn["csi"] > sp["csi"])
+    # MAE/RMSE esatti sul dominio valutato (mm/h), indipendenti dalla soglia:
+    # additivi per la serie (stessa definizione per ogni riga di soglia).
+    diff = (np.asarray(pred)[ok].astype(np.float64)
+            - np.asarray(obs)[ok].astype(np.float64))
+    mae = round(float(np.mean(np.abs(diff))), 4)
+    rmse = round(float(np.sqrt(np.mean(diff * diff))), 4)
     base.update({
         "status": "verified",
         "null_reason": None,
@@ -457,6 +473,7 @@ def scores_row(source_slot, lead, valid_iso, threshold, pred, pers, obs,
         "false_alarms_persistenza": sp["false_alarms"],
         "correct_negatives_persistenza": sp["correct_negatives"],
         "beats_persistence": beats,
+        "mae_mmh": mae, "rmse_mmh": rmse,
         "peak_observed": peak,
         "error_location": {
             "false_alarm_centroid": _centroid(pm & (~om), rd),
@@ -492,6 +509,7 @@ def not_verifiable_rows(source_slot, lead, valid_iso, reason,
             "false_alarms_persistenza": None,
             "correct_negatives_persistenza": None,
             "beats_persistence": None,
+            "mae_mmh": None, "rmse_mmh": None,
             "peak_observed": None,
             "error_location": None,
         })
