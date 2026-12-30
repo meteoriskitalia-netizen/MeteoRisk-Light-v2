@@ -12,6 +12,7 @@ import json
 
 from radar_engine import models, output, tracking as trk
 from radar_engine import storm_tracking as st
+from radar_engine import tracking_quality
 from radar_engine.config import CONFIG
 from conftest import make_cell
 
@@ -119,8 +120,10 @@ def test_temporary_non_observation_from_coasted_point():
 
 
 def test_published_tracks_json_contains_block_without_touching_existing_fields():
-    # Confronto con il record pristino: le chiavi aggiunte sono `tracking_events`
-    # e (dalla 1.3.1.17) `system_type`; tutti gli altri valori restano identici.
+    # Confronto con il record pristino: le chiavi aggiunte sono `tracking_events`,
+    # `system_type` (dalla 1.3.1.17) e i campi G5 di tracking_quality
+    # (1.3.2.29: quality_class/quality_basis/quality_source_stale); tutti gli
+    # altri valori restano identici.
     b = models.EngineBundle("ok", RADAR_TS, output.SOURCE_LABEL)
     b.radar_timestamp_iso = RADAR_TS
     b.radar_timestamp_ms = T0
@@ -136,7 +139,20 @@ def test_published_tracks_json_contains_block_without_touching_existing_fields()
     for key, value in pristine.items():
         assert rec[key] == value, key
     assert set(rec.keys()) - set(pristine.keys()) == {"tracking_events",
-                                                      "system_type"}
+                                                      "system_type",
+                                                      "quality_class",
+                                                      "quality_basis",
+                                                      "quality_source_stale"}
+    # G5 (1.3.2.29): campi tipizzati e coerenti con classify_quality
+    assert rec["quality_class"] in tracking_quality.QUALITY_CLASSES
+    assert isinstance(rec["quality_basis"], list) and rec["quality_basis"]
+    assert all(isinstance(x, str) and x for x in rec["quality_basis"])
+    assert rec["quality_source_stale"] is False
+    exp_q = tracking_quality.classify_quality(pristine, kind="cell",
+                                              source_stale=False)
+    assert rec["quality_class"] == exp_q["quality_class"]
+    assert rec["quality_basis"] == exp_q["quality_basis"]
+    assert rec["quality_source_stale"] == exp_q["source_stale"]
 
 
 def test_published_storm_tracks_json_contains_block():

@@ -679,6 +679,16 @@ def _fan_prob(h=160, w=160, members=20, step_px=1.2):
     return (p / float(members)).astype(np.float32)
 
 
+def _fan_prob_continuous(h=160, w=160, members=20, step_px=1.2):
+    """Stesso ventaglio senza la soglia dei membri: campo liscio di riferimento."""
+    yy, xx = np.mgrid[0:h, 0:w]
+    p = np.zeros((h, w), np.float32)
+    for k in range(members):
+        p += np.exp(-(((yy - 80) ** 2 + (xx - 50 + step_px * k) ** 2)
+                      / (2 * 6.0 ** 2)))
+    return (p / float(members)).astype(np.float32)
+
+
 def _hf_fraction_lum(prob, tile=64):
     """Frazione di energia ad alta frequenza della LUMINANZA disegnata."""
     from scipy import ndimage as ndi
@@ -711,10 +721,16 @@ def test_prob_image_smoothing_kills_the_comb_and_keeps_the_data(tmp_path):
     hf_raw = _hf_fraction_lum(p)
     sm = ndi.gaussian_filter(p, ne.PROB_IMAGE_SMOOTH_PX, mode="nearest")
     hf_sm = _hf_fraction_lum(sm)
+    hf_ref = _hf_fraction_lum(_fan_prob_continuous())
     assert ne.PROB_IMAGE_SMOOTH_PX > 0.0
     assert len(np.unique(p)) > 8            # livelli 1/20, non un campo liscio
     # ------- il pettine (gradini di 0,05 resi a colori) crolla
-    assert hf_raw > 0.08, hf_raw
+    # Riferimento palette-indipendente: il campo continuo con la stessa
+    # geometria e la stessa palette ha HF 0,0008; il campo quantizzato ne
+    # ha 0,034 con la palette G7 desaturata 1.3.2.29 (5 nodi, prima 0,115
+    # con 7 nodi): rapporto 42,9x. La soglia e' il RAPPORTO (10x), non un
+    # valore assoluto tarato sul contrasto di luminanza della palette.
+    assert hf_raw > 10.0 * hf_ref, (hf_raw, hf_ref)
     assert hf_sm < 0.5 * hf_raw, (hf_raw, hf_sm)
     # ------- il DATO non viene filtrato: write_prob_webp non modifica p
     path = tmp_path / "p.webp"
