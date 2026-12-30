@@ -310,6 +310,7 @@ jobs:
             --limit-frames 0 \
             --method 4 \
             --north-projection disc \
+            --defer-regions north \
             --publish-every 30 \
             --publish-first 10 \
             --publish-command "python scripts/forecast_v2/publish_fm2_render_block.py --repo . --in data/fm2 --out data/fm2-rendered --domains ${{ matrix.domain }} --regions italia,europa,north,domain" \
@@ -534,6 +535,7 @@ jobs:
                 --limit-frames 0 \
                 --method 4 \
                 --north-projection disc \
+                --defer-regions north \
                 --north-disc-size 1000
               HEAL_RENDER_STATUS=$?
               if [ "$HEAL_RENDER_STATUS" -ne 0 ]; then

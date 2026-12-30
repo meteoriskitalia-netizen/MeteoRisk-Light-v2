@@ -449,3 +449,61 @@ fast-path WebP del client non si attivava mai. Il workflow ora esegue:
   formato `.om`; non è venduto né incluso nel repository (dipendenza pip in
   `requirements.txt`: `omfiles>=1.0`, `numpy`, `Pillow>=10.0,<12`). Nessun segreto: l'accesso a S3 è
   anonimo.
+
+
+## Note operative (30/12/2026): north, D2 nativo, run parziali
+
+### Ordine di render: `--defer-regions` (es. `north`)
+
+`north` (disco polare 1000 px) e' ~61% dei byte WebP di una run globale
+(misura 17/12: 729,9 MB su 1.198,7 MB), ma il client apre i modelli globali su
+`europa` (i regionali su `italia`). `--defer-regions north` (lo passano i 5
+workflow `forecast-maps-*.yml`, sia il render streaming sia l'HEAL) renderizza
+prima tutte le altre regioni e solo dopo `north`, con gli stessi due passaggi
+(prioritarie, poi resto) e gli stessi blocchi di pubblicazione: i blocchi
+pubblicati durante il render contengono solo italia/europa, poi parte la fase
+`[defer] north`. Il default e' `""` (ordine storico, nessun rinvio) e l'output
+e' byte-identico con e senza il flag (test
+`scripts/tests/test_render_fm_webp_defer_regions.py`, e misura su frame reale
+ECMWF: 87/87 WebP con sha256 identici e manifest identici a meno di
+`generated_at`). In incrementale, con le regioni attive gia' pubblicate, si
+rendono solo le celle di `north`. Il preload lato client resta quello di
+1.3.1.20 (HTML non toccato in questa modifica).
+
+### DWD ICON-D2 nativo: il 17,38% di NaN e' il bordo della mesh, non un difetto
+
+La griglia di output di `dwd_icon_d2` resta 1215x746 (0,02 gradi, bbox
+43,18..58,08N / -3,94..20,34E) come il vecchio prodotto regolare DWD. Il mesh
+nativo ICON-D2 copre solo Germania/Austria/Svizzera+Alpi: fuori dalla mesh i
+punti nativi sono NaN e il regridding nearest-neighbor li propaga alla griglia
+di output. Misurato sul frame `dwd_icon_d2 2026-12-31T1200.om`:
+**157.514 celle NaN su 906.390 = 17,38%** (identico per tutti i campi; solo
+`snow_fraction`/`snow_fraction_6h` hanno piu' NaN perche' sono NaN anche dove
+P=0: 71,37% / 45,07%). La bitmap in repo `native_icon_d2_mask.bin.gz.b64`
+marca 135.877 celle (14,99%) ed e' un sottoinsieme esatto dei NaN reali
+(0 celle marcate non-NaN); le altre 21.637 celle sono i punti nativi NaN
+mappati (16.968 punti sorgente NaN). Rispetto al vecchio prodotto regolare
+DWD (16,72% NaN) restano NaN tutte le vecchie celle NaN e 5.986 celle di
+bordo (0,66% della griglia) prima valide ora sono NaN. Dentro il crop
+`italia` (202x606) i NaN sono 19.072 = 15,58%: il resto del crop e' coperto.
+Nessun riempimento fittizio e nessun crop: le celle NaN sono trasparenti nel
+WebP (come per ogni dominio) e il bordo e' quello reale del modello.
+
+### Run parziali (`--allow-partial-run`, default ON nei 5 workflow)
+
+Il manifest del dominio dichiara lo stato del run: `complete`,
+`expected_frames`, `frames_published` (via `state.json`), `n_partial`,
+`partial: {enabled, n_expected, n_published, missing, min_frames, completed}`
+e `run_source: {name, url, reference_time, completed, partial, completion}`.
+`index.json` e `timeline.json` dichiarano per run `expected_frames`,
+`frames_available`, `completion_pct`, `complete`.
+Misurato il 30/12 su `dwd_icon_d2`: la sorgente nativa (`in-progress.json`)
+pubblica i run in modo progressivo (21Z: 13 valid_times alle 22:06:55Z,
+`completed: false`; il run 18Z precedente chiuso a 49/49, `completed: true`).
+Il nostro manifest 21Z alle 22:04:21Z aveva 10 frame con
+`partial.missing: []`: l'adattatore non scarta nulla, pubblica il prefisso
+disponibile e lo completa quando la sorgente chiude il run. Dopo il merge del
+publisher l'indice locale (una sola run) viene fuso col base conservando le
+run precedenti (`merge_index_on_disk`), cosi' durante un run parziale l'indice
+elenca la run corrente parziale + le run complete gia' pubblicate (prima
+sparivano fino al giro dell'index-builder).

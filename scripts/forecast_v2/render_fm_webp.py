@@ -5961,6 +5961,23 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
     if not crops:
         return 0, 0, "no region intersection", {}, 0, 0
 
+    # --defer-regions (es. north): le regioni indicate si rendono DOPO tutte
+    # le altre, cosi' i blocchi pubblicati durante il render contengono solo
+    # la vista iniziale (europa/italia: ~39% dei byte) e il disco polare
+    # (~61% dei byte del run) non la ritarda. Stessi file, stessi pixel:
+    # cambia solo l'ordine di scrittura (verificato byte-identico nei test).
+    _defer_names = [r for r in (_split_csv(getattr(args, "defer_regions", "")) or [])
+                    if r in crops]
+    deferred = []
+    if _defer_names and len(_defer_names) < len(crops):
+        _defer_set = set(_defer_names)
+        deferred = [r for r in crops if r in _defer_set]
+        active = [r for r in crops if r not in _defer_set]
+        print("  [defer] regioni dopo le altre: %s (prima: %s)"
+              % (",".join(deferred), ",".join(active)))
+    else:
+        active = list(crops)
+
     def _crop_label(name):
         crop = crops[name]
         if crop.get("kind") == "polar":
@@ -6706,6 +6723,7 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
         return True
 
     seen_frames = set()
+    all_prepared = []          # tutti i frame visti (per la fase --defer-regions)
     watch_complete = not bool(args.watch_manifest)
     priority_set = set()
     if not getattr(args, "no_priority_first", False):
@@ -6829,15 +6847,19 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                 "base_name": valid_time_to_filename(valid_time),
                 "names": names,
             })
+        if deferred:
+            all_prepared.extend(prepared)
 
-        def _render_frame_vars(item, keep, mark_key=None):
+        def _render_frame_vars(item, keep, mark_key=None, region_filter=None):
             """Render one frame's variables selected by ``keep`` (None = all).
 
             Returns ``(webp_written, had_todo)``. The counters and the
             ``executor`` are shared with the historical one-pass loop.
             ``mark_key`` records the variables handled without error, so the
             second phase retries a priority variable that FAILED in the first
-            one instead of dropping it.
+            one instead of dropping it. ``region_filter`` (set of region names)
+            restricts this call to a subset of the frame's regions: it is the
+            only difference between the active pass and the deferred pass.
             """
             nonlocal rendered, already, var_tasks, cell_total, cell_done
             nonlocal bytes_written, executor
@@ -6846,6 +6868,7 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                 names = [v for v in names if keep(v)]
             if not names:
                 return 0, False
+            _fset = set(region_filter) if region_filter is not None else None
             todo = names
             todo_regions = None
             if incremental:
@@ -6859,9 +6882,13 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                     if not _has_scale(_v):
                         continue          # nessuna scala: non produce file
                     _regions_v = _allowed_regions(_v)
+                    if _fset is not None:
+                        _regions_v = [r for r in _regions_v if r in _fset]
                     if not _regions_v:
                         continue          # qui la variabile non si produce
                     _done = _published_regions(_v, item["base_name"])
+                    if _fset is not None:
+                        _done = [r for r in _done if r in _fset]
                     cell_total += len(_regions_v)
                     cell_done += len(_done)
                     if len(_done) < len(_regions_v):
@@ -6876,15 +6903,21 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
             for var in todo:
                 if todo_regions is not None:
                     var_regions = todo_regions[var]
-                elif var in ANOMALY_VARS:
+                else:
                     # Anche a render completo l'anomalia esiste solo qui: passare
                     # None ("tutte le regioni") la farebbe scrivere su italia e
                     # domain, che e' esattamente cio' che la decisione vieta.
                     var_regions = _allowed_regions(var)
-                else:
-                    var_regions = None
+                if _fset is not None:
+                    var_regions = [r for r in var_regions if r in _fset]
+                if not var_regions:
+                    continue
                 payloads.append((item["frame_path"], var, item["valid_time"],
                                  item["base_name"], var_regions))
+            if not payloads:
+                if mark_key:
+                    item.setdefault(mark_key, set()).update(names)
+                return 0, False
             # One frame at a time (arrival order preserved in --watch-manifest
             # mode); the variables of THAT frame are rendered in parallel.
             results, executor = _run_var_tasks(executor, payloads)
@@ -6952,7 +6985,8 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
             for item in prepared:
                 wrote, _had = _render_frame_vars(
                     item, lambda v: v in priority_set,
-                    mark_key="priority_ok")
+                    mark_key="priority_ok",
+                    region_filter=(active if deferred else None))
                 if wrote:
                     item["priority_wrote"] = True
                 priority_frames_done += 1
@@ -6973,12 +7007,17 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
                          or v not in _ok)
             else:
                 _keep = None
-            wrote, had_todo = _render_frame_vars(item, _keep)
+            wrote, had_todo = _render_frame_vars(
+                item, _keep, region_filter=(active if deferred else None))
             if (incremental and not had_todo and not item.get("priority_wrote")
-                    and item["names"]):
+                    and item["names"] and not deferred):
                 # Frame interamente gia' pubblicato: come il `continue`
                 # storico, NON conta come frame reso.
                 already += 1
+                continue
+            if deferred and not had_todo:
+                # Con regioni rinviate il frame puo' non avere lavoro attivo
+                # (solo north mancante): lo gestira' la fase rinviata.
                 continue
             frames_done += 1
             # BLOCCO: ogni N frame si riscrivono i manifest del prefisso e si
@@ -6994,6 +7033,57 @@ def render_domain(domain_dir: str, out_root: str, scales: dict, args, regions: d
         if watch_complete:
             break
         time.sleep(0.25)
+
+      # ------------------------------------------------------------------
+      # FASE RINVIATA (--defer-regions, es. north): DOPO tutte le altre regioni
+      # (e dopo che il motore ha finito di pubblicare i frame) si rendono le
+      # regioni indicate, con gli stessi due passaggi (prioritarie, poi resto)
+      # e gli stessi blocchi di pubblicazione. I file sono gli stessi: cambia
+      # solo QUANDO vengono scritti/pubblicati (prima la vista iniziale).
+      # ------------------------------------------------------------------
+      if deferred and all_prepared:
+          d_next = (publish_first if (publish_every and publish_first)
+                    else publish_every)
+          d_priority = bool(priority_set)
+          if d_priority and requested:
+              d_priority = bool(set(requested) - priority_set)
+          if d_priority:
+              for item in all_prepared:
+                  wrote, _had = _render_frame_vars(
+                      item, lambda v: v in priority_set,
+                      mark_key="deferred_priority_ok",
+                      region_filter=deferred)
+                  if wrote:
+                      item["deferred_priority_wrote"] = True
+              if (publish_command and priority_publish_seconds > 0
+                      and block_files
+                      and time.monotonic() - last_publish_at
+                      >= priority_publish_seconds):
+                  emit_manifests(is_final=False)
+                  publish_render_block(is_final=False,
+                                       frames_value=frames_done)
+          d_frames_done = 0
+          for item in all_prepared:
+              if d_priority:
+                  _ok = item.get("deferred_priority_ok") or ()
+                  _keep = (lambda v, _ok=_ok: v not in priority_set
+                           or v not in _ok)
+              else:
+                  _keep = None
+              wrote, had_todo = _render_frame_vars(
+                  item, _keep, region_filter=deferred)
+              if not had_todo:
+                  continue
+              d_frames_done += 1
+              if (publish_every and publish_command
+                      and d_frames_done >= d_next):
+                  emit_manifests(is_final=False)
+                  publish_render_block(is_final=False,
+                                       frames_value=frames_done)
+                  while d_next <= d_frames_done:
+                      d_next += publish_every
+          print("  [defer] %s: %d frame" % (",".join(deferred), d_frames_done))
+
     finally:
         if executor is not None:
             executor.shutdown(wait=True, cancel_futures=True)
@@ -7631,6 +7721,13 @@ def parse_args(argv=None):
                          "auto: the north strip is enlarged so the digits stay >= "
                          "%.0f px in the client pane; 12 = historical bytes)"
                          % MIN_SCREEN_DIGIT_PX)
+    ap.add_argument("--defer-regions", default="",
+                    help="comma-separated regions rendered AFTER all the other "
+                         "regions (e.g. north: it is ~61%% of the WebP bytes of "
+                         "a global run while the client opens on europa/italia; "
+                         "the default views are published first and north "
+                         "follows, byte-identical output). '' = historical "
+                         "order, no deferral")
     ap.add_argument("--north-projection", choices=("strip", "disc"), default="strip",
                     help="projection of the 'north' region: 'strip' = historical Web "
                          "Mercator strip (default, byte-identical to the pre-1.2.4.26 "

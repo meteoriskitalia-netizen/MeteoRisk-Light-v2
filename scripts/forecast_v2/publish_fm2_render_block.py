@@ -178,7 +178,48 @@ def merge_index_on_disk(out_dir, region, base_doc, local_doc, domain, themes):
     own = (local_doc or {}).get("domains") or {}
     if domain not in own:
         return False
-    domains[domain] = own[domain]
+    entry = dict(own[domain])
+    # CONSERVA LE RUN PRECEDENTI: il documento locale viene dallo shard di
+    # QUESTA run (una sola run), il base ha le altre run ancora sul branch.
+    # Sostituire in blocco la voce del dominio faceva sparire le run
+    # precedenti da index.json finche' l'index-builder non riscriveva l'indice
+    # (misurato il 2026-12-30: per dwd_icon_d2 la run 21Z parziale 10/49 e le
+    # run complete 18Z/15Z sono state per ~5 minuti le UNICHE assenti
+    # dall'indice, cioe' il client vedeva solo il parziale). Si uniscono per
+    # id (la voce locale, appena resa, vince su quella del base) e si tengono
+    # le 3 piu' recenti per reference_time, come fa rebuild_index.
+    base_entry = domains.get(domain) or {}
+    by_id = {}
+    for rec in base_entry.get("runs") or []:
+        if isinstance(rec, dict) and rec.get("id"):
+            by_id[rec["id"]] = rec
+    for rec in entry.get("runs") or []:
+        if isinstance(rec, dict) and rec.get("id"):
+            by_id[rec["id"]] = rec
+    runs = sorted(by_id.values(),
+                  key=lambda r: str(r.get("reference_time") or r.get("id") or ""),
+                  reverse=True)[:3]
+    if runs:
+        entry["runs"] = runs
+        if runs[0].get("id") != entry.get("current_run"):
+            # Una run piu' recente era gia' sul base: la sua voce e' quella
+            # corrente, la run locale appena resa resta in runs[].
+            newer = runs[0]
+            entry["current_run"] = newer.get("id")
+            for key in ("variables", "bbox", "bounds", "grid",
+                        "reference_time"):
+                if key in newer:
+                    entry[key] = newer[key]
+        dom_proj, dom_proj_meta = R.consensus_projection(runs)
+        if dom_proj:
+            entry["projection"] = dom_proj
+        else:
+            entry.pop("projection", None)
+        if dom_proj_meta:
+            entry["projection_meta"] = dom_proj_meta
+        else:
+            entry.pop("projection_meta", None)
+    domains[domain] = entry
     projection, projection_meta = _region_projection(domains)
     # NO-OP di CONTENUTO: se il documento (a meno di generated_at) e' identico
     # al base, non si riscrive e il commit resta invariato. Senza questo ogni
