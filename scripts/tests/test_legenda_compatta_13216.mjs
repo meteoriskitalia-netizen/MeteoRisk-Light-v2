@@ -72,7 +72,7 @@ function extractVar(s, name) {
 // A. STATICO: versione, CSS, wiring
 // ===========================================================================
 console.log('A. STATICO');
-ok('A1: versione 1.3.2.28 (BUILD 291)', APP_VER === '1.3.2.28' && src.includes("const APP_VERSION = '1.3.2.28';"), APP_VER);
+ok('A1: versione 1.3.2.29 (BUILD 292)', APP_VER === '1.3.2.29' && src.includes("const APP_VERSION = '1.3.2.29';"), APP_VER);
 const style = src.slice(src.indexOf('<style'), src.indexOf('</style>'));
 ok('A2: CSS legenda compatta: blocco dedicato, chip inline-flex nowrap, summary ? in alto a destra, body con overflow-wrap:anywhere',
   /\.legend\.legend-compact-mode\s*\{[^}]*display:\s*block/.test(style) &&
@@ -188,7 +188,7 @@ for (const [metric, label, reDetails] of [
   const r = render(metric, false);
   ok(`B5 ${metric}: pericolo selezionato -> 5 chip con L1 Attenzione (coerente col badge) e nessun L5; details con ${label} e soglie`,
     JSON.stringify(r.chips) === JSON.stringify(['Nessuno', 'L1 Attenzione', 'L2 Moderato', 'L3 Forte', 'L4 Estremo']) &&
-    r.attrs['aria-label'] === 'Legenda: Rischio ' + label.toLowerCase() && r.attrs.role === 'region' &&
+    r.attrs['aria-label'] === 'Legenda: Pericolo ' + label.toLowerCase() && r.attrs.role === 'region' &&
     new RegExp('Mappa del pericolo selezionato: ' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(r.detailsText) && reDetails.test(r.detailsText) &&
     !/Mesociclone|L5|In Sviluppo/.test(r.html) && r.outsideDetails === 'Nessuno L1 Attenzione L2 Moderato L3 Forte L4 Estremo',
     r.detailsText);

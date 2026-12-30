@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TEST 1.3.2.28 (BUILD 291) - C5 AUDIT CLIENT.
+// TEST 1.3.2.29 (BUILD 292) - C5 AUDIT CLIENT.
 // A) Finding 20 - fallback nowcast client:
 //    - soglie dichiarate (min 4/6 frame, max 1 frame saltato, max 2 tile
 //      mancanti nei frame precedenti, ultimo slot presente, zero tile
@@ -15,7 +15,7 @@
 //    release) con criterio dichiarato; CACHE_NAME = mri-<APP_VER>.
 // D) Fronte D F9 (extra): nuvole IR, lead non mappato sul payload server ->
 //    layer opacity 0 + nota che dichiara il motivo; ripristino al lead mappato.
-// E) Release attiva 1.3.2.28 BUILD 291.
+// E) Release attiva 1.3.2.29 BUILD 292.
 'use strict';
 
 import fs from 'fs';
@@ -371,24 +371,24 @@ ok('D2: nowcastCloudsSetLead non fa piu\' return silenzioso: nasconde (opacity 0
 }
 
 // ===========================================================================
-// E. RELEASE ATTIVA 1.3.2.28 BUILD 291
+// E. RELEASE ATTIVA 1.3.2.29 BUILD 292
 // ===========================================================================
-console.log('\nE. RELEASE ATTIVA 1.3.2.28 (BUILD 291)');
-ok('E1: versione attiva 1.3.2.28 BUILD 291 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog)',
-  APP_VER === '1.3.2.28' && appHtmlName() === 'mri-light-1.3.2.28.html' &&
-  src.includes("const APP_VERSION = '1.3.2.28';") &&
+console.log('\nE. RELEASE ATTIVA 1.3.2.29 (BUILD 292)');
+ok('E1: versione attiva 1.3.2.29 BUILD 292 (APP_VERSION, APP_FILE, VERSION head, NOTE, changelog)',
+  APP_VER === '1.3.2.29' && appHtmlName() === 'mri-light-1.3.2.29.html' &&
+  src.includes("const APP_VERSION = '1.3.2.29';") &&
   src.includes("const APP_RELEASE_DATE = '2026-12-30';") &&
-  /^VERSION=1\.3\.2\.28\nBUILD=291\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.28\.html\n/.test(versionTxt) &&
-  /VERSION=1\.3\.2\.28\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=291\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.28 BUILD=291/.test(versionTxt) &&
-  /\{ version: '1\.3\.2\.28', date: '2026-12-30', changes: \[/.test(src) &&
-  /CLIENT \(1\.3\.2\.28, BUILD 291\): MOBILE P0\/P1/.test(src),
+  /^VERSION=1\.3\.2\.29\nBUILD=292\nDATE=2026-12-30\nAPP_FILE=mri-light-1\.3\.2\.29\.html\n/.test(versionTxt) &&
+  /VERSION=1\.3\.2\.29\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=292\nRELEASE_TYPE=release\nDATE=2026-12-30\nNOTE=Release 1\.3\.2\.29 BUILD=292/.test(versionTxt) &&
+  /\{ version: '1\.3\.2\.29', date: '2026-12-30', changes: \[/.test(src) &&
+  /CLIENT \(1\.3\.2\.29, BUILD 292\): MOBILE P0\/P1/.test(src),
   APP_VER);
-ok('E2: sw.js CACHE_NAME = mri-1.3.2.28; 1.3.2.27 rimosso; 1.3.2.28 presente; storico 1.3.2.27 conservato',
-  swSrc.includes("var CACHE_NAME = 'mri-1.3.2.28';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.27';") &&
-  !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.27.html')) &&
-  fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.28.html')) &&
-  /VERSION=1\.3\.2\.27\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=290/.test(versionTxt) &&
-  /\{ version: '1\.3\.2\.27', date: '2026-12-29', changes: \[/.test(src));
+ok('E2: sw.js CACHE_NAME = mri-1.3.2.29; 1.3.2.28 rimosso; 1.3.2.29 presente; storico 1.3.2.28 conservato',
+  swSrc.includes("var CACHE_NAME = 'mri-1.3.2.29';") && !swSrc.includes("var CACHE_NAME = 'mri-1.3.2.28';") &&
+  !fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.28.html')) &&
+  fs.existsSync(path.join(REPO_ROOT, 'mri-light-1.3.2.29.html')) &&
+  /VERSION=1\.3\.2\.28\nMAJOR=1\nMINOR=3\nPATCH=2\nBUILD=291/.test(versionTxt) &&
+  /\{ version: '1\.3\.2\.28', date: '2026-12-30', changes: \[/.test(src));
 ok('E3: file HTML senza BOM e senza CR',
   !fs.readFileSync(HTML_PATH, 'utf8').startsWith('\uFEFF') &&
   !fs.readFileSync(HTML_PATH, 'utf8').includes('\r'));

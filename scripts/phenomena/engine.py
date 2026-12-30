@@ -462,6 +462,12 @@ def run(radar_dir=DEFAULT_RADAR_DIR, out_dir=DEFAULT_OUT_DIR,
             badges_path,
             ev_store.build_badges([], radar_ts, generated_at),
             ev_store.VOLATILE_BADGE_KEYS)
+        hb = ev_store.build_heartbeat(
+            generated_at, radar_timestamp=radar_ts, degraded=True,
+            events=len(merged["events"]), active=0, source=provider.name,
+            events_written=events_written, badges_written=badges_written)
+        ev_store.atomic_write_json(
+            os.path.join(out_dir, ev_store.HEARTBEAT_NAME), hb)
         print(f"{LOG} status={status or 'missing'} "
               f"radar_timestamp={radar_ts or 'none'} -> solo prune; "
               f"events={len(merged['events'])} active=0 "
@@ -543,6 +549,13 @@ def run(radar_dir=DEFAULT_RADAR_DIR, out_dir=DEFAULT_OUT_DIR,
           f"active={len(badges['badges'])} "
           f"(hail={n_hail} vortex={n_vortex}) source={provider.name} "
           f"events_written={events_written} badges_written={badges_written}")
+    hb = ev_store.build_heartbeat(
+        generated_at, radar_timestamp=radar_ts, degraded=False,
+        events=len(merged["events"]), active=len(badges["badges"]),
+        source=provider.name, events_written=events_written,
+        badges_written=badges_written)
+    ev_store.atomic_write_json(
+        os.path.join(out_dir, ev_store.HEARTBEAT_NAME), hb)
     return {"ok": True, "degraded": False, "events": len(merged["events"]),
             "active": len(badges["badges"]), "hail": n_hail,
             "vortex": n_vortex, "source": provider.name,

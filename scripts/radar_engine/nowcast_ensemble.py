@@ -144,14 +144,16 @@ COHERENCE_FULL = 0.5                # coherence >= 0.5 -> nessuna riduzione
 WEAK_MOTION_KMH = 5.0               # sotto: la direzione non e' affidabile
 RAIN_MIN_MMH = 0.05                 # = nowcast_field.RAIN_MIN_MMH (dichiarato)
 
+# 1.3.2.29 - G7/P2: PALETTE DEDICATA ALL'INCERTEZZA (non intensita', non rischio, mai verde).
+# Rampa sequenziale neutra desaturata bianco -> grigio-blu -> ardesia -> viola scuro.
+# Distanza RGB minima MISURATA: 70,43 dalla legenda intensita' SRI (nowcast.json legend)
+# e 85,0 da RISK_BAND_COLORS; il contratto e' verificato da test_13229_backend.py.
 PROB_PALETTE = (
-    (0.00, (235, 245, 255)),
-    (0.10, (150, 205, 255)),
-    (0.30, (55, 140, 250)),
-    (0.50, (55, 195, 95)),
-    (0.70, (245, 215, 45)),
-    (0.85, (245, 130, 35)),
-    (1.00, (190, 25, 60)),
+    (0.00, (248, 248, 252)),
+    (0.25, (225, 222, 238)),
+    (0.50, (188, 180, 214)),
+    (0.75, (140, 126, 178)),
+    (1.00, (82, 63, 120)),
 )
 PROB_ALPHA_MIN = 0.01               # sotto 1%: trasparente
 PROB_ALPHA_FULL = 0.60              # da 60% in su: alpha pieno

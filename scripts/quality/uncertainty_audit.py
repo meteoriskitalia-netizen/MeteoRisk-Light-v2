@@ -894,7 +894,7 @@ def audit_client(root: Path, html_path: Path | None = None) -> dict:
     stats_fn = ""
     for i in range(ens_start, end_idx):
         if "function ensStatsFrom(" in lines[i]:
-            stats_fn = "\n".join(lines[i:i + 30])
+            stats_fn = "\n".join(lines[i:i + 90])
             break
     stats_ret = re.search(r"return \{([^}]*)\}", stats_fn)
     stats_keys = []

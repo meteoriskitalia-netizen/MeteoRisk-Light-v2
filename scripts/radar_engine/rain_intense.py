@@ -51,6 +51,11 @@ if __package__ in (None, ""):  # eseguito come script
     from radar_engine import fetch, source_dpc
 else:
     from . import fetch, source_dpc
+try:
+    from quality import status_contract as _status_contract
+except Exception:  # pragma: no cover
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from quality import status_contract as _status_contract
 
 SCHEMA = "meteorisk.rain_intense/1"
 OUT_JSON = "rain_intense.json"
@@ -253,6 +258,19 @@ def build_payload(*, available, null_reason, generated_at, slot_ms, slot_iso,
         "events": evs,
         "coverage": cov,
         "fetch_source": fetch_source,
+    "fallback": _status_contract.build_fallback(
+        "fetch_frames_fallback" in str(fetch_source or ""),
+        ("fetch_frames_fallback" if "fetch_frames_fallback" in str(fetch_source or "") else None),
+        None),
+    "data_status": _status_contract.build_data_status(
+        "radar_derived_products",
+        source_status=("OK" if available else "UNAVAILABLE"),
+        evaluated_at=generated_at,
+        fallback_active="fetch_frames_fallback" in str(fetch_source or ""),
+        fallback_reason=("fetch_frames_fallback" if "fetch_frames_fallback" in str(fetch_source or "") else None),
+        source_slot=slot_iso,
+        reliability_doc=_status_contract.load_reliability(),
+    ),
     }
 
 

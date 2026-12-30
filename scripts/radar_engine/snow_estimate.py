@@ -74,6 +74,11 @@ if __package__ in (None, ""):  # eseguito come script
     from radar_engine import source_dpc, nowcast_field
 else:
     from . import source_dpc, nowcast_field
+try:
+    from quality import status_contract as _status_contract
+except Exception:  # pragma: no cover
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from quality import status_contract as _status_contract
 
 SCHEMA = "meteorisk.snow_estimate/1"
 OUT_JSON = "snow_est.json"
@@ -480,6 +485,15 @@ def build_payload(*, available, null_reason, generated_at,
         "snow_bbox_lonlat": snow_bbox,
         "mixed_bbox_lonlat": mixed_bbox,
         "limits": limits,
+        "fallback": _status_contract.build_fallback(False),
+        "data_status": _status_contract.build_data_status(
+            "radar_derived_products",
+            source_status=("OK" if available else "UNAVAILABLE"),
+            evaluated_at=generated_at,
+            fallback_active=False,
+            source_slot=radar_slot_iso,
+            reliability_doc=_status_contract.load_reliability(),
+        ),
     }
 
 

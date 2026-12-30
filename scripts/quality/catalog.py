@@ -1354,12 +1354,28 @@ def eval_phenomena(ctx: Context, spec: SourceSpec) -> dict:
     badges = _load(ctx, "data/phenomena/badges.json", ch)
     if events is None:
         return {"checks": ch}
-    ch.append(C.not_applicable(
-        "freshness.primary", "temporal",
-        "generated_at e' l'ultima modifica di contenuto (no-op guard): l'eta' del file NON misura la freschezza; il workflow gira ogni 20 min e non riscrive il file se eventi/badge non cambiano",
-        generated_at=events.get("generated_at"),
-        note="verificare l'esecuzione del workflow (Actions) per la freschezza operativa",
-    ))
+    # G6: heartbeat separato scritto a ogni run (anche no-op).
+    hb, _hb_err = ctx.load("data/phenomena/heartbeat.json")
+    hb_ok = isinstance(hb, dict) and parse_timestamp(hb.get("run_at")) is not None
+    if hb_ok:
+        ch.append(check_freshness("freshness.heartbeat", ctx.now, hb.get("run_at"),
+                                  60.0, "phenomena.heartbeat.run_at"))
+        ch.append(C.from_bool("coherence.heartbeat_schema", "coherence",
+                              hb.get("schema") == "meteorisk.phenomena_heartbeat/1",
+                              "heartbeat schema ok (run_at=%s)" % hb.get("run_at"),
+                              "heartbeat schema inatteso: %r" % hb.get("schema")))
+        ch.append(C.info("info.heartbeat_run", "temporal",
+                         "heartbeat run_at=%s radar_timestamp=%s degraded=%s events=%s active=%s"
+                         % (hb.get("run_at"), hb.get("radar_timestamp"), hb.get("degraded"),
+                            hb.get("events"), hb.get("active")),
+                         degraded=bool(hb.get("degraded")), events=hb.get("events"),
+                         active=hb.get("active")))
+    else:
+        ch.append(C.not_applicable(
+            "freshness.heartbeat", "temporal",
+            "heartbeat.json assente: freschezza operativa non misurabile (events/badges protetti dal no-op guard)",
+            generated_at=events.get("generated_at"),
+        ))
     ev = events.get("events") or []
     bd = (badges or {}).get("badges") or []
     ch.append(C.from_bool("coherence.events_list", "coherence", isinstance(ev, list),
@@ -1386,14 +1402,16 @@ def eval_phenomena(ctx: Context, spec: SourceSpec) -> dict:
                      "no-op guard: eventi=%d badge=%d; file conservato se il contenuto sostanziale non cambia" % (len(ev), len(bd)),
                      events=len(ev), badges=len(bd)))
     lim = [
-        "No-op guard del produttore: data/phenomena/events.json e badges.json NON vengono riscritti se il contenuto sostanziale non cambia; generated_at e radar_timestamp possono essere vecchi anche con workflow eseguito con successo. Il file non espone un heartbeat.",
-        "Il controllo di freschezza operativa richiede i log/Actions del workflow phenomena-verify; il motore locale non li interroga.",
+        "No-op guard del produttore: events.json e badges.json NON vengono riscritti se il contenuto sostanziale non cambia; la freschezza operativa e' misurata da heartbeat.json (run_at), scritto a ogni run.",
+        "Tier SUSPECT/CORROBORATED senza verifica esterna: tetto dichiarato del profilo; nessuna etichetta VERIFIED senza report esterni.",
     ]
-    return {"checks": ch, "last_data_utc": to_utc_iso(events.get("generated_at")),
-            "age_min": age_minutes(ctx.now, events.get("generated_at")),
+    last = to_utc_iso(hb.get("run_at")) if hb_ok else to_utc_iso(events.get("generated_at"))
+    return {"checks": ch, "last_data_utc": last,
+            "age_min": age_minutes(ctx.now, last),
             "fallback_markers": [], "limitations": lim,
             "extra": {"noop_guard": True, "events": len(ev), "badges": len(bd),
-                      "badges_radar_timestamp": (badges or {}).get("radar_timestamp")}}
+                      "badges_radar_timestamp": (badges or {}).get("radar_timestamp"),
+                      "heartbeat_run_at": hb.get("run_at") if hb_ok else None}}
 
 
 # ---------------------------------------------------------------------------
@@ -1816,15 +1834,15 @@ SOURCES: tuple[SourceSpec, ...] = (
         id="phenomena_events",
         name="Fenomeni (eventi HAIL/VORTEX e badge) - no-op guard",
         category="fenomeni",
-        producer_workflow="phenomena-verify.yml (dispatch ops_phenomena_verify ogni 20 min)",
-        cadence_min=20, max_age_min=None,
-        files=("data/phenomena/events.json", "data/phenomena/badges.json"),
-        time_kind="ultima modifica di contenuto (generated_at) - non heartbeat",
+        producer_workflow="phenomena-verify.yml (dispatch ops_phenomena_verify ogni 20 min; heartbeat.json)",
+        cadence_min=20, max_age_min=60.0,
+        files=("data/phenomena/events.json", "data/phenomena/badges.json", "data/phenomena/heartbeat.json"),
+        time_kind="heartbeat run_at (heartbeat.json) + ultima modifica di contenuto (generated_at)",
         realtime=True, evaluator=eval_phenomena,
-        fallback_policy="Radar degradato -> prune e badges vuoti (nessun badge su dati incompleti); no-op guard: file non riscritto se il contenuto sostanziale non cambia.",
-        fallback_marker="assente: il file non espone un heartbeat ne' un flag di fallback",
+        fallback_policy="Radar degradato -> prune e badges vuoti (nessun badge su dati incompleti); no-op guard: events/badges non riscritti se il contenuto sostanziale non cambia; heartbeat.json scritto a ogni run.",
+        fallback_marker="heartbeat.json (run_at, degraded) + no-op guard su events/badges",
         noop_guard=True, stale_is_last_known_good=False,
-        limitations=("L'eta' di generated_at/radar_timestamp non misura la freschezza operativa: serve il log delle run. Tier SUSPECT/CORROBORATED, mai VERIFIED senza report esterni.",),
+        limitations=("Tier SUSPECT/CORROBORATED senza verifica esterna (tetto dichiarato del profilo). La freschezza operativa e' misurata da heartbeat.json (run_at); events/badges restano protetti dal no-op guard.",),
     ),
     SourceSpec(
         id="synoptic_surface",

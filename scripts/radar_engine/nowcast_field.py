@@ -102,6 +102,13 @@ from . import nowcast_decay as decay_mod
 from . import nowcast_ensemble as ensemble_mod
 from . import nowcast_trend as trend_mod
 from . import orography as orography_mod
+try:
+    from quality import status_contract as _status_contract
+except Exception:  # pragma: no cover - import difensivo
+    import os as _os
+    import sys as _sys
+    _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+    from quality import status_contract as _status_contract
 
 SCHEMA = "meteorisk.nowcast_field/1"
 SOURCE = "DPC_SRI"
@@ -3923,6 +3930,17 @@ def run(bundle, config, out_dir, clock=None, warnings=None):
                            null_reason="image_write_failed:all_frames")
             warnings.append("nowcast: 0 frame su {} -> available:false".format(
                 len(LEADS_MIN)))
+    _fb_active, _fb_reason = _status_contract.fallback_from_warnings(warnings)
+    payload["fallback"] = _status_contract.build_fallback(_fb_active, _fb_reason, None)
+    payload["data_status"] = _status_contract.build_data_status(
+        "radar_nowcast",
+        source_status=("OK" if payload.get("available") else "UNAVAILABLE"),
+        evaluated_at=payload.get("generated_at"),
+        fallback_active=_fb_active,
+        fallback_reason=_fb_reason,
+        source_slot=payload.get("source_slot"),
+        reliability_doc=_status_contract.load_reliability(),
+    )
     path = os.path.join(out_dir, "nowcast.json")
     _atomic_write_text(path, json.dumps(payload, ensure_ascii=False,
                                         allow_nan=False))

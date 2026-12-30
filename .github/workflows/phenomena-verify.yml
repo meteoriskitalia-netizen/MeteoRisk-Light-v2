@@ -89,6 +89,9 @@ jobs:
             if [ -f data/phenomena/badges.json ]; then
               python -c "import json; d = json.load(open('data/phenomena/badges.json')); print('badges attivi (ultimo frame radar):', len(d.get('badges', [])), '— radar_timestamp:', d.get('radar_timestamp'))"
             fi
+            if [ -f data/phenomena/heartbeat.json ]; then
+              python -c "import json; d = json.load(open('data/phenomena/heartbeat.json')); print('heartbeat:', d.get('run_at'), 'degraded:', d.get('degraded'))"
+            fi
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -101,7 +104,7 @@ jobs:
             echo "[INFO] Nessun output phenomena: niente da committare."
             exit 0
           fi
-          git add data/phenomena/events.json data/phenomena/badges.json
+          git add data/phenomena/events.json data/phenomena/badges.json data/phenomena/heartbeat.json
           if git diff --cached --quiet; then
             echo "[INFO] Nessuna modifica agli eventi phenomena."
             exit 0

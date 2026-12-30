@@ -28,6 +28,14 @@ from . import models
 from . import convective_structure as cs_mod
 from . import tracking as _tracking
 from . import taxonomy as _taxonomy
+try:
+    from quality import status_contract as _status_contract
+except Exception:  # pragma: no cover - import difensivo
+    import os as _os
+    import sys as _sys
+    _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+    from quality import status_contract as _status_contract
+from . import tracking_quality as _tracking_quality
 
 SOURCE_LABEL = "Radar-DPC VMI (GeoTIFF quantitativo)"
 # Descrittori di forma/scala pubblicabili (senza watershed, senza classi).
@@ -501,6 +509,35 @@ def _tracking_publish_summary(bundle):
     return out
 
 
+def _source_stale(bundle):
+    """Sorgente radar in ritardo: stato non ok o latenza > 45 min (soglia UI)."""
+    try:
+        if getattr(bundle, "status", None) not in (None, "ok"):
+            return True
+        return float(getattr(bundle, "data_latency_minutes", 0) or 0) > 45.0
+    except (TypeError, ValueError):
+        return False
+
+
+def _contract_block(payload, bundle, source_id="radar_engine_dpc"):
+    """Aggiunge (additivo) `fallback` e `data_status` al payload (G3/G4)."""
+    warnings = payload.get("warnings") if isinstance(payload.get("warnings"), list) else []
+    fb_active, fb_reason = _status_contract.fallback_from_warnings(warnings)
+    payload["fallback"] = _status_contract.build_fallback(fb_active, fb_reason, None)
+    st = payload.get("status")
+    src_status = "OK" if st == "ok" else str(st or "UNKNOWN").upper()
+    payload["data_status"] = _status_contract.build_data_status(
+        source_id,
+        source_status=src_status,
+        evaluated_at=payload.get("generated_at"),
+        fallback_active=fb_active,
+        fallback_reason=fb_reason,
+        source_slot=payload.get("radar_timestamp"),
+        reliability_doc=_status_contract.load_reliability(),
+    )
+    return payload
+
+
 def build_latest(bundle, engine_meta=None, previous=None):
     """latest.json (stato del run, mai dati raw)."""
     cell_pub = [t for t in bundle.tracks
@@ -713,7 +750,7 @@ def build_latest(bundle, engine_meta=None, previous=None):
             "nwp_influence": tax.get("nwp_influence"),
             "rule_support_is_probability": tax.get("rule_support_is_probability"),
         }
-    return payload
+    return _contract_block(payload, bundle)
 
 
 def _cappi_fetch_summary(bundle):
@@ -1456,21 +1493,24 @@ def _track_payloads(bundle, kind):
     tracks = [t for t in pool if _n_frames_current(t) >= min_hits]
     idx = _track_structure_index(bundle)
     out = []
+    stale = _source_stale(bundle)
     for t in tracks:
         d = _with_tracking_events(t.to_dict(), t, bundle.radar_timestamp_iso)
         d["system_type"] = _taxonomy.derive_track_system_type(
             d, kind, structure=idx.get((kind, t.track_id)))
+        _tracking_quality.annotate_track(d, kind=kind, source_stale=stale)
         out.append(d)
     return out
 
 
 def build_tracks(bundle):
-    return {
+    payload = {
         "generated_at": bundle.generated_at_iso,
         "radar_timestamp": bundle.radar_timestamp_iso,
         "status": bundle.status,
         "tracks": _track_payloads(bundle, "cell"),
     }
+    return _contract_block(payload, bundle)
 
 
 def build_storm_objects_geojson(bundle):
@@ -1544,12 +1584,13 @@ def build_storm_objects_geojson(bundle):
 
 
 def build_storm_tracks(bundle):
-    return {
+    payload = {
         "generated_at": bundle.generated_at_iso,
         "radar_timestamp": bundle.radar_timestamp_iso,
         "status": bundle.status,
         "tracks": _track_payloads(bundle, "storm_object"),
     }
+    return _contract_block(payload, bundle)
 
 
 def _forecast_null_reason_counts(cells):
@@ -1637,6 +1678,10 @@ def build_convective_structures(bundle, engine_meta=None):
     che forma, e perche' quelle che non ce l'hanno non ce l'hanno."""
     all_cells = getattr(bundle, "convective_structures", None) or []
     cells, skipped_incoherent = cs_mod.split_publishable(all_cells)
+    _stale = _source_stale(bundle)
+    for _c in cells:
+        _kind = "storm_object" if _c.get("track_type") == "storm_object" else "cell"
+        _tracking_quality.annotate_track(_c, kind=_kind, source_stale=_stale)
     # 2026-11-21 — contesto NWP SEPARATO dall'osservazione radar.
     # I due campi sono gia' calcolati in main.py con severe_stack.field(): qui
     # vengono solo pubblicati. Nessun campo esistente viene toccato e lo schema
@@ -1773,7 +1818,7 @@ def build_convective_structures(bundle, engine_meta=None):
     # 1.3.0.93 — riepilogo V_cold (additivo). Il valore per struttura e' in
     # `structures[*].v_cold_40_km3` / `v_cold_45_km3` / `vil_cold_kg_m2`.
     payload["v_cold"] = _v_cold_summary(bundle)
-    return payload
+    return _contract_block(payload, bundle)
 
 
 def write_outputs(bundle, out_dir, engine_meta=None):

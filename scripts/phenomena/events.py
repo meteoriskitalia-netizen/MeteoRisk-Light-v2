@@ -43,6 +43,8 @@ from . import WINDOW_HOURS
 
 EVENTS_NAME = "events.json"
 BADGES_NAME = "badges.json"
+HEARTBEAT_NAME = "heartbeat.json"
+HEARTBEAT_SCHEMA = "meteorisk.phenomena_heartbeat/1"
 # Aggregazione per tempesta (anti-falsi-positivi/duplicati): i track_id del
 # radar engine sono rinumerati a ogni run, quindi la stessa cella puo' entrare
 # nella finestra 24h con id diversi -> N eventi "diversi" per UNA tempesta.
@@ -161,6 +163,26 @@ def write_json_if_changed(path, payload, volatile_keys=VOLATILE_EVENT_KEYS):
         return False
     atomic_write_json(path, payload)
     return True
+
+
+def build_heartbeat(run_at, *, radar_timestamp=None, degraded=False,
+                    events=0, active=0, source=None,
+                    events_written=None, badges_written=None):
+    """Heartbeat del run phenomena-verify (G6): scritto a OGNI run, anche no-op.
+
+    File separato da events.json/badges.json: non rompe il no-op guard e
+    permette al QC di misurare la freschezza operativa da run_at."""
+    return {
+        "schema": HEARTBEAT_SCHEMA,
+        "run_at": run_at,
+        "radar_timestamp": radar_timestamp,
+        "degraded": bool(degraded),
+        "events": int(events),
+        "active": int(active),
+        "source": source,
+        "events_written": events_written,
+        "badges_written": badges_written,
+    }
 
 
 def empty_events(generated_at=None, window_hours=WINDOW_HOURS):

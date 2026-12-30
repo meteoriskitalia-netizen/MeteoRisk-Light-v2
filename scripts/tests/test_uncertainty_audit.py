@@ -124,7 +124,9 @@ def test_design_constants(audit):
     assert ec["MOTION_BLOCK_KM"] == 100.0
     assert ec["MAX_PERTURBATION_MS"] == 60.0
     assert ec["PROB_IMAGE_SMOOTH_PX"] == 1.5
-    assert len(ec["PROB_PALETTE"]) == 7
+    # 1.3.2.29 (G7/P2): palette incertezza dedicata a 5 stop (blu-slate, mai verde)
+    assert len(ec["PROB_PALETTE"]) == 5
+    assert all(not (c[1][1] > c[1][0] and c[1][1] > c[1][2]) for c in ec["PROB_PALETTE"])
     nw = d["nwp_motion_constants"]
     assert nw["N_MEMBERS"] == 200
     assert nw["MEMBERS_PUBLISHED"] == 24
@@ -336,11 +338,13 @@ def test_client_labels_and_nowcast_ui(audit):
     assert lb["non_probabilita_fisica_calibrata_occurrences"] > 0
     assert lb["incertezza_del_moto_occurrences"] > 0
     assert lb["calibrat_lines"] > 0
-    assert lb["spread_mean_mmh_occurrences"] == 0
-    assert lb["spread_max_mmh_occurrences"] == 0
-    assert lb["quantiles_occurrences"] == 0
-    assert lb["stats_prob_occurrences"] == 0
-    assert lb["uncertainty_term_occurrences"] == 0
+    # 1.3.2.29 (G7/P1): il client legge spread, quantili e stats.prob del lead
+    assert lb["spread_mean_mmh_occurrences"] > 0
+    assert lb["spread_max_mmh_occurrences"] > 0
+    assert lb["quantiles_occurrences"] > 0
+    assert lb["stats_prob_occurrences"] > 0
+    assert lb["uncertainty_term_occurrences"] > 0
+    assert "function ncProbStatsHtml(" in (ROOT / c["app_file"]).read_text(encoding="utf-8", errors="replace")
     ui = c["nowcast_ui"]
     assert ui["view_buttons"] == {"intensity": 1, "prob": 1}
     assert ui["prob_toggle_default_off"] is True
@@ -353,7 +357,7 @@ def test_client_labels_and_nowcast_ui(audit):
     assert ui["nowcast_rel_lazy_load"] is True
     assert ui["coverage_legend_tratteggio_present"] is True
     assert ui["coverage_mask_occurrences"] > 0
-    # 1.3.2.28 (G1/P5): il client ora legge data/latest/data_reliability.json e lo
+    # 1.3.2.29 (G1/P5): il client ora legge data/latest/data_reliability.json e lo
     # mostra in Fonti; le occorrenze nel sorgente non sono piu' zero.
     drc = ui["data_reliability_in_client"]
     assert drc["DATA_RELIABILITY"] > 0 and drc["data_reliability"] > 0 and drc["reliability_status"] > 0
@@ -383,16 +387,17 @@ def test_point_ensemble_client(audit):
     assert pe["chart_counts"] == {"spaghetti": 16, "bars": 1, "composite": 1}
     assert pe["bars_vars"] == ["snowfall"]
     assert pe["rain_threshold_mm"] == 0.1
-    assert pe["stats_keys"] == ["min", "max", "p25", "p75"]
+    # 1.3.2.29 (G7/P3): statistiche complete (mediana, p10, p90, stdev) + etichetta non calibrata
+    assert pe["stats_keys"] == ["min", "max", "p25", "p75", "p10", "median", "p90", "stdev"]
     assert pe["stats_mean_source"] is True
     assert pe["stats_has_min"] and pe["stats_has_max"]
     assert pe["stats_has_p25"] and pe["stats_has_p75"]
-    assert pe["stats_has_median"] is False
-    assert pe["stats_has_p10"] is False
-    assert pe["stats_has_p90"] is False
-    assert pe["stats_has_spread_numeric"] is False
-    assert pe["calibrat_occurrences_in_block"] == 0
-    assert pe["probabilit_occurrences_in_block"] == 3
+    assert pe["stats_has_median"] is True
+    assert pe["stats_has_p10"] is True
+    assert pe["stats_has_p90"] is True
+    assert pe["stats_has_spread_numeric"] is True
+    assert pe["calibrat_occurrences_in_block"] > 0
+    assert pe["probabilit_occurrences_in_block"] > 0
     assert pe["deterministic_models_mapped"] == 7
     assert pe["ensemble_payload_files_in_repo"] == []
 
@@ -401,19 +406,20 @@ def test_point_ensemble_client(audit):
 # Colori e tracking
 # --------------------------------------------------------------------------- #
 def test_coloring_distances(audit):
+    # 1.3.2.29 (G7/P2): palette incertezza dedicata distinta da intensita e rischio (>=60)
     col = audit["coloring"]
-    assert len(col["probability_palette"]) == 7
+    assert len(col["probability_palette"]) == 5
     assert len(col["intensity_legend"]) == 6
     assert len(col["risk_palette"]) == 6
     assert len(col["reliability_palette"]) == 5
     pi = col["probability_vs_intensity"]
     pr = col["probability_vs_risk"]
-    assert pi["min_distance"] == pytest.approx(27.22)
-    assert pi["stops_below_60"] == 3 and pi["stops_total"] == 7
-    assert pr["min_distance"] == pytest.approx(20.25)
-    assert pr["stops_below_60"] == 3 and pr["stops_total"] == 7
-    assert col["probability_multihue"] is True
-    assert len(col["probability_multihue_sectors"]) >= 4
+    assert pi["min_distance"] == pytest.approx(70.43)
+    assert pi["stops_below_60"] == 0 and pi["stops_total"] == 5
+    assert pr["min_distance"] == pytest.approx(85.01)
+    assert pr["stops_below_60"] == 0 and pr["stops_total"] == 5
+    assert col["probability_multihue"] is False
+    assert col["probability_multihue_sectors"] == [4]
     rr = col["reliability_vs_risk"]
     assert rr["min_distance"] == pytest.approx(108.04)
     assert rr["distinct_ge_60"] is True

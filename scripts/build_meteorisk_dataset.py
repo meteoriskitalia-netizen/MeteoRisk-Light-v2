@@ -46,9 +46,24 @@ import sys
 
 sys.path.insert(0, __file__ and __file__[: __file__.rfind("\\")] or ".")
 import common
+from quality import status_contract as _status_contract
 
 ATTR = ("Meteorological source data: Open-Meteo.com / Data license: CC BY 4.0 / "
         "Processed and aggregated by MeteoRisk Light.")
+
+
+def _contract_metadata(meta):
+    """Aggiunge fallback + data_status al metadata.json (G3/G4, additivo)."""
+    meta["fallback"] = _status_contract.build_fallback(False)
+    meta["data_status"] = _status_contract.build_data_status(
+        "forecast_openmeteo",
+        source_status=("OK" if meta.get("status") == "live" else str(meta.get("status") or "UNKNOWN").upper()),
+        evaluated_at=meta.get("generated_at"),
+        fallback_active=False,
+        source_slot=meta.get("time_base"),
+        reliability_doc=_status_contract.load_reliability(),
+    )
+    return meta
 
 
 def dedupe_models(record, hours=None, days=None):
@@ -351,6 +366,7 @@ def main():
         }
         if fetch_timestamps is not None:
             metadata["fetch_timestamps"] = fetch_timestamps
+        _contract_metadata(metadata)
         with open(common.DATA_STAGING / "metadata.json", "w", encoding="utf-8") as fh:
             json.dump(metadata, fh, indent=2, ensure_ascii=False)
         with open(common.DATA_STAGING / "meteorisk-points.json", "w", encoding="utf-8") as fh:
@@ -554,6 +570,7 @@ def main():
                   "validation": "validation.json",
                   "hourly_extended": "hourly_extended.json"},
     }
+    _contract_metadata(metadata)
     with open(common.DATA_STAGING / "metadata.json", "w", encoding="utf-8") as fh:
         json.dump(metadata, fh, indent=2, ensure_ascii=False)
 

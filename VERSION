@@ -1,3 +1,17 @@
+VERSION=1.3.2.29
+BUILD=292
+DATE=2026-12-30
+APP_FILE=mri-light-1.3.2.29.html
+MeteoRisk Light - 1.3.2.29 - Navigazione mobile N1-N2 (barra inferiore, bottom sheet, select 48/16), P1 residui prodotti secondari a 0, integrazione disciplinare G3-G8 (data_status/fallback, tracking 5 classi, heartbeat phenomena, palette incertezza dedicata, accordo modelli, Pericolo/Rischio e driverPhenomenon) e profilo neve completo. (BUILD=292, release)
+VERSION=1.3.2.29
+MAJOR=1
+MINOR=3
+PATCH=2
+BUILD=292
+RELEASE_TYPE=release
+DATE=2026-12-30
+NOTE=Release 1.3.2.29 BUILD=292 (bump dalla 1.3.2.28 BUILD=291): NAVIGAZIONE MOBILE N1-N2 + G3-G8 + PROFILO NEVE COMPLETO. (1) Pro <=767 px: barra inferiore 5 voci (48x48, aria-current, sync selectProduct) + bottom sheet Altro (dialog aria-modal, ESC, focus, prodotti, Guida, Mare); select prodotto/metrica 48 px font 16. (2) P1 residui prodotti secondari Pro 390x844 a 0 (touch >=44, font >=11, contrasto WCAG). (3) G3/G4: contratto status_contract.py (data_status + fallback) in radar latest/tracks/structures, nowcast, rain_intense, snow_est, metadata; badge Affidabilita dato per prodotto. (4) G5: quality_class 5 classi (tracking_quality.py) in tracks/storm_tracks/strutture, declassamento su sorgente in ritardo, qualita in riga struttura e popup celle, incertezza cono 4 righe. (5) G6: heartbeat.json phenomena-verify a ogni run; QC freschezza da heartbeat.run_at (max 60 min). (6) G7: palette incertezza dedicata in nowcast_ensemble.py (min RGB 70,4 vs intensita, 85,0 vs rischio, mai verde); spread/p10/p50/p90 nel pannello nowcast; ensemble puntuale mediana/p10/p90/spread; accordo fra modelli da MODEL_COMPARISON.json. (7) G8: Pericolo <fenomeno>, Rischio complessivo = sintesi di pericolo non socioeconomico, definizioni in Fonti, driverPhenomenon. (8) Profilo neve: zero termico dal profilo vs modello, SVG T/Tw con strato caldo. (9) riskIndiciFromHourly col modello dello store. File: mri-light-1.3.2.29.html (rimosso mri-light-1.3.2.28.html), VERSION BUILD=292, sw.js CACHE_NAME=mri-1.3.2.29; test test_13229_integrazione.mjs e test_13229_backend.py; workflow deploy (model_comparison.json) e phenomena-verify (heartbeat).
+APP_FILE=mri-light-1.3.2.29.html
 VERSION=1.3.2.28
 BUILD=291
 DATE=2026-12-30
