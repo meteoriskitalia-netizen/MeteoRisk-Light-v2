@@ -36,3 +36,6 @@ riga) del file stesso; i file non vengono modificati.
 - MODEL_COMPARISON.md — Confronto simultaneo dei modelli: inventario, copertura, unita', geometria, tempi, diff best_match vs ecmwf_ifs, modalita' 7.3, limiti (Intervento 7, §7)
 - MODEL_COMPARISON.json — Audit del confronto modelli macchina-leggibile (Intervento 7, §7; JSON)
 - MODEL_COMPARISON_FM2_LIVE.json — Snapshot live FM2 in input all'audit (manifest 7 domini + indici fm2-rendered, 2026-12-30T01:32Z; Intervento 7, §7)
+- TRACKING_ENGINE.md — Motore di tracking temporalesco: identificazione, associazione, split/merge, continuita', moto, cono cinematico, qualita' §8.4 (proposta), informazioni mostrate, gap e proposte (Intervento 8, §8)
+- TRACKING_VALIDATION.md — Validazione misurata del tracking: campioni reali, split/merge, durate, salti, gate 110/200 km/h, registri, cosa manca per una validazione vera (Intervento 8, §8)
+- TRACKING_AUDIT.json — Audit del tracking macchina-leggibile (schema meteorisk.tracking_audit/1; Intervento 8, §8; JSON)

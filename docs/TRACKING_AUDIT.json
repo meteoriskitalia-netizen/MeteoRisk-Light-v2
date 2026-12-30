@@ -1,0 +1,2785 @@
+{
+ "client_static_audit": {
+  "app_file": "mri-light-1.3.2.27.html",
+  "available": true,
+  "cells_popup_display": {
+   "area_displayed": true,
+   "direction_speed_displayed": true,
+   "frame_observed_coasted_age_displayed": true,
+   "id_displayed": true,
+   "intensity_max_dbz_displayed": true,
+   "last_observation_time_displayed": true,
+   "lightning_activity_displayed": false,
+   "quality_per_track_displayed": false,
+   "status_displayed": true
+  },
+  "cone_texts": {
+   "caption_cono_di_previsione": 1,
+   "ensemble_members_count_occurrences": 15,
+   "estrapolaz_occurrences": 0,
+   "legend_24_traiettorie_simulate_non_calibrata": true,
+   "legend_cono_forecast": 2,
+   "legend_proiezione_cinematica_del_track": 1,
+   "non_e_una_previsione_in_cone_context": false,
+   "non_e_una_previsione_lines": [
+    34593
+   ],
+   "non_e_una_previsione_occurrences": 1,
+   "previsione_completa_occurrences": 0,
+   "toggle_label_Forecast_le_2h": 4,
+   "traccia_2h_occurrences": 4
+  },
+  "forecast_usability": {
+   "function_present": true,
+   "rejects_clamped": true,
+   "requires_direction_delta_le_45": true,
+   "requires_fit_used_true": true,
+   "requires_motion_reliable": true,
+   "requires_track_coherent": true
+  },
+  "functions_present": {
+   "cellsDrawCanvas": true,
+   "cellsPopupHtml": true,
+   "cellsTrackShortText": true,
+   "cellsTrackStatusText": true,
+   "drawScForecast": true,
+   "scAssembleTrails": true,
+   "scBuildCandidateMarkers": true,
+   "scBuildForecastCone": true,
+   "scCandidateRowEl": true,
+   "scForecastLine": true,
+   "scForecastUsable": true,
+   "scMotionLine": true,
+   "scMotionReliable": true,
+   "scRedrawForecasts": true,
+   "scRedrawTrails": true,
+   "scRenderStructuredList": true,
+   "scRenderTrackingConfidence": true,
+   "scTrackCoherent": true,
+   "scTrackingConfidenceText": true,
+   "scTrackingStats": true,
+   "scTrailSegments": true
+  },
+  "global_quality": {
+   "declared_thresholds_present": true,
+   "global_tracking_quality_line_present": true,
+   "tracks_total_used": true
+  },
+  "html_bytes": 5403226,
+  "html_lines": 57024,
+  "per_cell_fields_8_5": {
+   "direction": true,
+   "last_observation": true,
+   "lightning_activity": true,
+   "position": true,
+   "radar_intensity": true,
+   "speed": true,
+   "track_age": true,
+   "track_id": true,
+   "tracking_quality": false
+  },
+  "structure_row_display": {
+   "direction_speed_displayed": true,
+   "id_track_displayed": true,
+   "last_observation_time_displayed": false,
+   "lightning_activity_displayed": true,
+   "position_displayed": true,
+   "quality_per_track_displayed": false,
+   "radar_intensity_value_displayed": false,
+   "track_age_frames_route_displayed": true
+  },
+  "trajectory_separation": {
+   "confidence_levels_present": true,
+   "current_motion_present": true,
+   "explicit_extrapolation_disclaimer_present": false,
+   "future_projection_present": true,
+   "historical_trail_present": true,
+   "uncertainty_ensemble_present": true
+  }
+ },
+ "code": {
+  "functions": {
+   "convective_structure.py:_candidate_dict": true,
+   "convective_structure.py:_track_coherence": true,
+   "convective_structure.py:dedup_records": true,
+   "convective_structure.py:evaluate": true,
+   "convective_structure.py:split_publishable": true,
+   "convective_structure.py:structural_organization_index": true,
+   "forecast.py:_build_with_reason": true,
+   "forecast.py:_confidence": true,
+   "forecast.py:_motion_gate": true,
+   "forecast.py:build_forecast_with_reason": true,
+   "forecast.py:fit_motion": true,
+   "history.py:_apply_uids": true,
+   "history.py:build_history": true,
+   "history.py:build_slot_payload": true,
+   "history.py:load_track_seeds": true,
+   "history.py:merge_slot": true,
+   "history.py:prune_slots": true,
+   "kinematics.py:ambiguous_segments": true,
+   "kinematics.py:apply_ambiguity_penalty": true,
+   "kinematics.py:assess_motion": true,
+   "kinematics.py:motion_confidence": true,
+   "kinematics.py:robust_track_velocity": true,
+   "nwp_motion.py:allocate_members": true,
+   "nwp_motion.py:build_ensemble": true,
+   "nwp_motion.py:build_motion_block": true,
+   "nwp_motion.py:hypothesis_motions": true,
+   "nwp_motion.py:hypothesis_weights": true,
+   "nwp_motion.py:mixture_density_grid": true,
+   "output.py:build_storm_tracks": true,
+   "output.py:build_tracking_events": true,
+   "output.py:build_tracks": true,
+   "severe_predictions.py:prediction_row": true,
+   "severe_predictions.py:rotate": true,
+   "storm_tracking.py:StormObjectTracker": true,
+   "storm_tracking.py:ambiguity_class": true,
+   "storm_tracking.py:storm_cost": true,
+   "tracking.py:Tracker": true,
+   "tracking.py:_coasted_point": true,
+   "tracking.py:apply_lineage": true,
+   "tracking.py:build_tracking_metrics": true,
+   "tracking.py:coast_frame_context": true,
+   "tracking.py:compute_birth_kind": true,
+   "tracking.py:compute_growth": true,
+   "tracking.py:finalize_lifecycle_fields": true,
+   "tracking.py:frame_gap_status": true,
+   "tracking.py:is_latest_frame": true,
+   "tracking.py:lineage_plan": true,
+   "tracking.py:tracking_metrics": true
+  },
+  "methods": {
+   "storm_tracking.py:_death_kind_for": true,
+   "storm_tracking.py:_gate_limits": true,
+   "storm_tracking.py:_seed_matches": true,
+   "storm_tracking.py:_stitch_reids_in_run": true,
+   "storm_tracking.py:_try_coast": true,
+   "storm_tracking.py:complete_cycles": true,
+   "storm_tracking.py:finalize": true,
+   "storm_tracking.py:update": true,
+   "tracking.py:_death_kind_for": true,
+   "tracking.py:_gate_limits": true,
+   "tracking.py:_seed_matches": true,
+   "tracking.py:_stitch_reids_in_run": true,
+   "tracking.py:_try_coast": true,
+   "tracking.py:complete_cycles": true,
+   "tracking.py:finalize": true,
+   "tracking.py:update": true
+  },
+  "quality_class_terms_absent_in_engine": true,
+  "quality_class_terms_in_engine": {
+   "BUONA": 0,
+   "INCERTA": 0,
+   "INSTABILE": 0,
+   "INTERROTTA": 0,
+   "OTTIMA": 0
+  },
+  "snippets": {
+   "convective_structure.py:\"merged_from\"": true,
+   "convective_structure.py:\"motion_reliable\"": true,
+   "convective_structure.py:\"rotation_measurable\": False": true,
+   "convective_structure.py:\"track_coherent\"": true,
+   "convective_structure.py:dedup_records(": true,
+   "forecast.py:\"clamped\"": true,
+   "forecast.py:\"cone_polygon\"": true,
+   "forecast.py:\"ensemble_members\"": true,
+   "forecast.py:\"fit_used\"": true,
+   "forecast.py:\"outline\"": true,
+   "forecast.py:\"probability_calibrated\": False": true,
+   "forecast.py:\"steps\"": true,
+   "forecast.py:_CONE_SHAPE_DILATED": true,
+   "kinematics.py:MOTION_STATUS_AMBIGUOUS_GEOMETRY": true,
+   "kinematics.py:REASON_SPEED_GATE": true,
+   "nwp_motion.py:\"ensemble_basis\"": true,
+   "nwp_motion.py:\"ensemble_hypotheses\"": true,
+   "nwp_motion.py:\"ensemble_members\"": true,
+   "nwp_motion.py:HYPOTHESIS_ERROR_KM_60": true,
+   "output.py:\"tracking_events\"": true,
+   "output.py:TRACKING_EVENTS_SCHEMA": true,
+   "output.py:birth_kind": true,
+   "output.py:death_kind": true,
+   "severe_predictions.py:\"cell_id\": record.get(\"cell_id\") or reco": true,
+   "severe_predictions.py:RETENTION_DAYS = 30": true,
+   "storm_tracking.py:_stitch_reids_in_run": true,
+   "storm_tracking.py:ambiguity_class": true,
+   "storm_tracking.py:apply_lineage": true,
+   "storm_tracking.py:lineage_plan": true,
+   "storm_tracking.py:linear_sum_assignment": true,
+   "tracking.py:\"lineage_merge\"": true,
+   "tracking.py:\"lineage_split\"": true,
+   "tracking.py:\"max_storm_speed_kmh\"": true,
+   "tracking.py:\"merge\"": true,
+   "tracking.py:\"split\"": true,
+   "tracking.py:EVENT_REID_CONTINUATION": true,
+   "tracking.py:MOTION_NULL_CENTROID_JUMP_OVERLAPPED": true,
+   "tracking.py:child_ids": true,
+   "tracking.py:finalize_lifecycle_fields": true,
+   "tracking.py:linear_sum_assignment": true,
+   "tracking.py:parent_ids": true
+  }
+ },
+ "design": {
+  "config_coasting": {
+   "allow_on_valid_frame": false,
+   "legacy_max_coast_frames": 0,
+   "max_coast_frames": 1,
+   "max_data_latency_min": 30.0,
+   "min_coverage_fraction": 0.05,
+   "policy": "gap_only",
+   "reference": "SCELTA INGEGNERISTICA (1.3.2.3): coasting SOLO su un buco di dato (frame non valido o copertura < min_coverage_fraction), massimo 1 frame; su un frame valido senza associazione la track muore `dissipated` (prima 2 frame di stima su qualunque frame senza match: 408/1674 punti stimati, 24,4%, e 87/105 morti `coasting_expired` nel run 2026-12-17T17:55Z). Il punto stimato propaga l'ultimo moto osservato ed e' marcato position_source=coasted / observed=false: NON entra nel fit del moto, NON allunga duration_observed_min, NON e' pubblicato come osservato. Dato stale o contesto assente: coasting vietato con null_reason esplicito. Il gate di continuita' 110 km/h resta invariato e si misura sempre dall'ultima osservazione. Il valore storico 0 resta nelle chiavi legacy per retrocompatibilita'."
+  },
+  "config_detect": {
+   "connectivity_8": true,
+   "dbz_threshold": 20.0,
+   "max_area_km2": 40000.0,
+   "min_area_km2": 30.0,
+   "morph_radius_px": 1
+  },
+  "config_storm_aggregation": {
+   "dbscan_eps_km": 15.0,
+   "dbscan_min_cells": 2,
+   "density_radius_km": 25.0,
+   "dilate_km": 8.0,
+   "hull": true,
+   "merge_gap_km": 5.0,
+   "method": "dilation_overlap",
+   "min_cells": 1
+  },
+  "config_storm_ambiguity": {
+   "competing_high": 3,
+   "cost_sep_high": 0.12,
+   "cost_sep_medium": 0.3,
+   "density_high": 10,
+   "density_medium": 5,
+   "density_radius_km": 25.0,
+   "gate_radius_km": 50.0
+  },
+  "config_storm_motion": {
+   "cv_speed_high": 0.4,
+   "geom_iou_high": 0.35,
+   "geom_iou_medium": 0.2,
+   "max_validated_velocity_kmh": 200.0,
+   "min_frames_clock": 3,
+   "turn_high_deg": 15.0
+  },
+  "config_storm_tracking": {
+   "cell_count_ref": 10.0,
+   "diagnostics": false,
+   "distance_ref_km": 100.0,
+   "full_confidence_frames": 5,
+   "intensity_ref_dbz": 35.0,
+   "max_assignment_cost": 400.0,
+   "max_coast_frames": 0,
+   "max_storm_speed_kmh": 110.0,
+   "min_frames_track": 2,
+   "min_hits_publish": 2,
+   "overlap_kept_max_area_ratio": 2.0,
+   "overlap_kept_min_area_ratio": 0.5,
+   "prediction_gate_km": null,
+   "prediction_ref_km": 50.0,
+   "w_area": 2.0,
+   "w_cells": 1.0,
+   "w_distance": 1.0,
+   "w_intensity": 0.5,
+   "w_iou": 6.0,
+   "w_prediction": 1.0
+  },
+  "config_tracking": {
+   "cost_formula": "improved",
+   "diagnostics": false,
+   "distance_ref_km": 100.0,
+   "full_confidence_frames": 5,
+   "intensity_ref_dbz_cost": 35.0,
+   "max_assignment_cost": 400.0,
+   "max_coast_frames": 0,
+   "max_storm_speed_kmh": 110.0,
+   "memory_frames": 3,
+   "min_frames_track": 2,
+   "min_hits_publish": 2,
+   "overlap_kept_max_area_ratio": 2.0,
+   "overlap_kept_min_area_ratio": 0.5,
+   "prediction_gate_km": null,
+   "prediction_ref_km": 50.0,
+   "w_area": 6.0,
+   "w_distance": 1.0,
+   "w_intensity": 0.25,
+   "w_overlap": 8.0,
+   "w_prediction": 1.0
+  },
+  "forecast_constants": {
+   "HORIZON_MIN": 120,
+   "METHOD": "linear_weighted_haversine_decay",
+   "OFFSETS_MIN": [
+    30,
+    60,
+    90,
+    120
+   ],
+   "SPEED_RANGE_KMH": [
+    1.0,
+    110.0
+   ],
+   "STEP_MIN": 30,
+   "_ALPHA": 0.5,
+   "_BASIS_MAX": 8,
+   "_CONE_BAND_LEVELS": [
+    0.5,
+    0.75,
+    0.9
+   ],
+   "_CONE_BAND_SCALES": [
+    0.312,
+    0.742,
+    1.0
+   ],
+   "_CONE_BASIS": "isotropic_scaled_0.6_cross",
+   "_CONE_BASIS_DILATED": "footprint_mask_dilated",
+   "_CONE_CROSS_RATIO": 0.6,
+   "_CONE_DEFAULT_KM": 15.0,
+   "_CONE_GROWTH_KM_MIN": 1.0,
+   "_CONE_MIN_KM": 6.0,
+   "_CONE_SHAPE": "ellipse",
+   "_CONE_SHAPE_DILATED": "dilated_outline",
+   "_CONE_SHAPE_ELLIPSE": "ellipse",
+   "_CONE_VERTICES": 32,
+   "_ENDPOINT_MAD_K": 2.5,
+   "_ENDPOINT_MIN_KEEP": 5,
+   "_FIT_MIN_POINTS": 4,
+   "_OUTLIER_SPEED_KMH": 50.0,
+   "_SPEED_RANGE_KMH": [
+    1.0,
+    110.0
+   ],
+   "_YOUNG_MINUTES": 20.0
+  },
+  "history_constants": {
+   "CELLS_DIR": "cells",
+   "INDEX_NAME": "index.json",
+   "SLOTS_DIR": "slots",
+   "SLOT_STEP_S": 300,
+   "WINDOW_SLOTS": 25
+  },
+  "kinematics_constants": {
+   "MOTION_STATUS_AMBIGUOUS_GEOMETRY": "ambiguous_geometry",
+   "MOTION_STATUS_NOT_ESTIMABLE": "not_estimable",
+   "MOTION_STATUS_REJECTED": "rejected",
+   "MOTION_STATUS_VALID": "valid",
+   "REASON_INSUFFICIENT_OBS": "insufficient_observations",
+   "REASON_SPEED_GATE": "physical_speed_gate"
+  },
+  "nwp_motion_constants": {
+   "ENSEMBLE_METHOD": "mixture_hypotheses_members24",
+   "ENSEMBLE_OFFSETS_MIN": [
+    30,
+    60,
+    90,
+    120
+   ],
+   "HYPOTHESIS_ERROR_ALONG_KM_60": {
+    "bunkers_rm": 32.71,
+    "nwp_500": 39.45,
+    "nwp_700": 37.25,
+    "nwp_mean_0_6": 34.77,
+    "observed": 34.94
+   },
+   "HYPOTHESIS_ERROR_CROSS_KM_60": {
+    "bunkers_rm": 29.33,
+    "nwp_500": 29.76,
+    "nwp_700": 25.14,
+    "nwp_mean_0_6": 19.3,
+    "observed": 19.18
+   },
+   "HYPOTHESIS_ERROR_FLOOR_KM": 1.0,
+   "HYPOTHESIS_ERROR_KM_60": {
+    "bunkers_rm": 43.93,
+    "nwp_500": 49.42,
+    "nwp_700": 44.94,
+    "nwp_mean_0_6": 39.77,
+    "observed": 39.85
+   },
+   "HYPOTHESIS_ORDER": [
+    "observed",
+    "nwp_mean_0_6",
+    "nwp_500",
+    "nwp_700",
+    "bunkers_rm"
+   ],
+   "MEMBERS_PUBLISHED": 24,
+   "METHOD": "idw4_massweighted_850_500_blend_ensemble200",
+   "MIN_MEMBERS_PER_HYPOTHESIS": 2,
+   "N_MEMBERS": 200,
+   "SIGMA_DIR_CAP_DEG": 60.0,
+   "SIGMA_DIR_FLOOR_DEG": 4.0,
+   "SIGMA_SPEED_CAP_KMH": 40.0,
+   "SIGMA_SPEED_FLOOR_KMH": 3.0,
+   "SPREAD_OFFSETS_MIN": [
+    60,
+    120
+   ],
+   "TRACKER_SIGMA_DIR_DEG": 23.52,
+   "TRACKER_SIGMA_SPEED_KMH": 28.9
+  },
+  "output_constants": {
+   "TRACKING_EVENTS_SCHEMA": "meteorisk.tracking_events/1"
+  },
+  "tracking_constants": {
+   "COAST_NULL_FRAME_CONTEXT_MISSING": "frame_context_missing",
+   "COAST_NULL_INSUFFICIENT_COVERAGE": "insufficient_coverage",
+   "COAST_NULL_INSUFFICIENT_OBS": "insufficient_observed_points",
+   "COAST_NULL_NON_POSITIVE": "non_positive_coast_interval",
+   "COAST_NULL_NO_TIMESTAMP": "frame_timestamp_missing",
+   "COAST_NULL_NO_VALID_FRAME": "no_valid_frame",
+   "COAST_NULL_STALE_DATA": "stale_data",
+   "COAST_NULL_VALID_FRAME": "frame_valid_no_coasting",
+   "CONTINUITY_REJECTIONS_BASIS": "final_associations_after_hungarian_v2",
+   "EVENT_REID_CONTINUATION": "lineage_continuation_in_run",
+   "_LINEAGE_IOU": 0.2,
+   "_MOTION_MAX_RESID_KM": 6.0,
+   "_OVERLAP_KEPT_MAX_AREA_RATIO": 2.0,
+   "_OVERLAP_KEPT_MIN_AREA_RATIO": 0.5,
+   "_REID_MAX_AREA_RATIO": 8.0,
+   "_REID_MAX_DBZ_JUMP": 15.0,
+   "_REID_RADIUS_KM": 20.0,
+   "_REID_WINDOW_MIN": 15.0
+  }
+ },
+ "gaps": [
+  {
+   "area": "8.4 qualità",
+   "evidenza": "Termini OTTIMA/BUONA/INCERTA/INSTABILE/INTERROTTA: 0 occorrenze in scripts/radar_engine/*.py e 0 nell'HTML. Il motore pubblica campi diversi per layer: tracking_confidence (full/low/insufficient), motion_confidence (low/medium/high, solo storm object), tracking_ambiguity (low/medium/high, solo storm object), motion_quality (reliable/unreliable).",
+   "gravita": "alta",
+   "id": "G1",
+   "proposta": "Adottare la proposta deterministica di docs/TRACKING_ENGINE.md §8.4 (precedenza INSTABILE > INTERROTTA > INCERTA > BUONA > OTTIMA) come funzione derivata lato motore e campo `quality_class` + `quality_basis` in tracks.json/storm_tracks.json; esporre i campi mancanti nel layer cella (motion_confidence, tracking_ambiguity, motion_status).",
+   "titolo": "Nessuna classificazione qualità a 5 classi nel motore o nel client"
+  },
+  {
+   "area": "8.5 informazioni per cella",
+   "evidenza": "Audit HTML: nel popup del layer celle (tracks.json) mancano sia la qualità del tracking sia l'attività elettrica; nella riga struttura manca il valore di intensità radar e l'ora dell'ultima osservazione (mostra durata/frame/percorso). La qualità del tracking è solo un aggregato globale (scTrackingStats / 'Qualità del tracking: ').",
+   "gravita": "media",
+   "id": "G2",
+   "proposta": "Aggiungere a scCandidateRowEl e cellsPopupHtml i campi già presenti nei payload (tracking_confidence, motion_confidence, tracking_ambiguity, motion_quality) e l'eventuale attività elettrica (lightning_afa) anche per il layer celle; mostrare max_dbz e last_observed_time nella riga struttura. HTML non modificato in questo intervento.",
+   "titolo": "Qualità del tracking e attività elettrica non mostrate per cella nel layer celle"
+  },
+  {
+   "area": "8.6 traiettoria",
+   "evidenza": "HTML: toggle 'Forecast ≤2h', legenda 'cono forecast', 'cono di previsione' (1 occorrenza), 'proiezione cinematica del track' (1), 'estrapolaz' 0 occorrenze, 'previsione completa' 0, 'non è una previsione' presente solo nel contesto nowcast (1 riga, non nel cono). I gate del cono sono presenti e dichiarati: fit_used, non clamped, track coerente, moto affidabile, delta direzione <=45°; densità di 24 traiettorie simulate marcata 'non calibrata'; probability_calibrated=false nel motore.",
+   "gravita": "media",
+   "id": "G3",
+   "proposta": "Rinominare l'etichetta utente in 'Estrapolazione cinematica ≤2h' e aggiungere nella legenda/riga la frase 'estrapolazione cinematica del moto attuale; NON è una previsione dell'evoluzione temporalesca né una probabilità calibrata'. Distinguere visivamente traccia storica 2h, moto osservato, proiezione e incertezza (già presente con densità). HTML non modificato in questo intervento.",
+   "titolo": "Il cono cinematico è chiamato 'Forecast'/'cono di previsione' senza disclaimer esplicito di estrapolazione"
+  },
+  {
+   "area": "8.2 split/merge",
+   "evidenza": "Nei due fixture reali (2026-11-21T14:46Z): celle 49 track, 3 child_ids verso track_id non pubblicati (45, 63, 74); storm object 15 track, 1 parent_id verso 21 non pubblicato e 2 child_ids verso 25/21. I legami sono calcolati su tutte le track del run (inclusi singleton esclusi da min_hits_publish=2) mentre i file pubblicati contengono solo le track con n_frames >= 2.",
+   "gravita": "media",
+   "id": "G4",
+   "proposta": "Pubblicare i riferimenti solo verso track presenti nei file, oppure includere un elenco `lineage_external_refs` (id, tipo, motivo esclusione) e contatori dedicati; non nascondere il legame ma renderlo risolvibile. Da decidere prima di cambiare il contratto di output.",
+   "titolo": "Relazioni di lineage con riferimenti orfani nei file pubblicati"
+  },
+  {
+   "area": "8.2 split/merge",
+   "evidenza": "lineage_plan/apply_lineage operano fra l'ultimo punto delle track attive e gli oggetti del frame corrente (IoU dischi > 0.2); parent_ids/child_ids sono locali al run (track_id riparte da 1 a ogni run). history._apply_uids (rolling 2h) assegna uid 1-a-1 greedy e non registra alcuna relazione: sonda reale: split 1->2 tiene l'uid sul primo figlio e ne crea uno nuovo per il secondo (nessun campo relazione); merge 2->1 tiene l'uid del piu' vicino e perde l'altro.",
+   "gravita": "alta",
+   "id": "G5",
+   "proposta": "Estendere l'archivio rolling con campi di relazione (parent_uids/child_uids/event merge/split) e conservare `uid` nei record pubblicati (strutture e tracks) per un'identità persistente; oggi structure_id e track_id non sono chiavi stabili.",
+   "titolo": "Split/merge solo intra-run e a singolo frame: nessuna persistenza cross-run"
+  },
+  {
+   "area": "8.3 continuità cross-run",
+   "evidenza": "Sonda reale su history._apply_uids: max distanza accettata = 35.0 km a 5 min (420.0 km/h); 50.0 km a 10 min (300.0 km/h); 65.0 km a 15 min (260.0 km/h); 110.0 km a 30 min (220.0 km/h); 120.0 km a 60 min (120.0 km/h), greedy nearest-first, solo stesso track_type, senza controllo di area/intensità (sonda 1000x area, +45 dBZ: uid mantenuto).",
+   "gravita": "alta",
+   "id": "G6",
+   "proposta": "Allineare la soglia cross-run al gate fisico (110 km/h) con guardia area/intensità analoga a _REID_* e test; oppure dichiarare che l'uid è solo un legame di prossimità per la scia, non un'identità fisica.",
+   "titolo": "La soglia di continuità dell'uid cross-run è molto più lasca del gate 110 km/h"
+  },
+  {
+   "area": "continuità ID / registro",
+   "evidenza": "Audit registro (31.317 righe, 2026-11-30T02:07Z -> 2026-12-28T10:17Z): 20.815 id unici; 14.928 id 'CS-<ora>-stoNNN' (18.377 righe) e 5.887 id legacy '<timestamp>-NNN' (12.940 righe); 2.275 id CS ripetuti; 1457 id CS con salto consecutivo >50 km (es. stesso id su sistemi diversi nella stessa ora). I record non contengono track_id/track_uid/lineage/motion_quality.",
+   "gravita": "alta",
+   "id": "G7",
+   "proposta": "Aggiungere al registro i campi di identità (track_id locale + track_uid rolling + lineage) e un id stabile di sistema; conservare il formato legacy per retrocompatibilità ma non usarlo come chiave di track.",
+   "titolo": "structure_id del registro severe_predictions non è un identificatore stabile"
+  },
+  {
+   "area": "8.1/8.3 moto e validazione",
+   "evidenza": "Nel repo: fixture replay reale 1446 (49 celle + 15 storm track), campione fase17 (45 storm track, payload pre-1.9), 4 riepiloghi di validazione archiviati; nessun dataset di track di riferimento etichettati né archivio frame radar completo su main (i frame stanno sui branch dati / radar-history).",
+   "gravita": "alta",
+   "id": "G8",
+   "proposta": "Costruire un archivio di frame radar + track di riferimento (etichette manuali o Doppler dove disponibile) e metriche oggettive (MOTA/IDF1 o equivalente dichiarato); nel frattempo mantenere le metriche proxy dichiarate e i campioni reali congelati.",
+   "titolo": "Nessuna verità di riferimento per il tracking: validazione possibile solo empirica"
+  }
+ ],
+ "generated_from": {
+  "app_file": "mri-light-1.3.2.27.html",
+  "app_version": "1.3.2.27",
+  "build": 290,
+  "inputs": {
+   "VERSION": {
+    "bytes": 606239,
+    "path": "VERSION",
+    "sha256": "4693c93f117daccaff7411d34645185c983e6f6a9f5107aee91f1fa146ddf673"
+   },
+   "data/radar/convective_structures.json": {
+    "bytes": 17063,
+    "path": "data/radar/convective_structures.json",
+    "sha256": "22037284c522a50bd782399e042642a143c5601f6a7ca9a9df418f7c2b4630fc"
+   },
+   "data/radar/latest.json": {
+    "bytes": 23001,
+    "path": "data/radar/latest.json",
+    "sha256": "b4aa92215a8f2c4b743f7d66b1d791c97aa3af6e9a69706ec26c8723fe73e163"
+   },
+   "data/radar/storm_tracks.json": {
+    "bytes": 8843,
+    "path": "data/radar/storm_tracks.json",
+    "sha256": "63c874a3a4b60c45979120f5f2b4f2e417fcecd0921aad159d834474fee97a02"
+   },
+   "data/radar/tracks.json": {
+    "bytes": 8297,
+    "path": "data/radar/tracks.json",
+    "sha256": "ce4a83a56bd4ee2f8cb9471732dd46df5996f90ac1b38df1479dc3b7cd0d0be3"
+   },
+   "data/state/severe_predictions.jsonl": {
+    "bytes": 76584254,
+    "path": "data/state/severe_predictions.jsonl",
+    "sha256": "93ef9ce1c68da78ab5adcd61d5b7cfc0721df148c396f88ec4b889e40b640328"
+   },
+   "data/validation/extended_summary.json": {
+    "bytes": 214344,
+    "path": "data/validation/extended_summary.json",
+    "sha256": "6af5bc0f13f246131acb64270582921a0cc3da9d89f055a832076f84b2d72d99"
+   },
+   "data/validation/motion_mixture_bench.json": {
+    "bytes": 6773,
+    "path": "data/validation/motion_mixture_bench.json",
+    "sha256": "bee7d5450174cc327d14d223a84817643d5936bcd12275e52c67e6e09b8fa54e"
+   },
+   "data/validation/motion_summary.json": {
+    "bytes": 63665,
+    "path": "data/validation/motion_summary.json",
+    "sha256": "c215c0fa0c6c799982fbb1ca196b769240cd009584a7755ef6097c711280ff95"
+   },
+   "data/validation/phase17_sample/storm_tracks.json": {
+    "bytes": 507412,
+    "path": "data/validation/phase17_sample/storm_tracks.json",
+    "sha256": "862578dfb898bc39ed6962fae004a192807d2cc983cc615ea0ba15fe0fbffb9e"
+   },
+   "data/validation/phase17_validation.json": {
+    "bytes": 17022,
+    "path": "data/validation/phase17_validation.json",
+    "sha256": "024159c8ada115af690726a77416b61685ed2e3f475ee6688c41e426b7c3390e"
+   },
+   "html:mri-light-1.3.2.27.html": {
+    "bytes": 5403226,
+    "path": "mri-light-1.3.2.27.html",
+    "sha256": "556d496deb4f8b065701e53d305404d7c28cb0b5be97c3e84f613b4f212c490f"
+   },
+   "scripts/radar_engine/config.py": {
+    "bytes": 76813,
+    "path": "scripts/radar_engine/config.py",
+    "sha256": "aab062972be7a79894b601fb645485a6767cc814c0a37d578fda28d0da7323d7"
+   },
+   "scripts/radar_engine/convective_structure.py": {
+    "bytes": 40368,
+    "path": "scripts/radar_engine/convective_structure.py",
+    "sha256": "da0d817321052dfb948abafa435fdf72cbc871316e71e14f2d8ec8019672ae13"
+   },
+   "scripts/radar_engine/forecast.py": {
+    "bytes": 58136,
+    "path": "scripts/radar_engine/forecast.py",
+    "sha256": "94ad091af9827491b01a6f6b6f4fa05c059315b080b6ba6f793ff4b611ad2b03"
+   },
+   "scripts/radar_engine/history.py": {
+    "bytes": 29079,
+    "path": "scripts/radar_engine/history.py",
+    "sha256": "9152190db895ba6ca19a9035e1809f9d2dcefd8f9b58865fef7d84fafc63487f"
+   },
+   "scripts/radar_engine/kinematics.py": {
+    "bytes": 7869,
+    "path": "scripts/radar_engine/kinematics.py",
+    "sha256": "d1821c37c0f19045df23b2992f7eff6aa4cfcad81312e07e96b7e0b8c2bc7371"
+   },
+   "scripts/radar_engine/nwp_motion.py": {
+    "bytes": 79058,
+    "path": "scripts/radar_engine/nwp_motion.py",
+    "sha256": "57fdc65270a3c0c5f5edb2bfac94da7e976f287ea1d340e2334ae64caaad9ba6"
+   },
+   "scripts/radar_engine/output.py": {
+    "bytes": 96120,
+    "path": "scripts/radar_engine/output.py",
+    "sha256": "e742db68034cba3a66de3871e632eadef704331cf95111a6f7682adf824e1621"
+   },
+   "scripts/radar_engine/severe_predictions.py": {
+    "bytes": 11333,
+    "path": "scripts/radar_engine/severe_predictions.py",
+    "sha256": "3bd8ecdd8d66a83f1a887fd93762d64a0cde685045f4cbb96b5b4ecf99112d46"
+   },
+   "scripts/radar_engine/storm_tracking.py": {
+    "bytes": 52960,
+    "path": "scripts/radar_engine/storm_tracking.py",
+    "sha256": "8795a837fed651bf15b9d5890e925e76d6f25ad8e1fd0075562190b46c16aee9"
+   },
+   "scripts/radar_engine/tracking.py": {
+    "bytes": 98266,
+    "path": "scripts/radar_engine/tracking.py",
+    "sha256": "2ffd3ad85092680206d9566d44160fd73227f665682a6900f6ca58f67a1c794d"
+   },
+   "scripts/tests/fixtures/real_1446_storm_tracks.json": {
+    "bytes": 46730,
+    "path": "scripts/tests/fixtures/real_1446_storm_tracks.json",
+    "sha256": "d8640d4d979e7d1ed7bd45a37421e4475ff40fdd575c8b962369d8b90b275730"
+   },
+   "scripts/tests/fixtures/real_1446_tracks.json": {
+    "bytes": 107760,
+    "path": "scripts/tests/fixtures/real_1446_tracks.json",
+    "sha256": "d8c7246b5bf54c6327c9e61d2b18b4cd282d0b6e23fb1966ea7ae23cbd21e4a6"
+   }
+  },
+  "live_snapshot_at": "2026-12-30T02:06:37Z",
+  "radar_timestamp": "2026-12-30T01:55:00Z"
+ },
+ "limitations": [
+  "La fotografia live (data/radar/*.json) e il registro severe_predictions.jsonl cambiano a ogni run: i numeri valgono per gli sha256 registrati in generated_from.",
+  "Il campione phase17_sample (2026-07-11) e' un payload precedente al gate cinematico 1.9: motion_quality assente e velocita' non validate; non misura il motore attuale.",
+  "Nessuna verita' di riferimento (ground truth) di track o di celle e' disponibile nel repository: non sono calcolabili POD/FAR/CSI di tracking ne' MOTA/IDF1.",
+  "La validazione del cono/ensemble e' quella archiviata (motion_mixture_bench 82 casi fair; motion_summary 21 casi): non e' stata rifatta in questo intervento e non e' una climatologia.",
+  "La sonda history._apply_uids usa payload sintetici per misurare la soglia: non misura l'archivio rolling reale (branch radar-history non presente nello snapshot).",
+  "La classificazione a 5 classi e' una proposta derivata da campi pubblicati: non e' un output del motore e non e' stata validata su etichette."
+ ],
+ "live": {
+  "engine_meta": {
+   "name": "Meteorisk Radar Engine",
+   "phase": 1,
+   "tracking_metrics": {
+    "cell": {
+     "centroid_jump_segments": 0,
+     "coasted_points": 0,
+     "coasted_tracks_recovered": 0,
+     "coasting_null_reasons": {
+      "insufficient_observed_points": 5
+     },
+     "continued_from_history": 1,
+     "continuity_rejections": 3,
+     "id_switch_jumps": 0,
+     "id_switch_rate": 0.0,
+     "id_switch_reids": 0,
+     "kept_by_overlap": 0,
+     "lineage_continuation": 1,
+     "lineage_links": 0,
+     "lineage_merge": 0,
+     "lineage_split": 0,
+     "median_duration_current_min": null,
+     "median_duration_min": null,
+     "n_active_tracks": 0,
+     "n_frames_current_ge_3": 0,
+     "n_frames_ge_3": 0,
+     "n_reliable": 0,
+     "n_tracks": 1,
+     "pct_reliable": 0.0,
+     "reids_stitched": 1,
+     "thresholds": {
+      "lineage_iou": 0.2,
+      "max_speed_kmh": 110.0,
+      "reid_radius_km": 20.0,
+      "reid_window_min": 15.0
+     },
+     "track_type": "cell"
+    },
+    "centroid_jump_segments": 0,
+    "coasted_points": 0,
+    "coasted_tracks_recovered": 0,
+    "coasting_null_reasons": {
+     "insufficient_observed_points": 10
+    },
+    "combined": {
+     "centroid_jump_segments": 0,
+     "coasted_points": 0,
+     "coasted_tracks_recovered": 0,
+     "coasting_null_reasons": {
+      "insufficient_observed_points": 10
+     },
+     "continued_from_history": 2,
+     "continuity_rejections": 6,
+     "id_switch_jumps": 0,
+     "id_switch_rate": 0.0,
+     "id_switch_reids": 0,
+     "kept_by_overlap": 0,
+     "lineage_continuation": 2,
+     "lineage_links": 0,
+     "lineage_merge": 0,
+     "lineage_split": 0,
+     "median_duration_current_min": null,
+     "median_duration_min": null,
+     "n_active_tracks": 0,
+     "n_frames_current_ge_3": 0,
+     "n_frames_ge_3": 0,
+     "n_reliable": 1,
+     "n_tracks": 2,
+     "pct_reliable": 50.0,
+     "reids_stitched": 2,
+     "thresholds": {
+      "lineage_iou": 0.2,
+      "max_speed_kmh": 110.0,
+      "reid_radius_km": 20.0,
+      "reid_window_min": 15.0
+     },
+     "track_type": "combined"
+    },
+    "continued_from_history": 2,
+    "continuity_rejections": 6,
+    "continuity_rejections_basis": "final_associations_after_hungarian_v2",
+    "id_switch_jumps": 0,
+    "id_switch_rate": 0.0,
+    "id_switch_reids": 0,
+    "kept_by_overlap": 0,
+    "lineage_continuation": 2,
+    "lineage_links": 0,
+    "lineage_merge": 0,
+    "lineage_split": 0,
+    "median_duration_current_min": null,
+    "median_duration_min": null,
+    "n_active_tracks": 0,
+    "n_frames_current_ge_3": 0,
+    "n_frames_ge_3": 0,
+    "n_reliable": 1,
+    "n_tracks": 2,
+    "pct_reliable": 50.0,
+    "primary_layer": "combined",
+    "reids_stitched": 2,
+    "storm_object": {
+     "centroid_jump_segments": 0,
+     "coasted_points": 0,
+     "coasted_tracks_recovered": 0,
+     "coasting_null_reasons": {
+      "insufficient_observed_points": 5
+     },
+     "continued_from_history": 1,
+     "continuity_rejections": 3,
+     "id_switch_jumps": 0,
+     "id_switch_rate": 0.0,
+     "id_switch_reids": 0,
+     "kept_by_overlap": 0,
+     "lineage_continuation": 1,
+     "lineage_links": 0,
+     "lineage_merge": 0,
+     "lineage_split": 0,
+     "median_duration_current_min": null,
+     "median_duration_min": null,
+     "n_active_tracks": 0,
+     "n_frames_current_ge_3": 0,
+     "n_frames_ge_3": 0,
+     "n_reliable": 1,
+     "n_tracks": 1,
+     "pct_reliable": 100.0,
+     "reids_stitched": 1,
+     "thresholds": {
+      "lineage_iou": 0.2,
+      "max_speed_kmh": 110.0,
+      "reid_radius_km": 20.0,
+      "reid_window_min": 15.0
+     },
+     "track_type": "storm_object"
+    },
+    "thresholds": {
+     "lineage_iou": 0.2,
+     "max_speed_kmh": 110.0,
+     "reid_radius_km": 20.0,
+     "reid_window_min": 15.0
+    }
+   },
+   "version": "0.3.0"
+  },
+  "latest_counts": {
+   "cells_count": 11,
+   "coasted_points": 0,
+   "coasted_tracks_recovered": 0,
+   "coasting_null_reasons": {
+    "insufficient_observed_points": 10
+   },
+   "continuity_rejections": 6,
+   "continuity_rejections_basis": "final_associations_after_hungarian_v2",
+   "storm_objects_count": 11,
+   "storm_tracks_count": 1,
+   "structure_births": 0,
+   "structure_candidates": 0,
+   "structure_on_latest": 0,
+   "tracking_confidence": "low",
+   "tracks_count": 1
+  },
+  "latest_generated_at": "2026-12-30T02:06:37Z",
+  "latest_lifecycle_stats": {
+   "births": {
+    "after_reject": 3,
+    "first_observation": 5,
+    "merge_result": 0,
+    "split_child": 0
+   },
+   "counted_tracks": 10,
+   "deaths": {
+    "coasting_expired": 0,
+    "dissipated": 3,
+    "lost": 6,
+    "merged_into": 0
+   },
+   "deaths_unclassified": 0,
+   "layer": "cell",
+   "lifetime_truncated_by_history": 2,
+   "median_lifetime_min": null,
+   "median_lifetime_min_by_birth_kind": {
+    "after_reject": null,
+    "first_observation": null,
+    "merge_result": null,
+    "split_child": null
+   },
+   "median_lifetime_null_reason": "no_nontruncated_track_with_two_observed_points",
+   "median_lifetime_samples": 0,
+   "median_lifetime_samples_by_birth_kind": {
+    "after_reject": 0,
+    "first_observation": 0,
+    "merge_result": 0,
+    "split_child": 0
+   },
+   "merges": 0,
+   "physical_births_total": 8,
+   "reid_stitches": 1,
+   "relations_basis": "sum(len(child.parent_ids))",
+   "schema": "meteorisk.lifecycle_stats/1",
+   "scope": "all_tracks_including_single_point",
+   "splits": 0,
+   "storm_object": {
+    "births": {
+     "after_reject": 3,
+     "first_observation": 5,
+     "merge_result": 0,
+     "split_child": 0
+    },
+    "counted_tracks": 10,
+    "deaths": {
+     "coasting_expired": 0,
+     "dissipated": 3,
+     "lost": 6,
+     "merged_into": 0
+    },
+    "deaths_unclassified": 0,
+    "layer": "storm_object",
+    "lifetime_truncated_by_history": 2,
+    "median_lifetime_min": null,
+    "median_lifetime_min_by_birth_kind": {
+     "after_reject": null,
+     "first_observation": null,
+     "merge_result": null,
+     "split_child": null
+    },
+    "median_lifetime_null_reason": "no_nontruncated_track_with_two_observed_points",
+    "median_lifetime_samples": 0,
+    "median_lifetime_samples_by_birth_kind": {
+     "after_reject": 0,
+     "first_observation": 0,
+     "merge_result": 0,
+     "split_child": 0
+    },
+    "merges": 0,
+    "physical_births_total": 8,
+    "reid_stitches": 1,
+    "relations_basis": "sum(len(child.parent_ids))",
+    "schema": "meteorisk.lifecycle_stats/1",
+    "scope": "all_tracks_including_single_point",
+    "splits": 0
+   }
+  },
+  "latest_radar_timestamp": "2026-12-30T01:55:00Z",
+  "latest_tracking_metrics": {
+   "cell": {
+    "centroid_jump_segments": 0,
+    "coasted_points": 0,
+    "coasted_tracks_recovered": 0,
+    "coasting_null_reasons": {
+     "insufficient_observed_points": 5
+    },
+    "continued_from_history": 1,
+    "continuity_rejections": 3,
+    "id_switch_jumps": 0,
+    "id_switch_rate": 0.0,
+    "id_switch_reids": 0,
+    "kept_by_overlap": 0,
+    "lineage_continuation": 1,
+    "lineage_links": 0,
+    "lineage_merge": 0,
+    "lineage_split": 0,
+    "median_duration_current_min": null,
+    "median_duration_min": null,
+    "n_active_tracks": 0,
+    "n_frames_current_ge_3": 0,
+    "n_frames_ge_3": 0,
+    "n_reliable": 0,
+    "n_tracks": 1,
+    "pct_reliable": 0.0,
+    "reids_stitched": 1,
+    "thresholds": {
+     "lineage_iou": 0.2,
+     "max_speed_kmh": 110.0,
+     "reid_radius_km": 20.0,
+     "reid_window_min": 15.0
+    },
+    "track_type": "cell"
+   },
+   "centroid_jump_segments": 0,
+   "coasted_points": 0,
+   "coasted_tracks_recovered": 0,
+   "coasting_null_reasons": {
+    "insufficient_observed_points": 10
+   },
+   "combined": {
+    "centroid_jump_segments": 0,
+    "coasted_points": 0,
+    "coasted_tracks_recovered": 0,
+    "coasting_null_reasons": {
+     "insufficient_observed_points": 10
+    },
+    "continued_from_history": 2,
+    "continuity_rejections": 6,
+    "id_switch_jumps": 0,
+    "id_switch_rate": 0.0,
+    "id_switch_reids": 0,
+    "kept_by_overlap": 0,
+    "lineage_continuation": 2,
+    "lineage_links": 0,
+    "lineage_merge": 0,
+    "lineage_split": 0,
+    "median_duration_current_min": null,
+    "median_duration_min": null,
+    "n_active_tracks": 0,
+    "n_frames_current_ge_3": 0,
+    "n_frames_ge_3": 0,
+    "n_reliable": 1,
+    "n_tracks": 2,
+    "pct_reliable": 50.0,
+    "reids_stitched": 2,
+    "thresholds": {
+     "lineage_iou": 0.2,
+     "max_speed_kmh": 110.0,
+     "reid_radius_km": 20.0,
+     "reid_window_min": 15.0
+    },
+    "track_type": "combined"
+   },
+   "continued_from_history": 2,
+   "continuity_rejections": 6,
+   "continuity_rejections_basis": "final_associations_after_hungarian_v2",
+   "id_switch_jumps": 0,
+   "id_switch_rate": 0.0,
+   "id_switch_reids": 0,
+   "kept_by_overlap": 0,
+   "lineage_continuation": 2,
+   "lineage_links": 0,
+   "lineage_merge": 0,
+   "lineage_split": 0,
+   "median_duration_current_min": null,
+   "median_duration_min": null,
+   "n_active_tracks": 0,
+   "n_frames_current_ge_3": 0,
+   "n_frames_ge_3": 0,
+   "n_reliable": 1,
+   "n_tracks": 2,
+   "pct_reliable": 50.0,
+   "primary_layer": "combined",
+   "reids_stitched": 2,
+   "storm_object": {
+    "centroid_jump_segments": 0,
+    "coasted_points": 0,
+    "coasted_tracks_recovered": 0,
+    "coasting_null_reasons": {
+     "insufficient_observed_points": 5
+    },
+    "continued_from_history": 1,
+    "continuity_rejections": 3,
+    "id_switch_jumps": 0,
+    "id_switch_rate": 0.0,
+    "id_switch_reids": 0,
+    "kept_by_overlap": 0,
+    "lineage_continuation": 1,
+    "lineage_links": 0,
+    "lineage_merge": 0,
+    "lineage_split": 0,
+    "median_duration_current_min": null,
+    "median_duration_min": null,
+    "n_active_tracks": 0,
+    "n_frames_current_ge_3": 0,
+    "n_frames_ge_3": 0,
+    "n_reliable": 1,
+    "n_tracks": 1,
+    "pct_reliable": 100.0,
+    "reids_stitched": 1,
+    "thresholds": {
+     "lineage_iou": 0.2,
+     "max_speed_kmh": 110.0,
+     "reid_radius_km": 20.0,
+     "reid_window_min": 15.0
+    },
+    "track_type": "storm_object"
+   },
+   "thresholds": {
+    "lineage_iou": 0.2,
+    "max_speed_kmh": 110.0,
+    "reid_radius_km": 20.0,
+    "reid_window_min": 15.0
+   }
+  },
+  "latest_tracking_publish": {
+   "cell": {
+    "active_observed_on_latest": 0,
+    "active_published": 0,
+    "min_hits_publish": 2,
+    "singletons_excluded": 9,
+    "singletons_published": 0,
+    "singletons_total": 9,
+    "tracks_last_point_coasted": 0,
+    "tracks_published": 1,
+    "tracks_total": 10,
+    "tracks_with_coasted_points": 0
+   },
+   "storm_object": {
+    "active_observed_on_latest": 0,
+    "active_published": 0,
+    "min_hits_publish": 2,
+    "singletons_excluded": 9,
+    "singletons_published": 0,
+    "singletons_total": 9,
+    "tracks_last_point_coasted": 0,
+    "tracks_published": 1,
+    "tracks_total": 10,
+    "tracks_with_coasted_points": 0
+   }
+  },
+  "present": {
+   "convective_structures.json": true,
+   "latest.json": true,
+   "storm_tracks.json": true,
+   "tracks.json": true
+  },
+  "storm_generated_at": "2026-12-30T02:06:37Z",
+  "storm_radar_timestamp": "2026-12-30T01:55:00Z",
+  "storm_status": "ok",
+  "storm_tracks_count": 1,
+  "structures_count": 0,
+  "structures_rotation_measurable": false,
+  "structures_rotation_null_reason": "no_radial_velocity_in_dpc_2d_mosaic",
+  "structures_summary": {
+   "advanced_bwer_candidate_true": 0,
+   "advanced_bwer_profile_null_reasons": {},
+   "advanced_cappi_levels": 0,
+   "advanced_hail_nuclei_tracks_total": 0,
+   "advanced_lifecycle_null": 0,
+   "advanced_lifecycle_null_reasons": {},
+   "advanced_lifecycle_stage_counts": {
+    "DEVELOPING": 0,
+    "DISSIPATING": 0,
+    "GENESIS": 0,
+    "INTENSIFYING": 0,
+    "MATURE": 0,
+    "WEAKENING": 0
+   },
+   "advanced_morphology_class_conditional": {
+    "MCS": "requires_area_ge_5000_duration_ge_60_cells_ge_4_echo_top_ge_6000",
+    "SQUALL_LINE": "requires_shape_2d_elongation_ge_3_and_cells_ge_3"
+   },
+   "advanced_morphology_class_counts": {
+    "BOW_ECHO": 0,
+    "HP_SUPERCELL_CANDIDATE": 0,
+    "MCS": 0,
+    "MULTICELL": 0,
+    "SINGLE_CELL": 0,
+    "SQUALL_LINE": 0,
+    "SUPERCELL_CANDIDATE": 0
+   },
+   "advanced_morphology_class_null": 0,
+   "advanced_morphology_class_raw_counts": {
+    "BOW_ECHO": 0,
+    "HP_SUPERCELL_CANDIDATE": 0,
+    "MCS": 0,
+    "MULTICELL": 0,
+    "SINGLE_CELL": 0,
+    "SQUALL_LINE": 0,
+    "SUPERCELL_CANDIDATE": 0
+   },
+   "advanced_morphology_class_raw_null": 0,
+   "advanced_morphology_class_reachable": [
+    "SINGLE_CELL",
+    "MULTICELL",
+    "SQUALL_LINE",
+    "MCS"
+   ],
+   "advanced_morphology_class_transitions": 0,
+   "advanced_morphology_class_unreachable": {
+    "BOW_ECHO": "bow_score_not_computed",
+    "HP_SUPERCELL_CANDIDATE": "rotation_not_measurable:no_opera_vradh_data",
+    "SUPERCELL_CANDIDATE": "rotation_not_measurable:no_opera_vradh_data"
+   },
+   "advanced_morphology_hysteresis_frames": 3,
+   "advanced_morphology_mcs_hysteresis_frames": 2,
+   "advanced_morphology_null_reasons": {},
+   "advanced_overhang_candidate_true": 0,
+   "advanced_rotation_evidence_available": false,
+   "advanced_supercell_null_reason": "rotation_not_measurable:no_opera_vradh_data",
+   "advanced_tracking_phase_counts": {
+    "ambiguous": 0,
+    "coasting": 0,
+    "dissipating": 0,
+    "forming": 0,
+    "mature": 0,
+    "organizing": 0
+   },
+   "advanced_tracking_phase_null": 0,
+   "advanced_tracking_phase_null_reasons": {},
+   "births": 0,
+   "cone_dilated_outline": 0,
+   "cone_ellipse": 0,
+   "cone_other": 0,
+   "cone_shape_missing": 0,
+   "detm_dt_present": 0,
+   "dvil_dt_present": 0,
+   "dvim_dt_present": 0,
+   "forecast_null": 0,
+   "forecast_null_reasons": {},
+   "hail_poh_present": 0,
+   "hrd_inside": 0,
+   "hrd_present": 0,
+   "intense": 0,
+   "merged": 0,
+   "morphology_null_reasons": {},
+   "morphology_organized_vertical": 0,
+   "morphology_present": 0,
+   "on_latest_frame": 0,
+   "organized": 0,
+   "rain_accum_present": 0,
+   "rain_sri_present": 0,
+   "short_track_published": 0,
+   "skipped_incoherent": 0,
+   "soi_max": null,
+   "soi_v2_max": null,
+   "strong": 0,
+   "structures": 0,
+   "system_type_counts": {
+    "areal_nonlinear_system": 0,
+    "embedded_convection": 0,
+    "isolated_cell": 0,
+    "linear_system_candidate": 0,
+    "mcs_candidate": 0,
+    "multicell_cluster": 0,
+    "stratiform_shield": 0,
+    "unknown": 0
+   },
+   "taxonomy_schema": "meteorisk.taxonomy/1",
+   "taxonomy_structures_total": 0,
+   "taxonomy_unknown_rate_echo_regime": 0.0,
+   "taxonomy_version": "1.0.0",
+   "tracks_evaluated": 20,
+   "v_cold_40_max_km3": null,
+   "v_cold_present": 0,
+   "v_cold_trend_present": 0,
+   "vil_cold_present": 0
+  },
+  "tracks_count": 1,
+  "tracks_generated_at": "2026-12-30T02:06:37Z",
+  "tracks_radar_timestamp": "2026-12-30T01:55:00Z",
+  "tracks_status": "ok"
+ },
+ "quality_proposal": {
+  "classes": [
+   "OTTIMA",
+   "BUONA",
+   "INCERTA",
+   "INSTABILE",
+   "INTERROTTA"
+  ],
+  "distribution_by_sample": {
+   "fixture_real_1446_cell": {
+    "BUONA": 22,
+    "INCERTA": 22,
+    "INSTABILE": 0,
+    "INTERROTTA": 5,
+    "OTTIMA": 0
+   },
+   "fixture_real_1446_storm": {
+    "BUONA": 2,
+    "INCERTA": 4,
+    "INSTABILE": 0,
+    "INTERROTTA": 1,
+    "OTTIMA": 8
+   },
+   "live_cell_tracks": {
+    "BUONA": 0,
+    "INCERTA": 1,
+    "INSTABILE": 0,
+    "INTERROTTA": 0,
+    "OTTIMA": 0
+   },
+   "live_storm_tracks": {
+    "BUONA": 0,
+    "INCERTA": 1,
+    "INSTABILE": 0,
+    "INTERROTTA": 0,
+    "OTTIMA": 0
+   },
+   "validation_phase17_sample_storm": {
+    "BUONA": 0,
+    "INCERTA": 10,
+    "INSTABILE": 35,
+    "INTERROTTA": 0,
+    "OTTIMA": 0
+   }
+  },
+  "reason_counts_by_sample": {
+   "fixture_real_1446_cell": {
+    "interrupted:last_point_coasted": 5,
+    "uncertain:motion_quality_unreliable": 24,
+    "uncertain:tracking_confidence_low": 27
+   },
+   "fixture_real_1446_storm": {
+    "interrupted:last_point_coasted": 1,
+    "uncertain:tracking_confidence_low": 5
+   },
+   "live_cell_tracks": {
+    "uncertain:motion_quality_unreliable": 1,
+    "uncertain:tracking_confidence_low": 1
+   },
+   "live_storm_tracks": {
+    "uncertain:motion_confidence_low": 1,
+    "uncertain:tracking_confidence_low": 1
+   },
+   "validation_phase17_sample_storm": {
+    "uncertain:motion_confidence_low": 1,
+    "uncertain:motion_quality_missing": 45,
+    "uncertain:tracking_ambiguity_medium": 15,
+    "uncertain:tracking_confidence_low": 3,
+    "unstable:segment_gt_110_kmh": 35,
+    "unstable:tracking_ambiguity_high": 30
+   }
+  },
+  "rules": {
+   "BUONA": [
+    "nessun motivo INSTABILE/INTERROTTA/INCERTA",
+    "tracking_confidence == 'full' e motion_quality == 'reliable'"
+   ],
+   "INCERTA": [
+    "tracking_confidence in {'low','insufficient'} o assente",
+    "motion_quality != 'reliable' o assente",
+    "storm_object: motion_confidence == 'low' o assente",
+    "tracking_ambiguity == 'medium'"
+   ],
+   "INSTABILE": [
+    "track_coherent == false (quando il campo esiste)",
+    "motion_status == 'rejected' oppure motion_rejection_reason == 'physical_speed_gate'",
+    "centroid_jump_points > 0 oppure punto con centroid_jump == true",
+    "almeno un segmento tra osservazioni consecutive con velocita' > 110 km/h",
+    "tracking_ambiguity == 'high'"
+   ],
+   "INTERROTTA": [
+    "status == 'dead' e death_kind in {'lost','coasting_expired'}",
+    "ultimo punto coasted (observed == false / position_source == 'coasted')",
+    "status == 'active' e last_point_observed == false"
+   ],
+   "OTTIMA": [
+    "BUONA + storm_object con motion_confidence == 'high', tracking_ambiguity == 'low',",
+    "motion_status == 'valid' e n_observed >= 5 (full_confidence_frames)",
+    "nota: il layer cella non pubblica motion_confidence/tracking_ambiguity/motion_status",
+    "-> per costruzione non puo' raggiungere OTTIMA con i campi attuali"
+   ],
+   "precedence": [
+    "INSTABILE",
+    "INTERROTTA",
+    "INCERTA",
+    "BUONA",
+    "OTTIMA"
+   ],
+   "status": "PROPOSTA non implementata nel motore (nessun campo quality_class nei payload)"
+  },
+  "status": "PROPOSTA non implementata nel motore (nessun campo quality_class nei payload)"
+ },
+ "reproduce": {
+  "command": "python -m scripts.quality.tracking_audit --out docs/TRACKING_AUDIT.json",
+  "deterministic": true,
+  "options": {
+   "html": "HTML attivo (default APP_FILE di VERSION)",
+   "out": "file JSON di output (default docs/TRACKING_AUDIT.json)",
+   "root": "radice del repository"
+  }
+ },
+ "samples": {
+  "fixture_real_1446_cell": {
+   "counts": {
+    "birth_kind": {
+     "null": 49
+    },
+    "death_kind": {
+     "null": 49
+    },
+    "lifecycle_merge": {},
+    "lifecycle_split": {},
+    "lineage": {
+     "continuation": 45,
+     "merge": 2,
+     "split": 2
+    },
+    "motion_confidence": {
+     "null": 49
+    },
+    "motion_quality": {
+     "reliable": 25,
+     "unreliable": 24
+    },
+    "motion_source": {
+     "fallback": 24,
+     "weighted_fit": 25
+    },
+    "motion_status": {
+     "null": 49
+    },
+    "status": {
+     "active": 28,
+     "dead": 21
+    },
+    "tracking_ambiguity": {
+     "null": 49
+    },
+    "tracking_confidence": {
+     "full": 22,
+     "low": 27
+    },
+    "velocity_valid": {}
+   },
+   "duration_min": {
+    "max": 30.0,
+    "mean": 16.531,
+    "min": 5.0,
+    "n": 49,
+    "p50": 15.0,
+    "p90": 30.0
+   },
+   "duration_observed_min": {
+    "max": 30.0,
+    "mean": 16.02,
+    "min": 5.0,
+    "n": 49,
+    "p50": 15.0,
+    "p90": 30.0
+   },
+   "events": {
+    "ambiguous": 12,
+    "birth": 29,
+    "continued_from_history": 20,
+    "death": 21,
+    "lineage_merge": 5,
+    "lineage_split": 3
+   },
+   "lineage_relations": {
+    "asymmetric_refs": 0,
+    "child_refs": 7,
+    "lineage_vs_events_mismatch": 4,
+    "missing_child_ref_examples": [
+     [
+      3,
+      45
+     ],
+     [
+      41,
+      63
+     ],
+     [
+      52,
+      74
+     ]
+    ],
+    "missing_child_refs": 3,
+    "missing_parent_ref_examples": [],
+    "missing_parent_refs": 0,
+    "parent_refs": 4
+   },
+   "motion_segments": {
+    "centroid_jump_segments": 0,
+    "coasted_points": 6,
+    "jumps_gt_110_kmh": 0,
+    "max_segment_speed_kmh": 106.8,
+    "observed_points": 185
+   },
+   "n_frames": {
+    "max": 6.0,
+    "mean": 3.898,
+    "min": 2.0,
+    "n": 49,
+    "p50": 3.0,
+    "p90": 6.0
+   },
+   "n_points": {
+    "max": 7.0,
+    "mean": 4.306,
+    "min": 2.0,
+    "n": 49,
+    "p50": 4.0,
+    "p90": 7.0
+   },
+   "n_tracks": 49,
+   "quality_proposal": {
+    "distribution": {
+     "BUONA": 22,
+     "INCERTA": 22,
+     "INSTABILE": 0,
+     "INTERROTTA": 5,
+     "OTTIMA": 0
+    },
+    "reason_counts": {
+     "interrupted:last_point_coasted": 5,
+     "uncertain:motion_quality_unreliable": 24,
+     "uncertain:tracking_confidence_low": 27
+    }
+   },
+   "tracking_events": {
+    "non_null_event_counts": {},
+    "schema": {}
+   },
+   "velocity_kmh": {
+    "max": 75.7,
+    "mean": 41.048,
+    "min": 18.8,
+    "n": 25,
+    "p50": 43.8,
+    "p90": 59.28
+   }
+  },
+  "fixture_real_1446_storm": {
+   "counts": {
+    "birth_kind": {
+     "null": 15
+    },
+    "death_kind": {
+     "null": 15
+    },
+    "lifecycle_merge": {},
+    "lifecycle_split": {},
+    "lineage": {
+     "continuation": 14,
+     "merge": 1
+    },
+    "motion_confidence": {
+     "high": 15
+    },
+    "motion_quality": {
+     "reliable": 15
+    },
+    "motion_source": {
+     "null": 15
+    },
+    "motion_status": {
+     "valid": 15
+    },
+    "status": {
+     "active": 9,
+     "dead": 6
+    },
+    "tracking_ambiguity": {
+     "low": 15
+    },
+    "tracking_confidence": {
+     "full": 10,
+     "low": 5
+    },
+    "velocity_valid": {
+     "True": 15
+    }
+   },
+   "duration_min": {
+    "max": 30.0,
+    "mean": 21.667,
+    "min": 5.0,
+    "n": 15,
+    "p50": 25.0,
+    "p90": 30.0
+   },
+   "duration_observed_min": {
+    "max": 30.0,
+    "mean": 21.333,
+    "min": 5.0,
+    "n": 15,
+    "p50": 25.0,
+    "p90": 30.0
+   },
+   "events": {
+    "birth": 4,
+    "continued_from_history": 11,
+    "death": 6,
+    "lineage_merge": 3
+   },
+   "lineage_relations": {
+    "asymmetric_refs": 0,
+    "child_refs": 2,
+    "lineage_vs_events_mismatch": 2,
+    "missing_child_ref_examples": [
+     [
+      1,
+      25
+     ],
+     [
+      18,
+      21
+     ]
+    ],
+    "missing_child_refs": 2,
+    "missing_parent_ref_examples": [
+     [
+      26,
+      21
+     ]
+    ],
+    "missing_parent_refs": 1,
+    "parent_refs": 1
+   },
+   "motion_segments": {
+    "centroid_jump_segments": 0,
+    "coasted_points": 1,
+    "jumps_gt_110_kmh": 0,
+    "max_segment_speed_kmh": 72.6,
+    "observed_points": 66
+   },
+   "n_frames": {
+    "max": 6.0,
+    "mean": 4.467,
+    "min": 2.0,
+    "n": 15,
+    "p50": 5.0,
+    "p90": 6.0
+   },
+   "n_points": {
+    "max": 7.0,
+    "mean": 5.2,
+    "min": 2.0,
+    "n": 15,
+    "p50": 6.0,
+    "p90": 7.0
+   },
+   "n_tracks": 15,
+   "quality_proposal": {
+    "distribution": {
+     "BUONA": 2,
+     "INCERTA": 4,
+     "INSTABILE": 0,
+     "INTERROTTA": 1,
+     "OTTIMA": 8
+    },
+    "reason_counts": {
+     "interrupted:last_point_coasted": 1,
+     "uncertain:tracking_confidence_low": 5
+    }
+   },
+   "tracking_events": {
+    "non_null_event_counts": {},
+    "schema": {}
+   },
+   "velocity_kmh": {
+    "max": 44.7,
+    "mean": 29.373,
+    "min": 10.6,
+    "n": 15,
+    "p50": 29.4,
+    "p90": 41.6
+   }
+  },
+  "live_cell_tracks": {
+   "counts": {
+    "birth_kind": {
+     "null": 1
+    },
+    "death_kind": {
+     "dissipated": 1
+    },
+    "lifecycle_merge": {
+     "False": 1
+    },
+    "lifecycle_split": {
+     "False": 1
+    },
+    "lineage": {
+     "continuation": 1
+    },
+    "motion_confidence": {
+     "null": 1
+    },
+    "motion_quality": {
+     "unreliable": 1
+    },
+    "motion_source": {
+     "fallback": 1
+    },
+    "motion_status": {
+     "null": 1
+    },
+    "status": {
+     "dead": 1
+    },
+    "tracking_ambiguity": {
+     "null": 1
+    },
+    "tracking_confidence": {
+     "low": 1
+    },
+    "velocity_valid": {}
+   },
+   "duration_min": {
+    "max": 15.0,
+    "mean": 15.0,
+    "min": 15.0,
+    "n": 1,
+    "p50": 15.0,
+    "p90": 15.0
+   },
+   "duration_observed_min": {
+    "max": 15.0,
+    "mean": 15.0,
+    "min": 15.0,
+    "n": 1,
+    "p50": 15.0,
+    "p90": 15.0
+   },
+   "events": {
+    "continued_from_history": 1,
+    "death": 1,
+    "lineage_continuation_in_run": 1
+   },
+   "lineage_relations": {
+    "asymmetric_refs": 0,
+    "child_refs": 0,
+    "lineage_vs_events_mismatch": 0,
+    "missing_child_ref_examples": [],
+    "missing_child_refs": 0,
+    "missing_parent_ref_examples": [],
+    "missing_parent_refs": 0,
+    "parent_refs": 0
+   },
+   "motion_segments": {
+    "centroid_jump_segments": 0,
+    "coasted_points": 0,
+    "jumps_gt_110_kmh": 0,
+    "max_segment_speed_kmh": 73.0,
+    "observed_points": 2
+   },
+   "n_frames": {
+    "max": 2.0,
+    "mean": 2.0,
+    "min": 2.0,
+    "n": 1,
+    "p50": 2.0,
+    "p90": 2.0
+   },
+   "n_points": {
+    "max": 3.0,
+    "mean": 3.0,
+    "min": 3.0,
+    "n": 1,
+    "p50": 3.0,
+    "p90": 3.0
+   },
+   "n_tracks": 1,
+   "quality_proposal": {
+    "distribution": {
+     "BUONA": 0,
+     "INCERTA": 1,
+     "INSTABILE": 0,
+     "INTERROTTA": 0,
+     "OTTIMA": 0
+    },
+    "reason_counts": {
+     "uncertain:motion_quality_unreliable": 1,
+     "uncertain:tracking_confidence_low": 1
+    }
+   },
+   "tracking_events": {
+    "non_null_event_counts": {
+     "continuation": 1,
+     "death": 1
+    },
+    "schema": {
+     "meteorisk.tracking_events/1": 1
+    }
+   },
+   "velocity_kmh": null
+  },
+  "live_storm_tracks": {
+   "counts": {
+    "birth_kind": {
+     "null": 1
+    },
+    "death_kind": {
+     "dissipated": 1
+    },
+    "lifecycle_merge": {
+     "False": 1
+    },
+    "lifecycle_split": {
+     "False": 1
+    },
+    "lineage": {
+     "continuation": 1
+    },
+    "motion_confidence": {
+     "low": 1
+    },
+    "motion_quality": {
+     "reliable": 1
+    },
+    "motion_source": {
+     "null": 1
+    },
+    "motion_status": {
+     "valid": 1
+    },
+    "status": {
+     "dead": 1
+    },
+    "tracking_ambiguity": {
+     "low": 1
+    },
+    "tracking_confidence": {
+     "low": 1
+    },
+    "velocity_valid": {
+     "True": 1
+    }
+   },
+   "duration_min": {
+    "max": 15.0,
+    "mean": 15.0,
+    "min": 15.0,
+    "n": 1,
+    "p50": 15.0,
+    "p90": 15.0
+   },
+   "duration_observed_min": {
+    "max": 15.0,
+    "mean": 15.0,
+    "min": 15.0,
+    "n": 1,
+    "p50": 15.0,
+    "p90": 15.0
+   },
+   "events": {
+    "continued_from_history": 1,
+    "death": 1,
+    "lineage_continuation_in_run": 1
+   },
+   "lineage_relations": {
+    "asymmetric_refs": 0,
+    "child_refs": 0,
+    "lineage_vs_events_mismatch": 0,
+    "missing_child_ref_examples": [],
+    "missing_child_refs": 0,
+    "missing_parent_ref_examples": [],
+    "missing_parent_refs": 0,
+    "parent_refs": 0
+   },
+   "motion_segments": {
+    "centroid_jump_segments": 0,
+    "coasted_points": 0,
+    "jumps_gt_110_kmh": 0,
+    "max_segment_speed_kmh": 73.0,
+    "observed_points": 2
+   },
+   "n_frames": {
+    "max": 2.0,
+    "mean": 2.0,
+    "min": 2.0,
+    "n": 1,
+    "p50": 2.0,
+    "p90": 2.0
+   },
+   "n_points": {
+    "max": 3.0,
+    "mean": 3.0,
+    "min": 3.0,
+    "n": 1,
+    "p50": 3.0,
+    "p90": 3.0
+   },
+   "n_tracks": 1,
+   "quality_proposal": {
+    "distribution": {
+     "BUONA": 0,
+     "INCERTA": 1,
+     "INSTABILE": 0,
+     "INTERROTTA": 0,
+     "OTTIMA": 0
+    },
+    "reason_counts": {
+     "uncertain:motion_confidence_low": 1,
+     "uncertain:tracking_confidence_low": 1
+    }
+   },
+   "tracking_events": {
+    "non_null_event_counts": {
+     "ambiguous_association": 1,
+     "continuation": 1,
+     "death": 1
+    },
+    "schema": {
+     "meteorisk.tracking_events/1": 1
+    }
+   },
+   "velocity_kmh": {
+    "max": 48.4,
+    "mean": 48.4,
+    "min": 48.4,
+    "n": 1,
+    "p50": 48.4,
+    "p90": 48.4
+   }
+  },
+  "validation_phase17_sample_storm": {
+   "counts": {
+    "birth_kind": {
+     "null": 45
+    },
+    "death_kind": {
+     "null": 45
+    },
+    "lifecycle_merge": {},
+    "lifecycle_split": {},
+    "lineage": {
+     "null": 45
+    },
+    "motion_confidence": {
+     "high": 12,
+     "low": 1,
+     "medium": 32
+    },
+    "motion_quality": {
+     "null": 45
+    },
+    "motion_source": {
+     "null": 45
+    },
+    "motion_status": {
+     "null": 45
+    },
+    "status": {
+     "dead": 45
+    },
+    "tracking_ambiguity": {
+     "high": 30,
+     "medium": 15
+    },
+    "tracking_confidence": {
+     "full": 42,
+     "low": 3
+    },
+    "velocity_valid": {}
+   },
+   "duration_min": {
+    "max": 155.0,
+    "mean": 85.556,
+    "min": 5.0,
+    "n": 45,
+    "p50": 80.0,
+    "p90": 155.0
+   },
+   "duration_observed_min": null,
+   "events": {
+    "ambiguous": 11,
+    "birth": 45,
+    "death": 29
+   },
+   "lineage_relations": {
+    "asymmetric_refs": 0,
+    "child_refs": 0,
+    "lineage_vs_events_mismatch": 0,
+    "missing_child_ref_examples": [],
+    "missing_child_refs": 0,
+    "missing_parent_ref_examples": [],
+    "missing_parent_refs": 0,
+    "parent_refs": 0
+   },
+   "motion_segments": {
+    "centroid_jump_segments": 0,
+    "coasted_points": 0,
+    "jumps_gt_110_kmh": 119,
+    "max_segment_speed_kmh": 10222.9,
+    "observed_points": 815
+   },
+   "n_frames": {
+    "max": 32.0,
+    "mean": 18.111,
+    "min": 2.0,
+    "n": 45,
+    "p50": 17.0,
+    "p90": 32.0
+   },
+   "n_points": {
+    "max": 32.0,
+    "mean": 18.111,
+    "min": 2.0,
+    "n": 45,
+    "p50": 17.0,
+    "p90": 32.0
+   },
+   "n_tracks": 45,
+   "quality_proposal": {
+    "distribution": {
+     "BUONA": 0,
+     "INCERTA": 10,
+     "INSTABILE": 35,
+     "INTERROTTA": 0,
+     "OTTIMA": 0
+    },
+    "reason_counts": {
+     "uncertain:motion_confidence_low": 1,
+     "uncertain:motion_quality_missing": 45,
+     "uncertain:tracking_ambiguity_medium": 15,
+     "uncertain:tracking_confidence_low": 3,
+     "unstable:segment_gt_110_kmh": 35,
+     "unstable:tracking_ambiguity_high": 30
+    }
+   },
+   "tracking_events": {
+    "non_null_event_counts": {},
+    "schema": {}
+   },
+   "velocity_kmh": {
+    "max": 4443.2,
+    "mean": 436.416,
+    "min": 7.6,
+    "n": 45,
+    "p50": 261.3,
+    "p90": 897.72
+   }
+  }
+ },
+ "schema": "meteorisk.tracking_audit/1",
+ "severe_predictions": {
+  "available": true,
+  "bad_lines": 0,
+  "cs_structural_collisions": {
+   "ids_with_consecutive_jump_gt_50km": 1457,
+   "jump_examples": [
+    {
+     "id": "CS-2026-12-12T01-sto008",
+     "km": 1411.0,
+     "ts_a": "2026-12-12T01:39:28Z",
+     "ts_b": "2026-12-12T03:09:35Z"
+    },
+    {
+     "id": "CS-2026-12-10T03-sto129",
+     "km": 1407.7,
+     "ts_a": "2026-12-10T03:32:03Z",
+     "ts_b": "2026-12-10T03:59:19Z"
+    },
+    {
+     "id": "CS-2026-12-09T00-sto019",
+     "km": 1398.9,
+     "ts_a": "2026-12-09T00:51:36Z",
+     "ts_b": "2026-12-09T00:59:25Z"
+    },
+    {
+     "id": "CS-2026-12-12T01-sto057",
+     "km": 1395.3,
+     "ts_a": "2026-12-12T01:30:15Z",
+     "ts_b": "2026-12-12T02:49:42Z"
+    },
+    {
+     "id": "CS-2026-12-10T03-sto196",
+     "km": 1387.0,
+     "ts_a": "2026-12-10T03:32:03Z",
+     "ts_b": "2026-12-10T03:40:14Z"
+    },
+    {
+     "id": "CS-2026-12-14T10-sto119",
+     "km": 1385.8,
+     "ts_a": "2026-12-14T10:17:01Z",
+     "ts_b": "2026-12-14T10:39:35Z"
+    },
+    {
+     "id": "CS-2026-12-10T18-sto054",
+     "km": 1381.7,
+     "ts_a": "2026-12-10T18:15:57Z",
+     "ts_b": "2026-12-10T18:26:53Z"
+    },
+    {
+     "id": "CS-2026-12-11T20-sto025",
+     "km": 1379.5,
+     "ts_a": "2026-12-11T20:58:46Z",
+     "ts_b": "2026-12-11T21:29:39Z"
+    }
+   ],
+   "jumps_gt_50km": 1614,
+   "max_span_same_cs_id_min": 6849.1,
+   "note": "structure_id = 'CS-' + ora UTC ultima osservazione + '-' + track_type[:3] + track_id locale del run (3 cifre): due run nella stessa ora riusano lo stesso track_id per sistemi diversi"
+  },
+  "duplicate_id_ts_pairs": 0,
+  "id_formats": {
+   "cs_repeated_ids": 2275,
+   "cs_structure_ids_rows": 18377,
+   "cs_structure_ids_unique": 14928,
+   "legacy_repeated_ids": 1569,
+   "legacy_timestamp_ids_rows": 12940,
+   "legacy_timestamp_ids_unique": 5887,
+   "other_ids_unique": 0
+  },
+  "max_occurrences_per_id": 12,
+  "metrics": {
+   "environment_present_rows": 31317,
+   "mesh_positive_rows": 2574,
+   "ot_true_rows": 27,
+   "soi": {
+    "max": 94.0,
+    "mean": 72.081,
+    "min": 65.0,
+    "n": 31317,
+    "p50": 71.0,
+    "p90": 80.0
+   },
+   "tracking_identity_fields_present": []
+  },
+  "repeated_ids": 3844,
+  "row_keys": [
+   "cell_id",
+   "environment",
+   "h0_km",
+   "h_minus20_km",
+   "lat",
+   "lon",
+   "mesh",
+   "ot",
+   "soi",
+   "ts",
+   "v_cold_40_km3",
+   "v_cold_45_km3",
+   "v_cold_null_reason",
+   "v_cold_trend_km3_min",
+   "version",
+   "vil_cold_kg_m2",
+   "vil_density"
+  ],
+  "row_keys_counts": {
+   "cell_id": 31317,
+   "environment": 31317,
+   "h0_km": 30295,
+   "h_minus20_km": 30295,
+   "lat": 31317,
+   "lon": 31317,
+   "mesh": 31317,
+   "ot": 31317,
+   "soi": 31317,
+   "ts": 31317,
+   "v_cold_40_km3": 30295,
+   "v_cold_45_km3": 30295,
+   "v_cold_null_reason": 30295,
+   "v_cold_trend_km3_min": 30295,
+   "version": 31317,
+   "vil_cold_kg_m2": 30295,
+   "vil_density": 31317
+  },
+  "rows": 31317,
+  "time_span": {
+   "first_ts": "2026-11-30T02:07:35Z",
+   "last_ts": "2026-12-28T10:17:48Z",
+   "max_rows_per_timestamp": 60,
+   "median_rows_per_timestamp": 7,
+   "unique_timestamps": 2886
+  },
+  "timestamps_with_multiple_rows": 2540,
+  "unique_ids": 20815
+ },
+ "uid_cross_run_probe": {
+  "area_intensity_probe": {
+   "uid_kept_with_area_ratio_1000x_and_dbz_delta_45": true
+  },
+  "function": "radar_engine.history._apply_uids",
+  "merge_probe": {
+   "new_uid": 8,
+   "other_prev_uid_dropped": true,
+   "prev_uids": [
+    8,
+    9
+   ],
+   "relation_fields_recorded": false,
+   "survivor_is_nearest_uid": true
+  },
+  "rule_doc": "greedy nearest-first, stesso track_type, distanza <= min(120, 20 + 3*dt_min) km",
+  "split_probe": {
+   "new_uids": [
+    7,
+    8
+   ],
+   "one_keeps_parent_uid": true,
+   "prev_uid": 7,
+   "relation_fields_recorded": false,
+   "second_gets_new_uid": true
+  },
+  "thresholds_by_dt": [
+   {
+    "dt_min": 5,
+    "max_distance_km": 35.0,
+    "max_implied_speed_kmh": 420.0
+   },
+   {
+    "dt_min": 10,
+    "max_distance_km": 50.0,
+    "max_implied_speed_kmh": 300.0
+   },
+   {
+    "dt_min": 15,
+    "max_distance_km": 65.0,
+    "max_implied_speed_kmh": 260.0
+   },
+   {
+    "dt_min": 30,
+    "max_distance_km": 110.0,
+    "max_implied_speed_kmh": 220.0
+   },
+   {
+    "dt_min": 60,
+    "max_distance_km": 120.0,
+    "max_implied_speed_kmh": 120.0
+   }
+  ],
+  "track_type_probe": {
+   "same_position_other_track_type_gets_new_uid": true
+  }
+ },
+ "validation_archived": {
+  "extended_summary": {
+   "aggregate": {
+    "ambiguity_high_frac": 0.144,
+    "birth_rate": 0.116,
+    "by_category": {
+     "LINEAR_CONVECTION": 5,
+     "ORDINARY_CONVECTION": 6,
+     "ORGANIZED_MULTICELL": 7,
+     "SEVERE_DOCUMENTED": 3
+    },
+    "cells_per_frame_median": 21.0,
+    "continuity": 0.585,
+    "motion_confidence_high_frac": 0.277,
+    "n_cases": 25,
+    "n_convective": 21,
+    "n_quiet": 4,
+    "objects_per_frame_median": 15.0,
+    "org_score_median": 47.0
+   },
+   "coverage": {
+    "n_cases_total": 25,
+    "n_frames_total": 434,
+    "regions_missing": [
+     "COASTAL_OR_MARITIME"
+    ],
+    "regions_seen": [
+     "ALPS_OR_PREALPS",
+     "CENTRAL_ITALY",
+     "NORD_ITALY",
+     "SOUTH_ITALY"
+    ],
+    "seasons_missing": [
+     "SPRING",
+     "WINTER"
+    ],
+    "seasons_seen": [
+     "AUTUMN",
+     "SUMMER"
+    ]
+   },
+   "failure_modes_counts": {
+    "DATA_QUALITY": 0,
+    "EDGE_OF_WINDOW": 15,
+    "MOTION_INSTABILITY": 20,
+    "OVER_AGGREGATION": 0,
+    "SEGMENTATION_FAILURE": 0,
+    "TRACKING_FRAGMENTATION": 0,
+    "UNDER_AGGREGATION": 0,
+    "UNKNOWN": 1
+   },
+   "generated_at": "2026-09-09T00:09:03Z",
+   "quiet_cases": [
+    {
+     "case": "QUIET20260823",
+     "false_high_org": 0,
+     "frames": 5,
+     "total_cells": 0,
+     "total_storm_objects": 0,
+     "total_tracks": 0
+    },
+    {
+     "case": "QUIET20260722",
+     "false_high_org": 0,
+     "frames": 16,
+     "total_cells": 0,
+     "total_storm_objects": 0,
+     "total_tracks": 0
+    },
+    {
+     "case": "QUIET20260904",
+     "false_high_org": 0,
+     "frames": 16,
+     "total_cells": 0,
+     "total_storm_objects": 0,
+     "total_tracks": 0
+    },
+    {
+     "case": "QUIET20260906",
+     "false_high_org": 0,
+     "frames": 16,
+     "total_cells": 4,
+     "total_storm_objects": 4,
+     "total_tracks": 2
+    }
+   ]
+  },
+  "motion_mixture_bench": {
+   "best_single": [
+    "nwp_mean_0_6",
+    39.773
+   ],
+   "cases_60min": 165,
+   "fair_subset_cases": 82,
+   "fair_subset_per_hypothesis": {
+    "bunkers_rm": {
+     "along_rms_km": 32.707,
+     "cross_rms_km": 29.327,
+     "max_abs_km": 120.875,
+     "mean_km": 40.07,
+     "n": 82,
+     "p50_abs_km": 36.255,
+     "p90_abs_km": 56.756,
+     "rms_km": 43.93
+    },
+    "nwp_500": {
+     "along_rms_km": 39.454,
+     "cross_rms_km": 29.761,
+     "max_abs_km": 146.916,
+     "mean_km": 37.857,
+     "n": 82,
+     "p50_abs_km": 28.053,
+     "p90_abs_km": 72.822,
+     "rms_km": 49.42
+    },
+    "nwp_700": {
+     "along_rms_km": 37.253,
+     "cross_rms_km": 25.142,
+     "max_abs_km": 135.303,
+     "mean_km": 34.633,
+     "n": 82,
+     "p50_abs_km": 28.056,
+     "p90_abs_km": 64.508,
+     "rms_km": 44.944
+    },
+    "nwp_mean_0_6": {
+     "along_rms_km": 34.774,
+     "cross_rms_km": 19.305,
+     "max_abs_km": 128.405,
+     "mean_km": 32.017,
+     "n": 82,
+     "p50_abs_km": 28.18,
+     "p90_abs_km": 53.957,
+     "rms_km": 39.773
+    },
+    "observed": {
+     "along_rms_km": 34.935,
+     "cross_rms_km": 19.179,
+     "max_abs_km": 125.987,
+     "mean_km": 28.373,
+     "n": 82,
+     "p50_abs_km": 16.359,
+     "p90_abs_km": 57.727,
+     "rms_km": 39.854
+    }
+   },
+   "generated_at": "2026-11-11T22:27:46Z",
+   "mixture": {
+    "max_abs_km": 125.293,
+    "mean_km": 29.275,
+    "n": 82,
+    "p50_abs_km": 24.276,
+    "p90_abs_km": 50.77,
+    "rms_km": 38.878
+   },
+   "per_hypothesis": {
+    "bunkers_rm": {
+     "along_rms_km": 32.707,
+     "cross_rms_km": 29.327,
+     "max_abs_km": 120.875,
+     "mean_km": 40.07,
+     "n": 82,
+     "p50_abs_km": 36.255,
+     "p90_abs_km": 56.756,
+     "rms_km": 43.93
+    },
+    "nwp_500": {
+     "along_rms_km": 39.454,
+     "cross_rms_km": 29.761,
+     "max_abs_km": 146.916,
+     "mean_km": 37.857,
+     "n": 82,
+     "p50_abs_km": 28.053,
+     "p90_abs_km": 72.822,
+     "rms_km": 49.42
+    },
+    "nwp_700": {
+     "along_rms_km": 37.253,
+     "cross_rms_km": 25.142,
+     "max_abs_km": 135.303,
+     "mean_km": 34.633,
+     "n": 82,
+     "p50_abs_km": 28.056,
+     "p90_abs_km": 64.508,
+     "rms_km": 44.944
+    },
+    "nwp_mean_0_6": {
+     "along_rms_km": 34.774,
+     "cross_rms_km": 19.305,
+     "max_abs_km": 128.405,
+     "mean_km": 32.017,
+     "n": 82,
+     "p50_abs_km": 28.18,
+     "p90_abs_km": 53.957,
+     "rms_km": 39.773
+    },
+    "observed": {
+     "along_rms_km": 30.917,
+     "cross_rms_km": 16.96,
+     "max_abs_km": 125.987,
+     "mean_km": 23.774,
+     "n": 165,
+     "p50_abs_km": 13.285,
+     "p90_abs_km": 57.768,
+     "rms_km": 35.263
+    }
+   },
+   "target_min": 60.0,
+   "weights": {
+    "bunkers_rm": 0.193,
+    "nwp_500": 0.1525,
+    "nwp_700": 0.1844,
+    "nwp_mean_0_6": 0.2355,
+    "observed": 0.2345
+   }
+  },
+  "motion_summary": {
+   "after_gate_200": {
+    "continuity": 0.5853,
+    "gate_kmh": 200,
+    "motion_confidence": {
+     "high": 119,
+     "low": 153,
+     "medium": 270
+    },
+    "n_cases": 21,
+    "n_long_tracks": 542,
+    "organization_score_median": 47.0,
+    "raw_velocity_kmh": {
+     "cv": 1.68,
+     "max": 12265.9,
+     "mean": 824.7,
+     "min": 0.7,
+     "n": 542,
+     "p50": 265.5,
+     "p90": 2330.6,
+     "p95": 3385.4,
+     "p99": 6166.3
+    },
+    "rejected_velocity_fraction": 0.1624,
+    "segment_statistics": {
+     "ambiguous": 223,
+     "rejected": 885,
+     "rejected_fraction": 0.1665,
+     "total": 5315
+    },
+    "status": {
+     "ambiguous_geometry": 81,
+     "rejected": 88,
+     "valid": 373
+    },
+    "track_fragmentation_birth_rate": 0.1157,
+    "valid_velocity_fraction": 0.8376,
+    "validated_velocity_kmh": {
+     "cv": 0.71,
+     "max": 189.5,
+     "mean": 50.5,
+     "min": 0.0,
+     "n": 454,
+     "p50": 40.0,
+     "p90": 105.3,
+     "p95": 127.5,
+     "p99": 171.4
+    }
+   },
+   "before_gate": {
+    "segment_statistics": {
+     "ambiguous": 223,
+     "rejected": 0,
+     "rejected_fraction": 0.0,
+     "total": 5315
+    },
+    "valid_velocity_fraction": 1.0,
+    "validated_velocity_kmh": {
+     "cv": 3.0,
+     "max": 12265.9,
+     "mean": 449.1,
+     "min": 0.0,
+     "n": 542,
+     "p50": 48.6,
+     "p90": 1071.1,
+     "p95": 3237.7,
+     "p99": 6166.3
+    }
+   },
+   "calibration": [
+    {
+     "gate_kmh": null,
+     "n_cases": 21,
+     "n_long_tracks": 542,
+     "rejected_velocity_fraction": 0.0,
+     "status": {
+      "ambiguous_geometry": 85,
+      "valid": 457
+     },
+     "valid_velocity_fraction": 1.0
+    },
+    {
+     "gate_kmh": 100,
+     "n_cases": 21,
+     "n_long_tracks": 542,
+     "rejected_velocity_fraction": 0.2583,
+     "status": {
+      "ambiguous_geometry": 63,
+      "rejected": 140,
+      "valid": 339
+     },
+     "valid_velocity_fraction": 0.7417
+    },
+    {
+     "gate_kmh": 150,
+     "n_cases": 21,
+     "n_long_tracks": 542,
+     "rejected_velocity_fraction": 0.1808,
+     "status": {
+      "ambiguous_geometry": 76,
+      "rejected": 98,
+      "valid": 368
+     },
+     "valid_velocity_fraction": 0.8192
+    },
+    {
+     "gate_kmh": 200,
+     "n_cases": 21,
+     "n_long_tracks": 542,
+     "rejected_velocity_fraction": 0.1624,
+     "status": {
+      "ambiguous_geometry": 81,
+      "rejected": 88,
+      "valid": 373
+     },
+     "valid_velocity_fraction": 0.8376
+    },
+    {
+     "gate_kmh": 250,
+     "n_cases": 21,
+     "n_long_tracks": 542,
+     "rejected_velocity_fraction": 0.155,
+     "status": {
+      "ambiguous_geometry": 82,
+      "rejected": 84,
+      "valid": 376
+     },
+     "valid_velocity_fraction": 0.845
+    },
+    {
+     "gate_kmh": 300,
+     "n_cases": 21,
+     "n_long_tracks": 542,
+     "rejected_velocity_fraction": 0.1421,
+     "status": {
+      "ambiguous_geometry": 84,
+      "rejected": 77,
+      "valid": 381
+     },
+     "valid_velocity_fraction": 0.8579
+    }
+   ],
+   "generated_at": "2026-09-09T05:19:37Z",
+   "phase": "1.9",
+   "recommended_gate_kmh": 200
+  },
+  "phase17_validation": {
+   "QUIET20260823": {
+    "cell_metrics": {
+     "birth_rate": null,
+     "cells": 0,
+     "direction_stability_deg": 0.0,
+     "id_switch": {
+      "compared": 0,
+      "rate": 0.0,
+      "switches": 0
+     },
+     "mean_track_duration_min": 0.0,
+     "motion_error_deg": 0.0,
+     "n_frames": 5,
+     "track_continuity": 0.0,
+     "tracks": 0
+    },
+    "cells_by_frame": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "frames": 5,
+    "object_metrics": {
+     "birth_rate": null,
+     "direction_stability_deg": 0.0,
+     "id_switch": {
+      "compared": 0,
+      "rate": 0.0,
+      "switches": 0
+     },
+     "mean_track_duration_min": 0.0,
+     "motion_confidence": {},
+     "motion_error_deg": 0.0,
+     "n_frames": 5,
+     "objects": 0,
+     "track_continuity": 0.0,
+     "tracking_ambiguity": {},
+     "tracks": 0
+    },
+    "objects_by_frame": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "success": true,
+    "success_criteria": {
+     "c1_reduced_fragmentation": false,
+     "c2_motion_stability": true,
+     "c3_confidence_dynamic": false
+    },
+    "type": "UNKNOWN",
+    "window": "2026-08-23T17:55:00Z->2026-08-23T18:20:00Z"
+   },
+   "SIT20260711": {
+    "cell_metrics": {
+     "birth_rate": 0.097,
+     "cells": 693,
+     "direction_stability_deg": 58.67,
+     "id_switch": {
+      "compared": 850,
+      "rate": 0.3612,
+      "switches": 307
+     },
+     "mean_track_duration_min": 48.2,
+     "motion_error_deg": 66.17,
+     "n_frames": 13,
+     "track_continuity": 0.818,
+     "tracks": 65
+    },
+    "cells_by_frame": [
+     51,
+     53,
+     53,
+     56,
+     53,
+     59,
+     60,
+     57,
+     54,
+     50,
+     49,
+     52,
+     46
+    ],
+    "frames": 13,
+    "object_metrics": {
+     "birth_rate": 0.106,
+     "direction_stability_deg": 66.02,
+     "id_switch": {
+      "compared": 308,
+      "rate": 0.0422,
+      "switches": 13
+     },
+     "mean_track_duration_min": 43.1,
+     "motion_confidence": {
+      "high": 13,
+      "low": 1,
+      "medium": 26
+     },
+     "motion_error_deg": 64.2,
+     "n_frames": 13,
+     "objects": 376,
+     "track_continuity": 0.74,
+     "tracking_ambiguity": {
+      "high": 21,
+      "medium": 19
+     },
+     "tracks": 39
+    },
+    "objects_by_frame": [
+     30,
+     32,
+     28,
+     28,
+     29,
+     33,
+     29,
+     29,
+     27,
+     29,
+     29,
+     26,
+     27
+    ],
+    "success": true,
+    "success_criteria": {
+     "c1_reduced_fragmentation": false,
+     "c2_motion_stability": false,
+     "c3_confidence_dynamic": true
+    },
+    "type": "ORGANIZED_MULTICELL",
+    "window": "2026-07-11T17:40:00Z->2026-07-11T18:45:00Z"
+   },
+   "SIT20260908": {
+    "cell_metrics": {
+     "birth_rate": 0.145,
+     "cells": 241,
+     "direction_stability_deg": 43.84,
+     "id_switch": {
+      "compared": 304,
+      "rate": 0.3717,
+      "switches": 113
+     },
+     "mean_track_duration_min": 34.3,
+     "motion_error_deg": 48.4,
+     "n_frames": 13,
+     "track_continuity": 0.605,
+     "tracks": 30
+    },
+    "cells_by_frame": [
+     19,
+     19,
+     18,
+     22,
+     19,
+     18,
+     19,
+     18,
+     17,
+     18,
+     15,
+     20,
+     19
+    ],
+    "frames": 13,
+    "object_metrics": {
+     "birth_rate": 0.137,
+     "direction_stability_deg": 46.21,
+     "id_switch": {
+      "compared": 122,
+      "rate": 0.0082,
+      "switches": 1
+     },
+     "mean_track_duration_min": 39.4,
+     "motion_confidence": {
+      "high": 7,
+      "low": 5,
+      "medium": 8
+     },
+     "motion_error_deg": 50.87,
+     "n_frames": 13,
+     "objects": 146,
+     "track_continuity": 0.683,
+     "tracking_ambiguity": {
+      "high": 13,
+      "medium": 7
+     },
+     "tracks": 16
+    },
+    "objects_by_frame": [
+     14,
+     13,
+     13,
+     11,
+     11,
+     11,
+     14,
+     12,
+     10,
+     9,
+     8,
+     11,
+     9
+    ],
+    "success": true,
+    "success_criteria": {
+     "c1_reduced_fragmentation": true,
+     "c2_motion_stability": false,
+     "c3_confidence_dynamic": true
+    },
+    "type": "ORDINARY_CONVECTION",
+    "window": "2026-09-08T17:40:00Z->2026-09-08T18:45:00Z"
+   }
+  }
+ },
+ "validation_status_14": [
+  {
+   "ambito": "Inventario identificazione 8.1 (segmentazione, celle, ID, associazione, distanza/sovrapposizione, moto, intensità)",
+   "stato": "COMPLETATO E VERIFICATO"
+  },
+  {
+   "ambito": "Split/merge espliciti intra-run (lineage_plan, apply_lineage, parent_ids/child_ids, eventi, birth/death kind)",
+   "stato": "COMPLETATO E VERIFICATO"
+  },
+  {
+   "ambito": "Relazioni split/merge nei file pubblicati (riferimenti orfani misurati)",
+   "stato": "PARZIALMENTE IMPLEMENTATO"
+  },
+  {
+   "ambito": "Persistenza cross-run di split/merge (uid rolling senza relazioni)",
+   "stato": "NON IMPLEMENTATO"
+  },
+  {
+   "ambito": "Continuità intra-run: re-ID (20 km/15 min/area<=8x/dBZ<=15), coasting solo su buco (max 1), gate 110 km/h",
+   "stato": "COMPLETATO E VERIFICATO"
+  },
+  {
+   "ambito": "Continuità cross-run: seed archivio + uid rolling (soglia lasca ~35 km/5 min)",
+   "stato": "PARZIALMENTE IMPLEMENTATO"
+  },
+  {
+   "ambito": "Qualità del tracking a 5 classi OTTIMA/BUONA/INCERTA/INSTABILE/INTERROTTA nel motore",
+   "stato": "NON IMPLEMENTATO"
+  },
+  {
+   "ambito": "Proposta di qualità a 5 classi basata su parametri verificabili (specifica + distribuzione misurata)",
+   "stato": "IMPLEMENTATO MA NON VALIDATO"
+  },
+  {
+   "ambito": "Informazioni per cella 8.5 nel client (qualità e attività elettrica mancanti nel layer celle)",
+   "stato": "PARZIALMENTE IMPLEMENTATO"
+  },
+  {
+   "ambito": "Traiettoria 8.6: cono cinematico, traccia 2h, densità 24 traiettorie, distinzione storica/moto/proiezione/incertezza",
+   "stato": "PARZIALMENTE IMPLEMENTATO"
+  },
+  {
+   "ambito": "Etichette/dichiarazione esplicita 'estrapolazione, non previsione completa' nel client",
+   "stato": "NON IMPLEMENTATO"
+  },
+  {
+   "ambito": "Validazione misurata con i dati attuali (durate, split/merge, gate, coerenza moto, collisioni ID)",
+   "stato": "COMPLETATO E VERIFICATO"
+  },
+  {
+   "ambito": "Validazione del tracking con verità di riferimento (ground truth)",
+   "stato": "BLOCCATO DA DATI MANCANTI"
+  },
+  {
+   "ambito": "Sintesi intervento 8 (audit + deliverable + script/JSON/test; motore e HTML non modificati)",
+   "stato": "PARZIALMENTE IMPLEMENTATO"
+  }
+ ]
+}
