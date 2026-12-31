@@ -2,7 +2,7 @@
  "schema": "meteorisk.snow_estimate/1",
  "available": true,
  "null_reason": null,
- "generated_at": "2026-12-31T03:18:15Z",
+ "generated_at": "2026-12-31T03:28:00Z",
  "label": "STIMA — non osservazione",
  "disclaimer": "STIMA radar + temperatura: non e' un'osservazione diretta.",
  "formula": "Tw = Stull 2011 da T (TEMP DPC ~2 km) e RH (Open-Meteo best_match); SRI DPC > 0,1 mm/h; neve Tw <= 0,5 C, mista 0,5 < Tw <= 1,5 C",
@@ -13,28 +13,28 @@
   "sri_unit": "mm/h",
   "tw_formula": "Stull 2011"
  },
- "reference_time": "2026-12-31T03:10:00Z",
- "radar_slot_iso": "2026-12-31T03:10:00Z",
- "radar_slot_ms": 1798686600000,
- "temp_slot_iso": "2026-12-31T02:00:00Z",
- "temp_slot_ms": 1798682400000,
+ "reference_time": "2026-12-31T03:20:00Z",
+ "radar_slot_iso": "2026-12-31T03:20:00Z",
+ "radar_slot_ms": 1798687200000,
+ "temp_slot_iso": "2026-12-31T03:00:00Z",
+ "temp_slot_ms": 1798686000000,
  "sources": {
   "precipitation": {
    "product": "SRI",
    "source": "Radar-DPC SRI (mm/h, Z-R di pioggia)",
-   "slot_iso": "2026-12-31T03:10:00Z",
-   "slot_ms": 1798686600000,
-   "key": "SRI/31-12-2026-03-10.tif",
-   "bytes": 630538,
+   "slot_iso": "2026-12-31T03:20:00Z",
+   "slot_ms": 1798687200000,
+   "key": "SRI/31-12-2026-03-20.tif",
+   "bytes": 639674,
    "note": "SRI e' mm/h di pioggia, non intensita' di neve."
   },
   "temperature": {
    "product": "TEMP",
    "source": "Radar-DPC TEMP (~2 km, orario, EPSG:4326)",
-   "slot_iso": "2026-12-31T02:00:00Z",
-   "slot_ms": 1798682400000,
-   "key": "rete_terra/temp/202612310200_1h_Temp.tif",
-   "bytes": 318008,
+   "slot_iso": "2026-12-31T03:00:00Z",
+   "slot_ms": 1798686000000,
+   "key": "rete_terra/temp/202612310300_1h_Temp.tif",
+   "bytes": 317864,
    "meta": {
     "source_kind": "dpc_temp",
     "raster": {
@@ -70,7 +70,7 @@
    "variable": "relativehumidity_2m",
    "points": 306,
    "approx_resolution_km": 30,
-   "hour_index": 2,
+   "hour_index": 3,
    "day0": "2026-12-31",
    "interpolation": "IDW k=4, cutoff 100 km"
   }
@@ -132,38 +132,38 @@
   "available": true,
   "width": 1183,
   "height": 1272,
-  "bytes": 4382,
+  "bytes": 4408,
   "encoding": "webp_lossless_rgba",
   "pixel_area_km2": 2.25
  },
  "counts": {
   "total_pixels": 1504776,
-  "precip_pixels": 99396,
-  "snow_pixels": 12638,
-  "mixed_pixels": 2887,
-  "precip_missing_aux_pixels": 33178,
-  "precip_with_tw_pixels": 66218,
-  "snow_pct_of_precip": 12.715,
-  "mixed_pct_of_precip": 2.905,
-  "snow_pct_of_total": 0.8399,
-  "mixed_pct_of_total": 0.1919,
-  "tw_min_c_among_precip": -11.81,
-  "tw_max_c_among_precip": 11.81,
+  "precip_pixels": 102683,
+  "snow_pixels": 13244,
+  "mixed_pixels": 2890,
+  "precip_missing_aux_pixels": 34586,
+  "precip_with_tw_pixels": 68097,
+  "snow_pct_of_precip": 12.898,
+  "mixed_pct_of_precip": 2.814,
+  "snow_pct_of_total": 0.8801,
+  "mixed_pct_of_total": 0.1921,
+  "tw_min_c_among_precip": -12.82,
+  "tw_max_c_among_precip": 11.72,
   "pixel_area_km2": 2.25,
-  "snow_area_km2": 28435.5,
-  "mixed_area_km2": 6495.75
+  "snow_area_km2": 29799.0,
+  "mixed_area_km2": 6502.5
  },
  "snow_bbox_lonlat": [
-  6.8011,
+  6.6799,
   43.8145,
-  13.6463,
-  46.771
+  13.6598,
+  46.8171
  ],
  "mixed_bbox_lonlat": [
   6.9898,
   43.8047,
-  13.6598,
-  46.5768
+  13.6867,
+  46.6879
  ],
  "limits": [
   "STIMA radar + temperatura, NON osservazione diretta (i fiocchi non si osservano).",
@@ -187,12 +187,13 @@
   "reliability_available": true,
   "reliability_level": "LIMITATA",
   "reliability_reasons": [
+   "freschezza: freshness.snow_temp_slot eta' 82.22 min / limite 90.00 min (rapporto 0.91)",
    "snow_est: semantica TEMP DPC (~2 km) non confermata dalla documentazione (semantics_confirmed=false), dichiarato nel file",
    "tetto stime sperimentali (rain_intense, snow_est) con soglie ingegneristiche non validate sull'Italia; snow_est usa TEMP con semantica non confermata"
   ],
-  "evaluated_at": "2026-12-31T03:01:59Z",
+  "evaluated_at": "2026-12-31T03:22:13Z",
   "fallback_active": false,
   "fallback_reason": null,
-  "source_slot": "2026-12-31T03:10:00Z"
+  "source_slot": "2026-12-31T03:20:00Z"
  }
 }
