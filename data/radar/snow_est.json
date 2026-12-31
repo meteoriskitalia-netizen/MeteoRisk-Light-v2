@@ -2,7 +2,7 @@
  "schema": "meteorisk.snow_estimate/1",
  "available": true,
  "null_reason": null,
- "generated_at": "2026-12-31T23:18:31Z",
+ "generated_at": "2026-12-31T23:28:21Z",
  "label": "STIMA — non osservazione",
  "disclaimer": "STIMA radar + temperatura: non e' un'osservazione diretta.",
  "formula": "Tw = Stull 2011 da T (TEMP DPC ~2 km) e RH (Open-Meteo best_match); SRI DPC > 0,1 mm/h; neve Tw <= 0,5 C, mista 0,5 < Tw <= 1,5 C",
@@ -13,28 +13,28 @@
   "sri_unit": "mm/h",
   "tw_formula": "Stull 2011"
  },
- "reference_time": "2026-12-31T23:10:00Z",
- "radar_slot_iso": "2026-12-31T23:10:00Z",
- "radar_slot_ms": 1798758600000,
- "temp_slot_iso": "2026-12-31T22:00:00Z",
- "temp_slot_ms": 1798754400000,
+ "reference_time": "2026-12-31T23:20:00Z",
+ "radar_slot_iso": "2026-12-31T23:20:00Z",
+ "radar_slot_ms": 1798759200000,
+ "temp_slot_iso": "2026-12-31T23:00:00Z",
+ "temp_slot_ms": 1798758000000,
  "sources": {
   "precipitation": {
    "product": "SRI",
    "source": "Radar-DPC SRI (mm/h, Z-R di pioggia)",
-   "slot_iso": "2026-12-31T23:10:00Z",
-   "slot_ms": 1798758600000,
-   "key": "SRI/31-12-2026-23-10.tif",
-   "bytes": 501426,
+   "slot_iso": "2026-12-31T23:20:00Z",
+   "slot_ms": 1798759200000,
+   "key": "SRI/31-12-2026-23-20.tif",
+   "bytes": 497844,
    "note": "SRI e' mm/h di pioggia, non intensita' di neve."
   },
   "temperature": {
    "product": "TEMP",
    "source": "Radar-DPC TEMP (~2 km, orario, EPSG:4326)",
-   "slot_iso": "2026-12-31T22:00:00Z",
-   "slot_ms": 1798754400000,
-   "key": "rete_terra/temp/202612312200_1h_Temp.tif",
-   "bytes": 317993,
+   "slot_iso": "2026-12-31T23:00:00Z",
+   "slot_ms": 1798758000000,
+   "key": "rete_terra/temp/202612312300_1h_Temp.tif",
+   "bytes": 318281,
    "meta": {
     "source_kind": "dpc_temp",
     "raster": {
@@ -70,7 +70,7 @@
    "variable": "relativehumidity_2m",
    "points": 306,
    "approx_resolution_km": 30,
-   "hour_index": -2,
+   "hour_index": -1,
    "day0": "2027-01-01",
    "interpolation": "IDW k=4, cutoff 100 km"
   }
@@ -132,38 +132,38 @@
   "available": true,
   "width": 1183,
   "height": 1272,
-  "bytes": 1492,
+  "bytes": 1516,
   "encoding": "webp_lossless_rgba",
   "pixel_area_km2": 2.25
  },
  "counts": {
   "total_pixels": 1504776,
-  "precip_pixels": 42419,
-  "snow_pixels": 4187,
-  "mixed_pixels": 194,
-  "precip_missing_aux_pixels": 28080,
-  "precip_with_tw_pixels": 14339,
-  "snow_pct_of_precip": 9.871,
-  "mixed_pct_of_precip": 0.457,
-  "snow_pct_of_total": 0.2782,
-  "mixed_pct_of_total": 0.0129,
-  "tw_min_c_among_precip": -26.09,
-  "tw_max_c_among_precip": 14.78,
+  "precip_pixels": 41286,
+  "snow_pixels": 4179,
+  "mixed_pixels": 190,
+  "precip_missing_aux_pixels": 27711,
+  "precip_with_tw_pixels": 13575,
+  "snow_pct_of_precip": 10.122,
+  "mixed_pct_of_precip": 0.46,
+  "snow_pct_of_total": 0.2777,
+  "mixed_pct_of_total": 0.0126,
+  "tw_min_c_among_precip": -26.25,
+  "tw_max_c_among_precip": 14.61,
   "pixel_area_km2": 2.25,
-  "snow_area_km2": 9420.75,
-  "mixed_area_km2": 436.5
+  "snow_area_km2": 9402.75,
+  "mixed_area_km2": 427.5
  },
  "snow_bbox_lonlat": [
   6.8011,
-  41.9586,
-  14.1718,
+  41.8884,
+  14.1853,
   46.5953
  ],
  "mixed_bbox_lonlat": [
   7.138,
-  41.9485,
+  41.8884,
   14.1853,
-  46.5953
+  46.5583
  ],
  "limits": [
   "STIMA radar + temperatura, NON osservazione diretta (i fiocchi non si osservano).",
@@ -185,14 +185,15 @@
   "source_id": "radar_derived_products",
   "source_status": "OK",
   "reliability_available": true,
-  "reliability_level": "LIMITATA",
+  "reliability_level": "INSUFFICIENTE",
   "reliability_reasons": [
-   "snow_est: semantica TEMP DPC (~2 km) non confermata dalla documentazione (semantics_confirmed=false), dichiarato nel file",
-   "tetto stime sperimentali (rain_intense, snow_est) con soglie ingegneristiche non validate sull'Italia; snow_est usa TEMP con semantica non confermata"
+   "spatial.rain_events: 1 elementi validi nel bbox, 2 anomalie (200.000%)",
+   "1 controlli FAIL strutturali: spatial.rain_events",
+   "stato QC INVALID: controlli strutturali FAIL"
   ],
-  "evaluated_at": "2026-12-31T23:06:30Z",
+  "evaluated_at": "2026-12-31T23:22:12Z",
   "fallback_active": false,
   "fallback_reason": null,
-  "source_slot": "2026-12-31T23:10:00Z"
+  "source_slot": "2026-12-31T23:20:00Z"
  }
 }
