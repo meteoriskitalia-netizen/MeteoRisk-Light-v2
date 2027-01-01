@@ -2,7 +2,7 @@
  "schema": "meteorisk.snow_estimate/1",
  "available": true,
  "null_reason": null,
- "generated_at": "2027-01-01T15:38:03Z",
+ "generated_at": "2027-01-01T15:47:28Z",
  "label": "STIMA — non osservazione",
  "disclaimer": "STIMA radar + temperatura: non e' un'osservazione diretta.",
  "formula": "Tw = Stull 2011 da T (TEMP DPC ~2 km) e RH (Open-Meteo best_match); SRI DPC > 0,1 mm/h; neve Tw <= 0,5 C, mista 0,5 < Tw <= 1,5 C",
@@ -13,19 +13,19 @@
   "sri_unit": "mm/h",
   "tw_formula": "Stull 2011"
  },
- "reference_time": "2027-01-01T15:30:00Z",
- "radar_slot_iso": "2027-01-01T15:30:00Z",
- "radar_slot_ms": 1798817400000,
+ "reference_time": "2027-01-01T15:40:00Z",
+ "radar_slot_iso": "2027-01-01T15:40:00Z",
+ "radar_slot_ms": 1798818000000,
  "temp_slot_iso": "2027-01-01T15:00:00Z",
  "temp_slot_ms": 1798815600000,
  "sources": {
   "precipitation": {
    "product": "SRI",
    "source": "Radar-DPC SRI (mm/h, Z-R di pioggia)",
-   "slot_iso": "2027-01-01T15:30:00Z",
-   "slot_ms": 1798817400000,
-   "key": "SRI/01-01-2027-15-30.tif",
-   "bytes": 561266,
+   "slot_iso": "2027-01-01T15:40:00Z",
+   "slot_ms": 1798818000000,
+   "key": "SRI/01-01-2027-15-40.tif",
+   "bytes": 570454,
    "note": "SRI e' mm/h di pioggia, non intensita' di neve."
   },
   "temperature": {
@@ -132,37 +132,37 @@
   "available": true,
   "width": 1183,
   "height": 1272,
-  "bytes": 3350,
+  "bytes": 3360,
   "encoding": "webp_lossless_rgba",
   "pixel_area_km2": 2.25
  },
  "counts": {
   "total_pixels": 1504776,
-  "precip_pixels": 72165,
-  "snow_pixels": 14595,
-  "mixed_pixels": 934,
-  "precip_missing_aux_pixels": 50786,
-  "precip_with_tw_pixels": 21379,
-  "snow_pct_of_precip": 20.224,
-  "mixed_pct_of_precip": 1.294,
-  "snow_pct_of_total": 0.9699,
-  "mixed_pct_of_total": 0.0621,
+  "precip_pixels": 77444,
+  "snow_pixels": 15162,
+  "mixed_pixels": 1095,
+  "precip_missing_aux_pixels": 54225,
+  "precip_with_tw_pixels": 23219,
+  "snow_pct_of_precip": 19.578,
+  "mixed_pct_of_precip": 1.414,
+  "snow_pct_of_total": 1.0076,
+  "mixed_pct_of_total": 0.0728,
   "tw_min_c_among_precip": -25.71,
-  "tw_max_c_among_precip": 12.96,
+  "tw_max_c_among_precip": 13.39,
   "pixel_area_km2": 2.25,
-  "snow_area_km2": 32838.75,
-  "mixed_area_km2": 2101.5
+  "snow_area_km2": 34114.5,
+  "mixed_area_km2": 2463.75
  },
  "snow_bbox_lonlat": [
   6.6529,
   43.6489,
-  11.9889,
+  12.191,
   46.854
  ],
  "mixed_bbox_lonlat": [
   6.882,
-  43.6392,
-  12.0024,
+  43.4634,
+  12.191,
   46.2517
  ],
  "limits": [
@@ -185,15 +185,14 @@
   "source_id": "radar_derived_products",
   "source_status": "OK",
   "reliability_available": true,
-  "reliability_level": "INSUFFICIENTE",
+  "reliability_level": "LIMITATA",
   "reliability_reasons": [
-   "spatial.rain_events: 1 elementi validi nel bbox, 2 anomalie (200.000%)",
-   "1 controlli FAIL strutturali: spatial.rain_events",
-   "stato QC INVALID: controlli strutturali FAIL"
+   "snow_est: semantica TEMP DPC (~2 km) non confermata dalla documentazione (semantics_confirmed=false), dichiarato nel file",
+   "tetto stime sperimentali (rain_intense, snow_est) con soglie ingegneristiche non validate sull'Italia; snow_est usa TEMP con semantica non confermata"
   ],
-  "evaluated_at": "2027-01-01T15:22:26Z",
+  "evaluated_at": "2027-01-01T15:42:13Z",
   "fallback_active": false,
   "fallback_reason": null,
-  "source_slot": "2027-01-01T15:30:00Z"
+  "source_slot": "2027-01-01T15:40:00Z"
  }
 }
