@@ -5,15 +5,15 @@
   "version": "1.0.0",
   "mode": "derived_from_quality_status_v1"
  },
- "generated_at": "2027-01-02T08:46:03Z",
- "evaluated_at": "2027-01-02T08:46:03Z",
+ "generated_at": "2027-01-02T09:11:27Z",
+ "evaluated_at": "2027-01-02T09:11:27Z",
  "source_status": {
   "schema": "meteorisk.data_quality_status/1",
-  "evaluated_at": "2027-01-02T08:46:03Z",
+  "evaluated_at": "2027-01-02T09:11:27Z",
   "snapshot": {
-   "commit": "d76716af89656405fe95a554bbc5d7c86fb99b3f",
+   "commit": "2beb1a5c02e091517eb755bce3f6ee220708618a",
    "satellite_manifest": "satellite-cache:satellite/manifest.json",
-   "satellite_ref": "c2955e41174118b5637ad93b61bc67a44e3c74a9",
+   "satellite_ref": "6e7bdc8b94b1ca80e5f8536841f6164e99a44719",
    "sources": 19
   }
  },
@@ -121,17 +121,17 @@
     "severe_predictions_register"
    ],
    "LIMITATA": [
-    "forecast_openmeteo",
     "stations_meteohub",
     "snow_metar",
     "radar_availability_opera",
+    "satellite_engine",
     "climate_teleconnections",
     "phenomena_events",
     "synoptic_surface"
    ],
    "INSUFFICIENTE": [
+    "forecast_openmeteo",
     "radar_derived_products",
-    "satellite_engine",
     "marine_forecast",
     "marine_map_meteohub"
    ],
@@ -144,14 +144,14 @@
    "name": "Previsioni Open-Meteo (best_match + ecmwf_ifs, 306 punti)",
    "category": "previsione_nwp",
    "profile_family": "modelli",
-   "level": "LIMITATA",
-   "level_order": 2,
-   "level_color": "#7FB3D5",
-   "level_pattern": "pieno chiaro",
-   "status": "DEGRADED",
+   "level": "INSUFFICIENTE",
+   "level_order": 3,
+   "level_color": "#6C3483",
+   "level_pattern": "tratteggio fitto",
+   "status": "INVALID",
    "last_update": {
-    "last_data_utc": "2027-01-02T08:44:56Z",
-    "age_min": 1.11,
+    "last_data_utc": "2027-01-02T09:10:12Z",
+    "age_min": 1.24,
     "max_age_min": 190.0,
     "expected_cadence_min": 20,
     "time_kind": "emissione (generated_at) + validita' oraria (time_base/day0)"
@@ -166,36 +166,36 @@
     ]
    },
    "reasons": [
-    "completezza serie orarie del dataset NWP (non del punto selezionato): 67.16% dei valori presenti, 32.84% celle nulle (752509/2291328), 34/104 serie mancanti (32.69%, 749088 celle); 1 serie parziale (ecmwf_ifs:convective_inhibition: 3421 nulli)",
-    "unita' non dichiarate o incoerenti: meteorisk-points.json non dichiara le unita' nei dati: convenzione Open-Meteo usata da validatore e client"
+    "1 controlli FAIL strutturali: coherence.point_count",
+    "1 controlli temporali/coerenza FAIL: coherence.point_count",
+    "stato QC INVALID: controlli strutturali FAIL"
    ],
    "limitations": [
     "Unita' non dichiarate dentro meteorisk-points.json: la convenzione Open-Meteo e' verificata dal catalogo del motore, non dal file.",
     "Le serie orarie possono contenere nulli senza null_reason (il validatore attuale controlla solo i tipi dei valori non nulli).",
     "meteorisk-points.json non dichiara le unita': la convenzione e' quella Open-Meteo (degC, mm, km/h, hPa, %), verificata dal catalogo del motore.",
-    "34 serie orarie su 104 sono interamente nulle (749088 celle su 2291328, 32.84%): il campo non e' disponibile per quel modello. Dettaglio in checks[completeness.hourly].metrics."
+    "34 serie orarie su 104 sono interamente nulle (734400 celle su 2246400, 32.84%): il campo non e' disponibile per quel modello. Dettaglio in checks[completeness.hourly].metrics."
    ],
    "metrics": {
-    "age_min": 1.11,
+    "age_min": 1.24,
     "max_age_min": 190.0,
     "expected_cadence_min": 20,
     "checks_total": 72,
     "checks_pass": 66,
-    "checks_warn": 5,
-    "checks_fail": 0,
+    "checks_warn": 4,
+    "checks_fail": 1,
     "checks_info": 1,
     "checks_na": 0,
     "fallback_active": false,
-    "freshness_ratio": 0.0058,
+    "freshness_ratio": 0.0065,
     "completeness_null_pct": 32.84,
     "completeness_all_null_series": 34,
     "completeness_series": 104,
-    "spatial_n": 306,
+    "spatial_n": 300,
     "spatial_anomaly_share": 0.0,
-    "source_quality_max_warn_share": 0.000999,
-    "source_quality_extreme_flagged": 52,
-    "source_quality_n_numeric": 1539125,
-    "temporal_max_warn_share": 0.000635,
+    "source_quality_max_warn_share": 0.001019,
+    "source_quality_extreme_flagged": 44,
+    "source_quality_n_numeric": 1508939,
     "unit_warn": 1
    },
    "components": {
@@ -203,41 +203,41 @@
      "applicable": true,
      "level": "OTTIMA",
      "status": "misurata",
-     "reason": "freschezza: eta' principale eta' 1.11 min / limite 190.00 min (rapporto 0.01)",
+     "reason": "freschezza: eta' principale eta' 1.24 min / limite 190.00 min (rapporto 0.01)",
      "metrics": {
-      "freshness_ratio": 0.0058,
+      "freshness_ratio": 0.0065,
       "worst": {
        "label": "eta' principale",
-       "ratio": 0.0058,
-       "age_min": 1.11,
+       "ratio": 0.0065,
+       "age_min": 1.24,
        "max_age_min": 190.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 0.0058,
-        "age_min": 1.11,
+        "ratio": 0.0065,
+        "age_min": 1.24,
         "max_age_min": 190.0
        },
        {
         "label": "freshness.primary",
         "field": "metadata.generated_at",
-        "ratio": 0.0058,
-        "age_min": 1.11,
+        "ratio": 0.0065,
+        "age_min": 1.24,
         "max_age_min": 190.0
        },
        {
         "label": "freshness.validation",
         "field": "validation.checked_at",
-        "ratio": 0.0056,
-        "age_min": 1.06,
+        "ratio": 0.0064,
+        "age_min": 1.21,
         "max_age_min": 190.0
        },
        {
         "label": "freshness.state",
         "field": "last_model_run.last_processed_at",
-        "ratio": 0.0055,
-        "age_min": 1.05,
+        "ratio": 0.0063,
+        "age_min": 1.2,
         "max_age_min": 190.0
        }
       ]
@@ -247,22 +247,22 @@
      "applicable": true,
      "level": "LIMITATA",
      "status": "misurata",
-     "reason": "completezza serie orarie del dataset NWP (non del punto selezionato): 67.16% dei valori presenti, 32.84% celle nulle (752509/2291328), 34/104 serie mancanti (32.69%, 749088 celle); 1 serie parziale (ecmwf_ifs:convective_inhibition: 3421 nulli)",
+     "reason": "completezza serie orarie del dataset NWP (non del punto selezionato): 67.16% dei valori presenti, 32.84% celle nulle (737761/2246400), 34/104 serie mancanti (32.69%, 734400 celle); 1 serie parziale (ecmwf_ifs:convective_inhibition: 3361 nulli)",
      "metrics": {
       "null_pct": 32.84,
       "all_null_series": 34,
       "series": 104,
-      "cells": 2291328,
-      "nulls": 752509
+      "cells": 2246400,
+      "nulls": 737761
      }
     },
     "coverage": {
      "applicable": true,
      "level": "OTTIMA",
      "status": "misurata",
-     "reason": "spatial.points: 306 elementi validi nel bbox, 0 anomalie (0.000%)",
+     "reason": "spatial.points: 300 elementi validi nel bbox, 0 anomalie (0.000%)",
      "metrics": {
-      "spatial_n": 306,
+      "spatial_n": 300,
       "spatial_anomalies": 0,
       "spatial_anomaly_share": 0.0
      }
@@ -276,29 +276,30 @@
     },
     "source_quality": {
      "applicable": true,
-     "level": "BUONA",
+     "level": "LIMITATA",
      "status": "misurata",
-     "reason": "anomalie fisiche su 2 controlli WARN (physical.temperature_2m, physical.visibility): 52/1539125 valori estremi (0.003%); quota massima 0.100%",
+     "reason": "anomalie fisiche su 1 controlli WARN (physical.visibility): 44/1508939 valori estremi (0.003%); quota massima 0.102%",
      "metrics": {
-      "physical_warn": 2,
+      "physical_warn": 1,
       "warn_ids": [
-       "physical.temperature_2m",
        "physical.visibility"
       ],
-      "extreme_flagged": 52,
-      "n_numeric": 1539125,
-      "max_warn_share": 0.000999
+      "extreme_flagged": 44,
+      "n_numeric": 1508939,
+      "max_warn_share": 0.001019
      }
     },
     "integrity": {
      "applicable": true,
-     "level": "OTTIMA",
+     "level": "INSUFFICIENTE",
      "status": "misurata",
-     "reason": "nessun FAIL strutturale (3 controlli schema, 72 controlli totali)",
+     "reason": "1 controlli FAIL strutturali: coherence.point_count",
      "metrics": {
-      "fail": 0,
-      "schema_checks": 3,
-      "checks_total": 72
+      "fail": 1,
+      "fail_ids": [
+       "coherence.point_count"
+      ],
+      "schema_checks": 3
      }
     },
     "continuity": {
@@ -310,15 +311,13 @@
     },
     "temporal_coherence": {
      "applicable": true,
-     "level": "BUONA",
+     "level": "INSUFFICIENTE",
      "status": "misurata",
-     "reason": "1 controlli temporali/coerenza WARN (coherence.gust_ge_windspeed); quota massima anomalie 0.064%",
+     "reason": "1 controlli temporali/coerenza FAIL: coherence.point_count",
      "metrics": {
-      "temporal_warn": 1,
-      "warn_ids": [
-       "coherence.gust_ge_windspeed"
-      ],
-      "max_warn_share": 0.000635
+      "fail_ids": [
+       "coherence.point_count"
+      ]
      }
     },
     "processing_quality": {
@@ -345,8 +344,8 @@
     "total": 72,
     "PASS": 66,
     "INFO": 1,
-    "WARN": 5,
-    "FAIL": 0,
+    "WARN": 4,
+    "FAIL": 1,
     "N/A": 0
    },
    "noop_guard": false
@@ -362,8 +361,8 @@
    "level_pattern": "pieno",
    "status": "OK",
    "last_update": {
-    "last_data_utc": "2027-01-02T08:44:56Z",
-    "age_min": 1.11,
+    "last_data_utc": "2027-01-02T09:10:12Z",
+    "age_min": 1.24,
     "max_age_min": 190.0,
     "expected_cadence_min": 20,
     "time_kind": "emissione (generated_at) + ore locali Europe/Rome"
@@ -378,7 +377,7 @@
     ]
    },
    "reasons": [
-    "freschezza: eta' principale eta' 1.11 min / limite 190.00 min (rapporto 0.01)",
+    "freschezza: eta' principale eta' 1.24 min / limite 190.00 min (rapporto 0.01)",
     "coherence.ext_nulls_have_reason: 0 celle nulle su 102720 (0.00%)",
     "controlli fisici PASS (4 campi, nessun estremo segnalato)",
     "nessun FAIL strutturale (3 controlli schema, 23 controlli totali)",
@@ -391,7 +390,7 @@
     "hourly_extended copre 72->167 h con 5 campi; oltre l'orizzonte reale del modello i valori sono null con null_reason."
    ],
    "metrics": {
-    "age_min": 1.11,
+    "age_min": 1.24,
     "max_age_min": 190.0,
     "expected_cadence_min": 20,
     "checks_total": 23,
@@ -401,7 +400,7 @@
     "checks_info": 0,
     "checks_na": 0,
     "fallback_active": false,
-    "freshness_ratio": 0.0058,
+    "freshness_ratio": 0.0065,
     "completeness_null_pct": 0.0,
     "source_quality_extreme_flagged": 0,
     "source_quality_n_numeric": 82176,
@@ -413,27 +412,27 @@
      "applicable": true,
      "level": "OTTIMA",
      "status": "misurata",
-     "reason": "freschezza: eta' principale eta' 1.11 min / limite 190.00 min (rapporto 0.01)",
+     "reason": "freschezza: eta' principale eta' 1.24 min / limite 190.00 min (rapporto 0.01)",
      "metrics": {
-      "freshness_ratio": 0.0058,
+      "freshness_ratio": 0.0065,
       "worst": {
        "label": "eta' principale",
-       "ratio": 0.0058,
-       "age_min": 1.11,
+       "ratio": 0.0065,
+       "age_min": 1.24,
        "max_age_min": 190.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 0.0058,
-        "age_min": 1.11,
+        "ratio": 0.0065,
+        "age_min": 1.24,
         "max_age_min": 190.0
        },
        {
         "label": "freshness.primary",
         "field": "hourly_extended.generated_at",
-        "ratio": 0.0058,
-        "age_min": 1.11,
+        "ratio": 0.0065,
+        "age_min": 1.24,
         "max_age_min": 190.0
        }
       ]
@@ -549,8 +548,8 @@
    "level_pattern": "pieno chiaro",
    "status": "DEGRADED",
    "last_update": {
-    "last_data_utc": "2027-01-02T08:40:25Z",
-    "age_min": 5.63,
+    "last_data_utc": "2027-01-02T09:10:28Z",
+    "age_min": 0.98,
     "max_age_min": 30.0,
     "expected_cadence_min": 10,
     "time_kind": "osservazione (obs_time per stazione) + emissione (generated_at)"
@@ -564,7 +563,7 @@
     ]
    },
    "reasons": [
-    "anomalie fisiche su 1 controlli WARN (physical.dew_point_2m): 3/15635 valori estremi (0.019%); quota massima 0.127%"
+    "anomalie fisiche su 1 controlli WARN (physical.dew_point_2m): 3/15484 valori estremi (0.019%); quota massima 0.129%"
    ],
    "limitations": [
     "Campi derivati/omessi dichiarati in omitted_fields/derived_fields; la temperatura pubblicata e' l'ultimo campione accettato dal gate QC.",
@@ -572,7 +571,7 @@
     "temperature_2m e' l'ultimo campione ACCETTATO dopo il gate QC (range + rate 6 degC/h), non necessariamente l'ultimo arrivato."
    ],
    "metrics": {
-    "age_min": 5.63,
+    "age_min": 0.98,
     "max_age_min": 30.0,
     "expected_cadence_min": 10,
     "checks_total": 20,
@@ -582,56 +581,56 @@
     "checks_info": 2,
     "checks_na": 0,
     "fallback_active": true,
-    "freshness_ratio": 0.2556,
-    "spatial_n": 5051,
-    "spatial_anomaly_share": 0.000396,
-    "source_quality_max_warn_share": 0.001274,
+    "freshness_ratio": 0.3972,
+    "spatial_n": 5024,
+    "spatial_anomaly_share": 0.000398,
+    "source_quality_max_warn_share": 0.001286,
     "source_quality_extreme_flagged": 3,
-    "source_quality_n_numeric": 15635
+    "source_quality_n_numeric": 15484
    },
    "components": {
     "freshness": {
      "applicable": true,
      "level": "OTTIMA",
      "status": "misurata",
-     "reason": "freschezza: temporal.obs_age.p90 eta' 46.00 min / limite 180.00 min (rapporto 0.26)",
+     "reason": "freschezza: temporal.obs_age.p90 eta' 71.50 min / limite 180.00 min (rapporto 0.40)",
      "metrics": {
-      "freshness_ratio": 0.2556,
+      "freshness_ratio": 0.3972,
       "worst": {
        "label": "temporal.obs_age.p90",
        "field": null,
-       "ratio": 0.2556,
-       "age_min": 46.0,
-       "age_min_max": 166.1,
+       "ratio": 0.3972,
+       "age_min": 71.5,
+       "age_min_max": 146.4,
        "max_age_min": 180
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 0.1877,
-        "age_min": 5.63,
+        "ratio": 0.0327,
+        "age_min": 0.98,
         "max_age_min": 30.0
        },
        {
         "label": "freshness.primary",
         "field": "stations.generated_at",
-        "ratio": 0.1877,
-        "age_min": 5.63,
+        "ratio": 0.0327,
+        "age_min": 0.98,
         "max_age_min": 30.0
        },
        {
         "label": "temporal.obs_age.p90",
         "field": null,
-        "ratio": 0.2556,
-        "age_min": 46.0,
-        "age_min_max": 166.1,
+        "ratio": 0.3972,
+        "age_min": 71.5,
+        "age_min_max": 146.4,
         "max_age_min": 180
        },
        {
         "label": "freshness.daily_summary",
         "field": "daily_summary.generated_at",
-        "ratio": 0.1486,
-        "age_min": 5.2,
+        "ratio": 0.0171,
+        "age_min": 0.6,
         "max_age_min": 35.0
        }
       ]
@@ -648,11 +647,11 @@
      "applicable": true,
      "level": "BUONA",
      "status": "misurata",
-     "reason": "spatial.stations: 5051 elementi validi nel bbox, 2 anomalie (0.040%)",
+     "reason": "spatial.stations: 5024 elementi validi nel bbox, 2 anomalie (0.040%)",
      "metrics": {
-      "spatial_n": 5051,
+      "spatial_n": 5024,
       "spatial_anomalies": 2,
-      "spatial_anomaly_share": 0.000396
+      "spatial_anomaly_share": 0.000398
      }
     },
     "resolution": {
@@ -666,15 +665,15 @@
      "applicable": true,
      "level": "LIMITATA",
      "status": "misurata",
-     "reason": "anomalie fisiche su 1 controlli WARN (physical.dew_point_2m): 3/15635 valori estremi (0.019%); quota massima 0.127%",
+     "reason": "anomalie fisiche su 1 controlli WARN (physical.dew_point_2m): 3/15484 valori estremi (0.019%); quota massima 0.129%",
      "metrics": {
       "physical_warn": 1,
       "warn_ids": [
        "physical.dew_point_2m"
       ],
       "extreme_flagged": 3,
-      "n_numeric": 15635,
-      "max_warn_share": 0.001274
+      "n_numeric": 15484,
+      "max_warn_share": 0.001286
      }
     },
     "integrity": {
@@ -747,8 +746,8 @@
    "level_pattern": "pieno chiaro",
    "status": "OK",
    "last_update": {
-    "last_data_utc": "2027-01-02T08:40:56Z",
-    "age_min": 5.12,
+    "last_data_utc": "2027-01-02T09:10:56Z",
+    "age_min": 0.52,
     "max_age_min": 45.0,
     "expected_cadence_min": 10,
     "time_kind": "emissione (generated_at) + obs_time per stazione"
@@ -760,15 +759,15 @@
     ]
    },
    "reasons": [
-    "stazioni fresche: 64/99 (64.6%)"
+    "stazioni fresche: 65/99 (65.7%)"
    ],
    "limitations": [
     "Rete rada di aeroporti: 0 stazioni con neve non significa assenza di neve.",
-    "0 stazioni con neve NON significa assenza di neve: rete IT__ASOS rada (99 stazioni totali, 64 fresche entro 90 min).",
+    "0 stazioni con neve NON significa assenza di neve: rete IT__ASOS rada (99 stazioni totali, 65 fresche entro 90 min).",
     "QC wet-bulb (Tw <= 2.5 degC) dichiarato dal produttore; falsi positivi di pianura scartati e contati."
    ],
    "metrics": {
-    "age_min": 5.12,
+    "age_min": 0.52,
     "max_age_min": 45.0,
     "expected_cadence_min": 10,
     "checks_total": 5,
@@ -778,35 +777,35 @@
     "checks_info": 0,
     "checks_na": 0,
     "fallback_active": false,
-    "freshness_ratio": 0.1138,
-    "fresh_station_ratio": 0.6465
+    "freshness_ratio": 0.0116,
+    "fresh_station_ratio": 0.6566
    },
    "components": {
     "freshness": {
      "applicable": true,
      "level": "OTTIMA",
      "status": "misurata",
-     "reason": "freschezza: eta' principale eta' 5.12 min / limite 45.00 min (rapporto 0.11)",
+     "reason": "freschezza: eta' principale eta' 0.52 min / limite 45.00 min (rapporto 0.01)",
      "metrics": {
-      "freshness_ratio": 0.1138,
+      "freshness_ratio": 0.0116,
       "worst": {
        "label": "eta' principale",
-       "ratio": 0.1138,
-       "age_min": 5.12,
+       "ratio": 0.0116,
+       "age_min": 0.52,
        "max_age_min": 45.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 0.1138,
-        "age_min": 5.12,
+        "ratio": 0.0116,
+        "age_min": 0.52,
         "max_age_min": 45.0
        },
        {
         "label": "freshness.primary",
         "field": "snow_metar.generated_at",
-        "ratio": 0.1138,
-        "age_min": 5.12,
+        "ratio": 0.0116,
+        "age_min": 0.52,
         "max_age_min": 45.0
        }
       ]
@@ -823,11 +822,11 @@
      "applicable": true,
      "level": "LIMITATA",
      "status": "misurata",
-     "reason": "stazioni fresche: 64/99 (64.6%)",
+     "reason": "stazioni fresche: 65/99 (65.7%)",
      "metrics": {
-      "fresh_stations": 64,
+      "fresh_stations": 65,
       "total_stations": 99,
-      "fresh_station_ratio": 0.6465
+      "fresh_station_ratio": 0.6566
      }
     },
     "resolution": {
@@ -909,8 +908,8 @@
    "level_pattern": "pieno",
    "status": "OK",
    "last_update": {
-    "last_data_utc": "2027-01-02T08:36:43Z",
-    "age_min": 9.33,
+    "last_data_utc": "2027-01-02T09:06:37Z",
+    "age_min": 4.83,
     "max_age_min": 25.0,
     "expected_cadence_min": 10,
     "time_kind": "validita' radar (radar_timestamp) + emissione (generated_at)"
@@ -927,14 +926,14 @@
     ]
    },
    "reasons": [
-    "freschezza: freshness.radar_timestamp eta' 21.05 min / limite 30.00 min (rapporto 0.70)"
+    "freschezza: freshness.radar_timestamp eta' 16.45 min / limite 30.00 min (rapporto 0.55)"
    ],
    "limitations": [
     "Rotazione non misurabile sul mosaico VMI 2D (nessun dato Doppler); SOI e' descrittore strutturale, non severita'.",
     "Convective structures: rotation_measurable=false (no_radial_velocity_in_dpc_2d_mosaic); SOI e' descrittore strutturale, non una probabilita' ne' una diagnosi di supercella."
    ],
    "metrics": {
-    "age_min": 9.33,
+    "age_min": 4.83,
     "max_age_min": 25.0,
     "expected_cadence_min": 10,
     "checks_total": 13,
@@ -944,42 +943,42 @@
     "checks_info": 1,
     "checks_na": 0,
     "fallback_active": false,
-    "freshness_ratio": 0.7017
+    "freshness_ratio": 0.5483
    },
    "components": {
     "freshness": {
      "applicable": true,
      "level": "BUONA",
      "status": "misurata",
-     "reason": "freschezza: freshness.radar_timestamp eta' 21.05 min / limite 30.00 min (rapporto 0.70)",
+     "reason": "freschezza: freshness.radar_timestamp eta' 16.45 min / limite 30.00 min (rapporto 0.55)",
      "metrics": {
-      "freshness_ratio": 0.7017,
+      "freshness_ratio": 0.5483,
       "worst": {
        "label": "freshness.radar_timestamp",
        "field": "latest.radar_timestamp",
-       "ratio": 0.7017,
-       "age_min": 21.05,
+       "ratio": 0.5483,
+       "age_min": 16.45,
        "max_age_min": 30.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 0.3732,
-        "age_min": 9.33,
+        "ratio": 0.1932,
+        "age_min": 4.83,
         "max_age_min": 25.0
        },
        {
         "label": "freshness.primary",
         "field": "latest.generated_at",
-        "ratio": 0.3732,
-        "age_min": 9.33,
+        "ratio": 0.1932,
+        "age_min": 4.83,
         "max_age_min": 25.0
        },
        {
         "label": "freshness.radar_timestamp",
         "field": "latest.radar_timestamp",
-        "ratio": 0.7017,
-        "age_min": 21.05,
+        "ratio": 0.5483,
+        "age_min": 16.45,
         "max_age_min": 30.0
        }
       ]
@@ -1078,8 +1077,8 @@
    "level_pattern": "pieno chiaro",
    "status": "OK",
    "last_update": {
-    "last_data_utc": "2027-01-02T08:21:35Z",
-    "age_min": 24.47,
+    "last_data_utc": "2027-01-02T09:01:34Z",
+    "age_min": 9.88,
     "max_age_min": 75.0,
     "expected_cadence_min": 30,
     "time_kind": "emissione (generated_at)"
@@ -1098,7 +1097,7 @@
     "Tabella di disponibilita' VRADH/OPERA, non un prodotto radar: 24 partial e 6 unavailable su 30 siti sono la fotografia della copertura, non un errore del motore."
    ],
    "metrics": {
-    "age_min": 24.47,
+    "age_min": 9.88,
     "max_age_min": 75.0,
     "expected_cadence_min": 30,
     "checks_total": 4,
@@ -1108,7 +1107,7 @@
     "checks_info": 1,
     "checks_na": 0,
     "fallback_active": false,
-    "freshness_ratio": 0.3263,
+    "freshness_ratio": 0.1317,
     "radar_usable_ratio": 0.8,
     "radar_ok_ratio": 0.0
    },
@@ -1117,27 +1116,27 @@
      "applicable": true,
      "level": "OTTIMA",
      "status": "misurata",
-     "reason": "freschezza: eta' principale eta' 24.47 min / limite 75.00 min (rapporto 0.33)",
+     "reason": "freschezza: eta' principale eta' 9.88 min / limite 75.00 min (rapporto 0.13)",
      "metrics": {
-      "freshness_ratio": 0.3263,
+      "freshness_ratio": 0.1317,
       "worst": {
        "label": "eta' principale",
-       "ratio": 0.3263,
-       "age_min": 24.47,
+       "ratio": 0.1317,
+       "age_min": 9.88,
        "max_age_min": 75.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 0.3263,
-        "age_min": 24.47,
+        "ratio": 0.1317,
+        "age_min": 9.88,
         "max_age_min": 75.0
        },
        {
         "label": "freshness.primary",
         "field": "radar_availability.generated_at",
-        "ratio": 0.3263,
-        "age_min": 24.47,
+        "ratio": 0.1317,
+        "age_min": 9.88,
         "max_age_min": 75.0
        }
       ]
@@ -1243,8 +1242,8 @@
    "level_pattern": "pieno",
    "status": "OK",
    "last_update": {
-    "last_data_utc": "2027-01-02T08:44:12Z",
-    "age_min": 1.85,
+    "last_data_utc": "2027-01-02T09:09:13Z",
+    "age_min": 2.23,
     "max_age_min": 20.0,
     "expected_cadence_min": 5,
     "time_kind": "validita' slot SRI (source_slot) + emissione (generated_at)"
@@ -1266,7 +1265,7 @@
     "lead ufficiali 15/30/60 min; gli altri lead sono sperimentali/non ufficiali (campo official nel JSON)."
    ],
    "metrics": {
-    "age_min": 1.85,
+    "age_min": 2.23,
     "max_age_min": 20.0,
     "expected_cadence_min": 5,
     "checks_total": 15,
@@ -1276,56 +1275,56 @@
     "checks_info": 2,
     "checks_na": 0,
     "fallback_active": false,
-    "freshness_ratio": 0.442
+    "freshness_ratio": 0.458
    },
    "components": {
     "freshness": {
      "applicable": true,
      "level": "OTTIMA",
      "status": "misurata",
-     "reason": "freschezza: freshness.source_slot eta' 11.05 min / limite 25.00 min (rapporto 0.44)",
+     "reason": "freschezza: freshness.source_slot eta' 11.45 min / limite 25.00 min (rapporto 0.46)",
      "metrics": {
-      "freshness_ratio": 0.442,
+      "freshness_ratio": 0.458,
       "worst": {
        "label": "freshness.source_slot",
        "field": "nowcast.source_slot",
-       "ratio": 0.442,
-       "age_min": 11.05,
+       "ratio": 0.458,
+       "age_min": 11.45,
        "max_age_min": 25.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 0.0925,
-        "age_min": 1.85,
+        "ratio": 0.1115,
+        "age_min": 2.23,
         "max_age_min": 20.0
        },
        {
         "label": "freshness.primary",
         "field": "nowcast.generated_at",
-        "ratio": 0.0925,
-        "age_min": 1.85,
+        "ratio": 0.1115,
+        "age_min": 2.23,
         "max_age_min": 20.0
        },
        {
         "label": "freshness.source_slot",
         "field": "nowcast.source_slot",
-        "ratio": 0.442,
-        "age_min": 11.05,
+        "ratio": 0.458,
+        "age_min": 11.45,
         "max_age_min": 25.0
        },
        {
         "label": "freshness.reliability_live",
         "field": "nowcast_reliability_live.generated_at",
-        "ratio": 0.221,
-        "age_min": 6.63,
+        "ratio": 0.074,
+        "age_min": 2.22,
         "max_age_min": 30.0
        },
        {
         "label": "freshness.verification",
         "field": "nowcast_verification.generated_at",
-        "ratio": 0.221,
-        "age_min": 6.63,
+        "ratio": 0.074,
+        "age_min": 2.22,
         "max_age_min": 30.0
        }
       ]
@@ -1432,8 +1431,8 @@
    "level_pattern": "pieno",
    "status": "OK",
    "last_update": {
-    "last_data_utc": "2027-01-02T08:37:49Z",
-    "age_min": 8.23,
+    "last_data_utc": "2027-01-02T09:07:33Z",
+    "age_min": 3.9,
     "max_age_min": 25.0,
     "expected_cadence_min": 10,
     "time_kind": "validita' SRT1 (fetch.valid_time) + emissione (generated_at)"
@@ -1446,7 +1445,7 @@
     ]
    },
    "reasons": [
-    "freschezza: freshness.valid_time eta' 16.05 min / limite 30.00 min (rapporto 0.54)",
+    "freschezza: freshness.valid_time eta' 16.45 min / limite 30.00 min (rapporto 0.55)",
     "tetto SRT1 e' una stima radar con integrazione a terra; la validazione interna non e' indipendente"
    ],
    "limitations": [
@@ -1454,7 +1453,7 @@
     "SRT1 e' una cumulata radar DPC (stima) integrata con rete a terra; la validazione interna confronta 200 stazioni campionate, non e' validazione indipendente."
    ],
    "metrics": {
-    "age_min": 8.23,
+    "age_min": 3.9,
     "max_age_min": 25.0,
     "expected_cadence_min": 10,
     "checks_total": 8,
@@ -1464,42 +1463,42 @@
     "checks_info": 0,
     "checks_na": 0,
     "fallback_active": false,
-    "freshness_ratio": 0.535
+    "freshness_ratio": 0.5483
    },
    "components": {
     "freshness": {
      "applicable": true,
      "level": "BUONA",
      "status": "misurata",
-     "reason": "freschezza: freshness.valid_time eta' 16.05 min / limite 30.00 min (rapporto 0.54)",
+     "reason": "freschezza: freshness.valid_time eta' 16.45 min / limite 30.00 min (rapporto 0.55)",
      "metrics": {
-      "freshness_ratio": 0.535,
+      "freshness_ratio": 0.5483,
       "worst": {
        "label": "freshness.valid_time",
        "field": "accumulation.valid_time",
-       "ratio": 0.535,
-       "age_min": 16.05,
+       "ratio": 0.5483,
+       "age_min": 16.45,
        "max_age_min": 30.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 0.3292,
-        "age_min": 8.23,
+        "ratio": 0.156,
+        "age_min": 3.9,
         "max_age_min": 25.0
        },
        {
         "label": "freshness.primary",
         "field": "accumulation.generated_at",
-        "ratio": 0.3292,
-        "age_min": 8.23,
+        "ratio": 0.156,
+        "age_min": 3.9,
         "max_age_min": 25.0
        },
        {
         "label": "freshness.valid_time",
         "field": "accumulation.valid_time",
-        "ratio": 0.535,
-        "age_min": 16.05,
+        "ratio": 0.5483,
+        "age_min": 16.45,
         "max_age_min": 30.0
        }
       ]
@@ -1608,8 +1607,8 @@
    "level_pattern": "tratteggio fitto",
    "status": "INVALID",
    "last_update": {
-    "last_data_utc": "2027-01-02T08:36:43Z",
-    "age_min": 9.33,
+    "last_data_utc": "2027-01-02T09:06:37Z",
+    "age_min": 4.83,
     "max_age_min": 25.0,
     "expected_cadence_min": 10,
     "time_kind": "validita' slot SRI/TEMP + emissione (generated_at)"
@@ -1623,7 +1622,7 @@
     ]
    },
    "reasons": [
-    "spatial.rain_events: 3 elementi validi nel bbox, 6 anomalie (200.000%)",
+    "spatial.rain_events: 4 elementi validi nel bbox, 8 anomalie (200.000%)",
     "1 controlli FAIL strutturali: spatial.rain_events",
     "stato QC INVALID: controlli strutturali FAIL"
    ],
@@ -1633,7 +1632,7 @@
     "rain_intense e snow_est sono STIME (etichetta e disclaimer nel file), non osservazioni; la soglia 30 mm/h e' una scelta ingegneristica non calibrata."
    ],
    "metrics": {
-    "age_min": 9.33,
+    "age_min": 4.83,
     "max_age_min": 25.0,
     "expected_cadence_min": 10,
     "checks_total": 15,
@@ -1643,8 +1642,8 @@
     "checks_info": 2,
     "checks_na": 0,
     "fallback_active": false,
-    "freshness_ratio": 0.7017,
-    "spatial_n": 3,
+    "freshness_ratio": 0.7939,
+    "spatial_n": 4,
     "spatial_anomaly_share": 2.0
    },
    "components": {
@@ -1652,56 +1651,56 @@
      "applicable": true,
      "level": "BUONA",
      "status": "misurata",
-     "reason": "freschezza: freshness.rain_slot eta' 21.05 min / limite 30.00 min (rapporto 0.70)",
+     "reason": "freschezza: freshness.snow_temp_slot eta' 71.45 min / limite 90.00 min (rapporto 0.79)",
      "metrics": {
-      "freshness_ratio": 0.7017,
+      "freshness_ratio": 0.7939,
       "worst": {
-       "label": "freshness.rain_slot",
-       "field": "rain_intense.slot_iso",
-       "ratio": 0.7017,
-       "age_min": 21.05,
-       "max_age_min": 30.0
+       "label": "freshness.snow_temp_slot",
+       "field": "snow_est.temp_slot_iso",
+       "ratio": 0.7939,
+       "age_min": 71.45,
+       "max_age_min": 90.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 0.3732,
-        "age_min": 9.33,
+        "ratio": 0.1932,
+        "age_min": 4.83,
         "max_age_min": 25.0
        },
        {
         "label": "freshness.primary",
         "field": "rain_intense.generated_at",
-        "ratio": 0.3732,
-        "age_min": 9.33,
+        "ratio": 0.1932,
+        "age_min": 4.83,
         "max_age_min": 25.0
        },
        {
         "label": "freshness.rain_slot",
         "field": "rain_intense.slot_iso",
-        "ratio": 0.7017,
-        "age_min": 21.05,
+        "ratio": 0.5483,
+        "age_min": 16.45,
         "max_age_min": 30.0
        },
        {
         "label": "freshness.snow_generated",
         "field": "snow_est.generated_at",
-        "ratio": 0.3272,
-        "age_min": 8.18,
+        "ratio": 0.154,
+        "age_min": 3.85,
         "max_age_min": 25.0
        },
        {
         "label": "freshness.snow_radar_slot",
         "field": "snow_est.radar_slot_iso",
-        "ratio": 0.535,
-        "age_min": 16.05,
+        "ratio": 0.3817,
+        "age_min": 11.45,
         "max_age_min": 30.0
        },
        {
         "label": "freshness.snow_temp_slot",
         "field": "snow_est.temp_slot_iso",
-        "ratio": 0.5117,
-        "age_min": 46.05,
+        "ratio": 0.7939,
+        "age_min": 71.45,
         "max_age_min": 90.0
        }
       ]
@@ -1718,10 +1717,10 @@
      "applicable": true,
      "level": "INSUFFICIENTE",
      "status": "misurata",
-     "reason": "spatial.rain_events: 3 elementi validi nel bbox, 6 anomalie (200.000%)",
+     "reason": "spatial.rain_events: 4 elementi validi nel bbox, 8 anomalie (200.000%)",
      "metrics": {
-      "spatial_n": 3,
-      "spatial_anomalies": 6,
+      "spatial_n": 4,
+      "spatial_anomalies": 8,
       "spatial_anomaly_share": 2.0
      }
     },
@@ -1805,14 +1804,14 @@
    "name": "Satellite (finestra rolling 7 sorgenti x 25 slot, branch satellite-cache)",
    "category": "satellite",
    "profile_family": "satellite",
-   "level": "INSUFFICIENTE",
-   "level_order": 3,
-   "level_color": "#6C3483",
-   "level_pattern": "tratteggio fitto",
-   "status": "STALE",
+   "level": "LIMITATA",
+   "level_order": 2,
+   "level_color": "#7FB3D5",
+   "level_pattern": "pieno chiaro",
+   "status": "DEGRADED",
    "last_update": {
-    "last_data_utc": "2027-01-02T08:33:48Z",
-    "age_min": 12.25,
+    "last_data_utc": "2027-01-02T09:10:15Z",
+    "age_min": 1.2,
     "max_age_min": 25.0,
     "expected_cadence_min": 10,
     "time_kind": "validita' slot satellite (manifest.slot) + emissione (manifest.generated_at)"
@@ -1824,8 +1823,7 @@
     ]
    },
    "reasons": [
-    "freschezza: freshness.slot eta' 41.05 min / limite 35.00 min (rapporto 1.17)",
-    "stato QC STALE: dato oltre il limite di freschezza"
+    "anomalie fisiche su 1 controlli WARN (afa.no_signal_identical_frames): quota massima anomalie 100.000%"
    ],
    "limitations": [
     "Senza --satellite-manifest la sorgente e' NOT_COLLECTED: il repository main non contiene i dati satellite.",
@@ -1833,17 +1831,17 @@
     "AFA (fulmini) nell'ultima finestra: 25/25 frame identici (sha256 unico, 2368 byte, active_pixels=0, has_signal=false, served_iso=null). Non e' possibile distinguere assenza di fulmini da risposta vuota del WMS dal solo manifest: segnalato WARN."
    ],
    "metrics": {
-    "age_min": 12.25,
+    "age_min": 1.2,
     "max_age_min": 25.0,
     "expected_cadence_min": 10,
     "checks_total": 7,
-    "checks_pass": 5,
+    "checks_pass": 6,
     "checks_warn": 1,
-    "checks_fail": 1,
+    "checks_fail": 0,
     "checks_info": 0,
     "checks_na": 0,
-    "fallback_active": true,
-    "freshness_ratio": 1.1729,
+    "fallback_active": false,
+    "freshness_ratio": 0.7557,
     "satellite_sources_present": 7,
     "source_quality_max_warn_share": 1.0,
     "source_quality_extreme_flagged": 0,
@@ -1852,37 +1850,37 @@
    "components": {
     "freshness": {
      "applicable": true,
-     "level": "INSUFFICIENTE",
+     "level": "BUONA",
      "status": "misurata",
-     "reason": "freschezza: freshness.slot eta' 41.05 min / limite 35.00 min (rapporto 1.17)",
+     "reason": "freschezza: freshness.slot eta' 26.45 min / limite 35.00 min (rapporto 0.76)",
      "metrics": {
-      "freshness_ratio": 1.1729,
+      "freshness_ratio": 0.7557,
       "worst": {
        "label": "freshness.slot",
        "field": "satellite.slot",
-       "ratio": 1.1729,
-       "age_min": 41.05,
+       "ratio": 0.7557,
+       "age_min": 26.45,
        "max_age_min": 35.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 0.49,
-        "age_min": 12.25,
+        "ratio": 0.048,
+        "age_min": 1.2,
         "max_age_min": 25.0
        },
        {
         "label": "freshness.primary",
         "field": "satellite.generated_at",
-        "ratio": 0.49,
-        "age_min": 12.25,
+        "ratio": 0.048,
+        "age_min": 1.2,
         "max_age_min": 25.0
        },
        {
         "label": "freshness.slot",
         "field": "satellite.slot",
-        "ratio": 1.1729,
-        "age_min": 41.05,
+        "ratio": 0.7557,
+        "age_min": 26.45,
         "max_age_min": 35.0
        }
       ]
@@ -1932,9 +1930,9 @@
      "applicable": true,
      "level": "OTTIMA",
      "status": "misurata",
-     "reason": "nessun FAIL strutturale (2 controlli schema, 7 controlli totali); 1 FAIL di sola freschezza (gestiti nel componente freschezza)",
+     "reason": "nessun FAIL strutturale (2 controlli schema, 7 controlli totali)",
      "metrics": {
-      "fail": 1,
+      "fail": 0,
       "schema_checks": 2,
       "checks_total": 7
      }
@@ -1959,14 +1957,11 @@
     },
     "processing_quality": {
      "applicable": true,
-     "level": "LIMITATA",
+     "level": "OTTIMA",
      "status": "misurata",
-     "reason": "fallback/derivazione dichiarata attiva: STALE: possibile last-known-good non aggiornato; il file non espone un flag di fallback",
+     "reason": "nessun fallback attivo",
      "metrics": {
-      "fallback_active": true,
-      "fallback_markers": [
-       "STALE: possibile last-known-good non aggiornato; il file non espone un flag di fallback"
-      ]
+      "fallback_active": false
      }
     }
    },
@@ -1974,17 +1969,15 @@
    "fallback": {
     "policy": "I frame sono su branch orphan satellite-cache, non su main. Il motore salta gli slot WMS falliti e conserva i precedenti; un frame assente non compare nell'elenco (nessun campo di fallback per frame). AFA ha 1 GET senza retry.",
     "marker_field": "assente (slot mancanti = assenza nella lista)",
-    "active": true,
-    "markers": [
-     "STALE: possibile last-known-good non aggiornato; il file non espone un flag di fallback"
-    ]
+    "active": false,
+    "markers": []
    },
    "check_summary": {
     "total": 7,
-    "PASS": 5,
+    "PASS": 6,
     "INFO": 0,
     "WARN": 1,
-    "FAIL": 1,
+    "FAIL": 0,
     "N/A": 0
    },
    "noop_guard": false
@@ -2001,7 +1994,7 @@
    "status": "STALE",
    "last_update": {
     "last_data_utc": "2027-01-01T06:58:05Z",
-    "age_min": 1547.97,
+    "age_min": 1573.37,
     "max_age_min": 420.0,
     "expected_cadence_min": 360,
     "time_kind": "emissione (generated_at) + validita' (time_start/time_end)"
@@ -2015,7 +2008,7 @@
     ]
    },
    "reasons": [
-    "freschezza: eta' principale eta' 1547.97 min / limite 420.00 min (rapporto 3.69)",
+    "freschezza: eta' principale eta' 1573.37 min / limite 420.00 min (rapporto 3.75)",
     "stato QC STALE: dato oltre il limite di freschezza"
    ],
    "limitations": [
@@ -2024,7 +2017,7 @@
     "La finestra e' 168 h; la pagina /mare/ usa anche layer WMS MeteoHub (marine_map.json) con orizzonte ~2-4 giorni."
    ],
    "metrics": {
-    "age_min": 1547.97,
+    "age_min": 1573.37,
     "max_age_min": 420.0,
     "expected_cadence_min": 360,
     "checks_total": 23,
@@ -2034,7 +2027,7 @@
     "checks_info": 0,
     "checks_na": 0,
     "fallback_active": true,
-    "freshness_ratio": 3.6856,
+    "freshness_ratio": 3.7461,
     "completeness_null_pct": 0.0,
     "spatial_n": 64,
     "spatial_anomaly_share": 0.0,
@@ -2046,27 +2039,27 @@
      "applicable": true,
      "level": "INSUFFICIENTE",
      "status": "misurata",
-     "reason": "freschezza: eta' principale eta' 1547.97 min / limite 420.00 min (rapporto 3.69)",
+     "reason": "freschezza: eta' principale eta' 1573.37 min / limite 420.00 min (rapporto 3.75)",
      "metrics": {
-      "freshness_ratio": 3.6856,
+      "freshness_ratio": 3.7461,
       "worst": {
        "label": "eta' principale",
-       "ratio": 3.6856,
-       "age_min": 1547.97,
+       "ratio": 3.7461,
+       "age_min": 1573.37,
        "max_age_min": 420.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 3.6856,
-        "age_min": 1547.97,
+        "ratio": 3.7461,
+        "age_min": 1573.37,
         "max_age_min": 420.0
        },
        {
         "label": "freshness.primary",
         "field": "marine.generated_at",
-        "ratio": 3.6856,
-        "age_min": 1547.97,
+        "ratio": 3.7461,
+        "age_min": 1573.37,
         "max_age_min": 420.0
        }
       ]
@@ -2183,7 +2176,7 @@
    "status": "STALE",
    "last_update": {
     "last_data_utc": "2027-01-01T06:58:07Z",
-    "age_min": 1547.93,
+    "age_min": 1573.33,
     "max_age_min": 420.0,
     "expected_cadence_min": 360,
     "time_kind": "emissione (generated_at) + elenchi TIME validi"
@@ -2196,7 +2189,7 @@
     ]
    },
    "reasons": [
-    "freschezza: eta' principale eta' 1547.93 min / limite 420.00 min (rapporto 3.69)",
+    "freschezza: eta' principale eta' 1573.33 min / limite 420.00 min (rapporto 3.75)",
     "stato QC STALE: dato oltre il limite di freschezza"
    ],
    "limitations": [
@@ -2204,7 +2197,7 @@
     "MeteoHub WMS (WW3 MEDITA, SHYFEM) e' una previsione modello; il manifest marine_map.json e' aggiornato 'best effort' (continue-on-error): se la sorgente fallisce resta l'ultimo manifest valido senza flag di fallback, l'eta' e' l'unico indicatore."
    ],
    "metrics": {
-    "age_min": 1547.93,
+    "age_min": 1573.33,
     "max_age_min": 420.0,
     "expected_cadence_min": 360,
     "checks_total": 12,
@@ -2214,7 +2207,7 @@
     "checks_info": 0,
     "checks_na": 0,
     "fallback_active": true,
-    "freshness_ratio": 3.6855,
+    "freshness_ratio": 3.746,
     "continuity_series": 5,
     "continuity_gaps": 0
    },
@@ -2223,34 +2216,34 @@
      "applicable": true,
      "level": "INSUFFICIENTE",
      "status": "misurata",
-     "reason": "freschezza: eta' principale eta' 1547.93 min / limite 420.00 min (rapporto 3.69)",
+     "reason": "freschezza: eta' principale eta' 1573.33 min / limite 420.00 min (rapporto 3.75)",
      "metrics": {
-      "freshness_ratio": 3.6855,
+      "freshness_ratio": 3.746,
       "worst": {
        "label": "eta' principale",
-       "ratio": 3.6855,
-       "age_min": 1547.93,
+       "ratio": 3.746,
+       "age_min": 1573.33,
        "max_age_min": 420.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 3.6855,
-        "age_min": 1547.93,
+        "ratio": 3.746,
+        "age_min": 1573.33,
         "max_age_min": 420.0
        },
        {
         "label": "freshness.primary",
         "field": "marine_map.generated_at",
-        "ratio": 3.6855,
-        "age_min": 1547.93,
+        "ratio": 3.746,
+        "age_min": 1573.33,
         "max_age_min": 420.0
        },
        {
         "label": "freshness.layers",
         "field": "marine_layers.generated_at",
-        "ratio": 0.2482,
-        "age_min": 104.25,
+        "ratio": 0.3087,
+        "age_min": 129.65,
         "max_age_min": 420.0
        }
       ]
@@ -2368,7 +2361,7 @@
    "status": "OK",
    "last_update": {
     "last_data_utc": "2027-01-01T23:21:22Z",
-    "age_min": 564.68,
+    "age_min": 590.08,
     "max_age_min": 1500.0,
     "expected_cadence_min": 1440,
     "time_kind": "validita' (valid_date locale) + emissione (generated_at UTC)"
@@ -2380,7 +2373,7 @@
     ]
    },
    "reasons": [
-    "freschezza: eta' principale eta' 564.68 min / limite 1500.00 min (rapporto 0.38)",
+    "freschezza: eta' principale eta' 590.08 min / limite 1500.00 min (rapporto 0.39)",
     "zone di criticita': 187 >= minimo 1",
     "nessun FAIL strutturale (1 controlli schema, 6 controlli totali)",
     "continuita' bollettino: valid_date presente in available_dates e oggi Europe/Rome",
@@ -2393,7 +2386,7 @@
     "valid_date e' la data locale italiana del bollettino; generated_at e' UTC. Se il produttore non trova il bollettino del giorno imposta stale=true e zones=[] (fallback dichiarato)."
    ],
    "metrics": {
-    "age_min": 564.68,
+    "age_min": 590.08,
     "max_age_min": 1500.0,
     "expected_cadence_min": 1440,
     "checks_total": 6,
@@ -2403,7 +2396,7 @@
     "checks_info": 0,
     "checks_na": 0,
     "fallback_active": false,
-    "freshness_ratio": 0.3765,
+    "freshness_ratio": 0.3934,
     "coverage_actual": 187
    },
    "components": {
@@ -2411,27 +2404,27 @@
      "applicable": true,
      "level": "OTTIMA",
      "status": "misurata",
-     "reason": "freschezza: eta' principale eta' 564.68 min / limite 1500.00 min (rapporto 0.38)",
+     "reason": "freschezza: eta' principale eta' 590.08 min / limite 1500.00 min (rapporto 0.39)",
      "metrics": {
-      "freshness_ratio": 0.3765,
+      "freshness_ratio": 0.3934,
       "worst": {
        "label": "eta' principale",
-       "ratio": 0.3765,
-       "age_min": 564.68,
+       "ratio": 0.3934,
+       "age_min": 590.08,
        "max_age_min": 1500.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 0.3765,
-        "age_min": 564.68,
+        "ratio": 0.3934,
+        "age_min": 590.08,
         "max_age_min": 1500.0
        },
        {
         "label": "freshness.primary",
         "field": "criticality.generated_at",
-        "ratio": 0.3765,
-        "age_min": 564.68,
+        "ratio": 0.3934,
+        "age_min": 590.08,
         "max_age_min": 1500.0
        }
       ]
@@ -2534,7 +2527,7 @@
    "status": "OK",
    "last_update": {
     "last_data_utc": "2027-01-01T20:11:52Z",
-    "age_min": 754.18,
+    "age_min": 779.58,
     "max_age_min": 1560.0,
     "expected_cadence_min": 1440,
     "time_kind": "emissione (generated_at) + ultima osservazione (last_observation_date/serie)"
@@ -2548,7 +2541,7 @@
     ]
    },
    "reasons": [
-    "freschezza: temporal.ao_cdas_observation_lag lag 80.77 h / limite 96.00 h (rapporto 0.84)"
+    "freschezza: temporal.ao_cdas_observation_lag lag 81.19 h / limite 96.00 h (rapporto 0.85)"
    ],
    "limitations": [
     "Le serie parziali per fonte (tnh, pt) sono dichiarate; NAM 10 hPa non disponibile senza rianalisi autenticata (not_implemented).",
@@ -2556,7 +2549,7 @@
     "AO/NAO CDAS: serie OSSERVATE NOAA CPC (non previsione); l'ultima osservazione pubblicata dalla fonte puo' essere indietro di 1-3 giorni (limite 96 h, WARN oltre)."
    ],
    "metrics": {
-    "age_min": 754.18,
+    "age_min": 779.58,
     "max_age_min": 1560.0,
     "expected_cadence_min": 1440,
     "checks_total": 17,
@@ -2566,7 +2559,7 @@
     "checks_info": 1,
     "checks_na": 0,
     "fallback_active": false,
-    "freshness_ratio": 0.8414,
+    "freshness_ratio": 0.8457,
     "completeness_series": 24,
     "completeness_partial_series": 2,
     "completeness_partial_ratio": 0.0833
@@ -2576,56 +2569,56 @@
      "applicable": true,
      "level": "LIMITATA",
      "status": "misurata",
-     "reason": "freschezza: temporal.ao_cdas_observation_lag lag 80.77 h / limite 96.00 h (rapporto 0.84)",
+     "reason": "freschezza: temporal.ao_cdas_observation_lag lag 81.19 h / limite 96.00 h (rapporto 0.85)",
      "metrics": {
-      "freshness_ratio": 0.8414,
+      "freshness_ratio": 0.8457,
       "worst": {
        "label": "temporal.ao_cdas_observation_lag",
        "field": "ao_cdas ultima osservazione",
-       "ratio": 0.8414,
-       "age_hours": 80.77,
+       "ratio": 0.8457,
+       "age_hours": 81.19,
        "max_lag_hours": 96.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 0.4834,
-        "age_min": 754.18,
+        "ratio": 0.4997,
+        "age_min": 779.58,
         "max_age_min": 1560.0
        },
        {
         "label": "freshness.primary",
         "field": "teleconnections.generated_at",
-        "ratio": 0.4834,
-        "age_min": 754.18,
+        "ratio": 0.4997,
+        "age_min": 779.58,
         "max_age_min": 1560.0
        },
        {
         "label": "freshness.ao_cdas",
         "field": "ao_cdas.generated_at",
-        "ratio": 0.4369,
-        "age_min": 681.5,
+        "ratio": 0.4531,
+        "age_min": 706.9,
         "max_age_min": 1560.0
        },
        {
         "label": "temporal.ao_cdas_observation_lag",
         "field": "ao_cdas ultima osservazione",
-        "ratio": 0.8414,
-        "age_hours": 80.77,
+        "ratio": 0.8457,
+        "age_hours": 81.19,
         "max_lag_hours": 96.0
        },
        {
         "label": "freshness.nao_cdas",
         "field": "nao_cdas.generated_at",
-        "ratio": 0.4368,
-        "age_min": 681.47,
+        "ratio": 0.4531,
+        "age_min": 706.87,
         "max_age_min": 1560.0
        },
        {
         "label": "temporal.nao_cdas_observation_lag",
         "field": "nao_cdas ultima osservazione",
-        "ratio": 0.8414,
-        "age_hours": 80.77,
+        "ratio": 0.8457,
+        "age_hours": 81.19,
         "max_lag_hours": 96.0
        }
       ]
@@ -2728,8 +2721,8 @@
    "level_pattern": "pieno chiaro",
    "status": "OK",
    "last_update": {
-    "last_data_utc": "2027-01-02T08:43:29Z",
-    "age_min": 2.57,
+    "last_data_utc": "2027-01-02T09:03:28Z",
+    "age_min": 7.98,
     "max_age_min": 60.0,
     "expected_cadence_min": 20,
     "time_kind": "heartbeat run_at (heartbeat.json) + ultima modifica di contenuto (generated_at)"
@@ -2751,7 +2744,7 @@
     "Tier SUSPECT/CORROBORATED senza verifica esterna: tetto dichiarato del profilo; nessuna etichetta VERIFIED senza report esterni."
    ],
    "metrics": {
-    "age_min": 2.57,
+    "age_min": 7.98,
     "max_age_min": 60.0,
     "expected_cadence_min": 20,
     "checks_total": 9,
@@ -2761,34 +2754,34 @@
     "checks_info": 3,
     "checks_na": 0,
     "fallback_active": false,
-    "freshness_ratio": 0.0428
+    "freshness_ratio": 0.133
    },
    "components": {
     "freshness": {
      "applicable": true,
      "level": "OTTIMA",
      "status": "misurata",
-     "reason": "freschezza: eta' principale eta' 2.57 min / limite 60.00 min (rapporto 0.04)",
+     "reason": "freschezza: eta' principale eta' 7.98 min / limite 60.00 min (rapporto 0.13)",
      "metrics": {
-      "freshness_ratio": 0.0428,
+      "freshness_ratio": 0.133,
       "worst": {
        "label": "eta' principale",
-       "ratio": 0.0428,
-       "age_min": 2.57,
+       "ratio": 0.133,
+       "age_min": 7.98,
        "max_age_min": 60.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 0.0428,
-        "age_min": 2.57,
+        "ratio": 0.133,
+        "age_min": 7.98,
         "max_age_min": 60.0
        },
        {
         "label": "freshness.heartbeat",
         "field": "phenomena.heartbeat.run_at",
-        "ratio": 0.0428,
-        "age_min": 2.57,
+        "ratio": 0.133,
+        "age_min": 7.98,
         "max_age_min": 60.0
        }
       ]
@@ -2895,7 +2888,7 @@
    "status": "OK",
    "last_update": {
     "last_data_utc": "2027-01-01T20:10:17Z",
-    "age_min": 755.77,
+    "age_min": 781.17,
     "max_age_min": 1560.0,
     "expected_cadence_min": 1440,
     "time_kind": "emissione (generated_at) + validita' (valid_time)"
@@ -2914,7 +2907,7 @@
     "Sinottica giornaliera: la classificazione fronti/blocchi e' un'analisi euristica da singolo valid_time, non validata quantitativamente (vedi limiti nel documento di prodotto)."
    ],
    "metrics": {
-    "age_min": 755.77,
+    "age_min": 781.17,
     "max_age_min": 1560.0,
     "expected_cadence_min": 1440,
     "checks_total": 6,
@@ -2924,36 +2917,36 @@
     "checks_info": 1,
     "checks_na": 0,
     "fallback_active": false,
-    "freshness_ratio": 0.4845,
+    "freshness_ratio": 0.5008,
     "spatial_n": 11,
     "spatial_anomaly_share": 0.0
    },
    "components": {
     "freshness": {
      "applicable": true,
-     "level": "OTTIMA",
+     "level": "BUONA",
      "status": "misurata",
-     "reason": "freschezza: eta' principale eta' 755.77 min / limite 1560.00 min (rapporto 0.48)",
+     "reason": "freschezza: eta' principale eta' 781.17 min / limite 1560.00 min (rapporto 0.50)",
      "metrics": {
-      "freshness_ratio": 0.4845,
+      "freshness_ratio": 0.5008,
       "worst": {
        "label": "eta' principale",
-       "ratio": 0.4845,
-       "age_min": 755.77,
+       "ratio": 0.5008,
+       "age_min": 781.17,
        "max_age_min": 1560.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 0.4845,
-        "age_min": 755.77,
+        "ratio": 0.5008,
+        "age_min": 781.17,
         "max_age_min": 1560.0
        },
        {
         "label": "freshness.primary",
         "field": "synoptic.generated_at",
-        "ratio": 0.4845,
-        "age_min": 755.77,
+        "ratio": 0.5008,
+        "age_min": 781.17,
         "max_age_min": 1560.0
        }
       ]
@@ -3067,7 +3060,7 @@
    "status": "OK",
    "last_update": {
     "last_data_utc": "2027-01-01T15:12:05Z",
-    "age_min": 1053.97,
+    "age_min": 1079.37,
     "max_age_min": 1560.0,
     "expected_cadence_min": 1440,
     "time_kind": "emissione (generated_at)"
@@ -3079,14 +3072,14 @@
     ]
    },
    "reasons": [
-    "freschezza: eta' principale eta' 1053.97 min / limite 1560.00 min (rapporto 0.68)"
+    "freschezza: eta' principale eta' 1079.37 min / limite 1560.00 min (rapporto 0.69)"
    ],
    "limitations": [
     "Skill di verifica operativa, non probabilita' calibrata dell'evento.",
     "risk_skill.json e' una verifica operativa per (giorno, fascia, provincia, pericolo); non e' una probabilita' calibrata dell'evento. min_cases dichiarato=60."
    ],
    "metrics": {
-    "age_min": 1053.97,
+    "age_min": 1079.37,
     "max_age_min": 1560.0,
     "expected_cadence_min": 1440,
     "checks_total": 4,
@@ -3096,34 +3089,34 @@
     "checks_info": 0,
     "checks_na": 0,
     "fallback_active": false,
-    "freshness_ratio": 0.6756
+    "freshness_ratio": 0.6919
    },
    "components": {
     "freshness": {
      "applicable": true,
      "level": "BUONA",
      "status": "misurata",
-     "reason": "freschezza: eta' principale eta' 1053.97 min / limite 1560.00 min (rapporto 0.68)",
+     "reason": "freschezza: eta' principale eta' 1079.37 min / limite 1560.00 min (rapporto 0.69)",
      "metrics": {
-      "freshness_ratio": 0.6756,
+      "freshness_ratio": 0.6919,
       "worst": {
        "label": "eta' principale",
-       "ratio": 0.6756,
-       "age_min": 1053.97,
+       "ratio": 0.6919,
+       "age_min": 1079.37,
        "max_age_min": 1560.0
       },
       "ratios": [
        {
         "label": "eta' principale",
-        "ratio": 0.6756,
-        "age_min": 1053.97,
+        "ratio": 0.6919,
+        "age_min": 1079.37,
         "max_age_min": 1560.0
        },
        {
         "label": "freshness.primary",
         "field": "risk_skill.generated_at",
-        "ratio": 0.6756,
-        "age_min": 1053.97,
+        "ratio": 0.6919,
+        "age_min": 1079.37,
         "max_age_min": 1560.0
        }
       ]
@@ -3367,8 +3360,8 @@
    "level_pattern": "pieno",
    "status": "REFERENCE",
    "last_update": {
-    "last_data_utc": "2027-01-02T08:37:47Z",
-    "age_min": 8.27,
+    "last_data_utc": "2027-01-02T09:07:32Z",
+    "age_min": 3.92,
     "max_age_min": null,
     "expected_cadence_min": null,
     "time_kind": "ts dell'ultimo record (non realtime)"
@@ -3388,7 +3381,7 @@
     "Il registro e' materiale per la futura validazione, non un risultato di validazione."
    ],
    "metrics": {
-    "age_min": 8.27,
+    "age_min": 3.92,
     "max_age_min": null,
     "expected_cadence_min": null,
     "checks_total": 2,
@@ -3451,9 +3444,9 @@
      "applicable": true,
      "level": "OTTIMA",
      "status": "misurata",
-     "reason": "continuita' registro: 34030 righe valide, arco 30.00 giorni, 0 righe rotte",
+     "reason": "continuita' registro: 34038 righe valide, arco 30.00 giorni, 0 righe rotte",
      "metrics": {
-      "register_records": 34030,
+      "register_records": 34038,
       "register_span_days": 30.0
      }
     },
