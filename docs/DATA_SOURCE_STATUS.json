@@ -5,12 +5,12 @@
   "version": "1.0.0",
   "mode": "read_only_artifact_audit"
  },
- "generated_at": "2027-01-02T14:42:14Z",
- "evaluated_at": "2027-01-02T14:42:14Z",
+ "generated_at": "2027-01-02T15:07:03Z",
+ "evaluated_at": "2027-01-02T15:07:03Z",
  "snapshot": {
-  "commit": "60d0e3059434b5b830faf6fae8ba68026bb6b36a",
+  "commit": "5162aab5201a776340af0e1e3f40bc59a59180d5",
   "satellite_manifest": "satellite-cache:satellite/manifest.json",
-  "satellite_ref": "2470462ba37cf0fdde066d0ab07ff0d21a088200",
+  "satellite_ref": "c5d11810a9612041c24a82dff9214f72dfda7a0b",
   "sources": 19
  },
  "definitions": {
@@ -44,9 +44,9 @@
   "sources_total": 19,
   "by_status": {
    "OK": 11,
-   "DEGRADED": 2,
+   "DEGRADED": 3,
    "STALE": 2,
-   "INVALID": 2,
+   "INVALID": 1,
    "MISSING": 0,
    "REFERENCE": 2,
    "NOT_COLLECTED": 0
@@ -55,12 +55,11 @@
   "checks_by_status": {
    "PASS": 240,
    "INFO": 16,
-   "WARN": 7,
-   "FAIL": 5,
+   "WARN": 8,
+   "FAIL": 4,
    "N/A": 0
   },
   "sources_with_fail": [
-   "forecast_openmeteo",
    "radar_derived_products",
    "marine_forecast",
    "marine_map_meteohub"
@@ -70,11 +69,11 @@
    "marine_map_meteohub"
   ],
   "sources_degraded": [
+   "forecast_openmeteo",
    "stations_meteohub",
    "satellite_engine"
   ],
   "sources_invalid": [
-   "forecast_openmeteo",
    "radar_derived_products"
   ],
   "sources_not_collected": [],
@@ -89,46 +88,46 @@
    "id": "forecast_openmeteo",
    "name": "Previsioni Open-Meteo (best_match + ecmwf_ifs, 306 punti)",
    "category": "previsione_nwp",
-   "status": "INVALID",
+   "status": "DEGRADED",
    "realtime": true,
    "producer_workflow": "update-weather-data.yml (dispatch ops_update_weather_data)",
    "expected_cadence_min": 20,
    "max_age_min": 190.0,
    "time_kind": "emissione (generated_at) + validita' oraria (time_base/day0)",
-   "last_data_utc": "2027-01-02T14:13:42Z",
-   "age_min": 28.53,
+   "last_data_utc": "2027-01-02T15:05:38Z",
+   "age_min": 1.4,
    "files": [
     {
      "path": "data/latest/metadata.json",
      "exists": true,
-     "bytes": 2676,
-     "sha256": "d41fae7ea289262fcd9eb7c84ea6dae4a87b3b4c24c72f888efefd68aa3be50c"
+     "bytes": 2459,
+     "sha256": "50db5e479024dc467b8c78f011b045c052c4caa02d2bc73ec65c872b16786867"
     },
     {
      "path": "data/latest/meteorisk-points.json",
      "exists": true,
-     "bytes": 7770897,
-     "sha256": "6dec7fd0c07bbb7de68310eb7e39acbc33f19bae61cca4e403ebe31001f48b34"
+     "bytes": 11881443,
+     "sha256": "8458a81774ffd5b9ee4941301279237b69468642a5f52aa3dc525bacb98fba8c"
     },
     {
      "path": "data/latest/validation.json",
      "exists": true,
-     "bytes": 356097,
-     "sha256": "e4568469ad042ae68eba2ce8cd80d8e2c27538ed232440f0c753346d0c70e774"
+     "bytes": 541191,
+     "sha256": "808099f57419d953f4669ec9e273a48f8e64a0e0887203c6a8d4101fc4f20ed1"
     },
     {
      "path": "data/state/last_model_run.json",
      "exists": true,
-     "bytes": 1296,
-     "sha256": "f22d3e4965f80392dd9a6fd31d8fb8f0d86ba29d8152757358470ec150dc3189"
+     "bytes": 1287,
+     "sha256": "8821cbfd7cd8d1288b9fe470231e7c97d2aa159df5a19bb23977130ba1308b74"
     }
    ],
    "check_summary": {
     "total": 72,
     "PASS": 66,
     "INFO": 1,
-    "WARN": 4,
-    "FAIL": 1,
+    "WARN": 5,
+    "FAIL": 0,
     "N/A": 0
    },
    "checks": [
@@ -153,11 +152,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "PASS",
-     "message": "metadata.generated_at: eta' 28.5 min (massimo 190.0 min)",
+     "message": "metadata.generated_at: eta' 1.4 min (massimo 190.0 min)",
      "metrics": {
       "field": "metadata.generated_at",
-      "timestamp_utc": "2027-01-02T14:13:42Z",
-      "age_min": 28.53,
+      "timestamp_utc": "2027-01-02T15:05:38Z",
+      "age_min": 1.4,
       "max_age_min": 190.0
      },
      "freshness": true
@@ -168,27 +167,27 @@
      "status": "PASS",
      "message": "validation.json: valid=true outcome=OK errori=0",
      "metrics": {
-      "checks": 3248
+      "checks": 4944
      }
     },
     {
      "id": "info.validation_checks",
      "category": "coherence",
      "status": "INFO",
-     "message": "validation.json riporta 3248 controlli PASS",
+     "message": "validation.json riporta 4944 controlli PASS",
      "metrics": {
-      "checks": 3248
+      "checks": 4944
      }
     },
     {
      "id": "freshness.validation",
      "category": "temporal",
      "status": "PASS",
-     "message": "validation.checked_at: eta' 28.5 min (massimo 190.0 min)",
+     "message": "validation.checked_at: eta' 1.4 min (massimo 190.0 min)",
      "metrics": {
       "field": "validation.checked_at",
-      "timestamp_utc": "2027-01-02T14:13:43Z",
-      "age_min": 28.5,
+      "timestamp_utc": "2027-01-02T15:05:41Z",
+      "age_min": 1.35,
       "max_age_min": 190.0
      },
      "freshness": true
@@ -207,11 +206,11 @@
      "id": "freshness.state",
      "category": "temporal",
      "status": "PASS",
-     "message": "last_model_run.last_processed_at: eta' 28.5 min (massimo 190.0 min)",
+     "message": "last_model_run.last_processed_at: eta' 1.4 min (massimo 190.0 min)",
      "metrics": {
       "field": "last_model_run.last_processed_at",
-      "timestamp_utc": "2027-01-02T14:13:44Z",
-      "age_min": 28.5,
+      "timestamp_utc": "2027-01-02T15:05:41Z",
+      "age_min": 1.35,
       "max_age_min": 190.0
      },
      "freshness": true
@@ -225,10 +224,10 @@
     {
      "id": "coherence.point_count",
      "category": "coherence",
-     "status": "FAIL",
-     "message": "punti=200 metadata=200",
+     "status": "PASS",
+     "message": "306 punti (metadata coerente)",
      "metrics": {
-      "points": 200
+      "points": 306
      }
     },
     {
@@ -241,10 +240,10 @@
      "id": "spatial.points",
      "category": "spatial",
      "status": "PASS",
-     "message": "punti forecast: 200 punti validi, tutti nel bbox, nessun ID/posizione duplicato",
+     "message": "punti forecast: 306 punti validi, tutti nel bbox, nessun ID/posizione duplicato",
      "metrics": {
       "label": "punti forecast",
-      "n": 200,
+      "n": 306,
       "bbox": [
        35.0,
        6.0,
@@ -266,7 +265,7 @@
      "id": "physical.points_elevation",
      "category": "physical",
      "status": "PASS",
-     "message": "elevation: 200 valori in [-15.0, 5000.0] m (min -4.0, max 2563.0)",
+     "message": "elevation: 306 valori in [-15.0, 5000.0] m (min -4.0, max 3216.0)",
      "metrics": {
       "field": "elevation",
       "unit": "m",
@@ -274,11 +273,11 @@
        -15.0,
        5000.0
       ],
-      "n_numeric": 200,
+      "n_numeric": 306,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": -4.0,
-      "max": 2563.0,
+      "max": 3216.0,
       "out_of_plausible": 0
      }
     },
@@ -322,17 +321,17 @@
      "id": "completeness.hourly",
      "category": "completeness",
      "status": "WARN",
-     "message": "serie orarie forecast (2 modelli x 306 punti): 34/104 serie interamente nulle (489600 celle)",
+     "message": "serie orarie forecast (2 modelli x 306 punti): 34/104 serie interamente nulle (749088 celle)",
      "metrics": {
       "label": "serie orarie forecast (2 modelli x 306 punti)",
       "series": 104,
-      "cells": 1497600,
-      "nulls": 491497,
+      "cells": 2291328,
+      "nulls": 752435,
       "nonfinite": 0,
-      "null_pct": 32.82,
+      "null_pct": 32.84,
       "all_null_series": 34,
       "all_null_fields": 34,
-      "cells_in_all_null_series": 489600,
+      "cells_in_all_null_series": 749088,
       "partial_null_series": 1,
       "all_null_samples": [
        "best_match:k_index",
@@ -373,7 +372,7 @@
       "partial_null_top": [
        {
         "name": "ecmwf_ifs:convective_inhibition",
-        "nulls": 1897
+        "nulls": 3347
        }
       ]
      }
@@ -382,7 +381,7 @@
      "id": "physical.cape",
      "category": "physical",
      "status": "PASS",
-     "message": "cape: 28800 valori in [0.0, 10000.0] J/kg (min 0.0, max 950.0)",
+     "message": "cape: 44064 valori in [0.0, 10000.0] J/kg (min 0.0, max 950.0)",
      "metrics": {
       "field": "cape",
       "unit": "J/kg",
@@ -390,7 +389,7 @@
        0.0,
        10000.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -407,7 +406,7 @@
      "id": "physical.cloud_cover",
      "category": "physical",
      "status": "PASS",
-     "message": "cloud_cover: 28800 valori in [0.0, 100.0] % (min 0.0, max 100.0)",
+     "message": "cloud_cover: 44064 valori in [0.0, 100.0] % (min 0.0, max 100.0)",
      "metrics": {
       "field": "cloud_cover",
       "unit": "%",
@@ -415,7 +414,7 @@
        0.0,
        100.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -427,7 +426,7 @@
      "id": "physical.convective_inhibition",
      "category": "physical",
      "status": "PASS",
-     "message": "convective_inhibition: 26903 valori in [0.0, 5000.0] J/kg (min 0.0, max 275.0)",
+     "message": "convective_inhibition: 40717 valori in [0.0, 5000.0] J/kg (min 0.0, max 352.0)",
      "metrics": {
       "field": "convective_inhibition",
       "unit": "J/kg",
@@ -435,11 +434,11 @@
        0.0,
        5000.0
       ],
-      "n_numeric": 26903,
+      "n_numeric": 40717,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
-      "max": 275.0,
+      "max": 352.0,
       "extreme_range": [
        null,
        1000.0
@@ -452,7 +451,7 @@
      "id": "physical.dew_point_2m",
      "category": "physical",
      "status": "PASS",
-     "message": "dew_point_2m: 28800 valori in [-90.0, 60.0] degC (min -37.6, max 13.6)",
+     "message": "dew_point_2m: 44064 valori in [-90.0, 60.0] degC (min -39.7, max 13.6)",
      "metrics": {
       "field": "dew_point_2m",
       "unit": "degC",
@@ -460,10 +459,10 @@
        -90.0,
        60.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
-      "min": -37.6,
+      "min": -39.7,
       "max": 13.6,
       "extreme_range": [
        -40.0,
@@ -477,7 +476,7 @@
      "id": "physical.dew_point_700hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "dew_point_700hPa: 14400 valori in [-100.0, 50.0] degC (min -47.9, max -1.2)",
+     "message": "dew_point_700hPa: 22032 valori in [-100.0, 50.0] degC (min -47.9, max -1.2)",
      "metrics": {
       "field": "dew_point_700hPa",
       "unit": "degC",
@@ -485,7 +484,7 @@
        -100.0,
        50.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": -47.9,
@@ -502,7 +501,7 @@
      "id": "physical.dew_point_850hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "dew_point_850hPa: 14400 valori in [-100.0, 50.0] degC (min -34.6, max 6.0)",
+     "message": "dew_point_850hPa: 22032 valori in [-100.0, 50.0] degC (min -34.6, max 6.2)",
      "metrics": {
       "field": "dew_point_850hPa",
       "unit": "degC",
@@ -510,11 +509,11 @@
        -100.0,
        50.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": -34.6,
-      "max": 6.0,
+      "max": 6.2,
       "extreme_range": [
        -60.0,
        35.0
@@ -527,7 +526,7 @@
      "id": "physical.freezing_level_height",
      "category": "physical",
      "status": "PASS",
-     "message": "freezing_level_height: 14400 valori in [0.0, 7000.0] m (min 100.0, max 3260.0)",
+     "message": "freezing_level_height: 22032 valori in [0.0, 7000.0] m (min 50.0, max 3260.0)",
      "metrics": {
       "field": "freezing_level_height",
       "unit": "m",
@@ -535,10 +534,10 @@
        0.0,
        7000.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
-      "min": 100.0,
+      "min": 50.0,
       "max": 3260.0,
       "out_of_plausible": 0
      }
@@ -547,7 +546,7 @@
      "id": "physical.geopotential_height_500hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "geopotential_height_500hPa: 14400 valori in [-500.0, 25000.0] m (min 5267.0, max 5640.0)",
+     "message": "geopotential_height_500hPa: 22032 valori in [-500.0, 25000.0] m (min 5267.0, max 5640.0)",
      "metrics": {
       "field": "geopotential_height_500hPa",
       "unit": "m",
@@ -555,7 +554,7 @@
        -500.0,
        25000.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 5267.0,
@@ -567,7 +566,7 @@
      "id": "physical.geopotential_height_700hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "geopotential_height_700hPa: 14400 valori in [-500.0, 25000.0] m (min 2788.0, max 3049.0)",
+     "message": "geopotential_height_700hPa: 22032 valori in [-500.0, 25000.0] m (min 2785.0, max 3049.0)",
      "metrics": {
       "field": "geopotential_height_700hPa",
       "unit": "m",
@@ -575,10 +574,10 @@
        -500.0,
        25000.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
-      "min": 2788.0,
+      "min": 2785.0,
       "max": 3049.0,
       "out_of_plausible": 0
      }
@@ -587,7 +586,7 @@
      "id": "physical.geopotential_height_850hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "geopotential_height_850hPa: 14400 valori in [-500.0, 25000.0] m (min 1257.0, max 1497.0)",
+     "message": "geopotential_height_850hPa: 22032 valori in [-500.0, 25000.0] m (min 1254.0, max 1497.0)",
      "metrics": {
       "field": "geopotential_height_850hPa",
       "unit": "m",
@@ -595,10 +594,10 @@
        -500.0,
        25000.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
-      "min": 1257.0,
+      "min": 1254.0,
       "max": 1497.0,
       "out_of_plausible": 0
      }
@@ -607,7 +606,7 @@
      "id": "physical.lifted_index",
      "category": "physical",
      "status": "PASS",
-     "message": "lifted_index: 14400 valori in [-25.0, 80.0] degC (min -1.7, max 21.2)",
+     "message": "lifted_index: 22032 valori in [-25.0, 80.0] degC (min -1.7, max 21.2)",
      "metrics": {
       "field": "lifted_index",
       "unit": "degC",
@@ -615,7 +614,7 @@
        -25.0,
        80.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": -1.7,
@@ -627,7 +626,7 @@
      "id": "physical.precipitation",
      "category": "physical",
      "status": "PASS",
-     "message": "precipitation: 28800 valori in [0.0, 500.0] mm (min 0.0, max 17.9)",
+     "message": "precipitation: 44064 valori in [0.0, 500.0] mm (min 0.0, max 17.1)",
      "metrics": {
       "field": "precipitation",
       "unit": "mm",
@@ -635,11 +634,11 @@
        0.0,
        500.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
-      "max": 17.9,
+      "max": 17.1,
       "extreme_range": [
        null,
        60.0
@@ -652,7 +651,7 @@
      "id": "physical.precipitation_probability",
      "category": "physical",
      "status": "PASS",
-     "message": "precipitation_probability: 28800 valori in [0.0, 100.0] % (min 0.0, max 100.0)",
+     "message": "precipitation_probability: 44064 valori in [0.0, 100.0] % (min 0.0, max 100.0)",
      "metrics": {
       "field": "precipitation_probability",
       "unit": "%",
@@ -660,7 +659,7 @@
        0.0,
        100.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -672,7 +671,7 @@
      "id": "physical.pressure_msl",
      "category": "physical",
      "status": "PASS",
-     "message": "pressure_msl: 28800 valori in [870.0, 1085.0] hPa (min 989.0, max 1028.9)",
+     "message": "pressure_msl: 44064 valori in [870.0, 1085.0] hPa (min 988.4, max 1032.6)",
      "metrics": {
       "field": "pressure_msl",
       "unit": "hPa",
@@ -680,11 +679,11 @@
        870.0,
        1085.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
-      "min": 989.0,
-      "max": 1028.9,
+      "min": 988.4,
+      "max": 1032.6,
       "extreme_range": [
        970.0,
        1055.0
@@ -697,7 +696,7 @@
      "id": "physical.relative_humidity_700hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "relative_humidity_700hPa: 14400 valori in [0.0, 105.0] % (min 3.0, max 100.0)",
+     "message": "relative_humidity_700hPa: 22032 valori in [0.0, 105.0] % (min 3.0, max 100.0)",
      "metrics": {
       "field": "relative_humidity_700hPa",
       "unit": "%",
@@ -705,7 +704,7 @@
        0.0,
        105.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 3.0,
@@ -722,7 +721,7 @@
      "id": "physical.relative_humidity_850hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "relative_humidity_850hPa: 14400 valori in [0.0, 105.0] % (min 6.0, max 100.0)",
+     "message": "relative_humidity_850hPa: 22032 valori in [0.0, 105.0] % (min 6.0, max 100.0)",
      "metrics": {
       "field": "relative_humidity_850hPa",
       "unit": "%",
@@ -730,7 +729,7 @@
        0.0,
        105.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 6.0,
@@ -747,7 +746,7 @@
      "id": "physical.relativehumidity_2m",
      "category": "physical",
      "status": "PASS",
-     "message": "relativehumidity_2m: 28800 valori in [0.0, 100.0] % (min 18.0, max 100.0)",
+     "message": "relativehumidity_2m: 44064 valori in [0.0, 100.0] % (min 15.0, max 100.0)",
      "metrics": {
       "field": "relativehumidity_2m",
       "unit": "%",
@@ -755,10 +754,10 @@
        0.0,
        100.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
-      "min": 18.0,
+      "min": 15.0,
       "max": 100.0,
       "out_of_plausible": 0
      }
@@ -767,7 +766,7 @@
      "id": "physical.showers",
      "category": "physical",
      "status": "PASS",
-     "message": "showers: 28800 valori in [0.0, 500.0] mm (min 0.0, max 6.5)",
+     "message": "showers: 44064 valori in [0.0, 500.0] mm (min 0.0, max 6.5)",
      "metrics": {
       "field": "showers",
       "unit": "mm",
@@ -775,7 +774,7 @@
        0.0,
        500.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -792,7 +791,7 @@
      "id": "physical.snowfall_water_equivalent",
      "category": "physical",
      "status": "PASS",
-     "message": "snowfall_water_equivalent: 28800 valori in [0.0, 500.0] mm (min 0.0, max 4.0)",
+     "message": "snowfall_water_equivalent: 44064 valori in [0.0, 500.0] mm (min 0.0, max 5.3)",
      "metrics": {
       "field": "snowfall_water_equivalent",
       "unit": "mm",
@@ -800,11 +799,11 @@
        0.0,
        500.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
-      "max": 4.0,
+      "max": 5.3,
       "extreme_range": [
        null,
        50.0
@@ -816,8 +815,8 @@
     {
      "id": "physical.temperature_2m",
      "category": "physical",
-     "status": "PASS",
-     "message": "temperature_2m: 28800 valori in [-60.0, 60.0] degC (min -29.1, max 18.4)",
+     "status": "WARN",
+     "message": "temperature_2m: 6 valori estremi da verificare (non rimossi) degC",
      "metrics": {
       "field": "temperature_2m",
       "unit": "degC",
@@ -825,16 +824,34 @@
        -60.0,
        60.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
-      "min": -29.1,
+      "min": -33.6,
       "max": 18.4,
       "extreme_range": [
        -30.0,
        45.0
       ],
-      "extreme_flagged": 0,
+      "extreme_flagged": 6,
+      "extreme_samples": [
+       {
+        "index": 43895,
+        "value": -31.1
+       },
+       {
+        "index": 43896,
+        "value": -30.4
+       },
+       {
+        "index": 43916,
+        "value": -30.1
+       },
+       {
+        "index": 43917,
+        "value": -31.3
+       }
+      ],
       "out_of_plausible": 0
      }
     },
@@ -842,7 +859,7 @@
      "id": "physical.temperature_500hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "temperature_500hPa: 14400 valori in [-90.0, 60.0] degC (min -36.4, max -14.7)",
+     "message": "temperature_500hPa: 22032 valori in [-90.0, 60.0] degC (min -36.2, max -14.7)",
      "metrics": {
       "field": "temperature_500hPa",
       "unit": "degC",
@@ -850,10 +867,10 @@
        -90.0,
        60.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
-      "min": -36.4,
+      "min": -36.2,
       "max": -14.7,
       "extreme_range": [
        -50.0,
@@ -867,7 +884,7 @@
      "id": "physical.temperature_700hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "temperature_700hPa: 14400 valori in [-90.0, 60.0] degC (min -19.9, max 1.5)",
+     "message": "temperature_700hPa: 22032 valori in [-90.0, 60.0] degC (min -19.9, max 1.5)",
      "metrics": {
       "field": "temperature_700hPa",
       "unit": "degC",
@@ -875,7 +892,7 @@
        -90.0,
        60.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": -19.9,
@@ -892,7 +909,7 @@
      "id": "physical.temperature_850hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "temperature_850hPa: 14400 valori in [-90.0, 60.0] degC (min -8.9, max 10.7)",
+     "message": "temperature_850hPa: 22032 valori in [-90.0, 60.0] degC (min -9.5, max 10.7)",
      "metrics": {
       "field": "temperature_850hPa",
       "unit": "degC",
@@ -900,10 +917,10 @@
        -90.0,
        60.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
-      "min": -8.9,
+      "min": -9.5,
       "max": 10.7,
       "extreme_range": [
        -50.0,
@@ -917,7 +934,7 @@
      "id": "physical.total_column_integrated_water_vapour",
      "category": "physical",
      "status": "PASS",
-     "message": "total_column_integrated_water_vapour: 28800 valori in [0.0, 120.0] kg/m2 (min 0.3, max 27.4)",
+     "message": "total_column_integrated_water_vapour: 44064 valori in [0.0, 120.0] kg/m2 (min 0.3, max 27.4)",
      "metrics": {
       "field": "total_column_integrated_water_vapour",
       "unit": "kg/m2",
@@ -925,7 +942,7 @@
        0.0,
        120.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.3,
@@ -942,7 +959,7 @@
      "id": "physical.visibility",
      "category": "physical",
      "status": "WARN",
-     "message": "visibility: 12 valori estremi da verificare (non rimossi) m",
+     "message": "visibility: 30 valori estremi da verificare (non rimossi) m",
      "metrics": {
       "field": "visibility",
       "unit": "m",
@@ -950,16 +967,16 @@
        0.0,
        100000.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
-      "min": 80.0,
-      "max": 90440.0,
+      "min": 60.0,
+      "max": 91700.0,
       "extreme_range": [
        100.0,
        null
       ],
-      "extreme_flagged": 12,
+      "extreme_flagged": 30,
       "extreme_samples": [
        {
         "index": 2310,
@@ -985,7 +1002,7 @@
      "id": "physical.weathercode",
      "category": "physical",
      "status": "PASS",
-     "message": "weathercode: 28800 valori in [0.0, 99.0] wmo (min 0.0, max 95.0)",
+     "message": "weathercode: 44064 valori in [0.0, 99.0] wmo (min 0.0, max 95.0)",
      "metrics": {
       "field": "weathercode",
       "unit": "wmo",
@@ -993,7 +1010,7 @@
        0.0,
        99.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -1005,7 +1022,7 @@
      "id": "physical.wind_direction_1000hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_direction_1000hPa: 14400 valori in [0.0, 360.0] deg (min 1.0, max 360.0)",
+     "message": "wind_direction_1000hPa: 22032 valori in [0.0, 360.0] deg (min 0.0, max 360.0)",
      "metrics": {
       "field": "wind_direction_1000hPa",
       "unit": "deg",
@@ -1013,10 +1030,10 @@
        0.0,
        360.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
-      "min": 1.0,
+      "min": 0.0,
       "max": 360.0,
       "out_of_plausible": 0
      }
@@ -1025,7 +1042,7 @@
      "id": "physical.wind_direction_500hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_direction_500hPa: 14400 valori in [0.0, 360.0] deg (min 1.0, max 360.0)",
+     "message": "wind_direction_500hPa: 22032 valori in [0.0, 360.0] deg (min 1.0, max 360.0)",
      "metrics": {
       "field": "wind_direction_500hPa",
       "unit": "deg",
@@ -1033,7 +1050,7 @@
        0.0,
        360.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 1.0,
@@ -1045,7 +1062,7 @@
      "id": "physical.wind_direction_600hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_direction_600hPa: 14400 valori in [0.0, 360.0] deg (min 1.0, max 360.0)",
+     "message": "wind_direction_600hPa: 22032 valori in [0.0, 360.0] deg (min 1.0, max 360.0)",
      "metrics": {
       "field": "wind_direction_600hPa",
       "unit": "deg",
@@ -1053,7 +1070,7 @@
        0.0,
        360.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 1.0,
@@ -1065,7 +1082,7 @@
      "id": "physical.wind_direction_700hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_direction_700hPa: 14400 valori in [0.0, 360.0] deg (min 1.0, max 360.0)",
+     "message": "wind_direction_700hPa: 22032 valori in [0.0, 360.0] deg (min 1.0, max 360.0)",
      "metrics": {
       "field": "wind_direction_700hPa",
       "unit": "deg",
@@ -1073,7 +1090,7 @@
        0.0,
        360.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 1.0,
@@ -1085,7 +1102,7 @@
      "id": "physical.wind_direction_800hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_direction_800hPa: 14400 valori in [0.0, 360.0] deg (min 0.0, max 360.0)",
+     "message": "wind_direction_800hPa: 22032 valori in [0.0, 360.0] deg (min 0.0, max 360.0)",
      "metrics": {
       "field": "wind_direction_800hPa",
       "unit": "deg",
@@ -1093,7 +1110,7 @@
        0.0,
        360.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -1105,7 +1122,7 @@
      "id": "physical.wind_direction_850hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_direction_850hPa: 14400 valori in [0.0, 360.0] deg (min 0.0, max 360.0)",
+     "message": "wind_direction_850hPa: 22032 valori in [0.0, 360.0] deg (min 0.0, max 360.0)",
      "metrics": {
       "field": "wind_direction_850hPa",
       "unit": "deg",
@@ -1113,7 +1130,7 @@
        0.0,
        360.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -1125,7 +1142,7 @@
      "id": "physical.wind_direction_900hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_direction_900hPa: 14400 valori in [0.0, 360.0] deg (min 0.0, max 360.0)",
+     "message": "wind_direction_900hPa: 22032 valori in [0.0, 360.0] deg (min 0.0, max 360.0)",
      "metrics": {
       "field": "wind_direction_900hPa",
       "unit": "deg",
@@ -1133,7 +1150,7 @@
        0.0,
        360.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -1145,7 +1162,7 @@
      "id": "physical.wind_direction_925hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_direction_925hPa: 14400 valori in [0.0, 360.0] deg (min 0.0, max 360.0)",
+     "message": "wind_direction_925hPa: 22032 valori in [0.0, 360.0] deg (min 0.0, max 360.0)",
      "metrics": {
       "field": "wind_direction_925hPa",
       "unit": "deg",
@@ -1153,7 +1170,7 @@
        0.0,
        360.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -1165,7 +1182,7 @@
      "id": "physical.wind_direction_950hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_direction_950hPa: 14400 valori in [0.0, 360.0] deg (min 0.0, max 360.0)",
+     "message": "wind_direction_950hPa: 22032 valori in [0.0, 360.0] deg (min 0.0, max 360.0)",
      "metrics": {
       "field": "wind_direction_950hPa",
       "unit": "deg",
@@ -1173,7 +1190,7 @@
        0.0,
        360.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -1185,7 +1202,7 @@
      "id": "physical.wind_direction_975hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_direction_975hPa: 14400 valori in [0.0, 360.0] deg (min 0.0, max 360.0)",
+     "message": "wind_direction_975hPa: 22032 valori in [0.0, 360.0] deg (min 0.0, max 360.0)",
      "metrics": {
       "field": "wind_direction_975hPa",
       "unit": "deg",
@@ -1193,7 +1210,7 @@
        0.0,
        360.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -1205,7 +1222,7 @@
      "id": "physical.wind_speed_1000hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_speed_1000hPa: 14400 valori in [0.0, 400.0] km/h (min 0.0, max 70.3)",
+     "message": "wind_speed_1000hPa: 22032 valori in [0.0, 400.0] km/h (min 0.0, max 74.6)",
      "metrics": {
       "field": "wind_speed_1000hPa",
       "unit": "km/h",
@@ -1213,11 +1230,11 @@
        0.0,
        400.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
-      "max": 70.3,
+      "max": 74.6,
       "extreme_range": [
        null,
        300.0
@@ -1230,7 +1247,7 @@
      "id": "physical.wind_speed_500hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_speed_500hPa: 14400 valori in [0.0, 400.0] km/h (min 0.0, max 190.5)",
+     "message": "wind_speed_500hPa: 22032 valori in [0.0, 400.0] km/h (min 0.0, max 194.3)",
      "metrics": {
       "field": "wind_speed_500hPa",
       "unit": "km/h",
@@ -1238,11 +1255,11 @@
        0.0,
        400.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
-      "max": 190.5,
+      "max": 194.3,
       "extreme_range": [
        null,
        300.0
@@ -1255,7 +1272,7 @@
      "id": "physical.wind_speed_600hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_speed_600hPa: 14400 valori in [0.0, 400.0] km/h (min 0.0, max 146.8)",
+     "message": "wind_speed_600hPa: 22032 valori in [0.0, 400.0] km/h (min 0.8, max 146.8)",
      "metrics": {
       "field": "wind_speed_600hPa",
       "unit": "km/h",
@@ -1263,10 +1280,10 @@
        0.0,
        400.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
-      "min": 0.0,
+      "min": 0.8,
       "max": 146.8,
       "extreme_range": [
        null,
@@ -1280,7 +1297,7 @@
      "id": "physical.wind_speed_700hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_speed_700hPa: 14400 valori in [0.0, 400.0] km/h (min 0.6, max 122.6)",
+     "message": "wind_speed_700hPa: 22032 valori in [0.0, 400.0] km/h (min 0.6, max 123.4)",
      "metrics": {
       "field": "wind_speed_700hPa",
       "unit": "km/h",
@@ -1288,11 +1305,11 @@
        0.0,
        400.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.6,
-      "max": 122.6,
+      "max": 123.4,
       "extreme_range": [
        null,
        300.0
@@ -1305,7 +1322,7 @@
      "id": "physical.wind_speed_800hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_speed_800hPa: 14400 valori in [0.0, 400.0] km/h (min 0.4, max 124.1)",
+     "message": "wind_speed_800hPa: 22032 valori in [0.0, 400.0] km/h (min 0.1, max 125.8)",
      "metrics": {
       "field": "wind_speed_800hPa",
       "unit": "km/h",
@@ -1313,11 +1330,11 @@
        0.0,
        400.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
-      "min": 0.4,
-      "max": 124.1,
+      "min": 0.1,
+      "max": 125.8,
       "extreme_range": [
        null,
        300.0
@@ -1330,7 +1347,7 @@
      "id": "physical.wind_speed_850hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_speed_850hPa: 14400 valori in [0.0, 400.0] km/h (min 0.0, max 132.8)",
+     "message": "wind_speed_850hPa: 22032 valori in [0.0, 400.0] km/h (min 0.0, max 133.5)",
      "metrics": {
       "field": "wind_speed_850hPa",
       "unit": "km/h",
@@ -1338,11 +1355,11 @@
        0.0,
        400.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
-      "max": 132.8,
+      "max": 133.5,
       "extreme_range": [
        null,
        300.0
@@ -1355,7 +1372,7 @@
      "id": "physical.wind_speed_900hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_speed_900hPa: 14400 valori in [0.0, 400.0] km/h (min 0.0, max 123.7)",
+     "message": "wind_speed_900hPa: 22032 valori in [0.0, 400.0] km/h (min 0.0, max 124.4)",
      "metrics": {
       "field": "wind_speed_900hPa",
       "unit": "km/h",
@@ -1363,11 +1380,11 @@
        0.0,
        400.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
-      "max": 123.7,
+      "max": 124.4,
       "extreme_range": [
        null,
        300.0
@@ -1380,7 +1397,7 @@
      "id": "physical.wind_speed_925hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_speed_925hPa: 14400 valori in [0.0, 400.0] km/h (min 0.0, max 129.4)",
+     "message": "wind_speed_925hPa: 22032 valori in [0.0, 400.0] km/h (min 0.0, max 129.4)",
      "metrics": {
       "field": "wind_speed_925hPa",
       "unit": "km/h",
@@ -1388,7 +1405,7 @@
        0.0,
        400.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -1405,7 +1422,7 @@
      "id": "physical.wind_speed_950hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_speed_950hPa: 14400 valori in [0.0, 400.0] km/h (min 0.0, max 137.3)",
+     "message": "wind_speed_950hPa: 22032 valori in [0.0, 400.0] km/h (min 0.0, max 137.3)",
      "metrics": {
       "field": "wind_speed_950hPa",
       "unit": "km/h",
@@ -1413,7 +1430,7 @@
        0.0,
        400.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -1430,7 +1447,7 @@
      "id": "physical.wind_speed_975hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_speed_975hPa: 14400 valori in [0.0, 400.0] km/h (min 0.0, max 110.6)",
+     "message": "wind_speed_975hPa: 22032 valori in [0.0, 400.0] km/h (min 0.0, max 110.6)",
      "metrics": {
       "field": "wind_speed_975hPa",
       "unit": "km/h",
@@ -1438,7 +1455,7 @@
        0.0,
        400.0
       ],
-      "n_numeric": 14400,
+      "n_numeric": 22032,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -1455,7 +1472,7 @@
      "id": "physical.winddirection_100m",
      "category": "physical",
      "status": "PASS",
-     "message": "winddirection_100m: 28800 valori in [0.0, 360.0] deg (min 0.0, max 360.0)",
+     "message": "winddirection_100m: 44064 valori in [0.0, 360.0] deg (min 0.0, max 360.0)",
      "metrics": {
       "field": "winddirection_100m",
       "unit": "deg",
@@ -1463,7 +1480,7 @@
        0.0,
        360.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -1475,7 +1492,7 @@
      "id": "physical.winddirection_10m",
      "category": "physical",
      "status": "PASS",
-     "message": "winddirection_10m: 28800 valori in [0.0, 360.0] deg (min 1.0, max 360.0)",
+     "message": "winddirection_10m: 44064 valori in [0.0, 360.0] deg (min 1.0, max 360.0)",
      "metrics": {
       "field": "winddirection_10m",
       "unit": "deg",
@@ -1483,7 +1500,7 @@
        0.0,
        360.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 1.0,
@@ -1495,7 +1512,7 @@
      "id": "physical.windgusts_10m",
      "category": "physical",
      "status": "PASS",
-     "message": "windgusts_10m: 28800 valori in [0.0, 300.0] km/h (min 0.7, max 136.8)",
+     "message": "windgusts_10m: 44064 valori in [0.0, 300.0] km/h (min 0.7, max 147.2)",
      "metrics": {
       "field": "windgusts_10m",
       "unit": "km/h",
@@ -1503,11 +1520,11 @@
        0.0,
        300.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.7,
-      "max": 136.8,
+      "max": 147.2,
       "extreme_range": [
        null,
        160.0
@@ -1520,7 +1537,7 @@
      "id": "physical.windspeed_100m",
      "category": "physical",
      "status": "PASS",
-     "message": "windspeed_100m: 28800 valori in [0.0, 300.0] km/h (min 0.0, max 113.8)",
+     "message": "windspeed_100m: 44064 valori in [0.0, 300.0] km/h (min 0.0, max 113.8)",
      "metrics": {
       "field": "windspeed_100m",
       "unit": "km/h",
@@ -1528,7 +1545,7 @@
        0.0,
        300.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -1545,7 +1562,7 @@
      "id": "physical.windspeed_10m",
      "category": "physical",
      "status": "PASS",
-     "message": "windspeed_10m: 28800 valori in [0.0, 250.0] km/h (min 0.0, max 70.0)",
+     "message": "windspeed_10m: 44064 valori in [0.0, 250.0] km/h (min 0.0, max 74.2)",
      "metrics": {
       "field": "windspeed_10m",
       "unit": "km/h",
@@ -1553,11 +1570,11 @@
        0.0,
        250.0
       ],
-      "n_numeric": 28800,
+      "n_numeric": 44064,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
-      "max": 70.0,
+      "max": 74.2,
       "extreme_range": [
        null,
        120.0
@@ -1570,12 +1587,12 @@
      "id": "coherence.dewpoint_le_temperature",
      "category": "coherence",
      "status": "PASS",
-     "message": "dew_point_2m <= temperature_2m + 0.5: 0 violazioni di le su 28800 coppie",
+     "message": "dew_point_2m <= temperature_2m + 0.5: 0 violazioni di le su 44064 coppie",
      "metrics": {
       "label": "dew_point_2m <= temperature_2m + 0.5",
       "relation": "le",
       "tolerance": 0.5,
-      "n_pairs": 28800,
+      "n_pairs": 44064,
       "skipped": 0,
       "violations": 0,
       "max_deficit": 0.0
@@ -1585,14 +1602,14 @@
      "id": "coherence.gust_ge_windspeed",
      "category": "coherence",
      "status": "WARN",
-     "message": "windgusts_10m >= windspeed_10m: 24/28800 violazioni di ge (deficit massimo 6.090)",
+     "message": "windgusts_10m >= windspeed_10m: 40/44064 violazioni di ge (deficit massimo 6.090)",
      "metrics": {
       "label": "windgusts_10m >= windspeed_10m",
       "relation": "ge",
       "tolerance": 0.01,
-      "n_pairs": 28800,
+      "n_pairs": 44064,
       "skipped": 0,
-      "violations": 24,
+      "violations": 40,
       "max_deficit": 6.09,
       "samples": [
        {
@@ -1648,7 +1665,7 @@
     "Unita' non dichiarate dentro meteorisk-points.json: la convenzione Open-Meteo e' verificata dal catalogo del motore, non dal file.",
     "Le serie orarie possono contenere nulli senza null_reason (il validatore attuale controlla solo i tipi dei valori non nulli).",
     "meteorisk-points.json non dichiara le unita': la convenzione e' quella Open-Meteo (degC, mm, km/h, hPa, %), verificata dal catalogo del motore.",
-    "34 serie orarie su 104 sono interamente nulle (489600 celle su 1497600, 32.82%): il campo non e' disponibile per quel modello. Dettaglio in checks[completeness.hourly].metrics."
+    "34 serie orarie su 104 sono interamente nulle (749088 celle su 2291328, 32.84%): il campo non e' disponibile per quel modello. Dettaglio in checks[completeness.hourly].metrics."
    ]
   },
   {
@@ -1661,32 +1678,32 @@
    "expected_cadence_min": 20,
    "max_age_min": 190.0,
    "time_kind": "emissione (generated_at) + ore locali Europe/Rome",
-   "last_data_utc": "2027-01-02T14:13:42Z",
-   "age_min": 28.53,
+   "last_data_utc": "2027-01-02T15:05:38Z",
+   "age_min": 1.4,
    "files": [
     {
      "path": "data/latest/hourly_extended.json",
      "exists": true,
-     "bytes": 402136,
-     "sha256": "ffbaddc8b7594b4e5463aa6b04b02b6127c9b246323940602b485f2782bb9f57"
+     "bytes": 401774,
+     "sha256": "b3932083f520dcdced02e9a0fd4c5bc9c76f6caad5249c1244a0574c28bc8499"
     },
     {
      "path": "data/latest/simple_hourly.json",
      "exists": true,
-     "bytes": 349601,
-     "sha256": "f504b97f6bc58891d723e5649b4d11c07480874bbb9f3618b9ac49bfbe80048f"
+     "bytes": 349382,
+     "sha256": "27bef5fe94ea372a8abd269eb445ac320fa3185c60814b2c170ed044d43ad33e"
     },
     {
      "path": "data/latest/weekly.json",
      "exists": true,
-     "bytes": 55941,
-     "sha256": "04000fca61d0e7b90058fefc971157930775a51f7aa8eb33a42abdd17ff696fe"
+     "bytes": 55896,
+     "sha256": "d8e51f04f41a2a5f7d102c0426312a950c01db1db87f77b67bbfd3f1c6cc601e"
     },
     {
      "path": "data/latest/meteorisk-provinces.json",
      "exists": true,
-     "bytes": 124489,
-     "sha256": "9f49ea516bccf1c09f7b45c2801f951f68e4d8b76e6515dc25b8e663e598c853"
+     "bytes": 124457,
+     "sha256": "4705e43eab93a1501b3e49383759536f69af09a78f9ce334280d0749de1d3a92"
     }
    ],
    "check_summary": {
@@ -1713,11 +1730,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "PASS",
-     "message": "hourly_extended.generated_at: eta' 28.5 min (massimo 190.0 min)",
+     "message": "hourly_extended.generated_at: eta' 1.4 min (massimo 190.0 min)",
      "metrics": {
       "field": "hourly_extended.generated_at",
-      "timestamp_utc": "2027-01-02T14:13:42Z",
-      "age_min": 28.53,
+      "timestamp_utc": "2027-01-02T15:05:38Z",
+      "age_min": 1.4,
       "max_age_min": 190.0
      },
      "freshness": true
@@ -1726,10 +1743,10 @@
      "id": "coherence.generated_at_meta",
      "category": "coherence",
      "status": "PASS",
-     "message": "metadata <-> hourly_extended generated_at: tutti uguali su 2 chiavi (metadata='2027-01-02T14:13:42.249075+00:00')",
+     "message": "metadata <-> hourly_extended generated_at: tutti uguali su 2 chiavi (metadata='2027-01-02T15:05:38.849592+00:00')",
      "metrics": {
       "n": 2,
-      "value": "2027-01-02T14:13:42.249075+00:00"
+      "value": "2027-01-02T15:05:38.849592+00:00"
      }
     },
     {
@@ -1818,7 +1835,7 @@
      "id": "physical.ext.p",
      "category": "physical",
      "status": "PASS",
-     "message": "hourly_extended.p: 20544 valori in [0.0, 500.0] mm (min 0.0, max 2.5)",
+     "message": "hourly_extended.p: 20544 valori in [0.0, 500.0] mm (min 0.0, max 3.7)",
      "metrics": {
       "field": "hourly_extended.p",
       "unit": "mm",
@@ -1830,7 +1847,7 @@
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
-      "max": 2.5,
+      "max": 3.7,
       "extreme_range": [
        null,
        60.0
@@ -1863,7 +1880,7 @@
      "id": "physical.ext.w",
      "category": "physical",
      "status": "PASS",
-     "message": "hourly_extended.w: 20544 valori in [0.0, 250.0] km/h (min 0.0, max 48.9)",
+     "message": "hourly_extended.w: 20544 valori in [0.0, 250.0] km/h (min 0.0, max 55.7)",
      "metrics": {
       "field": "hourly_extended.w",
       "unit": "km/h",
@@ -1875,7 +1892,7 @@
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
-      "max": 48.9,
+      "max": 55.7,
       "extreme_range": [
        null,
        120.0
@@ -1944,10 +1961,10 @@
      "id": "coherence.generated_at_simple",
      "category": "coherence",
      "status": "PASS",
-     "message": "metadata <-> simple_hourly generated_at: tutti uguali su 2 chiavi (metadata='2027-01-02T14:13:42.249075+00:00')",
+     "message": "metadata <-> simple_hourly generated_at: tutti uguali su 2 chiavi (metadata='2027-01-02T15:05:38.849592+00:00')",
      "metrics": {
       "n": 2,
-      "value": "2027-01-02T14:13:42.249075+00:00"
+      "value": "2027-01-02T15:05:38.849592+00:00"
      }
     },
     {
@@ -1983,10 +2000,10 @@
      "id": "coherence.generated_at_weekly",
      "category": "coherence",
      "status": "PASS",
-     "message": "metadata <-> weekly generated_at: tutti uguali su 2 chiavi (metadata='2027-01-02T14:13:42.249075+00:00')",
+     "message": "metadata <-> weekly generated_at: tutti uguali su 2 chiavi (metadata='2027-01-02T15:05:38.849592+00:00')",
      "metrics": {
       "n": 2,
-      "value": "2027-01-02T14:13:42.249075+00:00"
+      "value": "2027-01-02T15:05:38.849592+00:00"
      }
     },
     {
@@ -2017,26 +2034,26 @@
    "expected_cadence_min": 10,
    "max_age_min": 30.0,
    "time_kind": "osservazione (obs_time per stazione) + emissione (generated_at)",
-   "last_data_utc": "2027-01-02T14:40:26Z",
-   "age_min": 1.8,
+   "last_data_utc": "2027-01-02T15:00:42Z",
+   "age_min": 6.35,
    "files": [
     {
      "path": "data/stations/latest.json",
      "exists": true,
-     "bytes": 7177793,
-     "sha256": "6ffa6029edc0c8a2836471cce1d0a1093bd0fc0ccc7004776f5b91ca5073b31f"
+     "bytes": 7176358,
+     "sha256": "374b379e1706bd1742318faaa4e4990b932b718170f44e7b8ee4b6f5017768bf"
     },
     {
      "path": "data/stations/index.json",
      "exists": true,
-     "bytes": 2494960,
-     "sha256": "43afb1993ffb22bfcce4a7ad748d8e51cf06ba35c281936116986fda417c0a66"
+     "bytes": 2484689,
+     "sha256": "10e05f08e8b243bab22df39a05fefec33d599c919378d667734046f489973711"
     },
     {
      "path": "data/stations/daily_summary.json",
      "exists": true,
-     "bytes": 195647,
-     "sha256": "68dc59775b3c4a23bea7dae71112d0c528d1a099a44d562fdf33dba72bc70321"
+     "bytes": 200803,
+     "sha256": "1c174695c75cfd6aab6d29b079162603213f1f348a02a39bbf76d160c7804992"
     }
    ],
    "check_summary": {
@@ -2052,11 +2069,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "PASS",
-     "message": "stations.generated_at: eta' 1.8 min (massimo 30.0 min)",
+     "message": "stations.generated_at: eta' 6.3 min (massimo 30.0 min)",
      "metrics": {
       "field": "stations.generated_at",
-      "timestamp_utc": "2027-01-02T14:40:26Z",
-      "age_min": 1.8,
+      "timestamp_utc": "2027-01-02T15:00:42Z",
+      "age_min": 6.35,
       "max_age_min": 30.0
      },
      "freshness": true
@@ -2065,15 +2082,15 @@
      "id": "coherence.count",
      "category": "coherence",
      "status": "PASS",
-     "message": "counts.stations == len(stations) == 5080"
+     "message": "counts.stations == len(stations) == 5052"
     },
     {
      "id": "coverage.stations",
      "category": "completeness",
      "status": "PASS",
-     "message": "stazioni: 5080 >= minimo 500",
+     "message": "stazioni: 5052 >= minimo 500",
      "metrics": {
-      "actual": 5080,
+      "actual": 5052,
       "minimum": 500
      }
     },
@@ -2081,10 +2098,10 @@
      "id": "spatial.stations",
      "category": "spatial",
      "status": "WARN",
-     "message": "centraline MeteoHub: 2 posizioni duplicate (stessa coordinata a 4 decimali) su 5080",
+     "message": "centraline MeteoHub: 2 posizioni duplicate (stessa coordinata a 4 decimali) su 5052",
      "metrics": {
       "label": "centraline MeteoHub",
-      "n": 5080,
+      "n": 5052,
       "bbox": [
        35.0,
        6.0,
@@ -2118,23 +2135,23 @@
      "id": "temporal.obs_age",
      "category": "temporal",
      "status": "PASS",
-     "message": "obs_time: 5080 validi, nessuno oltre 180 min (max 172.2, p50 32.2, p90 42.2)",
+     "message": "obs_time: 5052 validi, nessuno oltre 180 min (max 172.1, p50 37.0, p90 67.0)",
      "metrics": {
-      "n": 5080,
+      "n": 5052,
       "invalid_obs_time": 0,
       "future": 0,
       "older_than_max_age": 0,
       "max_age_min": 180,
-      "age_min_p50": 32.2,
-      "age_min_p90": 42.2,
-      "age_min_max": 172.2
+      "age_min_p50": 37.0,
+      "age_min_p90": 67.0,
+      "age_min_max": 172.1
      }
     },
     {
      "id": "physical.temperature_2m",
      "category": "physical",
      "status": "PASS",
-     "message": "temperature_2m: 3508 valori in [-130.0, 60.0] degC (min -20.3, max 20.2)",
+     "message": "temperature_2m: 3484 valori in [-130.0, 60.0] degC (min -20.3, max 20.2)",
      "metrics": {
       "field": "temperature_2m",
       "unit": "degC",
@@ -2142,7 +2159,7 @@
        -130.0,
        60.0
       ],
-      "n_numeric": 3508,
+      "n_numeric": 3484,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": -20.3,
@@ -2159,7 +2176,7 @@
      "id": "physical.relative_humidity_2m",
      "category": "physical",
      "status": "PASS",
-     "message": "relative_humidity_2m: 2403 valori in [0.0, 100.0] % (min 0.0, max 100.0)",
+     "message": "relative_humidity_2m: 2379 valori in [0.0, 100.0] % (min 0.0, max 100.0)",
      "metrics": {
       "field": "relative_humidity_2m",
       "unit": "%",
@@ -2167,7 +2184,7 @@
        0.0,
        100.0
       ],
-      "n_numeric": 2403,
+      "n_numeric": 2379,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -2187,7 +2204,7 @@
        -90.0,
        60.0
       ],
-      "n_numeric": 2379,
+      "n_numeric": 2355,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": -47.5,
@@ -2199,11 +2216,11 @@
       "extreme_flagged": 2,
       "extreme_samples": [
        {
-        "index": 1465,
+        "index": 1459,
         "value": -47.5
        },
        {
-        "index": 1786,
+        "index": 1770,
         "value": -47.5
        }
       ],
@@ -2214,7 +2231,7 @@
      "id": "physical.wind_speed_10m",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_speed_10m: 1745 valori in [0.0, 75.0] m/s (min 0.0, max 34.3)",
+     "message": "wind_speed_10m: 1716 valori in [0.0, 75.0] m/s (min 0.0, max 33.7)",
      "metrics": {
       "field": "wind_speed_10m",
       "unit": "m/s",
@@ -2222,11 +2239,11 @@
        0.0,
        75.0
       ],
-      "n_numeric": 1745,
+      "n_numeric": 1716,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
-      "max": 34.3,
+      "max": 33.7,
       "extreme_range": [
        null,
        40.0
@@ -2239,7 +2256,7 @@
      "id": "physical.wind_gust_10m",
      "category": "physical",
      "status": "PASS",
-     "message": "wind_gust_10m: 338 valori in [0.0, 75.0] m/s (min 0.0, max 39.1)",
+     "message": "wind_gust_10m: 337 valori in [0.0, 75.0] m/s (min 0.0, max 39.1)",
      "metrics": {
       "field": "wind_gust_10m",
       "unit": "m/s",
@@ -2247,7 +2264,7 @@
        0.0,
        75.0
       ],
-      "n_numeric": 338,
+      "n_numeric": 337,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -2264,7 +2281,7 @@
      "id": "physical.precipitation",
      "category": "physical",
      "status": "PASS",
-     "message": "precipitation: 4097 valori in [0.0, 200.0] mm (min 0.0, max 12.4)",
+     "message": "precipitation: 4061 valori in [0.0, 200.0] mm (min 0.0, max 12.4)",
      "metrics": {
       "field": "precipitation",
       "unit": "mm",
@@ -2272,7 +2289,7 @@
        0.0,
        200.0
       ],
-      "n_numeric": 4097,
+      "n_numeric": 4061,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": 0.0,
@@ -2289,7 +2306,7 @@
      "id": "physical.station_pressure_hPa",
      "category": "physical",
      "status": "PASS",
-     "message": "station_pressure_hPa: 261 valori in [600.0, 1085.0] hPa (min 703.5, max 1013.5)",
+     "message": "station_pressure_hPa: 260 valori in [600.0, 1085.0] hPa (min 703.4, max 1013.3)",
      "metrics": {
       "field": "station_pressure_hPa",
       "unit": "hPa",
@@ -2297,11 +2314,11 @@
        600.0,
        1085.0
       ],
-      "n_numeric": 261,
+      "n_numeric": 260,
       "nonnumeric": 0,
       "nonfinite": 0,
-      "min": 703.5,
-      "max": 1013.5,
+      "min": 703.4,
+      "max": 1013.3,
       "out_of_plausible": 0
      }
     },
@@ -2309,7 +2326,7 @@
      "id": "physical.river_level_m",
      "category": "physical",
      "status": "PASS",
-     "message": "river_level_m: 1082 valori in [-50.0, 100.0] m (min -17.92, max 93.58)",
+     "message": "river_level_m: 1084 valori in [-50.0, 100.0] m (min -17.92, max 93.75)",
      "metrics": {
       "field": "river_level_m",
       "unit": "m",
@@ -2317,11 +2334,11 @@
        -50.0,
        100.0
       ],
-      "n_numeric": 1082,
+      "n_numeric": 1084,
       "nonnumeric": 0,
       "nonfinite": 0,
       "min": -17.92,
-      "max": 93.58,
+      "max": 93.75,
       "out_of_plausible": 0
      }
     },
@@ -2329,37 +2346,37 @@
      "id": "coherence.index_ids",
      "category": "coherence",
      "status": "PASS",
-     "message": "index.json: count e id allineati a latest.json (5080)",
+     "message": "index.json: count e id allineati a latest.json (5052)",
      "metrics": {
-      "index_count": 5080,
-      "index_rows": 5080
+      "index_count": 5052,
+      "index_rows": 5052
      }
     },
     {
      "id": "coherence.index_generated_at",
      "category": "coherence",
      "status": "PASS",
-     "message": "latest <-> index generated_at: tutti uguali su 2 chiavi (latest='2027-01-02T14:40:26Z')",
+     "message": "latest <-> index generated_at: tutti uguali su 2 chiavi (latest='2027-01-02T15:00:42Z')",
      "metrics": {
       "n": 2,
-      "value": "2027-01-02T14:40:26Z"
+      "value": "2027-01-02T15:00:42Z"
      }
     },
     {
      "id": "coherence.daily_summary",
      "category": "coherence",
      "status": "PASS",
-     "message": "daily_summary: count=3470 == 3470 stazioni con dati giornalieri (su 5080)"
+     "message": "daily_summary: count=3451 == 3451 stazioni con dati giornalieri (su 5052)"
     },
     {
      "id": "freshness.daily_summary",
      "category": "temporal",
      "status": "PASS",
-     "message": "daily_summary.generated_at: eta' 1.4 min (massimo 35.0 min)",
+     "message": "daily_summary.generated_at: eta' 5.9 min (massimo 35.0 min)",
      "metrics": {
       "field": "daily_summary.generated_at",
-      "timestamp_utc": "2027-01-02T14:40:51Z",
-      "age_min": 1.38,
+      "timestamp_utc": "2027-01-02T15:01:07Z",
+      "age_min": 5.93,
       "max_age_min": 35.0
      },
      "freshness": true
@@ -2370,14 +2387,14 @@
      "status": "INFO",
      "message": "filtri QC gia' attivi nelle centraline (conteggi dal file)",
      "metrics": {
-      "temp_points_qc_rejected": 236,
+      "temp_points_qc_rejected": 255,
       "rh_points_qc_rejected": 30,
       "dew_points_qc_rejected": 0,
       "rain_points_qc_rejected": 0,
       "wind_points_qc_rejected": 0,
-      "values_out_of_range": 121,
-      "values_dropped_too_old": 6070,
-      "stations_excluded_no_data": 23
+      "values_out_of_range": 120,
+      "values_dropped_too_old": 15673,
+      "stations_excluded_no_data": 50
      }
     },
     {
@@ -2415,14 +2432,14 @@
    "expected_cadence_min": 10,
    "max_age_min": 45.0,
    "time_kind": "emissione (generated_at) + obs_time per stazione",
-   "last_data_utc": "2027-01-02T14:40:58Z",
-   "age_min": 1.27,
+   "last_data_utc": "2027-01-02T15:01:15Z",
+   "age_min": 5.8,
    "files": [
     {
      "path": "data/latest/snow_metar.json",
      "exists": true,
      "bytes": 1655,
-     "sha256": "0bfe33ffca7cdc44413e3ed4dccab1986e027ea8590d3bd44a1fab56e4c9e9b4"
+     "sha256": "1a6d1340203e3ddd6fb556052bce2436035e4a52754adc362d2f0095e42908a5"
     }
    ],
    "check_summary": {
@@ -2449,11 +2466,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "PASS",
-     "message": "snow_metar.generated_at: eta' 1.3 min (massimo 45.0 min)",
+     "message": "snow_metar.generated_at: eta' 5.8 min (massimo 45.0 min)",
      "metrics": {
       "field": "snow_metar.generated_at",
-      "timestamp_utc": "2027-01-02T14:40:58Z",
-      "age_min": 1.27,
+      "timestamp_utc": "2027-01-02T15:01:15Z",
+      "age_min": 5.8,
       "max_age_min": 45.0
      },
      "freshness": true
@@ -2511,44 +2528,44 @@
    "expected_cadence_min": 10,
    "max_age_min": 25.0,
    "time_kind": "validita' radar (radar_timestamp) + emissione (generated_at)",
-   "last_data_utc": "2027-01-02T14:36:56Z",
-   "age_min": 5.3,
+   "last_data_utc": "2027-01-02T14:56:26Z",
+   "age_min": 10.62,
    "files": [
     {
      "path": "data/radar/latest.json",
      "exists": true,
-     "bytes": 42440,
-     "sha256": "dd60b1427532ed4c3958cf1f69331b384b951da04798e613787b0ff19881eab8"
+     "bytes": 41542,
+     "sha256": "29b81fb97bce5bcaa6c4589d3027ea28ca41325e3b9d6b5ecdbab86792ede1ff"
     },
     {
      "path": "data/radar/convective_structures.json",
      "exists": true,
-     "bytes": 281826,
-     "sha256": "5835dd613fec610f10af67dc6dcd45f80c0ace931ab0fbc958272203ffce4428"
+     "bytes": 464937,
+     "sha256": "1e8ba87a72f3ae0a8fba7d972f817ec536c8416e219489d11a798bc14c0813ee"
     },
     {
      "path": "data/radar/tracks.json",
      "exists": true,
-     "bytes": 3237364,
-     "sha256": "69dedc38dff7dc568e123273258aad342d2018a71ebbb1baa9a9efa119561b3c"
+     "bytes": 3149682,
+     "sha256": "969665ab7036b6f0ecc73ca5c0ac421ad561fda856527f83880aadf8d56a2583"
     },
     {
      "path": "data/radar/storm_tracks.json",
      "exists": true,
-     "bytes": 1885967,
-     "sha256": "640fe477a477d9aa0a92341cde17d621bbc4bd832c95ea45617466c6e59ad488"
+     "bytes": 1789227,
+     "sha256": "d2330f450469fcec8b31b7059467408e2ed7e3e302f24ea6f4ce6561dc46f50c"
     },
     {
      "path": "data/radar/storms.geojson",
      "exists": true,
-     "bytes": 226218,
-     "sha256": "dacca7a56c974155fa167a29949aa836522a44bda4bcb40713d3ccb015468378"
+     "bytes": 222006,
+     "sha256": "408e72f8782deef2830ca1b729424da7cffaff028f0e4a943c60ae70a67d023a"
     },
     {
      "path": "data/radar/storm_objects.geojson",
      "exists": true,
-     "bytes": 165136,
-     "sha256": "2dc4ce4052431e8315a4670f32412c4ad4ca8f12ffb02458f93730d608bb0818"
+     "bytes": 163883,
+     "sha256": "d01d0a6d52d812ccbd673951eac5a325af47d264add7921245aa7f3725de89a4"
     }
    ],
    "check_summary": {
@@ -2570,11 +2587,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "PASS",
-     "message": "latest.generated_at: eta' 5.3 min (massimo 25.0 min)",
+     "message": "latest.generated_at: eta' 10.6 min (massimo 25.0 min)",
      "metrics": {
       "field": "latest.generated_at",
-      "timestamp_utc": "2027-01-02T14:36:56Z",
-      "age_min": 5.3,
+      "timestamp_utc": "2027-01-02T14:56:26Z",
+      "age_min": 10.62,
       "max_age_min": 25.0
      },
      "freshness": true
@@ -2583,11 +2600,11 @@
      "id": "freshness.radar_timestamp",
      "category": "temporal",
      "status": "PASS",
-     "message": "latest.radar_timestamp: eta' 17.2 min (massimo 30.0 min)",
+     "message": "latest.radar_timestamp: eta' 22.1 min (massimo 30.0 min)",
      "metrics": {
       "field": "latest.radar_timestamp",
-      "timestamp_utc": "2027-01-02T14:25:00Z",
-      "age_min": 17.23,
+      "timestamp_utc": "2027-01-02T14:45:00Z",
+      "age_min": 22.05,
       "max_age_min": 30.0
      },
      "freshness": true
@@ -2596,19 +2613,19 @@
      "id": "temporal.radar_vs_generated",
      "category": "temporal",
      "status": "PASS",
-     "message": "radar_timestamp dista 11.9 min da generated_at",
+     "message": "radar_timestamp dista 11.4 min da generated_at",
      "metrics": {
-      "delta_min": 11.93
+      "delta_min": 11.43
      }
     },
     {
      "id": "coherence.data_latency_minutes",
      "category": "coherence",
      "status": "PASS",
-     "message": "data_latency_minutes=11.9 coerente con radar_timestamp/generated_at",
+     "message": "data_latency_minutes=11.4 coerente con radar_timestamp/generated_at",
      "metrics": {
-      "stored": 12.0,
-      "computed": 11.93
+      "stored": 11.5,
+      "computed": 11.43
      }
     },
     {
@@ -2627,7 +2644,7 @@
      "id": "coherence.structures_count",
      "category": "coherence",
      "status": "PASS",
-     "message": "structures: lista e summary coerenti (3)"
+     "message": "structures: lista e summary coerenti (5)"
     },
     {
      "id": "coherence.rotation_not_measurable",
@@ -2639,32 +2656,29 @@
      "id": "coherence.tracks_count",
      "category": "coherence",
      "status": "PASS",
-     "message": "tracks e storm_tracks coerenti con latest (tracks=371, storm=205)"
+     "message": "tracks e storm_tracks coerenti con latest (tracks=359, storm=194)"
     },
     {
      "id": "schema.storms.geojson",
      "category": "schema",
      "status": "PASS",
-     "message": "storms.geojson: FeatureCollection con 473 feature"
+     "message": "storms.geojson: FeatureCollection con 459 feature"
     },
     {
      "id": "schema.storm_objects.geojson",
      "category": "schema",
      "status": "PASS",
-     "message": "storm_objects.geojson: FeatureCollection con 254 feature"
+     "message": "storm_objects.geojson: FeatureCollection con 246 feature"
     },
     {
      "id": "info.radar_warnings",
      "category": "coherence",
      "status": "INFO",
-     "message": "latest.warnings: phase2 ot ir108: stale_latest_product:2026-12-21T23:30:00Z (age 16747.8 min > 120.0) | s3_fallback:s3_fallback_unsupported_product:IR_108; phase2 lightning AFA: afa_http_503; phase2 lightning: AFA non disponibile -> sonda singola sul vecchio feed DPC (1 richiesta, nessun backoff); phase2 lightning legacy probe: ltg_unavailable:not_published_403",
+     "message": "latest.warnings: phase2 ot ir108: stale_latest_product:2026-12-21T23:30:00Z (age 16767.1 min > 120.0) | s3_fallback:s3_fallback_unsupported_product:IR_108",
      "metrics": {
-      "n": 5,
+      "n": 1,
       "warnings": [
-       "phase2 ot ir108: stale_latest_product:2026-12-21T23:30:00Z (age 16747.8 min > 120.0) | s3_fallback:s3_fallback_unsupported_product:IR_108",
-       "phase2 lightning AFA: afa_http_503",
-       "phase2 lightning: AFA non disponibile -> sonda singola sul vecchio feed DPC (1 richiesta, nessun backoff)",
-       "phase2 lightning legacy probe: ltg_unavailable:not_published_403"
+       "phase2 ot ir108: stale_latest_product:2026-12-21T23:30:00Z (age 16767.1 min > 120.0) | s3_fallback:s3_fallback_unsupported_product:IR_108"
       ]
      }
     }
@@ -2690,14 +2704,14 @@
    "expected_cadence_min": 30,
    "max_age_min": 75.0,
    "time_kind": "emissione (generated_at)",
-   "last_data_utc": "2027-01-02T14:21:30Z",
-   "age_min": 20.73,
+   "last_data_utc": "2027-01-02T15:01:36Z",
+   "age_min": 5.45,
    "files": [
     {
      "path": "data/radar/radar_availability.json",
      "exists": true,
-     "bytes": 74249,
-     "sha256": "71eecd6585a369f874729ec667f7da3953561da0256cf450175d9e06015de1ae"
+     "bytes": 74247,
+     "sha256": "f17b3a7337ee6229039315a7e13df670b910b91c20e635aee0fc5ed8c745510e"
     }
    ],
    "check_summary": {
@@ -2713,11 +2727,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "PASS",
-     "message": "radar_availability.generated_at: eta' 20.7 min (massimo 75.0 min)",
+     "message": "radar_availability.generated_at: eta' 5.5 min (massimo 75.0 min)",
      "metrics": {
       "field": "radar_availability.generated_at",
-      "timestamp_utc": "2027-01-02T14:21:30Z",
-      "age_min": 20.73,
+      "timestamp_utc": "2027-01-02T15:01:36Z",
+      "age_min": 5.45,
       "max_age_min": 75.0
      },
      "freshness": true
@@ -2782,26 +2796,26 @@
    "expected_cadence_min": 5,
    "max_age_min": 20.0,
    "time_kind": "validita' slot SRI (source_slot) + emissione (generated_at)",
-   "last_data_utc": "2027-01-02T14:39:16Z",
-   "age_min": 2.97,
+   "last_data_utc": "2027-01-02T15:04:13Z",
+   "age_min": 2.83,
    "files": [
     {
      "path": "data/radar/nowcast.json",
      "exists": true,
-     "bytes": 114885,
-     "sha256": "6723a999c1c3eb0adeb39856caa15ca53c2bfc8a38ccca2a1fa3f62df089a571"
+     "bytes": 114769,
+     "sha256": "fa50d1ea5c3e25607dce561550cf0263b3e8c482ade631b3c61949f18283c837"
     },
     {
      "path": "data/radar/nowcast_reliability_live.json",
      "exists": true,
-     "bytes": 6916,
-     "sha256": "9151d8a6580bd77f0c532baeaac207ee416f9365464abd66110671f11fc26222"
+     "bytes": 6920,
+     "sha256": "924f8bdda7e1589615ecdfa4b44b914b82cfc6c44ff8f117eb888308edd7e65b"
     },
     {
      "path": "data/radar/nowcast_verification.json",
      "exists": true,
-     "bytes": 22329514,
-     "sha256": "be3a50477fafeb9346dca4b96402f8f8e721514d745cd734b7a14c0c36674630"
+     "bytes": 22367496,
+     "sha256": "db776ba4ad0cb07240f811ffa020b7fa419ee310fb61d6bd9a009d6a4030cbfe"
     }
    ],
    "check_summary": {
@@ -2828,11 +2842,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "PASS",
-     "message": "nowcast.generated_at: eta' 3.0 min (massimo 20.0 min)",
+     "message": "nowcast.generated_at: eta' 2.8 min (massimo 20.0 min)",
      "metrics": {
       "field": "nowcast.generated_at",
-      "timestamp_utc": "2027-01-02T14:39:16Z",
-      "age_min": 2.97,
+      "timestamp_utc": "2027-01-02T15:04:13Z",
+      "age_min": 2.83,
       "max_age_min": 20.0
      },
      "freshness": true
@@ -2841,11 +2855,11 @@
      "id": "freshness.source_slot",
      "category": "temporal",
      "status": "PASS",
-     "message": "nowcast.source_slot: eta' 12.2 min (massimo 25.0 min)",
+     "message": "nowcast.source_slot: eta' 12.1 min (massimo 25.0 min)",
      "metrics": {
       "field": "nowcast.source_slot",
-      "timestamp_utc": "2027-01-02T14:30:00Z",
-      "age_min": 12.23,
+      "timestamp_utc": "2027-01-02T14:55:00Z",
+      "age_min": 12.05,
       "max_age_min": 25.0
      },
      "freshness": true
@@ -2854,9 +2868,9 @@
      "id": "temporal.slot_vs_generated",
      "category": "temporal",
      "status": "PASS",
-     "message": "source_slot dista 9.3 min da generated_at",
+     "message": "source_slot dista 9.2 min da generated_at",
      "metrics": {
-      "delta_min": 9.27
+      "delta_min": 9.22
      }
     },
     {
@@ -2893,9 +2907,9 @@
      "id": "info.motion_fill",
      "category": "completeness",
      "status": "INFO",
-     "message": "motion_null_reason=no_neighbor_motion (pixel non riempiti: 13)",
+     "message": "motion_null_reason=no_neighbor_motion (pixel non riempiti: 28)",
      "metrics": {
-      "motion_unfilled_pixels": 13
+      "motion_unfilled_pixels": 28
      }
     },
     {
@@ -2913,11 +2927,11 @@
      "id": "freshness.reliability_live",
      "category": "temporal",
      "status": "PASS",
-     "message": "nowcast_reliability_live.generated_at: eta' 2.4 min (massimo 30.0 min)",
+     "message": "nowcast_reliability_live.generated_at: eta' 7.2 min (massimo 30.0 min)",
      "metrics": {
       "field": "nowcast_reliability_live.generated_at",
-      "timestamp_utc": "2027-01-02T14:39:52Z",
-      "age_min": 2.37,
+      "timestamp_utc": "2027-01-02T14:59:48Z",
+      "age_min": 7.25,
       "max_age_min": 30.0
      },
      "freshness": true
@@ -2926,9 +2940,9 @@
      "id": "coherence.reliability_cases",
      "category": "coherence",
      "status": "PASS",
-     "message": "nowcast_reliability_live: cases=1274 == sample.cases",
+     "message": "nowcast_reliability_live: cases=1276 == sample.cases",
      "metrics": {
-      "cases": 1274
+      "cases": 1276
      }
     },
     {
@@ -2958,11 +2972,11 @@
      "id": "freshness.verification",
      "category": "temporal",
      "status": "PASS",
-     "message": "nowcast_verification.generated_at: eta' 2.4 min (massimo 30.0 min)",
+     "message": "nowcast_verification.generated_at: eta' 7.2 min (massimo 30.0 min)",
      "metrics": {
       "field": "nowcast_verification.generated_at",
-      "timestamp_utc": "2027-01-02T14:39:52Z",
-      "age_min": 2.37,
+      "timestamp_utc": "2027-01-02T14:59:48Z",
+      "age_min": 7.25,
       "max_age_min": 30.0
      },
      "freshness": true
@@ -2996,20 +3010,20 @@
    "expected_cadence_min": 10,
    "max_age_min": 25.0,
    "time_kind": "validita' SRT1 (fetch.valid_time) + emissione (generated_at)",
-   "last_data_utc": "2027-01-02T14:38:20Z",
-   "age_min": 3.9,
+   "last_data_utc": "2027-01-02T14:57:36Z",
+   "age_min": 9.45,
    "files": [
     {
      "path": "data/radar/accumulation.json",
      "exists": true,
-     "bytes": 3457,
-     "sha256": "e5cc0faa8e52800b3fbc61143d7ad785484890c5682083c12369813341166244"
+     "bytes": 3454,
+     "sha256": "e68acfb22500a43a9206a79063c09d5d66ba1d26bcddbe39e25dc575191b54b6"
     },
     {
      "path": "data/radar/accumulation_validation.json",
      "exists": true,
-     "bytes": 3869,
-     "sha256": "2a54e0a820a89b1ebedd535f828adf2d2e1d3aa0b3ef6da9aea075537de0b402"
+     "bytes": 3306,
+     "sha256": "48d204f28e97a3d5923d0344426fc15217447f0c014467267eb4e38bfd3292f0"
     }
    ],
    "check_summary": {
@@ -3031,11 +3045,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "PASS",
-     "message": "accumulation.generated_at: eta' 3.9 min (massimo 25.0 min)",
+     "message": "accumulation.generated_at: eta' 9.4 min (massimo 25.0 min)",
      "metrics": {
       "field": "accumulation.generated_at",
-      "timestamp_utc": "2027-01-02T14:38:20Z",
-      "age_min": 3.9,
+      "timestamp_utc": "2027-01-02T14:57:36Z",
+      "age_min": 9.45,
       "max_age_min": 25.0
      },
      "freshness": true
@@ -3044,11 +3058,11 @@
      "id": "freshness.valid_time",
      "category": "temporal",
      "status": "PASS",
-     "message": "accumulation.valid_time: eta' 12.2 min (massimo 30.0 min)",
+     "message": "accumulation.valid_time: eta' 17.1 min (massimo 30.0 min)",
      "metrics": {
       "field": "accumulation.valid_time",
-      "timestamp_utc": "2027-01-02T14:30:00Z",
-      "age_min": 12.23,
+      "timestamp_utc": "2027-01-02T14:50:00Z",
+      "age_min": 17.05,
       "max_age_min": 30.0
      },
      "freshness": true
@@ -3057,7 +3071,7 @@
      "id": "coherence.slot_allineato",
      "category": "coherence",
      "status": "PASS",
-     "message": "slot richiesto == usato == 2027-01-02T14:30:00Z"
+     "message": "slot richiesto == usato == 2027-01-02T14:50:00Z"
     },
     {
      "id": "coherence.grid_and_units",
@@ -3081,9 +3095,9 @@
      "id": "coherence.validation_sample",
      "category": "coherence",
      "status": "PASS",
-     "message": "validazione SRT1 vs centraline: n=199 coppie",
+     "message": "validazione SRT1 vs centraline: n=198 coppie",
      "metrics": {
-      "n": 199
+      "n": 198
      }
     }
    ],
@@ -3108,26 +3122,26 @@
    "expected_cadence_min": 10,
    "max_age_min": 25.0,
    "time_kind": "validita' slot SRI/TEMP + emissione (generated_at)",
-   "last_data_utc": "2027-01-02T14:36:56Z",
-   "age_min": 5.3,
+   "last_data_utc": "2027-01-02T14:56:26Z",
+   "age_min": 10.62,
    "files": [
     {
      "path": "data/radar/rain_intense.json",
      "exists": true,
-     "bytes": 3150,
-     "sha256": "3f2fbbca11fb8da310a9dab0abf2590b208c889867149572e1d2c7bfb64fe2a3"
+     "bytes": 3535,
+     "sha256": "cb5160d063d91105989891c31711fdc69ce1d473f825351f143a836fc9020721"
     },
     {
      "path": "data/radar/snow_est.json",
      "exists": true,
      "bytes": 5265,
-     "sha256": "f3631fd92fd8d9d656796a9ffa32870dffaea472739f0d738563c15be46a6d3b"
+     "sha256": "6597406d934acb6454f6415f53210ef6945f469a055bfd42594f81068bd9524f"
     },
     {
      "path": "data/radar/snow_est.webp",
      "exists": true,
-     "bytes": 4640,
-     "sha256": "cb051dec8ce7ead14d57ccb231034ccf4cf159beab220261eaac6645ae8ee0ed"
+     "bytes": 4484,
+     "sha256": "927669830b73a5c0a71642ee72bb5ec84cc5d39be9ccf7e387ed9d6a3495eb8f"
     }
    ],
    "check_summary": {
@@ -3154,11 +3168,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "PASS",
-     "message": "rain_intense.generated_at: eta' 5.3 min (massimo 25.0 min)",
+     "message": "rain_intense.generated_at: eta' 10.6 min (massimo 25.0 min)",
      "metrics": {
       "field": "rain_intense.generated_at",
-      "timestamp_utc": "2027-01-02T14:36:56Z",
-      "age_min": 5.3,
+      "timestamp_utc": "2027-01-02T14:56:26Z",
+      "age_min": 10.62,
       "max_age_min": 25.0
      },
      "freshness": true
@@ -3167,11 +3181,11 @@
      "id": "freshness.rain_slot",
      "category": "temporal",
      "status": "PASS",
-     "message": "rain_intense.slot_iso: eta' 17.2 min (massimo 30.0 min)",
+     "message": "rain_intense.slot_iso: eta' 22.1 min (massimo 30.0 min)",
      "metrics": {
       "field": "rain_intense.slot_iso",
-      "timestamp_utc": "2027-01-02T14:25:00Z",
-      "age_min": 17.23,
+      "timestamp_utc": "2027-01-02T14:45:00Z",
+      "age_min": 22.05,
       "max_age_min": 30.0
      },
      "freshness": true
@@ -3186,24 +3200,24 @@
      "id": "coherence.rain_events_count",
      "category": "coherence",
      "status": "PASS",
-     "message": "rain_intense: count == len(events) == 3"
+     "message": "rain_intense: count == len(events) == 5"
     },
     {
      "id": "spatial.rain_events",
      "category": "spatial",
      "status": "FAIL",
-     "message": "eventi pioggia intensa: 3 invalidi, 0 fuori bbox, 0 ID duplicati su 3",
+     "message": "eventi pioggia intensa: 5 invalidi, 0 fuori bbox, 0 ID duplicati su 5",
      "metrics": {
       "label": "eventi pioggia intensa",
-      "n": 3,
+      "n": 5,
       "bbox": [
        35.0,
        6.0,
        48.5,
        19.5
       ],
-      "invalid": 3,
-      "missing_or_non_numeric": 3,
+      "invalid": 5,
+      "missing_or_non_numeric": 5,
       "outside_bbox": 0,
       "duplicate_ids": 0,
       "duplicate_positions": 0,
@@ -3220,6 +3234,11 @@
        },
        {
         "index": 2,
+        "lat": "None",
+        "lon": "None"
+       },
+       {
+        "index": 3,
         "lat": "None",
         "lon": "None"
        }
@@ -3250,11 +3269,11 @@
      "id": "freshness.snow_generated",
      "category": "temporal",
      "status": "PASS",
-     "message": "snow_est.generated_at: eta' 3.9 min (massimo 25.0 min)",
+     "message": "snow_est.generated_at: eta' 9.4 min (massimo 25.0 min)",
      "metrics": {
       "field": "snow_est.generated_at",
-      "timestamp_utc": "2027-01-02T14:38:23Z",
-      "age_min": 3.85,
+      "timestamp_utc": "2027-01-02T14:57:39Z",
+      "age_min": 9.4,
       "max_age_min": 25.0
      },
      "freshness": true
@@ -3263,11 +3282,11 @@
      "id": "freshness.snow_radar_slot",
      "category": "temporal",
      "status": "PASS",
-     "message": "snow_est.radar_slot_iso: eta' 12.2 min (massimo 30.0 min)",
+     "message": "snow_est.radar_slot_iso: eta' 17.1 min (massimo 30.0 min)",
      "metrics": {
       "field": "snow_est.radar_slot_iso",
-      "timestamp_utc": "2027-01-02T14:30:00Z",
-      "age_min": 12.23,
+      "timestamp_utc": "2027-01-02T14:50:00Z",
+      "age_min": 17.05,
       "max_age_min": 30.0
      },
      "freshness": true
@@ -3276,11 +3295,11 @@
      "id": "freshness.snow_temp_slot",
      "category": "temporal",
      "status": "PASS",
-     "message": "snow_est.temp_slot_iso: eta' 42.2 min (massimo 90.0 min)",
+     "message": "snow_est.temp_slot_iso: eta' 67.0 min (massimo 90.0 min)",
      "metrics": {
       "field": "snow_est.temp_slot_iso",
       "timestamp_utc": "2027-01-02T14:00:00Z",
-      "age_min": 42.23,
+      "age_min": 67.05,
       "max_age_min": 90.0
      },
      "freshness": true
@@ -3295,7 +3314,7 @@
      "id": "coherence.snow_counts",
      "category": "coherence",
      "status": "PASS",
-     "message": "snow_est counts coerenti: neve=18538 mista=2090 <= precipitazione=233774 <= totale=1504776"
+     "message": "snow_est counts coerenti: neve=16692 mista=1944 <= precipitazione=227741 <= totale=1504776"
     },
     {
      "id": "info.temp_semantics_unconfirmed",
@@ -3335,14 +3354,14 @@
    "expected_cadence_min": 10,
    "max_age_min": 25.0,
    "time_kind": "validita' slot satellite (manifest.slot) + emissione (manifest.generated_at)",
-   "last_data_utc": "2027-01-02T14:41:53Z",
-   "age_min": 0.35,
+   "last_data_utc": "2027-01-02T14:57:54Z",
+   "age_min": 9.15,
    "files": [
     {
      "path": "satellite-cache:satellite/manifest.json",
      "exists": true,
      "bytes": 15100,
-     "sha256": "36f53c7087680e12cc9acc45b41423a13c54a3653bc27a888c976a79d511ea73"
+     "sha256": "f73b40f444b34fc7000b018e75eb03804e99d85c30c86f35c3df2a1cb9c7d299"
     }
    ],
    "check_summary": {
@@ -3358,11 +3377,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "PASS",
-     "message": "satellite.generated_at: eta' 0.3 min (massimo 25.0 min)",
+     "message": "satellite.generated_at: eta' 9.2 min (massimo 25.0 min)",
      "metrics": {
       "field": "satellite.generated_at",
-      "timestamp_utc": "2027-01-02T14:41:53Z",
-      "age_min": 0.35,
+      "timestamp_utc": "2027-01-02T14:57:54Z",
+      "age_min": 9.15,
       "max_age_min": 25.0
      },
      "freshness": true
@@ -3371,17 +3390,17 @@
      "id": "schema.manifest_slot",
      "category": "schema",
      "status": "PASS",
-     "message": "manifest.slot=2027-01-02T14:15:00Z"
+     "message": "manifest.slot=2027-01-02T14:35:00Z"
     },
     {
      "id": "freshness.slot",
      "category": "temporal",
      "status": "PASS",
-     "message": "satellite.slot: eta' 27.2 min (massimo 35.0 min)",
+     "message": "satellite.slot: eta' 32.0 min (massimo 35.0 min)",
      "metrics": {
       "field": "satellite.slot",
-      "timestamp_utc": "2027-01-02T14:15:00Z",
-      "age_min": 27.23,
+      "timestamp_utc": "2027-01-02T14:35:00Z",
+      "age_min": 32.05,
       "max_age_min": 35.0
      },
      "freshness": true
@@ -3417,7 +3436,7 @@
      "id": "coherence.slot_allineato",
      "category": "coherence",
      "status": "PASS",
-     "message": "tutte le sorgenti terminano con manifest.slot=2027-01-02T14:15:00Z"
+     "message": "tutte le sorgenti terminano con manifest.slot=2027-01-02T14:35:00Z"
     },
     {
      "id": "afa.no_signal_identical_frames",
@@ -3445,8 +3464,8 @@
     "AFA (fulmini) nell'ultima finestra: 25/25 frame identici (sha256 unico, 2368 byte, active_pixels=0, has_signal=false, served_iso=null). Non e' possibile distinguere assenza di fulmini da risposta vuota del WMS dal solo manifest: segnalato WARN."
    ],
    "extra": {
-    "manifest_slot": "2027-01-02T14:15:00Z",
-    "branch_ref": "2470462ba37cf0fdde066d0ab07ff0d21a088200",
+    "manifest_slot": "2027-01-02T14:35:00Z",
+    "branch_ref": "c5d11810a9612041c24a82dff9214f72dfda7a0b",
     "branch_note": "manifest scaricato da satellite-cache; il branch non e' nello snapshot main"
    }
   },
@@ -3461,7 +3480,7 @@
    "max_age_min": 420.0,
    "time_kind": "emissione (generated_at) + validita' (time_start/time_end)",
    "last_data_utc": "2027-01-01T06:58:05Z",
-   "age_min": 1904.15,
+   "age_min": 1928.97,
    "files": [
     {
      "path": "data/latest/marine.json",
@@ -3506,11 +3525,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "FAIL",
-     "message": "marine.generated_at: eta' 1904.2 min oltre il massimo 420.0 min",
+     "message": "marine.generated_at: eta' 1929.0 min oltre il massimo 420.0 min",
      "metrics": {
       "field": "marine.generated_at",
       "timestamp_utc": "2027-01-01T06:58:05Z",
-      "age_min": 1904.15,
+      "age_min": 1928.97,
       "max_age_min": 420.0
      },
      "freshness": true
@@ -3902,7 +3921,7 @@
    "max_age_min": 420.0,
    "time_kind": "emissione (generated_at) + elenchi TIME validi",
    "last_data_utc": "2027-01-01T06:58:07Z",
-   "age_min": 1904.12,
+   "age_min": 1928.93,
    "files": [
     {
      "path": "data/latest/marine_map.json",
@@ -3930,11 +3949,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "FAIL",
-     "message": "marine_map.generated_at: eta' 1904.1 min oltre il massimo 420.0 min",
+     "message": "marine_map.generated_at: eta' 1928.9 min oltre il massimo 420.0 min",
      "metrics": {
       "field": "marine_map.generated_at",
       "timestamp_utc": "2027-01-01T06:58:07Z",
-      "age_min": 1904.12,
+      "age_min": 1928.93,
       "max_age_min": 420.0
      },
      "freshness": true
@@ -4057,11 +4076,11 @@
      "id": "freshness.layers",
      "category": "temporal",
      "status": "FAIL",
-     "message": "marine_layers.generated_at: eta' 460.4 min oltre il massimo 420.0 min",
+     "message": "marine_layers.generated_at: eta' 485.2 min oltre il massimo 420.0 min",
      "metrics": {
       "field": "marine_layers.generated_at",
       "timestamp_utc": "2027-01-02T07:01:48Z",
-      "age_min": 460.43,
+      "age_min": 485.25,
       "max_age_min": 420.0
      },
      "freshness": true
@@ -4103,7 +4122,7 @@
    "max_age_min": 1500.0,
    "time_kind": "validita' (valid_date locale) + emissione (generated_at UTC)",
    "last_data_utc": "2027-01-01T23:21:22Z",
-   "age_min": 920.87,
+   "age_min": 945.68,
    "files": [
     {
      "path": "data/hydro/criticality.json",
@@ -4136,11 +4155,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "PASS",
-     "message": "criticality.generated_at: eta' 920.9 min (massimo 1500.0 min)",
+     "message": "criticality.generated_at: eta' 945.7 min (massimo 1500.0 min)",
      "metrics": {
       "field": "criticality.generated_at",
       "timestamp_utc": "2027-01-01T23:21:22Z",
-      "age_min": 920.87,
+      "age_min": 945.68,
       "max_age_min": 1500.0
      },
      "freshness": true
@@ -4201,7 +4220,7 @@
    "max_age_min": 1560.0,
    "time_kind": "emissione (generated_at) + ultima osservazione (last_observation_date/serie)",
    "last_data_utc": "2027-01-01T20:11:52Z",
-   "age_min": 1110.37,
+   "age_min": 1135.18,
    "files": [
     {
      "path": "data/climate/teleconnections.json",
@@ -4246,11 +4265,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "PASS",
-     "message": "teleconnections.generated_at: eta' 1110.4 min (massimo 1560.0 min)",
+     "message": "teleconnections.generated_at: eta' 1135.2 min (massimo 1560.0 min)",
      "metrics": {
       "field": "teleconnections.generated_at",
       "timestamp_utc": "2027-01-01T20:11:52Z",
-      "age_min": 1110.37,
+      "age_min": 1135.18,
       "max_age_min": 1560.0
      },
      "freshness": true
@@ -4304,11 +4323,11 @@
      "id": "freshness.ao_cdas",
      "category": "temporal",
      "status": "PASS",
-     "message": "ao_cdas.generated_at: eta' 1037.7 min (massimo 1560.0 min)",
+     "message": "ao_cdas.generated_at: eta' 1062.5 min (massimo 1560.0 min)",
      "metrics": {
       "field": "ao_cdas.generated_at",
       "timestamp_utc": "2027-01-01T21:24:33Z",
-      "age_min": 1037.68,
+      "age_min": 1062.5,
       "max_age_min": 1560.0
      },
      "freshness": true
@@ -4339,11 +4358,11 @@
      "id": "temporal.ao_cdas_observation_lag",
      "category": "temporal",
      "status": "PASS",
-     "message": "ao_cdas ultima osservazione: ultima osservazione a 86.70 h (limite 96 h)",
+     "message": "ao_cdas ultima osservazione: ultima osservazione a 87.12 h (limite 96 h)",
      "metrics": {
       "field": "ao_cdas ultima osservazione",
       "timestamp_utc": "2026-12-30T00:00:00Z",
-      "lag_hours": 86.7,
+      "lag_hours": 87.12,
       "max_lag_hours": 96.0
      }
     },
@@ -4368,11 +4387,11 @@
      "id": "freshness.nao_cdas",
      "category": "temporal",
      "status": "PASS",
-     "message": "nao_cdas.generated_at: eta' 1037.7 min (massimo 1560.0 min)",
+     "message": "nao_cdas.generated_at: eta' 1062.5 min (massimo 1560.0 min)",
      "metrics": {
       "field": "nao_cdas.generated_at",
       "timestamp_utc": "2027-01-01T21:24:35Z",
-      "age_min": 1037.65,
+      "age_min": 1062.47,
       "max_age_min": 1560.0
      },
      "freshness": true
@@ -4403,11 +4422,11 @@
      "id": "temporal.nao_cdas_observation_lag",
      "category": "temporal",
      "status": "PASS",
-     "message": "nao_cdas ultima osservazione: ultima osservazione a 86.70 h (limite 96 h)",
+     "message": "nao_cdas ultima osservazione: ultima osservazione a 87.12 h (limite 96 h)",
      "metrics": {
       "field": "nao_cdas ultima osservazione",
       "timestamp_utc": "2026-12-30T00:00:00Z",
-      "lag_hours": 86.7,
+      "lag_hours": 87.12,
       "max_lag_hours": 96.0
      }
     }
@@ -4434,26 +4453,26 @@
    "expected_cadence_min": 20,
    "max_age_min": 60.0,
    "time_kind": "heartbeat run_at (heartbeat.json) + ultima modifica di contenuto (generated_at)",
-   "last_data_utc": "2027-01-02T14:23:30Z",
-   "age_min": 18.73,
+   "last_data_utc": "2027-01-02T15:03:30Z",
+   "age_min": 3.55,
    "files": [
     {
      "path": "data/phenomena/events.json",
      "exists": true,
-     "bytes": 124849,
-     "sha256": "796704e4ff6a807078d0969f886380df9a2dcd1e8d0197e5496c97b6a0b598f7"
+     "bytes": 126783,
+     "sha256": "250fd30385d74741953d1ea653c2ad9dabe88fc183c935e13fd713d790654c8e"
     },
     {
      "path": "data/phenomena/badges.json",
      "exists": true,
-     "bytes": 97,
-     "sha256": "b507130f135737623a90da78026051ddfb10723ce779d98c35f8caadb5d834b7"
+     "bytes": 1925,
+     "sha256": "da1081aea87c841d4b1de10dc25e3eb1bf8cc26b9c3bff8afca648b247eab4e7"
     },
     {
      "path": "data/phenomena/heartbeat.json",
      "exists": true,
      "bytes": 233,
-     "sha256": "c1058122d9de9a4cf99c49d0d3aaf47727cc24f3eb4fad110db31a6175cf623b"
+     "sha256": "9a7e48bfe713d85bdcc6c53a68e5fc8965495baf5128387ed4796b5262423ed6"
     }
    ],
    "check_summary": {
@@ -4469,11 +4488,11 @@
      "id": "freshness.heartbeat",
      "category": "temporal",
      "status": "PASS",
-     "message": "phenomena.heartbeat.run_at: eta' 18.7 min (massimo 60.0 min)",
+     "message": "phenomena.heartbeat.run_at: eta' 3.5 min (massimo 60.0 min)",
      "metrics": {
       "field": "phenomena.heartbeat.run_at",
-      "timestamp_utc": "2027-01-02T14:23:30Z",
-      "age_min": 18.73,
+      "timestamp_utc": "2027-01-02T15:03:30Z",
+      "age_min": 3.55,
       "max_age_min": 60.0
      },
      "freshness": true
@@ -4482,64 +4501,64 @@
      "id": "coherence.heartbeat_schema",
      "category": "coherence",
      "status": "PASS",
-     "message": "heartbeat schema ok (run_at=2027-01-02T14:23:30Z)"
+     "message": "heartbeat schema ok (run_at=2027-01-02T15:03:30Z)"
     },
     {
      "id": "info.heartbeat_run",
      "category": "temporal",
      "status": "INFO",
-     "message": "heartbeat run_at=2027-01-02T14:23:30Z radar_timestamp=2027-01-02T14:05:00Z degraded=False events=67 active=0",
+     "message": "heartbeat run_at=2027-01-02T15:03:30Z radar_timestamp=2027-01-02T14:45:00Z degraded=False events=68 active=1",
      "metrics": {
       "degraded": false,
-      "events": 67,
-      "active": 0
+      "events": 68,
+      "active": 1
      }
     },
     {
      "id": "coherence.events_list",
      "category": "coherence",
      "status": "PASS",
-     "message": "events.json: lista eventi (67)"
+     "message": "events.json: lista eventi (68)"
     },
     {
      "id": "coherence.badges_list",
      "category": "coherence",
      "status": "PASS",
-     "message": "badges.json: lista badge (0)"
+     "message": "badges.json: lista badge (1)"
     },
     {
      "id": "coherence.generated_at",
      "category": "coherence",
      "status": "PASS",
-     "message": "events <-> badges generated_at: tutti uguali su 2 chiavi (events='2027-01-02T14:23:30Z')",
+     "message": "events <-> badges generated_at: tutti uguali su 2 chiavi (events='2027-01-02T15:03:30Z')",
      "metrics": {
       "n": 2,
-      "value": "2027-01-02T14:23:30Z"
+      "value": "2027-01-02T15:03:30Z"
      }
     },
     {
      "id": "temporal.badges_radar_timestamp",
      "category": "temporal",
      "status": "PASS",
-     "message": "badges.radar_timestamp=2027-01-02T14:05:00Z"
+     "message": "badges.radar_timestamp=2027-01-02T14:45:00Z"
     },
     {
      "id": "info.noop_upstream_timestamp",
      "category": "temporal",
      "status": "INFO",
-     "message": "badges.radar_timestamp=2027-01-02T14:05:00Z, radar.latest.radar_timestamp=2027-01-02T14:25:00Z (frame precedente conservato dal no-op guard)",
+     "message": "badges.radar_timestamp=2027-01-02T14:45:00Z, radar.latest.radar_timestamp=2027-01-02T14:45:00Z (stesso frame)",
      "metrics": {
-      "same_frame": false
+      "same_frame": true
      }
     },
     {
      "id": "info.noop_guard",
      "category": "coherence",
      "status": "INFO",
-     "message": "no-op guard: eventi=67 badge=0; file conservato se il contenuto sostanziale non cambia",
+     "message": "no-op guard: eventi=68 badge=1; file conservato se il contenuto sostanziale non cambia",
      "metrics": {
-      "events": 67,
-      "badges": 0
+      "events": 68,
+      "badges": 1
      }
     }
    ],
@@ -4557,10 +4576,10 @@
    "noop_guard": true,
    "extra": {
     "noop_guard": true,
-    "events": 67,
-    "badges": 0,
-    "badges_radar_timestamp": "2027-01-02T14:05:00Z",
-    "heartbeat_run_at": "2027-01-02T14:23:30Z"
+    "events": 68,
+    "badges": 1,
+    "badges_radar_timestamp": "2027-01-02T14:45:00Z",
+    "heartbeat_run_at": "2027-01-02T15:03:30Z"
    }
   },
   {
@@ -4574,7 +4593,7 @@
    "max_age_min": 1560.0,
    "time_kind": "emissione (generated_at) + validita' (valid_time)",
    "last_data_utc": "2027-01-01T20:10:17Z",
-   "age_min": 1111.95,
+   "age_min": 1136.77,
    "files": [
     {
      "path": "data/radar/synoptic.json",
@@ -4607,11 +4626,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "PASS",
-     "message": "synoptic.generated_at: eta' 1112.0 min (massimo 1560.0 min)",
+     "message": "synoptic.generated_at: eta' 1136.8 min (massimo 1560.0 min)",
      "metrics": {
       "field": "synoptic.generated_at",
       "timestamp_utc": "2027-01-01T20:10:17Z",
-      "age_min": 1111.95,
+      "age_min": 1136.77,
       "max_age_min": 1560.0
      },
      "freshness": true
@@ -4670,7 +4689,7 @@
    "max_age_min": 1560.0,
    "time_kind": "emissione (generated_at)",
    "last_data_utc": "2027-01-02T13:56:11Z",
-   "age_min": 46.05,
+   "age_min": 70.87,
    "files": [
     {
      "path": "data/state/risk_skill.json",
@@ -4703,11 +4722,11 @@
      "id": "freshness.primary",
      "category": "temporal",
      "status": "PASS",
-     "message": "risk_skill.generated_at: eta' 46.0 min (massimo 1560.0 min)",
+     "message": "risk_skill.generated_at: eta' 70.9 min (massimo 1560.0 min)",
      "metrics": {
       "field": "risk_skill.generated_at",
       "timestamp_utc": "2027-01-02T13:56:11Z",
-      "age_min": 46.05,
+      "age_min": 70.87,
       "max_age_min": 1560.0
      },
      "freshness": true
@@ -4880,14 +4899,14 @@
    "expected_cadence_min": null,
    "max_age_min": null,
    "time_kind": "ts dell'ultimo record (non realtime)",
-   "last_data_utc": "2027-01-02T14:38:19Z",
-   "age_min": 3.92,
+   "last_data_utc": "2027-01-02T14:57:34Z",
+   "age_min": 9.48,
    "files": [
     {
      "path": "data/state/severe_predictions.jsonl",
      "exists": true,
-     "bytes": 83459183,
-     "sha256": "17eea52b75edc149e46c8db3e9cbf40005cd048666bba4fdbbdc4ac21c23023e"
+     "bytes": 83493600,
+     "sha256": "ae7b648821adb6580ea34f80b07dd64d7e97413f6ecfb14ca0388d7c0f5f2141"
     }
    ],
    "check_summary": {
@@ -4903,25 +4922,25 @@
      "id": "coherence.jsonl",
      "category": "coherence",
      "status": "PASS",
-     "message": "severe_predictions.jsonl: 34055 righe JSON valide, ts ordinati, arco 30.00 giorni",
+     "message": "severe_predictions.jsonl: 34069 righe JSON valide, ts ordinati, arco 29.94 giorni",
      "metrics": {
-      "records": 34055,
+      "records": 34069,
       "bad_json_lines": 0,
       "missing_or_invalid_ts": 0,
       "unsorted": 0,
-      "first_ts": "2026-12-03T14:38:44Z",
-      "last_ts": "2027-01-02T14:38:19Z",
-      "span_days": 30.0
+      "first_ts": "2026-12-03T16:19:46Z",
+      "last_ts": "2027-01-02T14:57:34Z",
+      "span_days": 29.94
      }
     },
     {
      "id": "info.last_entry_age",
      "category": "temporal",
      "status": "INFO",
-     "message": "ultimo record del registro: 2027-01-02T14:38:19Z (0.1 h prima dell'istante di valutazione); registro append-only popolato solo in presenza di celle/strutture, l'eta' non e' prova di guasto",
+     "message": "ultimo record del registro: 2027-01-02T14:57:34Z (0.2 h prima dell'istante di valutazione); registro append-only popolato solo in presenza di celle/strutture, l'eta' non e' prova di guasto",
      "metrics": {
-      "last_ts": "2027-01-02T14:38:19Z",
-      "age_hours": 0.07
+      "last_ts": "2027-01-02T14:57:34Z",
+      "age_hours": 0.16
      }
     }
    ],
@@ -4945,7 +4964,7 @@
    "version": "1.0.0",
    "details": "docs/DATA_RELIABILITY_STATUS.json"
   },
-  "generated_at": "2027-01-02T14:42:14Z",
+  "generated_at": "2027-01-02T15:07:03Z",
   "disclaimer": "L'affidabilita' del dato misura la qualita' tecnica del dato pubblicato (freschezza, completezza, copertura, integrita', coerenza, continuita', elaborazione, fallback). NON e' la probabilita' di un fenomeno meteorologico, NON e' un livello di pericolo o di rischio e non usa la palette dei rischi.",
   "levels": [
    {
@@ -4997,8 +5016,8 @@
    "by_level": {
     "OTTIMA": 2,
     "BUONA": 7,
-    "LIMITATA": 6,
-    "INSUFFICIENTE": 4,
+    "LIMITATA": 7,
+    "INSUFFICIENTE": 3,
     "NON DISPONIBILE": 0
    },
    "sources_by_level": {
@@ -5016,6 +5035,7 @@
      "severe_predictions_register"
     ],
     "LIMITATA": [
+     "forecast_openmeteo",
      "snow_metar",
      "radar_availability_opera",
      "satellite_engine",
@@ -5024,7 +5044,6 @@
      "synoptic_surface"
     ],
     "INSUFFICIENTE": [
-     "forecast_openmeteo",
      "radar_derived_products",
      "marine_forecast",
      "marine_map_meteohub"
@@ -5034,34 +5053,34 @@
   },
   "by_source": {
    "forecast_openmeteo": {
-    "level": "INSUFFICIENTE",
-    "level_order": 3,
-    "level_color": "#6C3483",
+    "level": "LIMITATA",
+    "level_order": 2,
+    "level_color": "#7FB3D5",
     "reasons": [
-     "1 controlli FAIL strutturali: coherence.point_count",
-     "1 controlli temporali/coerenza FAIL: coherence.point_count",
-     "stato QC INVALID: controlli strutturali FAIL"
+     "completezza serie orarie del dataset NWP (non del punto selezionato): 67.16% dei valori presenti, 32.84% celle nulle (752435/2291328), 34/104 serie mancanti (32.69%, 749088 celle); 1 serie parziale (ecmwf_ifs:convective_inhibition: 3347 nulli)",
+     "unita' non dichiarate o incoerenti: meteorisk-points.json non dichiara le unita' nei dati: convenzione Open-Meteo usata da validatore e client"
     ],
     "metrics": {
-     "age_min": 28.53,
+     "age_min": 1.4,
      "max_age_min": 190.0,
      "expected_cadence_min": 20,
      "checks_total": 72,
      "checks_pass": 66,
-     "checks_warn": 4,
-     "checks_fail": 1,
+     "checks_warn": 5,
+     "checks_fail": 0,
      "checks_info": 1,
      "checks_na": 0,
      "fallback_active": false,
-     "freshness_ratio": 0.1502,
-     "completeness_null_pct": 32.82,
+     "freshness_ratio": 0.0074,
+     "completeness_null_pct": 32.84,
      "completeness_all_null_series": 34,
      "completeness_series": 104,
-     "spatial_n": 200,
+     "spatial_n": 306,
      "spatial_anomaly_share": 0.0,
-     "source_quality_max_warn_share": 0.000417,
-     "source_quality_extreme_flagged": 12,
-     "source_quality_n_numeric": 1006303,
+     "source_quality_max_warn_share": 0.000681,
+     "source_quality_extreme_flagged": 36,
+     "source_quality_n_numeric": 1539199,
+     "temporal_max_warn_share": 0.000908,
      "unit_warn": 1
     }
    },
@@ -5070,7 +5089,7 @@
     "level_order": 0,
     "level_color": "#1B4F72",
     "reasons": [
-     "freschezza: eta' principale eta' 28.53 min / limite 190.00 min (rapporto 0.15)",
+     "freschezza: eta' principale eta' 1.40 min / limite 190.00 min (rapporto 0.01)",
      "coherence.ext_nulls_have_reason: 0 celle nulle su 102720 (0.00%)",
      "controlli fisici PASS (4 campi, nessun estremo segnalato)",
      "nessun FAIL strutturale (3 controlli schema, 23 controlli totali)",
@@ -5079,7 +5098,7 @@
      "unita' dichiarate e coerenti (3 controlli PASS); nessun fallback attivo"
     ],
     "metrics": {
-     "age_min": 28.53,
+     "age_min": 1.4,
      "max_age_min": 190.0,
      "expected_cadence_min": 20,
      "checks_total": 23,
@@ -5089,7 +5108,7 @@
      "checks_info": 0,
      "checks_na": 0,
      "fallback_active": false,
-     "freshness_ratio": 0.1502,
+     "freshness_ratio": 0.0074,
      "completeness_null_pct": 0.0,
      "source_quality_extreme_flagged": 0,
      "source_quality_n_numeric": 82176,
@@ -5102,12 +5121,12 @@
     "level_order": 1,
     "level_color": "#2E86C1",
     "reasons": [
-     "spatial.stations: 5080 elementi validi nel bbox, 2 anomalie (0.039%)",
-     "anomalie fisiche su 1 controlli WARN (physical.dew_point_2m): 2/15813 valori estremi (0.013%); quota massima 0.084%",
+     "spatial.stations: 5052 elementi validi nel bbox, 2 anomalie (0.040%)",
+     "anomalie fisiche su 1 controlli WARN (physical.dew_point_2m): 2/15676 valori estremi (0.013%); quota massima 0.085%",
      "fallback/derivazione dichiarata attiva: raffica stimata dichiarata (gust_est_1h_ms=23 stazioni, gust_est_3h_ms=23): e' una stima/lower bound, non una raffica misurata; il campo misurato gust_max_* resta separato"
     ],
     "metrics": {
-     "age_min": 1.8,
+     "age_min": 6.35,
      "max_age_min": 30.0,
      "expected_cadence_min": 10,
      "checks_total": 20,
@@ -5117,12 +5136,12 @@
      "checks_info": 2,
      "checks_na": 0,
      "fallback_active": true,
-     "freshness_ratio": 0.2344,
-     "spatial_n": 5080,
-     "spatial_anomaly_share": 0.000394,
-     "source_quality_max_warn_share": 0.000841,
+     "freshness_ratio": 0.3722,
+     "spatial_n": 5052,
+     "spatial_anomaly_share": 0.000396,
+     "source_quality_max_warn_share": 0.000849,
      "source_quality_extreme_flagged": 2,
-     "source_quality_n_numeric": 15813
+     "source_quality_n_numeric": 15676
     }
    },
    "snow_metar": {
@@ -5133,7 +5152,7 @@
      "stazioni fresche: 65/99 (65.7%)"
     ],
     "metrics": {
-     "age_min": 1.27,
+     "age_min": 5.8,
      "max_age_min": 45.0,
      "expected_cadence_min": 10,
      "checks_total": 5,
@@ -5143,7 +5162,7 @@
      "checks_info": 0,
      "checks_na": 0,
      "fallback_active": false,
-     "freshness_ratio": 0.0282,
+     "freshness_ratio": 0.1289,
      "fresh_station_ratio": 0.6566
     }
    },
@@ -5152,10 +5171,10 @@
     "level_order": 1,
     "level_color": "#2E86C1",
     "reasons": [
-     "freschezza: freshness.radar_timestamp eta' 17.23 min / limite 30.00 min (rapporto 0.57)"
+     "freschezza: freshness.radar_timestamp eta' 22.05 min / limite 30.00 min (rapporto 0.73)"
     ],
     "metrics": {
-     "age_min": 5.3,
+     "age_min": 10.62,
      "max_age_min": 25.0,
      "expected_cadence_min": 10,
      "checks_total": 13,
@@ -5165,7 +5184,7 @@
      "checks_info": 1,
      "checks_na": 0,
      "fallback_active": false,
-     "freshness_ratio": 0.5743
+     "freshness_ratio": 0.735
     }
    },
    "radar_availability_opera": {
@@ -5176,7 +5195,7 @@
      "disponibilita' siti radar: 24/30 utilizzabili (80.0%), 0 ok (0.0%), 24 partial, 6 unavailable"
     ],
     "metrics": {
-     "age_min": 20.73,
+     "age_min": 5.45,
      "max_age_min": 75.0,
      "expected_cadence_min": 30,
      "checks_total": 4,
@@ -5186,7 +5205,7 @@
      "checks_info": 1,
      "checks_na": 0,
      "fallback_active": false,
-     "freshness_ratio": 0.2764,
+     "freshness_ratio": 0.0727,
      "radar_usable_ratio": 0.8,
      "radar_ok_ratio": 0.0
     }
@@ -5199,7 +5218,7 @@
      "tetto verifica operativa non indipendente (confronto con SRI della stessa fonte); lead oltre 15/30/60 min non ufficiali"
     ],
     "metrics": {
-     "age_min": 2.97,
+     "age_min": 2.83,
      "max_age_min": 20.0,
      "expected_cadence_min": 5,
      "checks_total": 15,
@@ -5209,7 +5228,7 @@
      "checks_info": 2,
      "checks_na": 0,
      "fallback_active": false,
-     "freshness_ratio": 0.4892
+     "freshness_ratio": 0.482
     }
    },
    "radar_accumulation": {
@@ -5217,10 +5236,11 @@
     "level_order": 1,
     "level_color": "#2E86C1",
     "reasons": [
+     "freschezza: freshness.valid_time eta' 17.05 min / limite 30.00 min (rapporto 0.57)",
      "tetto SRT1 e' una stima radar con integrazione a terra; la validazione interna non e' indipendente"
     ],
     "metrics": {
-     "age_min": 3.9,
+     "age_min": 9.45,
      "max_age_min": 25.0,
      "expected_cadence_min": 10,
      "checks_total": 8,
@@ -5230,7 +5250,7 @@
      "checks_info": 0,
      "checks_na": 0,
      "fallback_active": false,
-     "freshness_ratio": 0.4077
+     "freshness_ratio": 0.5683
     }
    },
    "radar_derived_products": {
@@ -5238,12 +5258,12 @@
     "level_order": 3,
     "level_color": "#6C3483",
     "reasons": [
-     "spatial.rain_events: 3 elementi validi nel bbox, 6 anomalie (200.000%)",
+     "spatial.rain_events: 5 elementi validi nel bbox, 10 anomalie (200.000%)",
      "1 controlli FAIL strutturali: spatial.rain_events",
      "stato QC INVALID: controlli strutturali FAIL"
     ],
     "metrics": {
-     "age_min": 5.3,
+     "age_min": 10.62,
      "max_age_min": 25.0,
      "expected_cadence_min": 10,
      "checks_total": 15,
@@ -5253,8 +5273,8 @@
      "checks_info": 2,
      "checks_na": 0,
      "fallback_active": false,
-     "freshness_ratio": 0.5743,
-     "spatial_n": 3,
+     "freshness_ratio": 0.745,
+     "spatial_n": 5,
      "spatial_anomaly_share": 2.0
     }
    },
@@ -5263,10 +5283,11 @@
     "level_order": 2,
     "level_color": "#7FB3D5",
     "reasons": [
+     "freschezza: freshness.slot eta' 32.05 min / limite 35.00 min (rapporto 0.92)",
      "anomalie fisiche su 1 controlli WARN (afa.no_signal_identical_frames): quota massima anomalie 100.000%"
     ],
     "metrics": {
-     "age_min": 0.35,
+     "age_min": 9.15,
      "max_age_min": 25.0,
      "expected_cadence_min": 10,
      "checks_total": 7,
@@ -5276,7 +5297,7 @@
      "checks_info": 0,
      "checks_na": 0,
      "fallback_active": false,
-     "freshness_ratio": 0.778,
+     "freshness_ratio": 0.9157,
      "satellite_sources_present": 7,
      "source_quality_max_warn_share": 1.0,
      "source_quality_extreme_flagged": 0,
@@ -5288,11 +5309,11 @@
     "level_order": 3,
     "level_color": "#6C3483",
     "reasons": [
-     "freschezza: eta' principale eta' 1904.15 min / limite 420.00 min (rapporto 4.53)",
+     "freschezza: eta' principale eta' 1928.97 min / limite 420.00 min (rapporto 4.59)",
      "stato QC STALE: dato oltre il limite di freschezza"
     ],
     "metrics": {
-     "age_min": 1904.15,
+     "age_min": 1928.97,
      "max_age_min": 420.0,
      "expected_cadence_min": 360,
      "checks_total": 23,
@@ -5302,7 +5323,7 @@
      "checks_info": 0,
      "checks_na": 0,
      "fallback_active": true,
-     "freshness_ratio": 4.5337,
+     "freshness_ratio": 4.5928,
      "completeness_null_pct": 0.0,
      "spatial_n": 64,
      "spatial_anomaly_share": 0.0,
@@ -5315,11 +5336,11 @@
     "level_order": 3,
     "level_color": "#6C3483",
     "reasons": [
-     "freschezza: eta' principale eta' 1904.12 min / limite 420.00 min (rapporto 4.53)",
+     "freschezza: eta' principale eta' 1928.93 min / limite 420.00 min (rapporto 4.59)",
      "stato QC STALE: dato oltre il limite di freschezza"
     ],
     "metrics": {
-     "age_min": 1904.12,
+     "age_min": 1928.93,
      "max_age_min": 420.0,
      "expected_cadence_min": 360,
      "checks_total": 12,
@@ -5329,7 +5350,7 @@
      "checks_info": 0,
      "checks_na": 0,
      "fallback_active": true,
-     "freshness_ratio": 4.5336,
+     "freshness_ratio": 4.5927,
      "continuity_series": 5,
      "continuity_gaps": 0
     }
@@ -5339,10 +5360,10 @@
     "level_order": 1,
     "level_color": "#2E86C1",
     "reasons": [
-     "freschezza: eta' principale eta' 920.87 min / limite 1500.00 min (rapporto 0.61)"
+     "freschezza: eta' principale eta' 945.68 min / limite 1500.00 min (rapporto 0.63)"
     ],
     "metrics": {
-     "age_min": 920.87,
+     "age_min": 945.68,
      "max_age_min": 1500.0,
      "expected_cadence_min": 1440,
      "checks_total": 6,
@@ -5352,7 +5373,7 @@
      "checks_info": 0,
      "checks_na": 0,
      "fallback_active": false,
-     "freshness_ratio": 0.6139,
+     "freshness_ratio": 0.6305,
      "coverage_actual": 187
     }
    },
@@ -5361,10 +5382,10 @@
     "level_order": 2,
     "level_color": "#7FB3D5",
     "reasons": [
-     "freschezza: temporal.ao_cdas_observation_lag lag 86.70 h / limite 96.00 h (rapporto 0.90)"
+     "freschezza: temporal.ao_cdas_observation_lag lag 87.12 h / limite 96.00 h (rapporto 0.91)"
     ],
     "metrics": {
-     "age_min": 1110.37,
+     "age_min": 1135.18,
      "max_age_min": 1560.0,
      "expected_cadence_min": 1440,
      "checks_total": 17,
@@ -5374,7 +5395,7 @@
      "checks_info": 1,
      "checks_na": 0,
      "fallback_active": false,
-     "freshness_ratio": 0.9031,
+     "freshness_ratio": 0.9075,
      "completeness_series": 24,
      "completeness_partial_series": 2,
      "completeness_partial_ratio": 0.0833
@@ -5388,7 +5409,7 @@
      "tetto tier SUSPECT/CORROBORATED senza verifica esterna (nessuna etichetta VERIFIED senza report esterni)"
     ],
     "metrics": {
-     "age_min": 18.73,
+     "age_min": 3.55,
      "max_age_min": 60.0,
      "expected_cadence_min": 20,
      "checks_total": 9,
@@ -5398,7 +5419,7 @@
      "checks_info": 3,
      "checks_na": 0,
      "fallback_active": false,
-     "freshness_ratio": 0.3122
+     "freshness_ratio": 0.0592
     }
    },
    "synoptic_surface": {
@@ -5409,7 +5430,7 @@
      "tetto classificazione euristica fronti/blocchi non validata quantitativamente"
     ],
     "metrics": {
-     "age_min": 1111.95,
+     "age_min": 1136.77,
      "max_age_min": 1560.0,
      "expected_cadence_min": 1440,
      "checks_total": 6,
@@ -5419,7 +5440,7 @@
      "checks_info": 1,
      "checks_na": 0,
      "fallback_active": false,
-     "freshness_ratio": 0.7128,
+     "freshness_ratio": 0.7287,
      "spatial_n": 11,
      "spatial_anomaly_share": 0.0
     }
@@ -5429,13 +5450,13 @@
     "level_order": 0,
     "level_color": "#1B4F72",
     "reasons": [
-     "freschezza: eta' principale eta' 46.05 min / limite 1560.00 min (rapporto 0.03)",
+     "freschezza: eta' principale eta' 70.87 min / limite 1560.00 min (rapporto 0.05)",
      "nessun FAIL strutturale (1 controlli schema, 4 controlli totali)",
      "2 controlli temporali/coerenza PASS",
      "nessun fallback attivo"
     ],
     "metrics": {
-     "age_min": 46.05,
+     "age_min": 70.87,
      "max_age_min": 1560.0,
      "expected_cadence_min": 1440,
      "checks_total": 4,
@@ -5445,7 +5466,7 @@
      "checks_info": 0,
      "checks_na": 0,
      "fallback_active": false,
-     "freshness_ratio": 0.0295
+     "freshness_ratio": 0.0454
     }
    },
    "reference_artifacts": {
@@ -5476,7 +5497,7 @@
      "tetto registro append-only materiale per future validazioni, non una verita' di terreno"
     ],
     "metrics": {
-     "age_min": 3.92,
+     "age_min": 9.48,
      "max_age_min": null,
      "expected_cadence_min": null,
      "checks_total": 2,
@@ -5486,7 +5507,7 @@
      "checks_info": 1,
      "checks_na": 0,
      "fallback_active": false,
-     "register_span_days": 30.0
+     "register_span_days": 29.94
     }
    }
   }
